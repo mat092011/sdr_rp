@@ -1,0 +1,36 @@
+import type { FastifyInstance } from 'fastify';
+import { transcribe } from '../../services/ai.service.js';
+import { track } from '../../services/usage.service.js';
+
+export async function transcribeRoutes(fastify: FastifyInstance) {
+  fastify.post('/ai/transcribe', async (request, reply) => {
+    const { tenant, user } = request;
+
+    const data = await request.file();
+    if (!data) {
+      return reply.status(400).send({
+        error: { code: 'NO_FILE', message: 'No audio file provided' },
+      });
+    }
+
+    const chunks: Buffer[] = [];
+    for await (const chunk of data.file) {
+      chunks.push(chunk as Buffer);
+    }
+    const audioBuffer = Buffer.concat(chunks);
+    const filename = data.filename || 'audio.webm';
+
+    const result = await transcribe(audioBuffer, filename);
+    const durationSeconds = Math.round(audioBuffer.length / 16000); // rough estimate
+
+    await track({
+      tenantId: tenant.id,
+      userId: user.id,
+      eventType: 'transcription',
+      feature: 'train',
+      metadata: { durationSeconds },
+    });
+
+    return reply.send({ text: result.text });
+  });
+}

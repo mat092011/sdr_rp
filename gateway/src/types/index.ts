@@ -1,0 +1,91 @@
+export type UserRole = 'owner' | 'admin' | 'user' | 'superadmin';
+export type TenantPlan = 'demo' | 'starter' | 'pro' | 'enterprise';
+export type AiProvider = 'openai' | 'gemini' | 'anthropic';
+
+export interface UserContext {
+  id: string;
+  tenantId: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface DemoLimits {
+  emailsPerDay: number;
+  researchesPerDay: number;
+  callsPerDay: number;
+  tokensPerDay: number;
+}
+
+export interface TenantSettings {
+  features?: Record<string, boolean>;
+  demoLimits?: DemoLimits;
+  theme?: Record<string, string>;
+}
+
+export interface TenantContext {
+  id: string;
+  name: string;
+  slug: string;
+  plan: TenantPlan;
+  isActive: boolean;
+  demoExpiresAt: string | null;
+  maxUsers: number;
+  aiProvider: AiProvider;
+  settings: TenantSettings;
+  demoLimits: DemoLimits;
+}
+
+export interface AiResponse {
+  content: string;
+  tokensIn: number;
+  tokensOut: number;
+  model: string;
+}
+
+export interface UsageEventMetadata {
+  framework?: string;
+  prospectCompany?: string;
+  emailCount?: number;
+  signalCount?: number;
+  strongSignals?: number;
+  callType?: string;
+  language?: string;
+  persona?: string;
+  turnIndex?: number;
+  turnCount?: number;
+  finalWarmth?: number;
+  grade?: string;
+  durationSeconds?: number;
+  charCount?: number;
+  voice?: string;
+}
+
+export type EventType =
+  | 'email_generated'
+  | 'signal_researched'
+  | 'call_started'
+  | 'call_turn'
+  | 'call_completed'
+  | 'transcription'
+  | 'tts_generated';
+
+export type FeatureType = 'generate' | 'research' | 'train';
+
+export interface AppError extends Error {
+  code: string;
+  statusCode: number;
+}
+
+export function createAppError(code: string, message: string, statusCode: number): AppError {
+  const err = new Error(message) as AppError;
+  err.code = code;
+  err.statusCode = statusCode;
+  return err;
+}
+
+export const DEFAULT_DEMO_LIMITS: DemoLimits = {
+  emailsPerDay: 3,
+  researchesPerDay: 5,
+  callsPerDay: 2,
+  tokensPerDay: 50000,
+};

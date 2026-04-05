@@ -1,0 +1,78 @@
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import multipart from '@fastify/multipart';
+import { config } from './config.js';
+import { errorHandler } from './plugins/error-handler.js';
+import { authPlugin } from './plugins/auth.plugin.js';
+import { tenantPlugin } from './plugins/tenant.plugin.js';
+import { healthRoutes } from './routes/health.js';
+import { tenantRoutes, tenantUserRoutes, aiKeyRoutes } from './routes/tenants/index.js';
+import { generateEmailsRoutes } from './routes/ai/generate-emails.js';
+import { researchRoutes } from './routes/ai/research.js';
+import { chatRoutes } from './routes/ai/chat.js';
+import { coachRoutes } from './routes/ai/coach.js';
+import { transcribeRoutes } from './routes/ai/transcribe.js';
+import { ttsRoutes } from './routes/ai/tts.js';
+import { usageRoutes } from './routes/usage/index.js';
+
+const fastify = Fastify({
+  logger: {
+    level: config.NODE_ENV === 'production' ? 'info' : 'debug',
+    transport:
+      config.NODE_ENV !== 'production'
+        ? { target: 'pino-pretty', options: { colorize: true } }
+        : undefined,
+  },
+});
+
+async function buildApp() {
+  // Error handler first
+  await fastify.register(errorHandler);
+
+  // Security
+  await fastify.register(cors, {
+    origin: config.CORS_ORIGIN,
+    credentials: true,
+  });
+  await fastify.register(helmet);
+  await fastify.register(rateLimit, {
+    max: 100,
+    timeWindow: '1 minute',
+  });
+  await fastify.register(multipart, {
+    limits: {
+      fileSize: 25 * 1024 * 1024, // 25MB max audio
+    },
+  });
+
+  // Auth & tenant middleware
+  await fastify.register(authPlugin);
+  await fastify.register(tenantPlugin);
+
+  // Routes
+  await fastify.register(healthRoutes);
+  await fastify.register(tenantRoutes);
+  await fastify.register(tenantUserRoutes);
+  await fastify.register(aiKeyRoutes);
+  await fastify.register(generateEmailsRoutes);
+  await fastify.register(researchRoutes);
+  await fastify.register(chatRoutes);
+  await fastify.register(coachRoutes);
+  await fastify.register(transcribeRoutes);
+  await fastify.register(ttsRoutes);
+  await fastify.register(usageRoutes);
+
+  return fastify;
+}
+
+buildApp()
+  .then((app) => app.listen({ port: config.PORT, host: '0.0.0.0' }))
+  .then(() => {
+    console.log(`🚀 Gateway running on port ${config.PORT}`);
+  })
+  .catch((err: unknown) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });

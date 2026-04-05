@@ -1,0 +1,159 @@
+import OpenAI from 'openai';
+import Anthropic from '@anthropic-ai/sdk';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { supabaseAdmin } from '../lib/supabase.js';
+import { decrypt } from './encryption.js';
+import { config } from '../config.js';
+import type { AiProvider, AiResponse } from '../types/index.js';
+
+interface TenantAiKeys {
+  openai_key_enc: string | null;
+  gemini_key_enc: string | null;
+  anthropic_key_enc: string | null;
+}
+
+async function resolveApiKey(tenantId: string, provider: AiProvider): Promise<string> {
+  const { data } = await supabaseAdmin
+    .from('tenant_ai_keys')
+    .select('openai_key_enc, gemini_key_enc, anthropic_key_enc')
+    .eq('tenant_id', tenantId)
+    .single<TenantAiKeys>();
+
+  const keyMap: Record<AiProvider, string | null | undefined> = {
+    openai: data?.openai_key_enc ? decrypt(data.openai_key_enc) : null,
+    gemini: data?.gemini_key_enc ? decrypt(data.gemini_key_enc) : null,
+    anthropic: data?.anthropic_key_enc ? decrypt(data.anthropic_key_enc) : null,
+  };
+
+  const tenantKey = keyMap[provider];
+  if (tenantKey) return tenantKey;
+
+  // Fall back to platform keys
+  const fallbackMap: Record<AiProvider, string | undefined> = {
+    openai: config.OPENAI_API_KEY,
+    gemini: config.GEMINI_API_KEY,
+    anthropic: config.ANTHROPIC_API_KEY,
+  };
+
+  const fallback = fallbackMap[provider];
+  if (!fallback) throw new Error(`No API key configured for provider: ${provider}`);
+  return fallback;
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+}
+
+export async function chatComplete(
+  tenantId: string,
+  provider: AiProvider,
+  messages: ChatMessage[],
+  options: { temperature?: number; maxTokens?: number } = {},
+): Promise<AiResponse> {
+  const apiKey = await resolveApiKey(tenantId, provider);
+  const { temperature = 0.7, maxTokens = 2048 } = options;
+
+  if (provider === 'openai') {
+    const client = new OpenAI({ apiKey });
+    const response = await client.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      temperature,
+      max_tokens: maxTokens,
+    });
+    const choice = response.choices[0];
+    return {
+      content: choice?.message?.content ?? '',
+      tokensIn: response.usage?.prompt_tokens ?? 0,
+      tokensOut: response.usage?.completion_tokens ?? 0,
+      model: response.model,
+    };
+  }
+
+  if (provider === 'anthropic') {
+    const client = new Anthropic({ apiKey });
+    const systemMsg = messages.find((m) => m.role === 'system');
+    const chatMessages = messages.filter((m) => m.role !== 'system');
+
+    const response = await client.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: maxTokens,
+      system: systemMsg?.content,
+      messages: chatMessages.map((m) => ({
+        role: m.role as 'user' | 'assistant',
+        content: m.content,
+      })),
+    });
+
+    const textBlock = response.content.find((b) => b.type === 'text');
+    return {
+      content: textBlock?.type === 'text' ? textBlock.text : '',
+      tokensIn: response.usage.input_tokens,
+      tokensOut: response.usage.output_tokens,
+      model: response.model,
+    };
+  }
+
+  if (provider === 'gemini') {
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+
+    const systemMsg = messages.find((m) => m.role === 'system');
+    const chatMessages = messages.filter((m) => m.role !== 'system');
+
+    const history = chatMessages.slice(0, -1).map((m) => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content }],
+    }));
+
+    const lastMessage = chatMessages[chatMessages.length - 1];
+    const prompt = systemMsg
+      ? `${systemMsg.content}\n\n${lastMessage?.content ?? ''}`
+      : (lastMessage?.content ?? '');
+
+    const chat = model.startChat({ history });
+    const result = await chat.sendMessage(prompt);
+    const text = result.response.text();
+    const usage = result.response.usageMetadata;
+
+    return {
+      content: text,
+      tokensIn: usage?.promptTokenCount ?? 0,
+      tokensOut: usage?.candidatesTokenCount ?? 0,
+      model: 'gemini-1.5-flash',
+    };
+  }
+
+  throw new Error(`Unsupported provider: ${provider}`);
+}
+
+export async function transcribe(audioBuffer: Buffer, filename: string): Promise<{ text: string }> {
+  const apiKey = config.OPENAI_API_KEY;
+  const client = new OpenAI({ apiKey });
+
+  const file = new File([audioBuffer], filename, { type: 'audio/webm' });
+  const response = await client.audio.transcriptions.create({
+    model: 'whisper-1',
+    file,
+  });
+
+  return { text: response.text };
+}
+
+export async function textToSpeech(
+  text: string,
+  voice: 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer' = 'nova',
+): Promise<NodeJS.ReadableStream> {
+  const apiKey = config.OPENAI_API_KEY;
+  const client = new OpenAI({ apiKey });
+
+  const response = await client.audio.speech.create({
+    model: 'tts-1',
+    voice,
+    input: text,
+    response_format: 'mp3',
+  });
+
+  return response.body as unknown as NodeJS.ReadableStream;
+}

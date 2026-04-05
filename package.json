@@ -1,0 +1,22 @@
+{
+  "name": "sdr-platform",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "gateway"
+  ],
+  "scripts": {
+    "dev:gateway": "npm run dev -w gateway",
+    "dev:frontend": "npm run dev -w frontend",
+    "lint": "npm run lint -w gateway && npm run lint -w frontend",
+    "typecheck": "npm run typecheck -w gateway && npm run typecheck -w frontend",
+    "build": "npm run build -w gateway && npm run build -w frontend",
+    "init-setup-launch": "cp -n gateway/.env.example gateway/.env 2>/dev/null || true && cp -n frontend/.env.example frontend/.env 2>/dev/null || true && supabase db reset && concurrently --names \"gateway,frontend\" --prefix-colors \"blue,green\" \"npm run dev:gateway\" \"npm run dev:frontend\""
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

@@ -1,0 +1,173 @@
+import { supabaseAdmin } from '../lib/supabase.js';
+import { encrypt } from './encryption.js';
+import { createAppError } from '../types/index.js';
+
+export interface CreateTenantParams {
+  name: string;
+  slug: string;
+  plan?: 'demo' | 'starter' | 'pro' | 'enterprise';
+  ownerEmail: string;
+  ownerName: string;
+  maxUsers?: number;
+  aiProvider?: 'openai' | 'gemini' | 'anthropic';
+  demoExpiresAt?: string;
+}
+
+export async function createTenant(params: CreateTenantParams) {
+  const { name, slug, plan = 'demo', ownerEmail, ownerName, maxUsers = 5, aiProvider = 'openai' } =
+    params;
+
+  const demoExpiresAt =
+    plan === 'demo'
+      ? (params.demoExpiresAt ?? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString())
+      : null;
+
+  // Create tenant
+  const { data: tenant, error: tenantError } = await supabaseAdmin
+    .from('tenants')
+    .insert({ name, slug, plan, max_users: maxUsers, ai_provider: aiProvider, demo_expires_at: demoExpiresAt })
+    .select()
+    .single();
+
+  if (tenantError) {
+    if (tenantError.code === '23505') {
+      throw createAppError('SLUG_TAKEN', `Tenant slug '${slug}' is already taken`, 409);
+    }
+    throw createAppError('DB_ERROR', tenantError.message, 500);
+  }
+
+  // Create Supabase auth user (sends magic link invite)
+  const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+    ownerEmail,
+    { data: { full_name: ownerName } },
+  );
+
+  if (authError) {
+    // Rollback tenant creation
+    await supabaseAdmin.from('tenants').delete().eq('id', tenant.id);
+    throw createAppError('AUTH_ERROR', authError.message, 500);
+  }
+
+  // Create user row linked to tenant
+  const { error: userError } = await supabaseAdmin.from('users').insert({
+    id: authUser.user.id,
+    tenant_id: tenant.id,
+    email: ownerEmail,
+    full_name: ownerName,
+    role: 'owner',
+  });
+
+  if (userError) {
+    throw createAppError('DB_ERROR', userError.message, 500);
+  }
+
+  return tenant;
+}
+
+export async function listTenants() {
+  const { data, error } = await supabaseAdmin
+    .from('tenants')
+    .select('*, users(count)')
+    .order('created_at', { ascending: false });
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  return data;
+}
+
+export async function updateTenant(
+  id: string,
+  updates: Partial<{
+    name: string;
+    plan: string;
+    isActive: boolean;
+    demoExpiresAt: string | null;
+    maxUsers: number;
+    aiProvider: string;
+    settings: Record<string, unknown>;
+  }>,
+) {
+  const dbUpdates: Record<string, unknown> = {};
+  if (updates.name !== undefined) dbUpdates.name = updates.name;
+  if (updates.plan !== undefined) dbUpdates.plan = updates.plan;
+  if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
+  if (updates.demoExpiresAt !== undefined) dbUpdates.demo_expires_at = updates.demoExpiresAt;
+  if (updates.maxUsers !== undefined) dbUpdates.max_users = updates.maxUsers;
+  if (updates.aiProvider !== undefined) dbUpdates.ai_provider = updates.aiProvider;
+  if (updates.settings !== undefined) dbUpdates.settings = updates.settings;
+
+  const { data, error } = await supabaseAdmin
+    .from('tenants')
+    .update(dbUpdates)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  return data;
+}
+
+export async function listTenantUsers(tenantId: string) {
+  const { data, error } = await supabaseAdmin
+    .from('users')
+    .select('*')
+    .eq('tenant_id', tenantId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  return data;
+}
+
+export async function inviteUser(tenantId: string, email: string, fullName: string, role: string) {
+  const { data: authUser, error: authError } =
+    await supabaseAdmin.auth.admin.inviteUserByEmail(email);
+  if (authError) throw createAppError('AUTH_ERROR', authError.message, 500);
+
+  const { data, error } = await supabaseAdmin
+    .from('users')
+    .insert({ id: authUser.user.id, tenant_id: tenantId, email, full_name: fullName, role })
+    .select()
+    .single();
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  return data;
+}
+
+export async function updateUser(
+  tenantId: string,
+  userId: string,
+  updates: { isActive?: boolean; role?: string },
+) {
+  const dbUpdates: Record<string, unknown> = {};
+  if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
+  if (updates.role !== undefined) dbUpdates.role = updates.role;
+
+  const { data, error } = await supabaseAdmin
+    .from('users')
+    .update(dbUpdates)
+    .eq('id', userId)
+    .eq('tenant_id', tenantId)
+    .select()
+    .single();
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  return data;
+}
+
+export async function setTenantAiKeys(
+  tenantId: string,
+  keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string },
+) {
+  const updates: Record<string, string | null> = {};
+  if (keys.openaiKey !== undefined)
+    updates.openai_key_enc = keys.openaiKey ? encrypt(keys.openaiKey) : null;
+  if (keys.geminiKey !== undefined)
+    updates.gemini_key_enc = keys.geminiKey ? encrypt(keys.geminiKey) : null;
+  if (keys.anthropicKey !== undefined)
+    updates.anthropic_key_enc = keys.anthropicKey ? encrypt(keys.anthropicKey) : null;
+
+  const { error } = await supabaseAdmin
+    .from('tenant_ai_keys')
+    .upsert({ tenant_id: tenantId, ...updates, updated_at: new Date().toISOString() });
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+}

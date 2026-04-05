@@ -1,0 +1,262 @@
+import { supabase } from '../lib/supabase';
+import { useUiStore } from '../store/ui.store';
+import type {
+  Tenant,
+  User,
+  EmailFramework,
+  CallType,
+  Personality,
+  TtsVoice,
+  ResearchResult,
+  CoachingReport,
+  TranscriptTurn,
+  UsageDaily,
+} from '../types';
+
+const GATEWAY_URL = (import.meta.env.VITE_GATEWAY_URL as string) || 'http://localhost:3001';
+
+class GatewayError extends Error {
+  constructor(
+    public statusCode: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'GatewayError';
+  }
+}
+
+async function getToken(): Promise<string | null> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return session?.access_token ?? null;
+}
+
+async function gatewayFetch<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const token = await getToken();
+
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string>),
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  if (!(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const res = await fetch(`${GATEWAY_URL}${path}`, { ...options, headers });
+
+  if (res.status === 401) {
+    await supabase.auth.signOut();
+    window.location.href = '/login';
+    throw new GatewayError(401, 'UNAUTHORIZED', 'Session expired');
+  }
+
+  if (res.status === 403) {
+    const body = (await res.json()) as { error?: { code?: string; message?: string } };
+    if (
+      body.error?.code === 'DEMO_LIMIT_EXCEEDED' ||
+      body.error?.code === 'DEMO_EXPIRED'
+    ) {
+      useUiStore.getState().openUpgradeModal(body.error.message);
+      throw new GatewayError(403, body.error.code, body.error.message ?? 'Limit exceeded');
+    }
+    throw new GatewayError(403, body.error?.code ?? 'FORBIDDEN', body.error?.message ?? 'Forbidden');
+  }
+
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as {
+      error?: { code?: string; message?: string };
+    };
+    throw new GatewayError(
+      res.status,
+      body.error?.code ?? 'REQUEST_ERROR',
+      body.error?.message ?? `Request failed with status ${res.status}`,
+    );
+  }
+
+  return res.json() as Promise<T>;
+}
+
+// --- Tenant endpoints ---
+export const tenantApi = {
+  getMe: () => gatewayFetch<Tenant>('/tenants/me'),
+
+  list: () => gatewayFetch<Tenant[]>('/tenants'),
+
+  create: (data: {
+    name: string;
+    slug: string;
+    plan?: string;
+    ownerEmail: string;
+    ownerName: string;
+    maxUsers?: number;
+    aiProvider?: string;
+  }) =>
+    gatewayFetch<Tenant>('/tenants', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  update: (
+    id: string,
+    data: Partial<{
+      name: string;
+      plan: string;
+      isActive: boolean;
+      demoExpiresAt: string | null;
+      maxUsers: number;
+      aiProvider: string;
+      settings: Record<string, unknown>;
+    }>,
+  ) =>
+    gatewayFetch<Tenant>(`/tenants/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  getUsers: (tenantId: string) => gatewayFetch<User[]>(`/tenants/${tenantId}/users`),
+
+  inviteUser: (tenantId: string, data: { email: string; fullName: string; role?: string }) =>
+    gatewayFetch<User>(`/tenants/${tenantId}/users`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateUser: (
+    tenantId: string,
+    userId: string,
+    data: { isActive?: boolean; role?: string },
+  ) =>
+    gatewayFetch<User>(`/tenants/${tenantId}/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  setAiKeys: (
+    tenantId: string,
+    keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string },
+  ) =>
+    gatewayFetch<{ success: boolean }>(`/tenants/${tenantId}/ai-keys`, {
+      method: 'PUT',
+      body: JSON.stringify(keys),
+    }),
+};
+
+// --- AI endpoints ---
+export const aiApi = {
+  generateEmails: (data: {
+    prospectName: string;
+    prospectTitle: string;
+    prospectCompany: string;
+    signal?: string;
+    socialProof?: string;
+    framework: EmailFramework;
+    senderName?: string;
+    senderTitle?: string;
+  }) =>
+    gatewayFetch<{ content: string; framework: EmailFramework; model: string }>(
+      '/ai/generate-emails',
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      },
+    ),
+
+  research: (data: { company: string; prospectName?: string; prospectUrl?: string }) =>
+    gatewayFetch<{ data: ResearchResult; model: string }>('/ai/research', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  chat: (data: {
+    callType: CallType;
+    persona: {
+      name: string;
+      title: string;
+      company: string;
+      personality?: Personality;
+    };
+    language: string;
+    history: { role: 'user' | 'assistant'; content: string }[];
+    userMessage: string;
+    turnIndex: number;
+  }) =>
+    gatewayFetch<{ prospectResponse: string; warmthDelta: number; model: string }>('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  coach: (data: {
+    callType: string;
+    transcript: TranscriptTurn[];
+    finalWarmth: number;
+    durationSeconds: number;
+  }) =>
+    gatewayFetch<{ report: CoachingReport; model: string }>('/ai/coach', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  transcribe: async (audioBlob: Blob): Promise<{ text: string }> => {
+    const token = await getToken();
+    const formData = new FormData();
+    formData.append('file', audioBlob, 'audio.webm');
+
+    const res = await fetch(`${GATEWAY_URL}/ai/transcribe`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
+    });
+
+    if (!res.ok) throw new GatewayError(res.status, 'TRANSCRIBE_ERROR', 'Transcription failed');
+    return res.json() as Promise<{ text: string }>;
+  },
+
+  tts: async (text: string, voice: TtsVoice = 'nova'): Promise<Blob> => {
+    const token = await getToken();
+    const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ text, voice }),
+    });
+
+    if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');
+    return res.blob();
+  },
+};
+
+// --- Usage endpoints ---
+export const usageApi = {
+  getSummary: () =>
+    gatewayFetch<{ today: UsageDaily | null; last30Days: UsageDaily[]; demoLimits: unknown }>(
+      '/usage/summary',
+    ),
+
+  getEvents: (params?: { page?: number; limit?: number; feature?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    if (params?.feature) q.set('feature', params.feature);
+    return gatewayFetch<{ data: unknown[]; total: number; page: number; limit: number }>(
+      `/usage/events?${q}`,
+    );
+  },
+
+  getAdminUsage: () => gatewayFetch<unknown[]>('/admin/usage'),
+
+  getTenantUsage: (tenantId: string) =>
+    gatewayFetch<UsageDaily[]>(`/admin/tenants/${tenantId}/usage`),
+};
+
+export { GatewayError };

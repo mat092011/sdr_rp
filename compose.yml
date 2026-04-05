@@ -1,0 +1,28 @@
+version: '3.9'
+
+services:
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile.dev
+    ports:
+      - '3001:3001'
+    env_file:
+      - ./gateway/.env
+    volumes:
+      - ./gateway/src:/app/src
+    depends_on:
+      - supabase-db
+
+  supabase-db:
+    image: supabase/postgres:15.1.1.55
+    ports:
+      - '54322:5432'
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - supabase_data:/var/lib/postgresql/data
+
+volumes:
+  supabase_data:
