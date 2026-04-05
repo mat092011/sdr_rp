@@ -53,7 +53,7 @@ No shared packages layer — premature at this scale.
 ## Phase 1 — Auth & Multi-Tenancy
 
 ### Database migrations (in order)
-1. `tenants` — id, name, slug, plan, is_active, demo_expires_at, max_users, ai_provider, settings jsonb, created_at
+1. `tenants` — id, name, slug, plan, is_active, demo_mode boolean DEFAULT true, max_users, ai_provider, settings jsonb, created_at
 2. `users` — id (matches auth.users.id), tenant_id, email, full_name, role, is_active, last_seen_at, created_at
 3. `tenant_ai_keys` — id, tenant_id (unique), openai_key_enc, gemini_key_enc, anthropic_key_enc, updated_at
 4. `usage_events` — id, tenant_id, user_id, event_type, feature, tokens_in, tokens_out, ai_provider, ai_model, metadata jsonb, created_at
@@ -75,14 +75,14 @@ Indexes: `(tenant_id, created_at)` and `(tenant_id, event_type, created_at)` on 
 Applied to every route except `GET /health`:
 1. **`authenticate`** — verifies Supabase JWT, attaches `request.user = { id, tenantId, role }`
 2. **`resolveTenant`** — loads tenant row from DB, attaches `request.tenant`
-3. **`enforceDemo`** — if `plan === 'demo'` and `demo_expires_at` is past, blocks all AI routes with 403
+3. **`enforceDemo`** — if `tenant.demo_mode === true`, enforces daily quotas on AI routes (403 on limit hit)
 
 ### Gateway routes (Phase 1)
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | POST | `/tenants` | super-admin | Create tenant + owner user, send magic link invite |
 | GET | `/tenants` | super-admin | List all tenants |
-| PATCH | `/tenants/:id` | super-admin | Update plan, settings, demo expiry |
+| PATCH | `/tenants/:id` | super-admin | Update plan, settings, demo_mode toggle |
 | GET | `/tenants/:id/users` | admin/owner | List users for tenant |
 | POST | `/tenants/:id/users` | admin/owner | Invite user (Supabase magic link) |
 | PATCH | `/tenants/:id/users/:userId` | admin/owner | Activate/deactivate user |
@@ -96,7 +96,7 @@ AI key encryption: AES-256-GCM via Node.js `crypto`, key from `ENCRYPTION_KEY` e
 - `/login` — email + password + magic link (Supabase Auth)
 - `/admin/users` — user list, invite form, deactivate toggle
 - `/admin/ai-keys` — form to set OpenAI/Gemini/Anthropic keys per tenant
-- `/superadmin/tenants` — tenant list, create/edit modal, demo toggle
+- `/superadmin/tenants` — tenant list, create/edit modal, inline demo mode toggle switch per tenant row
 
 **Providers & hooks:**
 - `TenantProvider` — wraps app, loads tenant config on auth, exposes `useTenant()`
@@ -104,7 +104,7 @@ AI key encryption: AES-256-GCM via Node.js `crypto`, key from `ENCRYPTION_KEY` e
 - `RoleGuard` — wraps admin/owner-only sections
 
 **Components:**
-- `DemoBanner` — persistent top bar when `plan === 'demo'`, shows days remaining
+- `DemoBanner` — persistent top bar when `tenant.demo_mode === true`
 - `UpgradeModal` — triggered by 403 `DEMO_LIMIT_EXCEEDED` responses via a simple event emitter (avoids prop-drilling)
 
 **Deliverable:** Super-admin can create a tenant. Tenant owner can log in, invite users, set their AI provider keys.
@@ -167,7 +167,7 @@ Authenticated users land on a sidebar layout with four tabs: Generate, Research,
 - Response renders one draft card per framework selected
   - Each card: copy button + "Open in Gmail" link (mailto)
   - Framework D: renders as accordion, one card per touch in the 5-touch sequence
-- Demo quota remaining shown below submit button when in demo mode
+- Demo quota remaining shown below submit button when `tenant.demo_mode === true`
 
 ### Research tab (`/research`)
 - Single input: company name or LinkedIn URL
@@ -175,7 +175,7 @@ Authenticated users land on a sidebar layout with four tabs: Generate, Research,
 - Results: signal cards list
   - Each card: signal type, strength badge (weak/medium/strong), one-paragraph summary, suggested framework badge
   - "Use in Generate" button: pre-fills Generate form with signal as context, navigates to `/generate`
-- Demo quota remaining shown when in demo mode
+- Demo quota remaining shown when `tenant.demo_mode === true`
 
 ### Train tab (`/train`)
 Three screens managed by local state machine:
