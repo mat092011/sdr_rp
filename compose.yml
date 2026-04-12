@@ -1,5 +1,9 @@
 version: '3.9'
 
+# Supabase is managed by the Supabase CLI (npx supabase start).
+# This compose file is for the gateway + frontend in Docker (optional).
+# For dev, prefer: npm run dev:gateway && npm run dev:frontend
+
 services:
   gateway:
     build:
@@ -11,18 +15,5 @@ services:
       - ./gateway/.env
     volumes:
       - ./gateway/src:/app/src
-    depends_on:
-      - supabase-db
-
-  supabase-db:
-    image: supabase/postgres:15.1.1.55
-    ports:
-      - '54322:5432'
-    environment:
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
-    volumes:
-      - supabase_data:/var/lib/postgresql/data
-
-volumes:
-  supabase_data:
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'

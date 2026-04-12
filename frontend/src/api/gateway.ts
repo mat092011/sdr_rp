@@ -54,9 +54,8 @@ async function gatewayFetch<T>(
   const res = await fetch(`${GATEWAY_URL}${path}`, { ...options, headers });
 
   if (res.status === 401) {
-    await supabase.auth.signOut();
-    window.location.href = '/login';
-    throw new GatewayError(401, 'UNAUTHORIZED', 'Session expired');
+    const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+    throw new GatewayError(401, body.error?.code ?? 'UNAUTHORIZED', body.error?.message ?? 'Unauthorized');
   }
 
   if (res.status === 403) {

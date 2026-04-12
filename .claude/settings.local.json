@@ -16,7 +16,25 @@
       "Bash(git commit:*)",
       "Bash(npx tsc:*)",
       "Bash(git -C /d/Projects/sdr_rp log --oneline -10)",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(wc -l /d/Projects/sdr_rp/supabase/migrations/*.sql)",
+      "Bash(supabase --version)",
+      "Bash(docker --version)",
+      "Bash(npx supabase:*)",
+      "Bash(winget install:*)",
+      "Bash(node -e \"console.log\\(require\\('crypto'\\).randomBytes\\(32\\).toString\\('hex'\\)\\)\")",
+      "Bash(echo \"Gateway PID: $!\")",
+      "Bash(npm list:*)",
+      "Bash(netstat -ano)",
+      "Bash(taskkill //F //PID 11388)",
+      "Bash(WMIC PATH win32_process WHERE \"ProcessId=11388\" GET ProcessId,CommandLine)",
+      "Bash(powershell -command \"Get-Process -Id 11388 | Select-Object Name, Path\")",
+      "Bash(powershell -command \"Stop-Process -Id 11388 -Force\")",
+      "Bash(psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c ':*)",
+      "Bash(findstr :3001)",
+      "Bash(findstr LISTENING)",
+      "Bash(taskkill /PID 18992 /F)",
+      "Bash(cmd /c \"taskkill /PID 18992 /F\")"
     ]
   }
 }

@@ -6,6 +6,8 @@ CREATE OR REPLACE FUNCTION public.custom_access_token_hook(event jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
+SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
   claims jsonb;
@@ -29,6 +31,9 @@ BEGIN
   RETURN jsonb_set(event, '{claims}', claims);
 END;
 $$;
+
+-- Must be owned by a superuser for SECURITY DEFINER to bypass RLS
+ALTER FUNCTION public.custom_access_token_hook(jsonb) OWNER TO postgres;
 
 -- Grant execute to supabase_auth_admin (required for the hook)
 GRANT EXECUTE ON FUNCTION public.custom_access_token_hook TO supabase_auth_admin;

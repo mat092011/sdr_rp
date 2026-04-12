@@ -1,12 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 
 type Tab = 'password' | 'magic';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { session, isLoading: authLoading } = useAuth();
   const [tab, setTab] = useState<Tab>('password');
+
+  // Redirect once the session is confirmed in context (avoids race condition)
+  useEffect(() => {
+    if (!authLoading && session) {
+      navigate('/', { replace: true });
+    }
+  }, [session, authLoading, navigate]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -23,7 +32,7 @@ export function LoginPage() {
         setError(authError.message);
         return;
       }
-      navigate('/');
+      // Navigation handled by the useEffect above once session state updates
     } catch {
       setError('An unexpected error occurred. Please try again.');
     } finally {
