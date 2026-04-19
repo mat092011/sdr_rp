@@ -1,8 +1,8 @@
 import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import jwt from 'jsonwebtoken';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { config } from '../config.js';
-import type { UserContext, UserRole } from '../types/index.js';
+import type { UserRole } from '../types/index.js';
 
 interface SupabaseJwtPayload {
   sub: string;
@@ -14,9 +14,12 @@ interface SupabaseJwtPayload {
   exp?: number;
 }
 
+const JWKS = createRemoteJWKSet(
+  new URL(`${config.SUPABASE_URL}/auth/v1/.well-known/jwks.json`),
+);
+
 export const authPlugin = fp(async (fastify: FastifyInstance) => {
   fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
-    // Skip auth for health check
     if (request.url === '/health') return;
 
     const authHeader = request.headers.authorization;
@@ -30,7 +33,8 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
 
     let payload: SupabaseJwtPayload;
     try {
-      payload = jwt.verify(token, Buffer.from(config.JWT_SECRET, 'base64')) as SupabaseJwtPayload;
+      const { payload: verified } = await jwtVerify(token, JWKS);
+      payload = verified as unknown as SupabaseJwtPayload;
     } catch {
       return reply.status(401).send({
         error: { code: 'UNAUTHORIZED', message: 'Invalid or expired token' },
