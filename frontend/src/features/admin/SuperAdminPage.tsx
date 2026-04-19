@@ -385,10 +385,7 @@ export function SuperAdminPage() {
                   </td>
                   <td className="px-4 py-3 text-gray-500 capitalize">{tenant.aiProvider}</td>
                   <td className="px-4 py-3 text-gray-500">
-                    {/* createdAt not on Tenant type, show plan expiry if demo */}
-                    {tenant.demoExpiresAt
-                      ? `Expires ${new Date(tenant.demoExpiresAt).toLocaleDateString()}`
-                      : '—'}
+                    {new Date(tenant.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button
