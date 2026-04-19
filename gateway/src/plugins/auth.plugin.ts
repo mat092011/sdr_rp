@@ -2,17 +2,8 @@ import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { config } from '../config.js';
+import { supabaseAdmin } from '../lib/supabase.js';
 import type { UserRole } from '../types/index.js';
-
-interface SupabaseJwtPayload {
-  sub: string;
-  email: string;
-  role?: string;
-  tenant_id?: string;
-  user_active?: boolean;
-  aud?: string;
-  exp?: number;
-}
 
 const JWKS = createRemoteJWKSet(
   new URL(`${config.SUPABASE_URL}/auth/v1/.well-known/jwks.json`),
@@ -31,36 +22,39 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
 
     const token = authHeader.slice(7);
 
-    let payload: SupabaseJwtPayload;
+    let sub: string;
     try {
-      const { payload: verified } = await jwtVerify(token, JWKS);
-      payload = verified as unknown as SupabaseJwtPayload;
+      const { payload } = await jwtVerify(token, JWKS);
+      sub = payload.sub!;
     } catch {
       return reply.status(401).send({
         error: { code: 'UNAUTHORIZED', message: 'Invalid or expired token' },
       });
     }
 
-    if (payload.user_active === false) {
+    const { data: user } = await supabaseAdmin
+      .from('users')
+      .select('id, tenant_id, email, role, is_active')
+      .eq('id', sub)
+      .single();
+
+    if (!user) {
+      return reply.status(401).send({
+        error: { code: 'UNAUTHORIZED', message: 'User not found' },
+      });
+    }
+
+    if (!user.is_active) {
       return reply.status(401).send({
         error: { code: 'UNAUTHORIZED', message: 'User account has been deactivated' },
       });
     }
 
-    if (!payload.tenant_id && payload.role !== 'superadmin') {
-      return reply.status(401).send({
-        error: {
-          code: 'UNAUTHORIZED',
-          message: 'Token missing tenant context. Ensure your account is linked to a tenant.',
-        },
-      });
-    }
-
     request.user = {
-      id: payload.sub,
-      tenantId: payload.tenant_id ?? 'platform',
-      email: payload.email ?? '',
-      role: (payload.role as UserRole) ?? 'user',
+      id: user.id,
+      tenantId: user.tenant_id ?? 'platform',
+      email: user.email,
+      role: user.role as UserRole,
     };
   });
 });
