@@ -6,6 +6,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { DemoBanner } from './components/DemoBanner';
 import { UpgradeModal } from './components/UpgradeModal';
 import { LoginPage } from './features/auth/LoginPage';
+import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { GeneratePage } from './features/generate/GeneratePage';
 import { ResearchPage } from './features/research/ResearchPage';
 import { TrainPage } from './features/train/TrainPage';
@@ -158,6 +159,7 @@ function AppShell() {
       <main className="min-h-[calc(100vh-3.5rem)]">
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/" element={<Navigate to="/generate" replace />} />
 
           <Route
