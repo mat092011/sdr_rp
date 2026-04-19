@@ -30,7 +30,7 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
 
     let payload: SupabaseJwtPayload;
     try {
-      payload = jwt.verify(token, config.JWT_SECRET) as SupabaseJwtPayload;
+      payload = jwt.verify(token, Buffer.from(config.JWT_SECRET, 'base64')) as SupabaseJwtPayload;
     } catch {
       return reply.status(401).send({
         error: { code: 'UNAUTHORIZED', message: 'Invalid or expired token' },
