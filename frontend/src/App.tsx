@@ -7,6 +7,7 @@ import { DemoBanner } from './components/DemoBanner';
 import { UpgradeModal } from './components/UpgradeModal';
 import { LoginPage } from './features/auth/LoginPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
+import { AcceptInvitePage } from './features/auth/AcceptInvitePage';
 import { GeneratePage } from './features/generate/GeneratePage';
 import { ResearchPage } from './features/research/ResearchPage';
 import { TrainPage } from './features/train/TrainPage';
@@ -160,6 +161,7 @@ function AppShell() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/accept-invite" element={<AcceptInvitePage />} />
           <Route path="/" element={<Navigate to="/generate" replace />} />
 
           <Route

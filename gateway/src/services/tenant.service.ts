@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '../lib/supabase.js';
 import { encrypt } from './encryption.js';
 import { createAppError } from '../types/index.js';
+import { config } from '../config.js';
 
 function mapTenant(t: Record<string, unknown>) {
   return {
@@ -68,7 +69,7 @@ export async function createTenant(params: CreateTenantParams) {
   // Create Supabase auth user (sends magic link invite)
   const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
     ownerEmail,
-    { data: { full_name: ownerName } },
+    { data: { full_name: ownerName }, redirectTo: `${config.FRONTEND_URL}/accept-invite` },
   );
 
   if (authError) {
@@ -148,7 +149,9 @@ export async function listTenantUsers(tenantId: string) {
 
 export async function inviteUser(tenantId: string, email: string, fullName: string, role: string) {
   const { data: authUser, error: authError } =
-    await supabaseAdmin.auth.admin.inviteUserByEmail(email);
+    await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+      redirectTo: `${config.FRONTEND_URL}/accept-invite`,
+    });
   if (authError) throw createAppError('AUTH_ERROR', authError.message, 500);
 
   const { data, error } = await supabaseAdmin

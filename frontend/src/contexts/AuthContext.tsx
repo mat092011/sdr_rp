@@ -27,6 +27,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'PASSWORD_RECOVERY') {
         window.location.replace('/reset-password');
       }
+      if (event === 'SIGNED_IN') {
+        const hash = new URLSearchParams(window.location.hash.slice(1));
+        if (hash.get('type') === 'invite') {
+          window.location.replace('/accept-invite');
+        }
+      }
     });
 
     return () => subscription.unsubscribe();
