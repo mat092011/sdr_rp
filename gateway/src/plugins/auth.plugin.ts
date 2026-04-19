@@ -9,6 +9,7 @@ interface SupabaseJwtPayload {
   email: string;
   role?: string;
   tenant_id?: string;
+  user_active?: boolean;
   aud?: string;
   exp?: number;
 }
@@ -33,6 +34,12 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
     } catch {
       return reply.status(401).send({
         error: { code: 'UNAUTHORIZED', message: 'Invalid or expired token' },
+      });
+    }
+
+    if (payload.user_active === false) {
+      return reply.status(401).send({
+        error: { code: 'UNAUTHORIZED', message: 'User account has been deactivated' },
       });
     }
 

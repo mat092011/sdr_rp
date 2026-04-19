@@ -90,11 +90,10 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
   fastify.post('/tenants/:id/users', async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    if (
-      request.user.role !== 'superadmin' &&
-      request.user.tenantId !== id &&
-      !['owner', 'admin'].includes(request.user.role)
-    ) {
+    const canInvite =
+      request.user.role === 'superadmin' ||
+      (request.user.tenantId === id && ['owner', 'admin'].includes(request.user.role));
+    if (!canInvite) {
       throw createAppError('FORBIDDEN', 'Access denied', 403);
     }
 
@@ -113,11 +112,10 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
   fastify.patch('/tenants/:id/users/:userId', async (request, reply) => {
     const { id, userId } = request.params as { id: string; userId: string };
 
-    if (
-      request.user.role !== 'superadmin' &&
-      request.user.tenantId !== id &&
-      !['owner', 'admin'].includes(request.user.role)
-    ) {
+    const canUpdate =
+      request.user.role === 'superadmin' ||
+      (request.user.tenantId === id && ['owner', 'admin'].includes(request.user.role));
+    if (!canUpdate) {
       throw createAppError('FORBIDDEN', 'Access denied', 403);
     }
 
