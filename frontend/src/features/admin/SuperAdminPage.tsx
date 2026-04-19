@@ -108,7 +108,7 @@ function NewTenantModal({ onClose }: { onClose: () => void }) {
                 value={form.slug}
                 onChange={(e) => set('slug', e.target.value)}
                 placeholder="acme-corp"
-                pattern="[a-z0-9-]+"
+                pattern="[a-z0-9\-]+"
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
               <p className="text-xs text-gray-400 mt-1">Lowercase letters, numbers, and hyphens only.</p>
