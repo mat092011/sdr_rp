@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 
@@ -8,15 +8,7 @@ export function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-
-  // Supabase exchanges the token from the URL hash and fires PASSWORD_RECOVERY
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') setReady(true);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+  const ready = true;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,14 +52,8 @@ export function ResetPasswordPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 px-8 py-10">
           <h1 className="text-2xl font-bold text-gray-900 text-center mb-1">Set new password</h1>
           <p className="text-sm text-gray-500 text-center mb-8">
-            {ready ? 'Choose a strong password for your account.' : 'Validating your reset link…'}
+            Choose a strong password for your account.
           </p>
-
-          {!ready && (
-            <div className="flex justify-center py-4">
-              <div className="w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full animate-spin" />
-            </div>
-          )}
 
           {ready && (
             <form onSubmit={handleSubmit} className="space-y-4">
