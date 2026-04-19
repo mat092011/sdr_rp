@@ -20,7 +20,7 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
     const audioBuffer = Buffer.concat(chunks);
     const filename = data.filename || 'audio.webm';
 
-    const result = await transcribe(audioBuffer, filename);
+    const result = await transcribe(tenant.id, audioBuffer, filename);
     const durationSeconds = Math.round(audioBuffer.length / 16000); // rough estimate
 
     await track({

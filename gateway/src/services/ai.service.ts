@@ -128,8 +128,8 @@ export async function chatComplete(
   throw new Error(`Unsupported provider: ${provider}`);
 }
 
-export async function transcribe(audioBuffer: Buffer, filename: string): Promise<{ text: string }> {
-  const apiKey = config.OPENAI_API_KEY;
+export async function transcribe(tenantId: string, audioBuffer: Buffer, filename: string): Promise<{ text: string }> {
+  const apiKey = await resolveApiKey(tenantId, 'openai');
   const client = new OpenAI({ apiKey });
 
   const file = new File([audioBuffer], filename, { type: 'audio/webm' });
@@ -142,10 +142,11 @@ export async function transcribe(audioBuffer: Buffer, filename: string): Promise
 }
 
 export async function textToSpeech(
+  tenantId: string,
   text: string,
   voice: 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer' = 'nova',
 ): Promise<NodeJS.ReadableStream> {
-  const apiKey = config.OPENAI_API_KEY;
+  const apiKey = await resolveApiKey(tenantId, 'openai');
   const client = new OpenAI({ apiKey });
 
   const response = await client.audio.speech.create({

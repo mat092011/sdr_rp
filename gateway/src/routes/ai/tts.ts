@@ -13,7 +13,7 @@ export async function ttsRoutes(fastify: FastifyInstance) {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    const audioStream = await textToSpeech(body.text, body.voice);
+    const audioStream = await textToSpeech(tenant.id, body.text, body.voice);
 
     await track({
       tenantId: tenant.id,
