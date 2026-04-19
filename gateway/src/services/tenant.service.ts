@@ -2,6 +2,35 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { encrypt } from './encryption.js';
 import { createAppError } from '../types/index.js';
 
+function mapTenant(t: Record<string, unknown>) {
+  return {
+    id: t.id,
+    name: t.name,
+    slug: t.slug,
+    plan: t.plan,
+    isActive: t.is_active,
+    demoExpiresAt: t.demo_expires_at,
+    maxUsers: t.max_users,
+    aiProvider: t.ai_provider,
+    settings: t.settings,
+    createdAt: t.created_at,
+    users: t.users,
+  };
+}
+
+function mapUser(u: Record<string, unknown>) {
+  return {
+    id: u.id,
+    tenantId: u.tenant_id,
+    email: u.email,
+    fullName: u.full_name,
+    role: u.role,
+    isActive: u.is_active,
+    lastSeenAt: u.last_seen_at,
+    createdAt: u.created_at,
+  };
+}
+
 export interface CreateTenantParams {
   name: string;
   slug: string;
@@ -61,7 +90,7 @@ export async function createTenant(params: CreateTenantParams) {
     throw createAppError('DB_ERROR', userError.message, 500);
   }
 
-  return tenant;
+  return mapTenant(tenant as Record<string, unknown>);
 }
 
 export async function listTenants() {
@@ -71,7 +100,7 @@ export async function listTenants() {
     .order('created_at', { ascending: false });
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return data;
+  return (data as Record<string, unknown>[]).map(mapTenant);
 }
 
 export async function updateTenant(
@@ -103,7 +132,7 @@ export async function updateTenant(
     .single();
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return data;
+  return mapTenant(data as Record<string, unknown>);
 }
 
 export async function listTenantUsers(tenantId: string) {
@@ -114,7 +143,7 @@ export async function listTenantUsers(tenantId: string) {
     .order('created_at', { ascending: false });
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return data;
+  return (data as Record<string, unknown>[]).map(mapUser);
 }
 
 export async function inviteUser(tenantId: string, email: string, fullName: string, role: string) {
@@ -129,7 +158,7 @@ export async function inviteUser(tenantId: string, email: string, fullName: stri
     .single();
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return data;
+  return mapUser(data as Record<string, unknown>);
 }
 
 export async function updateUser(
@@ -150,7 +179,7 @@ export async function updateUser(
     .single();
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return data;
+  return mapUser(data as Record<string, unknown>);
 }
 
 export async function setTenantAiKeys(
