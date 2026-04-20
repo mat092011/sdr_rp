@@ -14,6 +14,9 @@ import { TrainPage } from './features/train/TrainPage';
 import { ReportPage } from './features/report/ReportPage';
 import { TenantAdminPage } from './features/admin/TenantAdminPage';
 import { SuperAdminPage } from './features/admin/SuperAdminPage';
+import { LandingPage } from './features/landing/LandingPage';
+import { PricingPage } from './features/landing/PricingPage';
+import { PlatformPage } from './features/landing/PlatformPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,7 +57,7 @@ function NavBar() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
-            <span className="text-sm font-bold text-gray-900">SalesOS</span>
+            <span className="text-sm font-bold text-gray-900">Neurobound</span>
           </div>
 
           {/* Main nav */}
@@ -152,12 +155,14 @@ function AppShell() {
     <>
       <DemoBanner />
       <NavBar />
-      <main className="min-h-[calc(100vh-3.5rem)]">
+      <main>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
-          <Route path="/" element={<Navigate to="/generate" replace />} />
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/platform" element={<PlatformPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
 
           <Route
             path="/generate"

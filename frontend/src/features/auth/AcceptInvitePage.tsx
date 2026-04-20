@@ -43,12 +43,12 @@ export function AcceptInvitePage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
-            <span className="text-xl font-bold text-gray-900 tracking-tight">SalesOS</span>
+            <span className="text-xl font-bold text-gray-900 tracking-tight">Neurobound</span>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 px-8 py-10">
-          <h1 className="text-2xl font-bold text-gray-900 text-center mb-1">Welcome to SalesOS</h1>
+          <h1 className="text-2xl font-bold text-gray-900 text-center mb-1">Welcome to Neurobound</h1>
           <p className="text-sm text-gray-500 text-center mb-8">Set a password to activate your account.</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
