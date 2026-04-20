@@ -9,7 +9,7 @@ import { errorHandler } from './plugins/error-handler.js';
 import { authPlugin } from './plugins/auth.plugin.js';
 import { tenantPlugin } from './plugins/tenant.plugin.js';
 import { healthRoutes } from './routes/health.js';
-import { tenantRoutes, tenantUserRoutes, aiKeyRoutes, adminUserRoutes } from './routes/tenants/index.js';
+import { tenantRoutes, tenantUserRoutes, aiKeyRoutes, adminUserRoutes, userSelfRoutes } from './routes/tenants/index.js';
 import { generateEmailsRoutes } from './routes/ai/generate-emails.js';
 import { researchRoutes } from './routes/ai/research.js';
 import { chatRoutes } from './routes/ai/chat.js';
@@ -59,6 +59,7 @@ async function buildApp() {
   await fastify.register(tenantRoutes);
   await fastify.register(tenantUserRoutes);
   await fastify.register(aiKeyRoutes);
+  await fastify.register(userSelfRoutes);
   await fastify.register(adminUserRoutes);
   await fastify.register(generateEmailsRoutes);
   await fastify.register(researchRoutes);

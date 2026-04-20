@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Tenant } from '../types';
-import { tenantApi } from '../api/gateway';
+import { tenantApi, userApi } from '../api/gateway';
 import { useAuth } from './AuthContext';
 
 interface TenantContextValue {
   tenant: Tenant | null;
+  role: string | null;
   isLoading: boolean;
   isDemo: boolean;
   refresh: () => Promise<void>;
@@ -16,19 +17,23 @@ const TenantContext = createContext<TenantContextValue | null>(null);
 export function TenantProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const [tenant, setTenant] = useState<Tenant | null>(null);
+  const [role, setRole] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const loadTenant = async () => {
     if (!session) {
       setTenant(null);
+      setRole(null);
       return;
     }
     setIsLoading(true);
     try {
-      const t = await tenantApi.getMe();
+      const [t, u] = await Promise.all([tenantApi.getMe(), userApi.getMe()]);
       setTenant(t);
+      setRole(u.role);
     } catch {
       setTenant(null);
+      setRole(null);
     } finally {
       setIsLoading(false);
     }
@@ -41,7 +46,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const isDemo = tenant?.plan === 'demo';
 
   return (
-    <TenantContext.Provider value={{ tenant, isLoading, isDemo, refresh: loadTenant }}>
+    <TenantContext.Provider value={{ tenant, role, isLoading, isDemo, refresh: loadTenant }}>
       {children}
     </TenantContext.Provider>
   );

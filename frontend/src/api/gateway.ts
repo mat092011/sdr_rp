@@ -84,6 +84,12 @@ async function gatewayFetch<T>(
   return res.json() as Promise<T>;
 }
 
+// --- User self endpoint ---
+export const userApi = {
+  getMe: () =>
+    gatewayFetch<{ id: string; email: string; role: string; tenantId: string }>('/users/me'),
+};
+
 // --- Tenant endpoints ---
 export const tenantApi = {
   getMe: () => gatewayFetch<Tenant>('/tenants/me'),

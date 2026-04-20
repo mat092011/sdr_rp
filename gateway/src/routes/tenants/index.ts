@@ -130,6 +130,18 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
   });
 }
 
+export async function userSelfRoutes(fastify: FastifyInstance) {
+  // GET /users/me — current user profile + role
+  fastify.get('/users/me', async (request, reply) => {
+    return reply.send({
+      id: request.user.id,
+      email: request.user.email,
+      role: request.user.role,
+      tenantId: request.user.tenantId,
+    });
+  });
+}
+
 export async function adminUserRoutes(fastify: FastifyInstance) {
   // GET /admin/users — all users across all tenants (super-admin only)
   fastify.get('/admin/users', async (request, reply) => {

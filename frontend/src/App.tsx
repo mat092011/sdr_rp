@@ -33,13 +33,8 @@ const NAV_LINKS = [
 
 function NavBar() {
   const { user, signOut } = useAuth();
-  const { tenant } = useTenant();
+  const { tenant, role } = useTenant();
   const navigate = useNavigate();
-
-  // Extract role from JWT app_metadata or user_metadata
-  const role =
-    (user?.app_metadata?.role as string | undefined) ??
-    (user?.user_metadata?.role as string | undefined);
 
   const handleSignOut = async () => {
     await signOut();
