@@ -121,7 +121,7 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
 
     const schema = z.object({
       isActive: z.boolean().optional(),
-      role: z.enum(['admin', 'user']).optional(),
+      role: z.enum(['owner', 'admin', 'user']).optional(),
     });
 
     const updates = schema.parse(request.body);
@@ -138,6 +138,22 @@ export async function adminUserRoutes(fastify: FastifyInstance) {
     }
     const users = await tenantService.listAllUsers();
     return reply.send(users);
+  });
+
+  // POST /admin/users/:userId/assign — assign orphaned auth user to a tenant
+  fastify.post('/admin/users/:userId/assign', async (request, reply) => {
+    if (request.user.role !== 'superadmin') {
+      throw createAppError('FORBIDDEN', 'Super-admin access required', 403);
+    }
+    const { userId } = request.params as { userId: string };
+    const schema = z.object({
+      tenantId: z.string().uuid(),
+      role: z.enum(['owner', 'admin', 'user']).default('user'),
+      fullName: z.string().min(1).optional(),
+    });
+    const body = schema.parse(request.body);
+    const user = await tenantService.assignOrphanedUser(userId, body.tenantId, body.role, body.fullName);
+    return reply.status(201).send(user);
   });
 }
 

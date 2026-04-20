@@ -163,6 +163,12 @@ export const tenantApi = {
         isOrphaned?: boolean;
       })[]
     >('/admin/users'),
+
+  assignOrphanedUser: (userId: string, data: { tenantId: string; role: string; fullName?: string }) =>
+    gatewayFetch<User>(`/admin/users/${userId}/assign`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };
 
 // --- AI endpoints ---

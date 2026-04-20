@@ -240,6 +240,32 @@ export async function listAllUsers() {
   return [...linked, ...orphaned];
 }
 
+export async function assignOrphanedUser(
+  userId: string,
+  tenantId: string,
+  role: string,
+  fullName?: string,
+) {
+  // Fetch email from auth.users
+  const { data: authUser, error: authErr } = await supabaseAdmin.auth.admin.getUserById(userId);
+  if (authErr || !authUser.user) throw createAppError('NOT_FOUND', 'Auth user not found', 404);
+
+  const email = authUser.user.email ?? '';
+  const name = fullName ?? (authUser.user.user_metadata?.full_name as string | null) ?? email;
+
+  const { data, error } = await supabaseAdmin
+    .from('users')
+    .insert({ id: userId, tenant_id: tenantId, email, full_name: name, role })
+    .select()
+    .single();
+
+  if (error) {
+    if (error.code === '23505') throw createAppError('CONFLICT', 'User already assigned to a tenant', 409);
+    throw createAppError('DB_ERROR', error.message, 500);
+  }
+  return mapUser(data as Record<string, unknown>);
+}
+
 export async function setTenantAiKeys(
   tenantId: string,
   keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string },
