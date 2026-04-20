@@ -184,7 +184,7 @@ function TrainMock() {
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#00d4ff', boxShadow: '0 0 8px #00d4ff', animation: 'pulse 2s infinite' }} />
         <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff' }}>Live call simulation — AI Buyer: Sarah, VP Ops</span>
       </div>
-      <div style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: 220, overflowY: 'auto' }}>
+      <div className="train-mock-scroll" style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: 220, overflowY: 'auto' }}>
         {messages.map((m, i) => (
           <div key={i} style={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
             <div style={{
@@ -465,6 +465,11 @@ export function PlatformPage() {
       <style>{`
         * { box-sizing: border-box; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .train-mock-scroll::-webkit-scrollbar { width: 4px; }
+        .train-mock-scroll::-webkit-scrollbar-track { background: transparent; }
+        .train-mock-scroll::-webkit-scrollbar-thumb { background: rgba(77,120,255,0.25); border-radius: 999px; }
+        .train-mock-scroll::-webkit-scrollbar-thumb:hover { background: rgba(77,120,255,0.45); }
+        .train-mock-scroll { scrollbar-width: thin; scrollbar-color: rgba(77,120,255,0.25) transparent; }
       `}</style>
     </div>
   );

@@ -634,17 +634,17 @@ function TenantsTab() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-6">
-          <div className="bg-white border border-gray-200 rounded-xl px-5 py-3">
-            <p className="text-xs text-gray-500">Total tenants</p>
-            <p className="text-2xl font-bold text-gray-900">{tenants.length}</p>
+          <div className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3">
+            <p className="text-xs text-gray-400">Total tenants</p>
+            <p className="text-2xl font-bold text-white">{tenants.length}</p>
           </div>
-          <div className="bg-white border border-gray-200 rounded-xl px-5 py-3">
-            <p className="text-xs text-gray-500">Active</p>
-            <p className="text-2xl font-bold text-green-600">{activeTenants}</p>
+          <div className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3">
+            <p className="text-xs text-gray-400">Active</p>
+            <p className="text-2xl font-bold text-green-400">{activeTenants}</p>
           </div>
-          <div className="bg-white border border-gray-200 rounded-xl px-5 py-3">
-            <p className="text-xs text-gray-500">Inactive</p>
-            <p className="text-2xl font-bold text-gray-400">{tenants.length - activeTenants}</p>
+          <div className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3">
+            <p className="text-xs text-gray-400">Inactive</p>
+            <p className="text-2xl font-bold text-gray-500">{tenants.length - activeTenants}</p>
           </div>
         </div>
         <button
@@ -661,40 +661,40 @@ function TenantsTab() {
       ) : tenants.length === 0 ? (
         <div className="text-center py-16 text-sm text-gray-500">No tenants yet. Create the first one.</div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-gray-800 border-b border-gray-700">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Name</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Slug</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Plan</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Provider</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Users</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Created</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Name</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Slug</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Plan</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Status</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Provider</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Users</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Created</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-700/50">
               {tenants.map((tenant: Tenant) => (
-                <tr key={tenant.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-900">{tenant.name}</td>
-                  <td className="px-4 py-3 text-gray-500 font-mono text-xs">{tenant.slug}</td>
+                <tr key={tenant.id} className="hover:bg-gray-800/40">
+                  <td className="px-4 py-3 font-medium text-white">{tenant.name}</td>
+                  <td className="px-4 py-3 text-gray-400 font-mono text-xs">{tenant.slug}</td>
                   <td className="px-4 py-3"><PlanBadge plan={tenant.plan} /></td>
                   <td className="px-4 py-3"><StatusBadge active={tenant.isActive} /></td>
-                  <td className="px-4 py-3 text-gray-500 capitalize">{tenant.aiProvider}</td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">
+                  <td className="px-4 py-3 text-gray-400 capitalize">{tenant.aiProvider}</td>
+                  <td className="px-4 py-3 text-gray-400 text-xs">
                     {Array.isArray((tenant as unknown as { users: { count: number }[] }).users)
                       ? (tenant as unknown as { users: { count: number }[] }).users[0]?.count ?? 0
                       : '—'}{' '}
                     / {tenant.maxUsers}
                   </td>
-                  <td className="px-4 py-3 text-gray-500">{new Date(tenant.createdAt).toLocaleDateString()}</td>
+                  <td className="px-4 py-3 text-gray-400">{new Date(tenant.createdAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => setUsersTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50">Users</button>
-                      <button onClick={() => setKeysTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50">Keys</button>
-                      <button onClick={() => setEditingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50">Edit</button>
+                      <button onClick={() => setUsersTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">Users</button>
+                      <button onClick={() => setKeysTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">Keys</button>
+                      <button onClick={() => setEditingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">Edit</button>
                     </div>
                   </td>
                 </tr>
@@ -934,7 +934,7 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
           <option value="admin">Admin</option>
           <option value="user">User</option>
         </select>
-        <span className="text-sm text-gray-500 whitespace-nowrap">{filtered.length} user{filtered.length !== 1 ? 's' : ''}</span>
+        <span className="text-sm text-gray-400 whitespace-nowrap">{filtered.length} user{filtered.length !== 1 ? 's' : ''}</span>
         <button
           onClick={() => setShowInviteModal(true)}
           disabled={tenants.length === 0}
@@ -950,30 +950,30 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-sm text-gray-500">No users match your filters.</div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-gray-800 border-b border-gray-700">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Name</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Email</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Tenant</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Role</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Last seen</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Name</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Email</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Tenant</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Role</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Status</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Last seen</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-700/50">
               {filtered.map((user: UserWithTenant) => (
-                <tr key={user.id} className={`hover:bg-gray-50 ${user.isOrphaned ? 'opacity-60' : ''}`}>
-                  <td className="px-4 py-3 font-medium text-gray-900">{user.fullName ?? '—'}</td>
-                  <td className="px-4 py-3 text-gray-600 text-xs">{user.email}</td>
+                <tr key={user.id} className={`hover:bg-gray-800/40 ${user.isOrphaned ? 'opacity-60' : ''}`}>
+                  <td className="px-4 py-3 font-medium text-white">{user.fullName ?? '—'}</td>
+                  <td className="px-4 py-3 text-gray-300 text-xs">{user.email}</td>
                   <td className="px-4 py-3">
                     {user.isOrphaned ? (
                       <span className="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">No tenant</span>
                     ) : (
                       <div className="flex items-center gap-1.5">
-                        <span className="text-gray-700 text-xs">{user.tenantName ?? '—'}</span>
+                        <span className="text-gray-200 text-xs">{user.tenantName ?? '—'}</span>
                         {user.tenantPlan && <PlanBadge plan={user.tenantPlan} />}
                       </div>
                     )}
@@ -1000,7 +1000,7 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
                       : <StatusBadge active={user.isActive} />
                     }
                   </td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">
+                  <td className="px-4 py-3 text-gray-400 text-xs">
                     {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -1008,7 +1008,7 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
                       {user.isOrphaned ? (
                         <button
                           onClick={() => setAssigningUser(user)}
-                          className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand-200 text-brand-600 hover:bg-brand-50 transition-colors"
+                          className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand-500 text-brand-400 hover:bg-brand-900/30 transition-colors"
                         >
                           Assign
                         </button>
@@ -1016,13 +1016,13 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
                         <>
                           <button
                             onClick={() => setEditingUser(user)}
-                            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
+                            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700"
                           >
                             Edit
                           </button>
                           <button
                             onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
-                            className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
+                            className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
                           >
                             {user.isActive ? 'Deactivate' : 'Activate'}
                           </button>
@@ -1142,9 +1142,9 @@ function UsageTab() {
           { label: 'Calls completed', value: totals.calls },
           { label: 'Total tokens', value: totals.tokens.toLocaleString() },
         ].map(({ label, value }) => (
-          <div key={label} className="bg-white border border-gray-200 rounded-xl px-5 py-3 flex-1">
-            <p className="text-xs text-gray-500">{label} (30d)</p>
-            <p className="text-2xl font-bold text-gray-900">{value}</p>
+          <div key={label} className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3 flex-1">
+            <p className="text-xs text-gray-400">{label} (30d)</p>
+            <p className="text-2xl font-bold text-white">{value}</p>
           </div>
         ))}
       </div>
@@ -1154,29 +1154,29 @@ function UsageTab() {
       ) : summaries.length === 0 ? (
         <div className="text-center py-16 text-sm text-gray-500">No usage data in the last 30 days.</div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-gray-800 border-b border-gray-700">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Tenant</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Plan</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-500">Emails</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-500">Researches</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-500">Calls</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-500">Tokens (in+out)</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-500">Peak active users</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Tenant</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">Plan</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">Emails</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">Researches</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">Calls</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">Tokens (in+out)</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">Peak active users</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-700/50">
               {summaries.map((s) => (
-                <tr key={s.tenantId} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-900">{s.tenantName}</td>
+                <tr key={s.tenantId} className="hover:bg-gray-800/40">
+                  <td className="px-4 py-3 font-medium text-white">{s.tenantName}</td>
                   <td className="px-4 py-3"><PlanBadge plan={s.tenantPlan} /></td>
-                  <td className="px-4 py-3 text-right text-gray-700">{s.emails}</td>
-                  <td className="px-4 py-3 text-right text-gray-700">{s.researches}</td>
-                  <td className="px-4 py-3 text-right text-gray-700">{s.calls}</td>
-                  <td className="px-4 py-3 text-right text-gray-700">{(s.tokensIn + s.tokensOut).toLocaleString()}</td>
-                  <td className="px-4 py-3 text-right text-gray-700">{s.activeUsers}</td>
+                  <td className="px-4 py-3 text-right text-gray-300">{s.emails}</td>
+                  <td className="px-4 py-3 text-right text-gray-300">{s.researches}</td>
+                  <td className="px-4 py-3 text-right text-gray-300">{s.calls}</td>
+                  <td className="px-4 py-3 text-right text-gray-300">{(s.tokensIn + s.tokensOut).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right text-gray-300">{s.activeUsers}</td>
                 </tr>
               ))}
             </tbody>
@@ -1206,17 +1206,17 @@ export function SuperAdminPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Super Admin</h1>
-        <p className="text-sm text-gray-500 mt-1">Platform administration</p>
+        <h1 className="text-2xl font-bold text-white">Super Admin</h1>
+        <p className="text-sm text-gray-400 mt-1">Platform administration</p>
       </div>
 
-      <div className="border-b border-gray-200 mb-6">
+      <div className="border-b border-gray-700 mb-6">
         <nav className="flex gap-6">
           {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
             >
               {t.label}
             </button>

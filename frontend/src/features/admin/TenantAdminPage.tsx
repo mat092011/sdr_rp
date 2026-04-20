@@ -166,17 +166,17 @@ export function TenantAdminPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Workspace Admin</h1>
-        <p className="text-sm text-gray-500 mt-1">{tenant?.name}</p>
+        <h1 className="text-2xl font-bold text-white">Workspace Admin</h1>
+        <p className="text-sm text-gray-400 mt-1">{tenant?.name}</p>
       </div>
 
-      <div className="border-b border-gray-200 mb-6">
+      <div className="border-b border-gray-700 mb-6">
         <nav className="flex gap-6">
           {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
             >
               {t.label}
             </button>
@@ -187,7 +187,7 @@ export function TenantAdminPage() {
       {activeTab === 'users' && (
         <div>
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm text-gray-500">{users.length} of {tenant?.maxUsers ?? '?'} seats used</p>
+            <p className="text-sm text-gray-400">{users.length} of {tenant?.maxUsers ?? '?'} seats used</p>
             <button
               onClick={() => setShowInviteModal(true)}
               className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700"
@@ -204,25 +204,25 @@ export function TenantAdminPage() {
           ) : users.length === 0 ? (
             <div className="text-center py-12 text-sm text-gray-500">No users yet. Invite your first team member.</div>
           ) : (
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50 border-b border-gray-200">
+                <thead className="bg-gray-800 border-b border-gray-700">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Name</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Email</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Role</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Last seen</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">Name</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">Email</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">Role</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">Status</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">Last seen</th>
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-700/50">
                   {users.map((user: User) => {
                     const editable = canEditUser(role, user.role);
                     return (
-                      <tr key={user.id} className={`hover:bg-gray-50 ${!editable ? 'opacity-60' : ''}`}>
-                        <td className="px-4 py-3 font-medium text-gray-900">{user.fullName ?? '—'}</td>
-                        <td className="px-4 py-3 text-gray-600 text-xs">{user.email}</td>
+                      <tr key={user.id} className={`hover:bg-gray-800/40 ${!editable ? 'opacity-60' : ''}`}>
+                        <td className="px-4 py-3 font-medium text-white">{user.fullName ?? '—'}</td>
+                        <td className="px-4 py-3 text-gray-300 text-xs">{user.email}</td>
                         <td className="px-4 py-3">
                           {editable && roleOptions.length > 0 ? (
                             <select
@@ -243,19 +243,19 @@ export function TenantAdminPage() {
                             {user.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">
+                        <td className="px-4 py-3 text-gray-400 text-xs">
                           {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
                         </td>
                         <td className="px-4 py-3 text-right">
                           {editable ? (
                             <button
                               onClick={() => toggleUserMutation.mutate({ userId: user.id, isActive: !user.isActive })}
-                              className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
+                              className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
                             >
                               {user.isActive ? 'Deactivate' : 'Activate'}
                             </button>
                           ) : (
-                            <span className="text-xs text-gray-400 italic">protected</span>
+                            <span className="text-xs text-gray-500 italic">protected</span>
                           )}
                         </td>
                       </tr>
@@ -270,7 +270,7 @@ export function TenantAdminPage() {
 
       {activeTab === 'organisation' && (
         <div className="max-w-lg">
-          <p className="text-sm text-gray-500 mb-4">
+          <p className="text-sm text-gray-400 mb-4">
             Describe your company, product, ideal customer profile, and value proposition. This context will be used by AI features to personalise generated emails and call simulations.
           </p>
 
@@ -298,10 +298,10 @@ export function TenantAdminPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 min-h-[100px]">
+              <div className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 min-h-[100px]">
                 {tenant?.about
-                  ? <p className="text-sm text-gray-700 whitespace-pre-wrap">{tenant.about}</p>
-                  : <p className="text-sm text-gray-400 italic">No organisation description yet.</p>
+                  ? <p className="text-sm text-gray-100 whitespace-pre-wrap">{tenant.about}</p>
+                  : <p className="text-sm text-gray-500 italic">No organisation description yet.</p>
                 }
               </div>
               <button
@@ -317,7 +317,7 @@ export function TenantAdminPage() {
 
       {activeTab === 'ai-settings' && (
         <div className="max-w-lg">
-          <p className="text-sm text-gray-500 mb-6">Provide your own AI provider keys. If left blank, the platform default keys will be used. Keys are encrypted at rest.</p>
+          <p className="text-sm text-gray-400 mb-6">Provide your own AI provider keys. If left blank, the platform default keys will be used. Keys are encrypted at rest.</p>
 
           {keysError && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{keysError}</div>}
           {keysSaved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">API keys saved successfully.</div>}
