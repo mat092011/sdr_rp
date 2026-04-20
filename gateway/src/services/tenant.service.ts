@@ -280,7 +280,7 @@ export async function setTenantAiKeys(
 
   const { error } = await supabaseAdmin
     .from('tenant_ai_keys')
-    .upsert({ tenant_id: tenantId, ...updates, updated_at: new Date().toISOString() });
+    .upsert({ tenant_id: tenantId, ...updates, updated_at: new Date().toISOString() }, { onConflict: 'tenant_id' });
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
 }
