@@ -1,9 +1,11 @@
-import { Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TenantProvider, useTenant } from './contexts/TenantContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner } from './components/DemoBanner';
+import { ROLES, hasRole } from './lib/roles';
 import { UpgradeModal } from './components/UpgradeModal';
 import { LoginPage } from './features/auth/LoginPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
@@ -35,30 +37,44 @@ const NAV_LINKS = [
   { to: '/train', label: 'Train' },
 ];
 
+const PUBLIC_ROUTES = ['/', '/platform', '/pricing'];
+
 function NavBar() {
   const { user, signOut } = useAuth();
   const { tenant, role } = useTenant();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSignOut = async () => {
     await signOut();
     navigate('/login');
   };
 
-  if (!user) return null;
+  if (!user || PUBLIC_ROUTES.includes(location.pathname)) return null;
 
   return (
-    <nav className="bg-white border-b border-gray-200 px-4 sticky top-0 z-40">
+    <nav
+      style={{
+        background: 'rgba(3, 11, 26, 0.85)',
+        borderBottom: '1px solid rgba(77, 120, 255, 0.15)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+      }}
+      className="px-4 sticky top-0 z-40"
+    >
       <div className="max-w-7xl mx-auto flex items-center justify-between h-14">
         {/* Logo */}
         <div className="flex items-center gap-6">
           <NavLink to="/" className="flex items-center gap-2 flex-shrink-0">
-            <div className="w-7 h-7 rounded-lg bg-brand-600 flex items-center justify-center">
+            <div
+              style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+              className="w-7 h-7 rounded-lg flex items-center justify-center"
+            >
               <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
-            <span className="text-sm font-bold text-gray-900">Neurobound</span>
+            <span className="text-sm font-bold text-[#f0f4ff]">Neurobound</span>
           </NavLink>
 
           {/* Main nav */}
@@ -70,8 +86,8 @@ function NavBar() {
                 className={({ isActive }) =>
                   `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-brand-50 text-brand-700'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                      ? 'bg-[rgba(0,51,230,0.25)] text-[#f0f4ff]'
+                      : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
                   }`
                 }
               >
@@ -84,28 +100,28 @@ function NavBar() {
         {/* Right side */}
         <div className="flex items-center gap-2">
           {/* Admin links */}
-          {(role === 'owner' || role === 'admin') && (
+          {hasRole(role, ROLES.ADMIN) && (
             <NavLink
               to="/admin"
               className={({ isActive }) =>
                 `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                    ? 'bg-[rgba(0,51,230,0.25)] text-[#f0f4ff]'
+                    : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
                 }`
               }
             >
               Admin
             </NavLink>
           )}
-          {role === 'superadmin' && (
+          {hasRole(role, ROLES.SUPERADMIN) && (
             <NavLink
               to="/superadmin"
               className={({ isActive }) =>
                 `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-purple-50 text-purple-700'
-                    : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                    ? 'bg-[rgba(77,0,200,0.3)] text-[#f0f4ff]'
+                    : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
                 }`
               }
             >
@@ -114,8 +130,11 @@ function NavBar() {
           )}
 
           {/* User info */}
-          <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-gray-200">
-            <span className="text-xs text-gray-500 max-w-[120px] truncate">
+          <div
+            style={{ borderLeft: '1px solid rgba(77, 120, 255, 0.2)' }}
+            className="hidden sm:flex items-center gap-2 pl-2"
+          >
+            <span className="text-xs text-[#85a8ff] max-w-[120px] truncate">
               {tenant?.name ?? user.email}
             </span>
             <NavLink
@@ -123,8 +142,8 @@ function NavBar() {
               className={({ isActive }) =>
                 `text-xs font-medium px-2 py-1 rounded transition-colors ${
                   isActive
-                    ? 'text-brand-700 bg-brand-50'
-                    : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                    ? 'text-[#f0f4ff] bg-[rgba(0,51,230,0.25)]'
+                    : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
                 }`
               }
             >
@@ -132,7 +151,7 @@ function NavBar() {
             </NavLink>
             <button
               onClick={handleSignOut}
-              className="text-xs font-medium text-gray-500 hover:text-gray-900 px-2 py-1 rounded hover:bg-gray-100"
+              className="text-xs font-medium text-[#85a8ff] hover:text-[#f0f4ff] px-2 py-1 rounded hover:bg-[rgba(77,120,255,0.1)] transition-colors"
             >
               Sign out
             </button>
@@ -149,8 +168,8 @@ function NavBar() {
             className={({ isActive }) =>
               `flex-1 py-1.5 rounded-lg text-xs font-medium text-center transition-colors ${
                 isActive
-                  ? 'bg-brand-50 text-brand-700'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-[rgba(0,51,230,0.25)] text-[#f0f4ff]'
+                  : 'text-[#85a8ff] hover:text-[#f0f4ff]'
               }`
             }
           >
@@ -165,7 +184,7 @@ function NavBar() {
 // --- App shell (needs auth context) ---
 function AppShell() {
   return (
-    <>
+    <div style={{ background: '#030b1a', minHeight: '100vh' }}>
       <DemoBanner />
       <NavBar />
       <main>
@@ -221,7 +240,9 @@ function AppShell() {
             path="/admin"
             element={
               <ProtectedRoute>
-                <TenantAdminPage />
+                <RoleRoute minRole={ROLES.ADMIN}>
+                  <TenantAdminPage />
+                </RoleRoute>
               </ProtectedRoute>
             }
           />
@@ -229,7 +250,9 @@ function AppShell() {
             path="/superadmin"
             element={
               <ProtectedRoute>
-                <SuperAdminPage />
+                <RoleRoute minRole={ROLES.SUPERADMIN}>
+                  <SuperAdminPage />
+                </RoleRoute>
               </ProtectedRoute>
             }
           />
@@ -239,7 +262,7 @@ function AppShell() {
         </Routes>
       </main>
       <UpgradeModal />
-    </>
+    </div>
   );
 }
 

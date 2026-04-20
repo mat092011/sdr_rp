@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Tenant } from '../types';
+import type { Tenant, UserRole } from '../types';
 import { tenantApi, userApi } from '../api/gateway';
 import { useAuth } from './AuthContext';
 
 interface TenantContextValue {
   tenant: Tenant | null;
-  role: string | null;
+  role: UserRole | null;
   isLoading: boolean;
   isDemo: boolean;
   refresh: () => Promise<void>;
@@ -17,7 +17,7 @@ const TenantContext = createContext<TenantContextValue | null>(null);
 export function TenantProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const [tenant, setTenant] = useState<Tenant | null>(null);
-  const [role, setRole] = useState<string | null>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const loadTenant = async () => {
@@ -30,7 +30,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     try {
       const [t, u] = await Promise.all([tenantApi.getMe(), userApi.getMe()]);
       setTenant(t);
-      setRole(u.role);
+      setRole(u.role as UserRole);
     } catch {
       setTenant(null);
       setRole(null);

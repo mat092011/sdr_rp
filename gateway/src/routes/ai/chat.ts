@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
+import { requireTenantConsistency } from '../../plugins/guards.js';
 
 const messageSchema = z.object({
   role: z.enum(['user', 'assistant']),
@@ -32,7 +33,7 @@ const PERSONA_SYSTEM: Record<string, string> = {
 };
 
 export async function chatRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/chat', async (request, reply) => {
+  fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 

@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { transcribe } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
+import { requireTenantConsistency } from '../../plugins/guards.js';
 
 export async function transcribeRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/transcribe', async (request, reply) => {
+  fastify.post('/ai/transcribe', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const { tenant, user } = request;
 
     const data = await request.file();

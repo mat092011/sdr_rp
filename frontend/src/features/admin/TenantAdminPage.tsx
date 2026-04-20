@@ -1,35 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
-import type { User } from '../../types';
+import type { User, UserRole } from '../../types';
+import { assignableRoles, canEditUser } from '../../lib/roles';
 
 type Tab = 'users' | 'organisation' | 'ai-settings';
-
-// Roles the actor can assign when inviting
-function invitableRoles(callerRole: string | null): string[] {
-  if (callerRole === 'superadmin') return ['user', 'admin', 'owner', 'superadmin'];
-  if (callerRole === 'owner') return ['user', 'admin', 'owner'];
-  if (callerRole === 'admin') return ['user', 'admin'];
-  return [];
-}
-
-// Whether actor can edit (role-change / activate-deactivate) a target user
-function canEditTarget(callerRole: string | null, targetRole: string): boolean {
-  if (callerRole === 'superadmin') return true;
-  if (callerRole === 'owner') return targetRole !== 'superadmin';
-  if (callerRole === 'admin') return targetRole !== 'owner' && targetRole !== 'superadmin';
-  return false;
-}
-
-// Role options actor can assign to existing user
-function assignableRoles(callerRole: string | null): string[] {
-  if (callerRole === 'superadmin') return ['user', 'admin', 'owner', 'superadmin'];
-  if (callerRole === 'owner') return ['user', 'admin', 'owner'];
-  if (callerRole === 'admin') return ['user', 'admin'];
-  return [];
-}
 
 function InviteModal({
   tenantId,
@@ -37,7 +13,7 @@ function InviteModal({
   onClose,
 }: {
   tenantId: string;
-  callerRole: string | null;
+  callerRole: UserRole | null;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -46,7 +22,7 @@ function InviteModal({
   const [role, setRole] = useState('user');
   const [error, setError] = useState<string | null>(null);
 
-  const roles = invitableRoles(callerRole);
+  const roles = assignableRoles(callerRole);
 
   const inviteMutation = useMutation({
     mutationFn: () => tenantApi.inviteUser(tenantId, { email, fullName, role }),
@@ -113,7 +89,6 @@ function RoleBadge({ role }: { role: string }) {
 }
 
 export function TenantAdminPage() {
-  const navigate = useNavigate();
   const { tenant, role, refresh: refreshTenant } = useTenant();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<Tab>('users');
@@ -180,19 +155,6 @@ export function TenantAdminPage() {
     onError: (err: Error) => setKeysError(err.message),
   });
 
-  // Block regular users from accessing admin
-  if (role === 'user') {
-    return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center">
-        <p className="text-lg font-semibold text-gray-900">Access denied</p>
-        <p className="text-sm text-gray-500 mt-1">You don't have permission to view this page.</p>
-        <button onClick={() => navigate('/generate')} className="mt-4 text-sm text-brand-600 hover:underline">
-          Go to dashboard
-        </button>
-      </div>
-    );
-  }
-
   const roleOptions = assignableRoles(role);
 
   const tabs: { id: Tab; label: string }[] = [
@@ -256,7 +218,7 @@ export function TenantAdminPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {users.map((user: User) => {
-                    const editable = canEditTarget(role, user.role);
+                    const editable = canEditUser(role, user.role);
                     return (
                       <tr key={user.id} className={`hover:bg-gray-50 ${!editable ? 'opacity-60' : ''}`}>
                         <td className="px-4 py-3 font-medium text-gray-900">{user.fullName ?? '—'}</td>

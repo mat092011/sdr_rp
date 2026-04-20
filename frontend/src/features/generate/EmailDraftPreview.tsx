@@ -6,6 +6,24 @@ interface Props {
   framework: EmailFramework;
 }
 
+const CARD_STYLE = {
+  background: 'rgba(8, 16, 48, 0.6)',
+  border: '1px solid rgba(77, 120, 255, 0.15)',
+  backdropFilter: 'blur(16px)',
+  WebkitBackdropFilter: 'blur(16px)',
+};
+
+const HEADER_STYLE = {
+  background: 'rgba(3, 11, 26, 0.5)',
+  borderBottom: '1px solid rgba(77, 120, 255, 0.12)',
+};
+
+const BTN_STYLE = {
+  background: 'rgba(77, 120, 255, 0.08)',
+  border: '1px solid rgba(77, 120, 255, 0.2)',
+  color: '#85a8ff',
+};
+
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -22,11 +40,12 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-[#f0f4ff]"
+      style={BTN_STYLE}
     >
       {copied ? (
         <>
-          <svg className="w-3.5 h-3.5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-3.5 h-3.5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
           Copied
@@ -50,7 +69,8 @@ function GmailButton({ text }: { text: string }) {
       href={gmailUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-[#f0f4ff]"
+      style={BTN_STYLE}
     >
       <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
         <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
@@ -61,11 +81,9 @@ function GmailButton({ text }: { text: string }) {
 }
 
 function parseSequence(content: string): string[] {
-  // Try to split by numbered email markers like "Email 1:", "1.", etc.
   const numbered = content.split(/(?=(?:Email\s+\d+|Touch\s+\d+|\d+\.)\s*[\r\n:])/i).filter(Boolean);
   if (numbered.length >= 2) return numbered;
 
-  // Fallback: split by double newlines into 5 roughly equal chunks
   const paragraphs = content.split(/\n{2,}/).filter(Boolean);
   if (paragraphs.length >= 5) {
     const chunkSize = Math.ceil(paragraphs.length / 5);
@@ -79,16 +97,16 @@ function parseSequence(content: string): string[] {
 
 function SingleEmail({ content }: { content: string }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
-        <span className="text-sm font-medium text-gray-700">Generated Email</span>
+    <div className="rounded-xl overflow-hidden" style={CARD_STYLE}>
+      <div className="flex items-center justify-between px-4 py-3" style={HEADER_STYLE}>
+        <span className="text-sm font-medium text-[#b9cdff]">Generated Email</span>
         <div className="flex gap-2">
           <CopyButton text={content} />
           <GmailButton text={content} />
         </div>
       </div>
       <div className="p-4">
-        <pre className="text-sm text-gray-800 whitespace-pre-wrap font-sans leading-relaxed">
+        <pre className="text-sm text-[#b9cdff] whitespace-pre-wrap font-sans leading-relaxed">
           {content}
         </pre>
       </div>
@@ -100,20 +118,24 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
   const [isExpanded, setIsExpanded] = useState(index === 0);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div className="rounded-xl overflow-hidden" style={CARD_STYLE}>
       <button
         type="button"
         onClick={() => setIsExpanded((v) => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+        className="w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[rgba(77,120,255,0.05)]"
+        style={HEADER_STYLE}
       >
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-bold flex-shrink-0">
+          <span
+            className="inline-flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold flex-shrink-0"
+            style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+          >
             {index + 1}
           </span>
-          <span className="text-sm font-medium text-gray-700">Touch {index + 1}</span>
+          <span className="text-sm font-medium text-[#b9cdff]">Touch {index + 1}</span>
         </div>
         <svg
-          className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-[#4d78ff] transition-transform ${isExpanded ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -124,12 +146,15 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
 
       {isExpanded && (
         <>
-          <div className="flex items-center justify-end gap-2 px-4 py-2 border-b border-gray-100">
+          <div
+            className="flex items-center justify-end gap-2 px-4 py-2"
+            style={{ borderBottom: '1px solid rgba(77, 120, 255, 0.1)' }}
+          >
             <CopyButton text={content} />
             <GmailButton text={content} />
           </div>
           <div className="p-4">
-            <pre className="text-sm text-gray-800 whitespace-pre-wrap font-sans leading-relaxed">
+            <pre className="text-sm text-[#b9cdff] whitespace-pre-wrap font-sans leading-relaxed">
               {content}
             </pre>
           </div>
@@ -145,7 +170,7 @@ export function EmailDraftPreview({ content, framework }: Props) {
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-semibold text-gray-900">
+          <h3 className="text-sm font-semibold text-[#f0f4ff]">
             5-Touch Sequence ({emails.length} emails)
           </h3>
           <CopyButton text={content} />

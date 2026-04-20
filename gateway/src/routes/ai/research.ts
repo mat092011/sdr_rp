@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
+import { requireTenantConsistency } from '../../plugins/guards.js';
 
 const schema = z.object({
   company: z.string().min(1),
@@ -11,7 +12,7 @@ const schema = z.object({
 });
 
 export async function researchRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/research', async (request, reply) => {
+  fastify.post('/ai/research', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     await enforceDemoLimit('researches', request, reply);
     if (reply.sent) return;
 

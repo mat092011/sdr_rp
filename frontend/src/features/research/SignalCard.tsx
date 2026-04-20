@@ -7,18 +7,24 @@ interface Props {
 
 const STRENGTH_STYLES = {
   strong: {
-    badge: 'bg-green-100 text-green-700 border-green-200',
-    dot: 'bg-green-500',
+    color: 'rgba(34, 197, 94, 0.15)',
+    border: 'rgba(34, 197, 94, 0.3)',
+    text: '#4ade80',
+    dot: '#22c55e',
     label: 'Strong',
   },
   medium: {
-    badge: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-    dot: 'bg-yellow-400',
+    color: 'rgba(234, 179, 8, 0.15)',
+    border: 'rgba(234, 179, 8, 0.3)',
+    text: '#fbbf24',
+    dot: '#eab308',
     label: 'Medium',
   },
   weak: {
-    badge: 'bg-red-100 text-red-600 border-red-200',
-    dot: 'bg-red-400',
+    color: 'rgba(239, 68, 68, 0.15)',
+    border: 'rgba(239, 68, 68, 0.3)',
+    text: '#f87171',
+    dot: '#ef4444',
     label: 'Weak',
   },
 };
@@ -31,41 +37,57 @@ const FRAMEWORK_LABELS: Record<string, string> = {
 };
 
 export function SignalCard({ signal, onUse }: Props) {
-  const strengthStyle = STRENGTH_STYLES[signal.strength] ?? STRENGTH_STYLES.medium;
+  const s = STRENGTH_STYLES[signal.strength] ?? STRENGTH_STYLES.medium;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 hover:shadow-sm transition-shadow">
+    <div
+      className="rounded-xl p-4 transition-all"
+      style={{
+        background: 'rgba(8, 16, 48, 0.6)',
+        border: '1px solid rgba(77, 120, 255, 0.15)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+      }}
+    >
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-center gap-2 flex-wrap">
           {/* Signal type tag */}
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-xs font-medium capitalize">
+          <span
+            className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-[#85a8ff]"
+            style={{ background: 'rgba(77, 120, 255, 0.1)', border: '1px solid rgba(77, 120, 255, 0.2)' }}
+          >
             {signal.type.replace(/_/g, ' ')}
           </span>
 
           {/* Strength badge */}
           <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${strengthStyle.badge}`}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+            style={{ background: s.color, border: `1px solid ${s.border}`, color: s.text }}
           >
-            <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${strengthStyle.dot}`} />
-            {strengthStyle.label}
+            <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.dot }} />
+            {s.label}
           </span>
         </div>
 
         {onUse && (
           <button
             onClick={() => onUse(signal)}
-            className="flex-shrink-0 text-xs font-medium px-3 py-1.5 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+            className="flex-shrink-0 text-xs font-medium px-3 py-1.5 text-white rounded-lg transition-all"
+            style={{
+              background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+              boxShadow: '0 2px 10px rgba(0, 51, 230, 0.3)',
+            }}
           >
             Use in Generate
           </button>
         )}
       </div>
 
-      <p className="text-sm text-gray-800 leading-relaxed mb-3">{signal.summary}</p>
+      <p className="text-sm text-[#b9cdff] leading-relaxed mb-3">{signal.summary}</p>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-gray-400 italic">{signal.relevance}</p>
-        <span className="text-xs text-brand-600 font-medium">
+        <p className="text-xs text-[#4d78ff] italic">{signal.relevance}</p>
+        <span className="text-xs text-[#85a8ff] font-medium">
           Framework {signal.suggestedFramework} — {FRAMEWORK_LABELS[signal.suggestedFramework]}
         </span>
       </div>

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
+import { requireTenantConsistency } from '../../plugins/guards.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -23,7 +24,7 @@ const FRAMEWORK_PROMPTS: Record<string, string> = {
 };
 
 export async function generateEmailsRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/generate-emails', async (request, reply) => {
+  fastify.post('/ai/generate-emails', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     await enforceDemoLimit('emails', request, reply);
     if (reply.sent) return;
 

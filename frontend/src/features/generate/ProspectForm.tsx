@@ -53,6 +53,12 @@ const FRAMEWORKS: {
   },
 ];
 
+const INPUT_STYLE = {
+  background: 'rgba(3, 11, 26, 0.7)',
+  border: '1px solid rgba(77, 120, 255, 0.3)',
+  color: '#f0f4ff',
+};
+
 export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
   const {
     register,
@@ -84,45 +90,48 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
       {/* Prospect info */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-3">Prospect</h3>
+        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">Prospect</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Full name <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+              Full name <span className="text-red-400">*</span>
             </label>
             <input
               {...register('prospectName')}
               placeholder="Sarah Chen"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              style={INPUT_STYLE}
             />
             {errors.prospectName && (
-              <p className="text-xs text-red-600 mt-1">{errors.prospectName.message}</p>
+              <p className="text-xs text-red-400 mt-1">{errors.prospectName.message}</p>
             )}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Title <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+              Title <span className="text-red-400">*</span>
             </label>
             <input
               {...register('prospectTitle')}
               placeholder="VP of Sales"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              style={INPUT_STYLE}
             />
             {errors.prospectTitle && (
-              <p className="text-xs text-red-600 mt-1">{errors.prospectTitle.message}</p>
+              <p className="text-xs text-red-400 mt-1">{errors.prospectTitle.message}</p>
             )}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Company <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+              Company <span className="text-red-400">*</span>
             </label>
             <input
               {...register('prospectCompany')}
               placeholder="Acme Corp"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              style={INPUT_STYLE}
             />
             {errors.prospectCompany && (
-              <p className="text-xs text-red-600 mt-1">{errors.prospectCompany.message}</p>
+              <p className="text-xs text-red-400 mt-1">{errors.prospectCompany.message}</p>
             )}
           </div>
         </div>
@@ -130,57 +139,65 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
 
       {/* Signal */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Trigger signal <span className="text-gray-400 font-normal">(optional)</span>
+        <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+          Trigger signal <span className="text-[#3a5299] font-normal">(optional)</span>
         </label>
         <textarea
           {...register('signal')}
           rows={2}
           placeholder="What triggered this outreach? e.g. They just raised a Series B, posted a job for SDR Manager..."
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] resize-none placeholder-[#3a5299]"
+          style={INPUT_STYLE}
         />
       </div>
 
       {/* Social Proof */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Social proof / case study <span className="text-gray-400 font-normal">(optional)</span>
+        <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+          Social proof / case study <span className="text-[#3a5299] font-normal">(optional)</span>
         </label>
         <input
           {...register('socialProof')}
           placeholder="e.g. We helped HubSpot increase reply rate by 40%"
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+          style={INPUT_STYLE}
         />
       </div>
 
       {/* Framework */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-3">Email framework</h3>
+        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">Email framework</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {FRAMEWORKS.map((fw) => (
             <button
               key={fw.id}
               type="button"
               onClick={() => setValue('framework', fw.id)}
-              className={`text-left p-4 rounded-xl border-2 transition-colors ${
-                selectedFramework === fw.id
-                  ? 'border-brand-600 bg-brand-50'
-                  : 'border-gray-200 hover:border-gray-300 bg-white'
-              }`}
+              className="text-left p-4 rounded-xl transition-all"
+              style={{
+                background: selectedFramework === fw.id
+                  ? 'rgba(0, 51, 230, 0.2)'
+                  : 'rgba(3, 11, 26, 0.5)',
+                border: selectedFramework === fw.id
+                  ? '1px solid rgba(0, 120, 255, 0.5)'
+                  : '1px solid rgba(77, 120, 255, 0.15)',
+              }}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-semibold text-gray-900">{fw.name}</span>
+                <span className="text-sm font-semibold text-[#f0f4ff]">{fw.name}</span>
                 <span
-                  className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                    selectedFramework === fw.id
-                      ? 'bg-brand-100 text-brand-700'
-                      : 'bg-gray-100 text-gray-600'
-                  }`}
+                  className="text-xs font-medium px-2 py-0.5 rounded-full"
+                  style={{
+                    background: selectedFramework === fw.id
+                      ? 'rgba(0, 51, 230, 0.3)'
+                      : 'rgba(77, 120, 255, 0.1)',
+                    color: selectedFramework === fw.id ? '#85a8ff' : '#4d78ff',
+                  }}
                 >
                   {fw.tagline}
                 </span>
               </div>
-              <p className="text-xs text-gray-500 leading-relaxed">{fw.description}</p>
+              <p className="text-xs text-[#4d78ff] leading-relaxed">{fw.description}</p>
             </button>
           ))}
         </div>
@@ -189,24 +206,26 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
 
       {/* Sender info */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-3">
-          Sender <span className="text-gray-400 font-normal text-xs">(optional)</span>
+        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">
+          Sender <span className="text-[#3a5299] font-normal text-xs">(optional)</span>
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Your name</label>
+            <label className="block text-xs font-medium text-[#85a8ff] mb-1">Your name</label>
             <input
               {...register('senderName')}
               placeholder="Alex Johnson"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              style={INPUT_STYLE}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Your title</label>
+            <label className="block text-xs font-medium text-[#85a8ff] mb-1">Your title</label>
             <input
               {...register('senderTitle')}
               placeholder="Account Executive"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              style={INPUT_STYLE}
             />
           </div>
         </div>
@@ -215,7 +234,11 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
       <button
         type="submit"
         disabled={isLoading}
-        className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-3 rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
+        className="w-full disabled:opacity-50 text-white font-semibold py-3 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
+        style={{
+          background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+          boxShadow: isLoading ? 'none' : '0 4px 20px rgba(0, 51, 230, 0.35)',
+        }}
       >
         {isLoading ? (
           <>

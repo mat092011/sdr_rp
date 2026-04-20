@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
+import { ROLES, assignableRoles, hasRole } from '../../lib/roles.js';
+import { requireRole, requireSameTenant } from '../../plugins/guards.js';
+import type { UserRole } from '../../types/index.js';
 
 const createTenantSchema = z.object({
   name: z.string().min(2).max(100),
@@ -31,42 +34,16 @@ const updateTenantSchema = z.object({
   about: z.string().max(2000).nullable().optional(),
 });
 
-function requireSuperAdmin(request: { user: { role: string } }, reply: { status: (n: number) => { send: (b: unknown) => void } }) {
-  if (request.user.role !== 'superadmin') {
-    reply.status(403).send({
-      error: { code: 'FORBIDDEN', message: 'Super-admin access required' },
-    });
-    return false;
-  }
-  return true;
-}
-
-type UserRole = 'superadmin' | 'owner' | 'admin' | 'user';
-
-// Roles that actorRole is allowed to assign
-function assignableRoles(actorRole: string): UserRole[] {
-  switch (actorRole) {
-    case 'superadmin': return ['superadmin', 'owner', 'admin', 'user'];
-    case 'owner':      return ['owner', 'admin', 'user'];
-    case 'admin':      return ['admin', 'user'];
-    default:           return [];
-  }
-}
-
 export async function tenantRoutes(fastify: FastifyInstance) {
   // POST /tenants — create tenant (super-admin only)
-  fastify.post('/tenants', async (request, reply) => {
-    if (!requireSuperAdmin(request, reply)) return;
-
+  fastify.post('/tenants', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const body = createTenantSchema.parse(request.body);
     const tenant = await tenantService.createTenant(body);
     return reply.status(201).send(tenant);
   });
 
   // GET /tenants — list all tenants (super-admin only)
-  fastify.get('/tenants', async (request, reply) => {
-    if (!requireSuperAdmin(request, reply)) return;
-
+  fastify.get('/tenants', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const tenants = await tenantService.listTenants();
     return reply.send(tenants);
   });
@@ -77,11 +54,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
   });
 
   // PATCH /tenants/me — owner/admin updates own tenant's about text
-  fastify.patch('/tenants/me', async (request, reply) => {
-    if (!['superadmin', 'owner', 'admin'].includes(request.user.role)) {
-      throw createAppError('FORBIDDEN', 'Access denied', 403);
-    }
-
+  fastify.patch('/tenants/me', { preHandler: [requireRole(ROLES.ADMIN)] }, async (request, reply) => {
     const schema = z.object({
       about: z.string().max(2000).nullable().optional(),
     });
@@ -98,9 +71,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
   });
 
   // PATCH /tenants/:id — update tenant (super-admin only)
-  fastify.patch('/tenants/:id', async (request, reply) => {
-    if (!requireSuperAdmin(request, reply)) return;
-
+  fastify.patch('/tenants/:id', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const body = updateTenantSchema.parse(request.body);
     const tenant = await tenantService.updateTenant(id, body);
@@ -109,28 +80,19 @@ export async function tenantRoutes(fastify: FastifyInstance) {
 }
 
 export async function tenantUserRoutes(fastify: FastifyInstance) {
-  // GET /tenants/:id/users
-  fastify.get('/tenants/:id/users', async (request, reply) => {
+  // GET /tenants/:id/users — superadmin sees any; owner/admin sees own
+  fastify.get('/tenants/:id/users', { preHandler: [requireSameTenant()] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-
-    // Super-admin can see any tenant; tenant admin/owner can see their own
-    if (request.user.role !== 'superadmin' && request.user.tenantId !== id) {
-      throw createAppError('FORBIDDEN', 'Access denied', 403);
-    }
-
     const users = await tenantService.listTenantUsers(id);
     return reply.send(users);
   });
 
   // POST /tenants/:id/users — invite user
-  fastify.post('/tenants/:id/users', async (request, reply) => {
+  fastify.post('/tenants/:id/users', { preHandler: [requireSameTenant()] }, async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const canInvite =
-      request.user.role === 'superadmin' ||
-      (request.user.tenantId === id && ['owner', 'admin'].includes(request.user.role));
-    if (!canInvite) {
-      throw createAppError('FORBIDDEN', 'Access denied', 403);
+    if (!hasRole(request.user.role, ROLES.ADMIN)) {
+      throw createAppError('FORBIDDEN', 'Admin or higher required to invite users', 403);
     }
 
     const allowed = assignableRoles(request.user.role);
@@ -146,14 +108,11 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
   });
 
   // PATCH /tenants/:id/users/:userId — activate/deactivate user or change role
-  fastify.patch('/tenants/:id/users/:userId', async (request, reply) => {
+  fastify.patch('/tenants/:id/users/:userId', { preHandler: [requireSameTenant()] }, async (request, reply) => {
     const { id, userId } = request.params as { id: string; userId: string };
 
-    const canUpdate =
-      request.user.role === 'superadmin' ||
-      (request.user.tenantId === id && ['owner', 'admin'].includes(request.user.role));
-    if (!canUpdate) {
-      throw createAppError('FORBIDDEN', 'Access denied', 403);
+    if (!hasRole(request.user.role, ROLES.ADMIN)) {
+      throw createAppError('FORBIDDEN', 'Admin or higher required to update users', 403);
     }
 
     const allowed = assignableRoles(request.user.role);
@@ -235,23 +194,17 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
 
 export async function adminUserRoutes(fastify: FastifyInstance) {
   // GET /admin/users — all users across all tenants (super-admin only)
-  fastify.get('/admin/users', async (request, reply) => {
-    if (request.user.role !== 'superadmin') {
-      throw createAppError('FORBIDDEN', 'Super-admin access required', 403);
-    }
+  fastify.get('/admin/users', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const users = await tenantService.listAllUsers();
     return reply.send(users);
   });
 
   // POST /admin/users/:userId/assign — assign orphaned auth user to a tenant
-  fastify.post('/admin/users/:userId/assign', async (request, reply) => {
-    if (request.user.role !== 'superadmin') {
-      throw createAppError('FORBIDDEN', 'Super-admin access required', 403);
-    }
+  fastify.post('/admin/users/:userId/assign', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const { userId } = request.params as { userId: string };
     const schema = z.object({
       tenantId: z.string().uuid(),
-      role: z.enum(['superadmin', 'owner', 'admin', 'user']).default('user'),
+      role: z.enum([ROLES.SUPERADMIN, ROLES.OWNER, ROLES.ADMIN, ROLES.USER]).default(ROLES.USER),
       fullName: z.string().min(1).optional(),
     });
     const body = schema.parse(request.body);
@@ -262,28 +215,15 @@ export async function adminUserRoutes(fastify: FastifyInstance) {
 
 export async function aiKeyRoutes(fastify: FastifyInstance) {
   // GET /tenants/:id/ai-keys — check which keys are set (masked)
-  fastify.get('/tenants/:id/ai-keys', async (request, reply) => {
+  fastify.get('/tenants/:id/ai-keys', { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    if (
-      request.user.role !== 'superadmin' &&
-      (request.user.tenantId !== id || !['owner'].includes(request.user.role))
-    ) {
-      throw createAppError('FORBIDDEN', 'Access denied', 403);
-    }
     const status = await tenantService.getTenantAiKeyStatus(id);
     return reply.send(status);
   });
 
   // PUT /tenants/:id/ai-keys — set tenant AI provider keys
-  fastify.put('/tenants/:id/ai-keys', async (request, reply) => {
+  fastify.put('/tenants/:id/ai-keys', { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-
-    if (
-      request.user.role !== 'superadmin' &&
-      (request.user.tenantId !== id || !['owner'].includes(request.user.role))
-    ) {
-      throw createAppError('FORBIDDEN', 'Only the tenant owner can update AI keys', 403);
-    }
 
     const schema = z.object({
       openaiKey: z.string().optional(),

@@ -35,7 +35,8 @@
       "Bash(findstr LISTENING)",
       "Bash(taskkill /PID 18992 /F)",
       "Bash(cmd /c \"taskkill /PID 18992 /F\")",
-      "Bash(xargs grep *)"
+      "Bash(xargs grep *)",
+      "Bash(xargs wc *)"
     ]
   }
 }

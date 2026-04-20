@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import { createAppError } from '../../types/index.js';
+import { ROLES } from '../../lib/roles.js';
+import { requireRole } from '../../plugins/guards.js';
 
 export async function usageRoutes(fastify: FastifyInstance) {
   // GET /usage/summary — tenant's own usage summary
@@ -55,11 +57,7 @@ export async function usageRoutes(fastify: FastifyInstance) {
   });
 
   // GET /admin/usage — super-admin: all tenants usage
-  fastify.get('/admin/usage', async (request, reply) => {
-    if (request.user.role !== 'superadmin') {
-      throw createAppError('FORBIDDEN', 'Super-admin access required', 403);
-    }
-
+  fastify.get('/admin/usage', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10);
@@ -75,11 +73,7 @@ export async function usageRoutes(fastify: FastifyInstance) {
   });
 
   // GET /admin/tenants/:id/usage — detailed usage for one tenant
-  fastify.get('/admin/tenants/:id/usage', async (request, reply) => {
-    if (request.user.role !== 'superadmin') {
-      throw createAppError('FORBIDDEN', 'Super-admin access required', 403);
-    }
-
+  fastify.get('/admin/tenants/:id/usage', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
       .toISOString()

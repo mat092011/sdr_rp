@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { textToSpeech } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
+import { requireTenantConsistency } from '../../plugins/guards.js';
 
 const schema = z.object({
   text: z.string().min(1).max(4096),
@@ -9,7 +10,7 @@ const schema = z.object({
 });
 
 export async function ttsRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/tts', async (request, reply) => {
+  fastify.post('/ai/tts', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
