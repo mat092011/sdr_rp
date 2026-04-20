@@ -13,19 +13,37 @@ interface TenantAiKeys {
 }
 
 async function resolveApiKey(tenantId: string, provider: AiProvider): Promise<string> {
-  const { data } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from('tenant_ai_keys')
     .select('openai_key_enc, gemini_key_enc, anthropic_key_enc')
     .eq('tenant_id', tenantId)
-    .single<TenantAiKeys>();
+    .maybeSingle<TenantAiKeys>();
 
-  const keyMap: Record<AiProvider, string | null | undefined> = {
-    openai: data?.openai_key_enc ? decrypt(data.openai_key_enc) : null,
-    gemini: data?.gemini_key_enc ? decrypt(data.gemini_key_enc) : null,
-    anthropic: data?.anthropic_key_enc ? decrypt(data.anthropic_key_enc) : null,
-  };
+  if (error) {
+    console.error(`[ai.service] tenant_ai_keys lookup failed for tenant=${tenantId}:`, error.message);
+  }
 
-  const tenantKey = keyMap[provider];
+  let tenantKey: string | null = null;
+  if (data) {
+    const encMap: Record<AiProvider, string | null> = {
+      openai: data.openai_key_enc,
+      gemini: data.gemini_key_enc,
+      anthropic: data.anthropic_key_enc,
+    };
+    const enc = encMap[provider];
+    if (enc) {
+      try {
+        tenantKey = decrypt(enc);
+      } catch (decryptErr) {
+        console.error(`[ai.service] Failed to decrypt ${provider} key for tenant=${tenantId}:`, decryptErr);
+      }
+    } else {
+      console.warn(`[ai.service] Tenant ${tenantId} has no ${provider} key stored (row exists but column is null). Check tenant ai_provider matches configured key.`);
+    }
+  } else {
+    console.warn(`[ai.service] No tenant_ai_keys row for tenant=${tenantId}. Falling back to platform key.`);
+  }
+
   if (tenantKey) return tenantKey;
 
   // Fall back to platform keys
@@ -36,7 +54,12 @@ async function resolveApiKey(tenantId: string, provider: AiProvider): Promise<st
   };
 
   const fallback = fallbackMap[provider];
-  if (!fallback) throw new Error(`No API key configured for provider: ${provider}`);
+  if (!fallback) {
+    throw new Error(
+      `No API key for provider "${provider}" on tenant "${tenantId}". ` +
+      `Either set the ${provider.toUpperCase()}_API_KEY env var or configure a tenant key via the admin panel.`,
+    );
+  }
   return fallback;
 }
 
