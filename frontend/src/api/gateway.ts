@@ -147,6 +147,16 @@ export const tenantApi = {
       method: 'PUT',
       body: JSON.stringify(keys),
     }),
+
+  getAiKeyStatus: (tenantId: string) =>
+    gatewayFetch<{ openai: boolean; gemini: boolean; anthropic: boolean }>(
+      `/tenants/${tenantId}/ai-keys`,
+    ),
+
+  listAllUsers: () =>
+    gatewayFetch<
+      (User & { tenantName: string | null; tenantSlug: string | null; tenantPlan: string | null })[]
+    >('/admin/users'),
 };
 
 // --- AI endpoints ---

@@ -185,6 +185,36 @@ export async function updateUser(
   return mapUser(data as Record<string, unknown>);
 }
 
+export async function getTenantAiKeyStatus(tenantId: string) {
+  const { data, error } = await supabaseAdmin
+    .from('tenant_ai_keys')
+    .select('openai_key_enc, gemini_key_enc, anthropic_key_enc')
+    .eq('tenant_id', tenantId)
+    .maybeSingle();
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  return {
+    openai: !!(data as Record<string, unknown> | null)?.openai_key_enc,
+    gemini: !!(data as Record<string, unknown> | null)?.gemini_key_enc,
+    anthropic: !!(data as Record<string, unknown> | null)?.anthropic_key_enc,
+  };
+}
+
+export async function listAllUsers() {
+  const { data, error } = await supabaseAdmin
+    .from('users')
+    .select('*, tenants(name, slug, plan)')
+    .order('created_at', { ascending: false });
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  return (data as Record<string, unknown>[]).map((u) => ({
+    ...mapUser(u),
+    tenantName: (u.tenants as { name: string } | null)?.name ?? null,
+    tenantSlug: (u.tenants as { slug: string } | null)?.slug ?? null,
+    tenantPlan: (u.tenants as { plan: string } | null)?.plan ?? null,
+  }));
+}
+
 export async function setTenantAiKeys(
   tenantId: string,
   keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string },

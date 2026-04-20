@@ -130,7 +130,31 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
   });
 }
 
+export async function adminUserRoutes(fastify: FastifyInstance) {
+  // GET /admin/users — all users across all tenants (super-admin only)
+  fastify.get('/admin/users', async (request, reply) => {
+    if (request.user.role !== 'superadmin') {
+      throw createAppError('FORBIDDEN', 'Super-admin access required', 403);
+    }
+    const users = await tenantService.listAllUsers();
+    return reply.send(users);
+  });
+}
+
 export async function aiKeyRoutes(fastify: FastifyInstance) {
+  // GET /tenants/:id/ai-keys — check which keys are set (masked)
+  fastify.get('/tenants/:id/ai-keys', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    if (
+      request.user.role !== 'superadmin' &&
+      (request.user.tenantId !== id || !['owner'].includes(request.user.role))
+    ) {
+      throw createAppError('FORBIDDEN', 'Access denied', 403);
+    }
+    const status = await tenantService.getTenantAiKeyStatus(id);
+    return reply.send(status);
+  });
+
   // PUT /tenants/:id/ai-keys — set tenant AI provider keys
   fastify.put('/tenants/:id/ai-keys', async (request, reply) => {
     const { id } = request.params as { id: string };
