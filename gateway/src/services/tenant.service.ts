@@ -201,18 +201,43 @@ export async function getTenantAiKeyStatus(tenantId: string) {
 }
 
 export async function listAllUsers() {
-  const { data, error } = await supabaseAdmin
-    .from('users')
-    .select('*, tenants(name, slug, plan)')
-    .order('created_at', { ascending: false });
+  const [{ data: publicUsers, error }, { data: authData, error: authError }] = await Promise.all([
+    supabaseAdmin.from('users').select('*, tenants(name, slug, plan)').order('created_at', { ascending: false }),
+    supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
+  ]);
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return (data as Record<string, unknown>[]).map((u) => ({
+  if (authError) throw createAppError('AUTH_ERROR', authError.message, 500);
+
+  const linkedIds = new Set((publicUsers as Record<string, unknown>[]).map((u) => u.id as string));
+
+  const linked = (publicUsers as Record<string, unknown>[]).map((u) => ({
     ...mapUser(u),
     tenantName: (u.tenants as { name: string } | null)?.name ?? null,
     tenantSlug: (u.tenants as { slug: string } | null)?.slug ?? null,
     tenantPlan: (u.tenants as { plan: string } | null)?.plan ?? null,
+    isOrphaned: false,
   }));
+
+  // Auth users that have no public.users row (orphaned / invited but never completed)
+  const orphaned = (authData.users ?? [])
+    .filter((au) => !linkedIds.has(au.id))
+    .map((au) => ({
+      id: au.id,
+      tenantId: null,
+      email: au.email ?? '',
+      fullName: (au.user_metadata?.full_name as string | null) ?? null,
+      role: 'user',
+      isActive: false,
+      lastSeenAt: au.last_sign_in_at ?? null,
+      createdAt: au.created_at,
+      tenantName: null,
+      tenantSlug: null,
+      tenantPlan: null,
+      isOrphaned: true,
+    }));
+
+  return [...linked, ...orphaned];
 }
 
 export async function setTenantAiKeys(

@@ -155,7 +155,13 @@ export const tenantApi = {
 
   listAllUsers: () =>
     gatewayFetch<
-      (User & { tenantName: string | null; tenantSlug: string | null; tenantPlan: string | null })[]
+      (User & {
+        tenantId: string | null;
+        tenantName: string | null;
+        tenantSlug: string | null;
+        tenantPlan: string | null;
+        isOrphaned?: boolean;
+      })[]
     >('/admin/users'),
 };
 

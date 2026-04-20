@@ -36,6 +36,8 @@ async function buildApp() {
   await fastify.register(cors, {
     origin: config.CORS_ORIGIN,
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
   await fastify.register(helmet);
   await fastify.register(rateLimit, {

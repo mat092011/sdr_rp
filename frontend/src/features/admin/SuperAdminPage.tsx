@@ -595,7 +595,13 @@ function TenantsTab() {
 
 // --- Users Tab ---
 
-type UserWithTenant = User & { tenantName: string | null; tenantSlug: string | null; tenantPlan: string | null };
+type UserWithTenant = User & {
+  tenantId: string | null;
+  tenantName: string | null;
+  tenantSlug: string | null;
+  tenantPlan: string | null;
+  isOrphaned?: boolean;
+};
 
 function UsersTab({ tenants }: { tenants: Tenant[] }) {
   const queryClient = useQueryClient();
@@ -682,37 +688,52 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filtered.map((user: UserWithTenant) => (
-                <tr key={user.id} className="hover:bg-gray-50">
+                <tr key={user.id} className={`hover:bg-gray-50 ${user.isOrphaned ? 'opacity-60' : ''}`}>
                   <td className="px-4 py-3 font-medium text-gray-900">{user.fullName ?? '—'}</td>
                   <td className="px-4 py-3 text-gray-600 text-xs">{user.email}</td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-gray-700 text-xs">{user.tenantName ?? '—'}</span>
-                      {user.tenantPlan && <PlanBadge plan={user.tenantPlan} />}
-                    </div>
+                    {user.isOrphaned ? (
+                      <span className="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">No tenant</span>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-gray-700 text-xs">{user.tenantName ?? '—'}</span>
+                        {user.tenantPlan && <PlanBadge plan={user.tenantPlan} />}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
-                    <select
-                      value={user.role}
-                      onChange={(e) => roleMutation.mutate({ tenantId: user.tenantId, userId: user.id, role: e.target.value })}
-                      className="text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-500 bg-white"
-                    >
-                      <option value="user">user</option>
-                      <option value="admin">admin</option>
-                      <option value="owner">owner</option>
-                    </select>
+                    {user.isOrphaned ? (
+                      <span className="text-xs text-gray-400">—</span>
+                    ) : (
+                      <select
+                        value={user.role}
+                        onChange={(e) => user.tenantId && roleMutation.mutate({ tenantId: user.tenantId, userId: user.id, role: e.target.value })}
+                        className="text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-500 bg-white"
+                      >
+                        <option value="user">user</option>
+                        <option value="admin">admin</option>
+                        <option value="owner">owner</option>
+                      </select>
+                    )}
                   </td>
-                  <td className="px-4 py-3"><StatusBadge active={user.isActive} /></td>
+                  <td className="px-4 py-3">
+                    {user.isOrphaned
+                      ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Auth only</span>
+                      : <StatusBadge active={user.isActive} />
+                    }
+                  </td>
                   <td className="px-4 py-3 text-gray-500 text-xs">
                     {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button
-                      onClick={() => toggleMutation.mutate({ tenantId: user.tenantId, userId: user.id, isActive: !user.isActive })}
-                      className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
-                    >
-                      {user.isActive ? 'Deactivate' : 'Activate'}
-                    </button>
+                    {!user.isOrphaned && user.tenantId && (
+                      <button
+                        onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
+                        className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
+                      >
+                        {user.isActive ? 'Deactivate' : 'Activate'}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
