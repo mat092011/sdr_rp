@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
 import { PublicNav } from './PublicNav';
 import { PublicFooter } from './PricingPage';
 
@@ -280,12 +279,7 @@ const DARK_BG = '#030b1a';
 const DARKER_BG = '#020710';
 
 export function LandingPage() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (user) navigate('/generate', { replace: true });
-  }, [user, navigate]);
 
   useEffect(() => {
     window.scrollTo(0, 0);

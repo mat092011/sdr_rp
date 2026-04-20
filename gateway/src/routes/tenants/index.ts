@@ -21,12 +21,14 @@ const createTenantSchema = z.object({
 
 const updateTenantSchema = z.object({
   name: z.string().min(2).max(100).optional(),
+  slug: z.string().min(2).max(50).regex(/^[a-z0-9-]+$/).optional(),
   plan: z.enum(['demo', 'starter', 'pro', 'enterprise']).optional(),
   isActive: z.boolean().optional(),
   demoExpiresAt: z.string().datetime().nullable().optional(),
   maxUsers: z.number().int().min(1).optional(),
   aiProvider: z.enum(['openai', 'gemini', 'anthropic']).optional(),
   settings: z.record(z.unknown()).optional(),
+  about: z.string().max(2000).nullable().optional(),
 });
 
 function requireSuperAdmin(request: { user: { role: string } }, reply: { status: (n: number) => { send: (b: unknown) => void } }) {
@@ -158,6 +160,8 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
     const schema = z.object({
       isActive: z.boolean().optional(),
       role: z.enum(allowed as [UserRole, ...UserRole[]]).optional(),
+      fullName: z.string().min(1).max(100).optional(),
+      aboutMe: z.string().max(2000).nullable().optional(),
     });
 
     const updates = schema.parse(request.body);

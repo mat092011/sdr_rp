@@ -130,12 +130,14 @@ export const tenantApi = {
     id: string,
     data: Partial<{
       name: string;
+      slug: string;
       plan: string;
       isActive: boolean;
       demoExpiresAt: string | null;
       maxUsers: number;
       aiProvider: string;
       settings: Record<string, unknown>;
+      about: string | null;
     }>,
   ) =>
     gatewayFetch<Tenant>(`/tenants/${id}`, {
@@ -154,7 +156,7 @@ export const tenantApi = {
   updateUser: (
     tenantId: string,
     userId: string,
-    data: { isActive?: boolean; role?: string },
+    data: { isActive?: boolean; role?: string; fullName?: string; aboutMe?: string | null },
   ) =>
     gatewayFetch<User>(`/tenants/${tenantId}/users/${userId}`, {
       method: 'PATCH',

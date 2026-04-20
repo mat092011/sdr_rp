@@ -14,6 +14,7 @@ function mapTenant(t: Record<string, unknown>) {
     maxUsers: t.max_users,
     aiProvider: t.ai_provider,
     settings: t.settings,
+    about: t.about ?? null,
     createdAt: t.created_at,
     users: t.users,
   };
@@ -108,22 +109,26 @@ export async function updateTenant(
   id: string,
   updates: Partial<{
     name: string;
+    slug: string;
     plan: string;
     isActive: boolean;
     demoExpiresAt: string | null;
     maxUsers: number;
     aiProvider: string;
     settings: Record<string, unknown>;
+    about: string | null;
   }>,
 ) {
   const dbUpdates: Record<string, unknown> = {};
   if (updates.name !== undefined) dbUpdates.name = updates.name;
+  if (updates.slug !== undefined) dbUpdates.slug = updates.slug;
   if (updates.plan !== undefined) dbUpdates.plan = updates.plan;
   if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
   if (updates.demoExpiresAt !== undefined) dbUpdates.demo_expires_at = updates.demoExpiresAt;
   if (updates.maxUsers !== undefined) dbUpdates.max_users = updates.maxUsers;
   if (updates.aiProvider !== undefined) dbUpdates.ai_provider = updates.aiProvider;
   if (updates.settings !== undefined) dbUpdates.settings = updates.settings;
+  if (updates.about !== undefined) dbUpdates.about = updates.about;
 
   const { data, error } = await supabaseAdmin
     .from('tenants')
@@ -167,11 +172,13 @@ export async function inviteUser(tenantId: string, email: string, fullName: stri
 export async function updateUser(
   tenantId: string,
   userId: string,
-  updates: { isActive?: boolean; role?: string },
+  updates: { isActive?: boolean; role?: string; fullName?: string; aboutMe?: string | null },
 ) {
   const dbUpdates: Record<string, unknown> = {};
   if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
   if (updates.role !== undefined) dbUpdates.role = updates.role;
+  if (updates.fullName !== undefined) dbUpdates.full_name = updates.fullName;
+  if (updates.aboutMe !== undefined) dbUpdates.about_me = updates.aboutMe;
 
   const { data, error } = await supabaseAdmin
     .from('users')

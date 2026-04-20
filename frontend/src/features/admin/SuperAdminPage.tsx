@@ -148,21 +148,27 @@ function NewTenantModal({ onClose }: { onClose: () => void }) {
 
 function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const [name, setName] = useState(tenant.name);
+  const [slug, setSlug] = useState(tenant.slug);
   const [plan, setPlan] = useState<TenantPlan>(tenant.plan);
   const [isActive, setIsActive] = useState(tenant.isActive);
   const [demoExpiresAt, setDemoExpiresAt] = useState(tenant.demoExpiresAt ? tenant.demoExpiresAt.slice(0, 10) : '');
   const [maxUsers, setMaxUsers] = useState(tenant.maxUsers);
   const [aiProvider, setAiProvider] = useState<AiProvider>(tenant.aiProvider);
+  const [about, setAbout] = useState(tenant.about ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: () =>
       tenantApi.update(tenant.id, {
+        name,
+        slug,
         plan,
         isActive,
         demoExpiresAt: demoExpiresAt ? new Date(demoExpiresAt).toISOString() : null,
         maxUsers,
         aiProvider,
+        about: about.trim() || null,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['tenants'] });
@@ -173,11 +179,11 @@ function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: () => v
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Edit Tenant</h2>
-            <p className="text-sm text-gray-500">{tenant.name}</p>
+            <p className="text-sm text-gray-500 font-mono">{tenant.id.slice(0, 8)}…</p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -188,6 +194,15 @@ function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: () => v
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
+            <div className="col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Company name</label>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+              <input type="text" value={slug} onChange={(e) => setSlug(e.target.value)} pattern="[a-z0-9\-]+" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <p className="text-xs text-amber-600 mt-1">Warning: changing slug may break existing bookmarks or integrations.</p>
+            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Plan</label>
               <select value={plan} onChange={(e) => setPlan(e.target.value as TenantPlan)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
@@ -217,6 +232,11 @@ function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: () => v
             <input type="date" value={demoExpiresAt} onChange={(e) => setDemoExpiresAt(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
 
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">About organisation</label>
+            <textarea rows={4} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Company description, ICP, value proposition..." className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
+          </div>
+
           <div className="flex items-center justify-between py-2">
             <div>
               <p className="text-sm font-medium text-gray-700">Active</p>
@@ -225,6 +245,93 @@ function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: () => v
             <button type="button" onClick={() => setIsActive((v) => !v)} className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-brand-600' : 'bg-gray-200'}`}>
               <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${isActive ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+            <button onClick={() => mutation.mutate()} disabled={mutation.isPending} className="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50">
+              {mutation.isPending ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Edit User Modal ---
+
+function EditUserModal({ user, tenantId, onClose }: { user: User; tenantId: string; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [fullName, setFullName] = useState(user.fullName ?? '');
+  const [role, setRole] = useState(user.role);
+  const [isActive, setIsActive] = useState(user.isActive);
+  const [aboutMe, setAboutMe] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      tenantApi.updateUser(tenantId, user.id, {
+        fullName: fullName.trim() || undefined,
+        role,
+        isActive,
+        aboutMe: aboutMe.trim() || null,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['tenant-users', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      onClose();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">Edit User</h2>
+            <p className="text-sm text-gray-500">{user.email}</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        {error && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{error}</div>}
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Full name</label>
+            <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input type="text" value={user.email} disabled className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-400 cursor-not-allowed" />
+            <p className="text-xs text-gray-400 mt-1">Email changes must be done via Supabase Auth.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+              <select value={role} onChange={(e) => setRole(e.target.value as User['role'])} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+                <option value="owner">Owner</option>
+                <option value="superadmin">Super Admin</option>
+              </select>
+            </div>
+            <div className="flex flex-col justify-between">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <button type="button" onClick={() => setIsActive((v) => !v)} className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${isActive ? 'border-green-200 bg-green-50 text-green-700' : 'border-red-200 bg-red-50 text-red-700'}`}>
+                <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-green-500' : 'bg-red-500'}`} />
+                {isActive ? 'Active' : 'Inactive'}
+              </button>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">About me</label>
+            <textarea rows={3} value={aboutMe} onChange={(e) => setAboutMe(e.target.value)} placeholder="User's bio / context (leave blank to keep existing)" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
+            <p className="text-xs text-gray-400 mt-1">Leave blank to keep current value. Enter text to overwrite.</p>
           </div>
 
           <div className="flex gap-3 pt-2">
@@ -302,6 +409,7 @@ function InviteUserModal({ tenantId, onClose }: { tenantId: string; onClose: () 
 function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [showInvite, setShowInvite] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['tenant-users', tenant.id],
@@ -379,12 +487,20 @@ function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose: () => 
                         {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => toggleMutation.mutate({ userId: user.id, isActive: !user.isActive })}
-                          className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
-                        >
-                          {user.isActive ? 'Deactivate' : 'Activate'}
-                        </button>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => setEditingUser(user)}
+                            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => toggleMutation.mutate({ userId: user.id, isActive: !user.isActive })}
+                            className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
+                          >
+                            {user.isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -396,6 +512,7 @@ function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose: () => 
       </div>
 
       {showInvite && <InviteUserModal tenantId={tenant.id} onClose={() => setShowInvite(false)} />}
+      {editingUser && <EditUserModal user={editingUser} tenantId={tenant.id} onClose={() => setEditingUser(null)} />}
     </>
   );
 }
@@ -759,6 +876,7 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
   const [tenantFilter, setTenantFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [assigningUser, setAssigningUser] = useState<UserWithTenant | null>(null);
+  const [editingUser, setEditingUser] = useState<UserWithTenant | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
 
   const { data: allUsers = [], isLoading } = useQuery({
@@ -888,21 +1006,31 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
                     {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {user.isOrphaned ? (
-                      <button
-                        onClick={() => setAssigningUser(user)}
-                        className="text-xs font-medium px-3 py-1 rounded-lg border border-brand-200 text-brand-600 hover:bg-brand-50 transition-colors"
-                      >
-                        Assign
-                      </button>
-                    ) : user.tenantId ? (
-                      <button
-                        onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
-                        className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
-                      >
-                        {user.isActive ? 'Deactivate' : 'Activate'}
-                      </button>
-                    ) : null}
+                    <div className="flex items-center justify-end gap-1">
+                      {user.isOrphaned ? (
+                        <button
+                          onClick={() => setAssigningUser(user)}
+                          className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand-200 text-brand-600 hover:bg-brand-50 transition-colors"
+                        >
+                          Assign
+                        </button>
+                      ) : user.tenantId ? (
+                        <>
+                          <button
+                            onClick={() => setEditingUser(user)}
+                            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
+                            className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
+                          >
+                            {user.isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -916,6 +1044,14 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
           user={assigningUser}
           tenants={tenants}
           onClose={() => setAssigningUser(null)}
+        />
+      )}
+
+      {editingUser && editingUser.tenantId && (
+        <EditUserModal
+          user={editingUser as unknown as User}
+          tenantId={editingUser.tenantId}
+          onClose={() => setEditingUser(null)}
         />
       )}
 
