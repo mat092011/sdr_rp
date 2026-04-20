@@ -52,7 +52,7 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
 
     request.user = {
       id: user.id,
-      tenantId: user.tenant_id ?? 'platform',
+      tenantId: user.tenant_id,
       email: user.email,
       role: user.role as UserRole,
     };

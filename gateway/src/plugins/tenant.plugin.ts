@@ -10,22 +10,8 @@ export const tenantPlugin = fp(async (fastify: FastifyInstance) => {
     // Auth plugin runs first; if user is not set we skip (auth plugin already replied with 401)
     if (!request.user) return;
 
-    // Super-admin doesn't belong to a real tenant
-    if (request.user.role === 'superadmin') {
-      request.tenant = {
-        id: 'platform',
-        name: 'Platform',
-        slug: 'platform',
-        plan: 'enterprise',
-        isActive: true,
-        demoExpiresAt: null,
-        maxUsers: 999,
-        aiProvider: 'openai',
-        settings: {},
-        demoLimits: DEFAULT_DEMO_LIMITS,
-      };
-      return;
-    }
+    // Super-admin resolves against their assigned tenant (platform tenant)
+    // Falls through to the normal tenant lookup below
 
     const { data: tenant, error } = await supabaseAdmin
       .from('tenants')
