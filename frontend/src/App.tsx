@@ -17,6 +17,7 @@ import { SuperAdminPage } from './features/admin/SuperAdminPage';
 import { LandingPage } from './features/landing/LandingPage';
 import { PricingPage } from './features/landing/PricingPage';
 import { PlatformPage } from './features/landing/PlatformPage';
+import { ProfilePage } from './features/profile/ProfilePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -117,6 +118,18 @@ function NavBar() {
             <span className="text-xs text-gray-500 max-w-[120px] truncate">
               {tenant?.name ?? user.email}
             </span>
+            <NavLink
+              to="/profile"
+              className={({ isActive }) =>
+                `text-xs font-medium px-2 py-1 rounded transition-colors ${
+                  isActive
+                    ? 'text-brand-700 bg-brand-50'
+                    : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                }`
+              }
+            >
+              Profile
+            </NavLink>
             <button
               onClick={handleSignOut}
               className="text-xs font-medium text-gray-500 hover:text-gray-900 px-2 py-1 rounded hover:bg-gray-100"
@@ -193,6 +206,14 @@ function AppShell() {
             element={
               <ProtectedRoute>
                 <ReportPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
               </ProtectedRoute>
             }
           />

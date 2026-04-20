@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
+import { supabaseAdmin } from '../../lib/supabase.js';
 
 const createTenantSchema = z.object({
   name: z.string().min(2).max(100),
@@ -147,12 +148,55 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
 export async function userSelfRoutes(fastify: FastifyInstance) {
   // GET /users/me — current user profile + role
   fastify.get('/users/me', async (request, reply) => {
+    const { data } = await supabaseAdmin
+      .from('users')
+      .select('id, tenant_id, email, full_name, role, created_at')
+      .eq('id', request.user.id)
+      .single();
+
     return reply.send({
       id: request.user.id,
       email: request.user.email,
       role: request.user.role,
       tenantId: request.user.tenantId,
+      fullName: (data as Record<string, unknown> | null)?.full_name ?? null,
+      createdAt: (data as Record<string, unknown> | null)?.created_at ?? null,
     });
+  });
+
+  // PATCH /users/me — update own profile
+  fastify.patch('/users/me', async (request, reply) => {
+    const schema = z.object({
+      fullName: z.string().min(1).max(100).optional(),
+    });
+    const { fullName } = schema.parse(request.body);
+
+    const { data, error } = await supabaseAdmin
+      .from('users')
+      .update({ full_name: fullName })
+      .eq('id', request.user.id)
+      .select('id, tenant_id, email, full_name, role, created_at')
+      .single();
+
+    if (error) throw createAppError('DB_ERROR', 'Failed to update profile', 500);
+
+    const row = data as Record<string, unknown>;
+    return reply.send({
+      id: row.id,
+      email: row.email,
+      role: row.role,
+      tenantId: row.tenant_id,
+      fullName: row.full_name,
+      createdAt: row.created_at,
+    });
+  });
+
+  // DELETE /users/me — delete own account
+  fastify.delete('/users/me', async (request, reply) => {
+    await supabaseAdmin.from('users').delete().eq('id', request.user.id);
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(request.user.id);
+    if (error) throw createAppError('DELETE_FAILED', 'Failed to delete account', 500);
+    return reply.status(204).send();
   });
 }
 

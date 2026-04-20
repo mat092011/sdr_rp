@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { useTenant } from '../../contexts/TenantContext';
 
 const LOGO_SVG = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -17,14 +19,36 @@ const NAV_LINKS = [
 
 export function PublicNav() {
   const [scrolled, setScrolled] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, signOut } = useAuth();
+  const { tenant } = useTenant();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  const handleSignOut = async () => {
+    setDropdownOpen(false);
+    await signOut();
+    navigate('/');
+  };
+
+  const displayName = tenant?.name ?? user?.email ?? '';
 
   return (
     <nav
@@ -92,28 +116,143 @@ export function PublicNav() {
             </a>
           );
         })}
-        <button
-          onClick={() => navigate('/login')}
-          style={{
-            fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
-            padding: '0.5rem 1.25rem', borderRadius: 10,
-            background: 'linear-gradient(135deg, #0033e6, #0055ff)',
-            color: 'white', border: 'none', cursor: 'pointer',
-            boxShadow: '0 0 20px rgba(0,51,230,0.35)',
-            transition: 'all 0.2s ease',
-          }}
-          onMouseEnter={e => {
-            (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(0,51,230,0.6)';
-            (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
-          }}
-          onMouseLeave={e => {
-            (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgba(0,51,230,0.35)';
-            (e.currentTarget as HTMLElement).style.transform = 'none';
-          }}
-        >
-          Get Started
-        </button>
+
+        {user ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            {/* Dashboard link */}
+            <button
+              onClick={() => navigate('/generate')}
+              style={{
+                fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
+                padding: '0.5rem 1rem', borderRadius: 10,
+                background: 'rgba(77,120,255,0.12)',
+                color: '#85a8ff', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={e => {
+                (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.22)';
+                (e.currentTarget as HTMLElement).style.color = '#f0f4ff';
+              }}
+              onMouseLeave={e => {
+                (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)';
+                (e.currentTarget as HTMLElement).style.color = '#85a8ff';
+              }}
+            >
+              Dashboard
+            </button>
+
+            {/* User dropdown */}
+            <div ref={dropdownRef} style={{ position: 'relative' }}>
+              <button
+                onClick={() => setDropdownOpen(o => !o)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 8,
+                  fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
+                  padding: '0.4rem 0.75rem', borderRadius: 10,
+                  background: dropdownOpen ? 'rgba(77,120,255,0.18)' : 'rgba(255,255,255,0.06)',
+                  color: '#f0f4ff', border: '1px solid rgba(77,120,255,0.2)', cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  maxWidth: 160,
+                }}
+                onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; }}
+                onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.06)'; }}
+              >
+                {/* Avatar circle */}
+                <div style={{
+                  width: 22, height: 22, borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '0.65rem', fontWeight: 700, color: 'white', flexShrink: 0,
+                }}>
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {displayName}
+                </span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                  style={{ flexShrink: 0, transform: dropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+
+              {dropdownOpen && (
+                <div style={{
+                  position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+                  minWidth: 180, borderRadius: 12,
+                  background: 'rgba(8,18,40,0.97)',
+                  border: '1px solid rgba(77,120,255,0.18)',
+                  boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+                  overflow: 'hidden',
+                  animation: 'fadeIn 0.15s ease',
+                }}>
+                  <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)' }}>
+                    <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>Signed in as</div>
+                    <div style={{
+                      fontSize: '0.8rem', color: '#c8d8ff', fontFamily: 'Outfit, sans-serif',
+                      fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                    }}>
+                      {user.email}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => { setDropdownOpen(false); navigate('/generate'); }}
+                    style={dropdownItemStyle}
+                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.1)'}
+                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
+                  >
+                    Dashboard
+                  </button>
+                  <button
+                    onClick={() => { setDropdownOpen(false); navigate('/profile'); }}
+                    style={dropdownItemStyle}
+                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.1)'}
+                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
+                  >
+                    Profile
+                  </button>
+                  <button
+                    onClick={handleSignOut}
+                    style={{ ...dropdownItemStyle, color: '#ff7878' }}
+                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,80,80,0.08)'}
+                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => navigate('/login')}
+            style={{
+              fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
+              padding: '0.5rem 1.25rem', borderRadius: 10,
+              background: 'linear-gradient(135deg, #0033e6, #0055ff)',
+              color: 'white', border: 'none', cursor: 'pointer',
+              boxShadow: '0 0 20px rgba(0,51,230,0.35)',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(0,51,230,0.6)';
+              (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgba(0,51,230,0.35)';
+              (e.currentTarget as HTMLElement).style.transform = 'none';
+            }}
+          >
+            Get Started
+          </button>
+        )}
       </div>
     </nav>
   );
 }
+
+const dropdownItemStyle: React.CSSProperties = {
+  display: 'block', width: '100%', textAlign: 'left',
+  padding: '0.6rem 1rem', background: 'transparent', border: 'none',
+  color: '#c8d8ff', fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
+  cursor: 'pointer', transition: 'background 0.15s',
+};

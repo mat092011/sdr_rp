@@ -87,7 +87,16 @@ async function gatewayFetch<T>(
 // --- User self endpoint ---
 export const userApi = {
   getMe: () =>
-    gatewayFetch<{ id: string; email: string; role: string; tenantId: string }>('/users/me'),
+    gatewayFetch<{ id: string; email: string; role: string; tenantId: string; fullName: string | null; createdAt: string | null }>('/users/me'),
+
+  updateMe: (data: { fullName?: string }) =>
+    gatewayFetch<{ id: string; email: string; role: string; tenantId: string; fullName: string | null; createdAt: string | null }>('/users/me', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  deleteMe: () =>
+    gatewayFetch<void>('/users/me', { method: 'DELETE' }),
 };
 
 // --- Tenant endpoints ---
