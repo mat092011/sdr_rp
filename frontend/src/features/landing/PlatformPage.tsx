@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
 import { PublicNav } from './PublicNav';
 import { PublicFooter } from './PricingPage';
 
@@ -254,12 +253,7 @@ function AdminMock() {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export function PlatformPage() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (user) navigate('/generate', { replace: true });
-  }, [user, navigate]);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
