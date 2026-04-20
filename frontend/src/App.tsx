@@ -52,14 +52,14 @@ function NavBar() {
       <div className="max-w-7xl mx-auto flex items-center justify-between h-14">
         {/* Logo */}
         <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <NavLink to="/" className="flex items-center gap-2 flex-shrink-0">
             <div className="w-7 h-7 rounded-lg bg-brand-600 flex items-center justify-center">
               <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
             <span className="text-sm font-bold text-gray-900">Neurobound</span>
-          </div>
+          </NavLink>
 
           {/* Main nav */}
           <div className="hidden sm:flex items-center gap-1">

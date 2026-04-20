@@ -33,6 +33,7 @@ export interface TenantContext {
   aiProvider: AiProvider;
   settings: TenantSettings;
   demoLimits: DemoLimits;
+  about: string | null;
 }
 
 export interface AiResponse {

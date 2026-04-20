@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../contexts/TenantContext';
-import { userApi } from '../../api/gateway';
+import { userApi, tenantApi } from '../../api/gateway';
 import { supabase } from '../../lib/supabase';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -28,11 +28,20 @@ export function ProfilePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, signOut } = useAuth();
-  const { tenant, role } = useTenant();
+  const { tenant, role, refresh: refreshTenant } = useTenant();
 
   const [nameEdit, setNameEdit] = useState(false);
   const [nameValue, setNameValue] = useState('');
   const [nameError, setNameError] = useState('');
+
+  const [aboutMeEdit, setAboutMeEdit] = useState(false);
+  const [aboutMeValue, setAboutMeValue] = useState('');
+  const [aboutMeError, setAboutMeError] = useState('');
+
+  const [aboutOrgEdit, setAboutOrgEdit] = useState(false);
+  const [aboutOrgValue, setAboutOrgValue] = useState('');
+  const [aboutOrgError, setAboutOrgError] = useState('');
+  const [aboutOrgSaving, setAboutOrgSaving] = useState(false);
 
   const [pwMode, setPwMode] = useState(false);
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
@@ -53,8 +62,13 @@ export function ProfilePage() {
       queryClient.setQueryData(['profile'], data);
       setNameEdit(false);
       setNameError('');
+      setAboutMeEdit(false);
+      setAboutMeError('');
     },
-    onError: () => setNameError('Failed to update name.'),
+    onError: (_, vars) => {
+      if ('aboutMe' in vars) setAboutMeError('Failed to save.');
+      else setNameError('Failed to update name.');
+    },
   });
 
   const deleteMutation = useMutation({
@@ -69,6 +83,24 @@ export function ProfilePage() {
   const handleNameSave = () => {
     if (!nameValue.trim()) return setNameError('Name cannot be empty.');
     updateMutation.mutate({ fullName: nameValue.trim() });
+  };
+
+  const handleAboutMeSave = () => {
+    updateMutation.mutate({ aboutMe: aboutMeValue.trim() || null });
+  };
+
+  const handleAboutOrgSave = async () => {
+    setAboutOrgSaving(true);
+    setAboutOrgError('');
+    try {
+      await tenantApi.updateMe({ about: aboutOrgValue.trim() || null });
+      await refreshTenant();
+      setAboutOrgEdit(false);
+    } catch {
+      setAboutOrgError('Failed to save.');
+    } finally {
+      setAboutOrgSaving(false);
+    }
   };
 
   const handlePasswordChange = async () => {
@@ -167,6 +199,96 @@ export function ProfilePage() {
             )}
           </div>
         </div>
+      </Section>
+
+      {/* About me */}
+      <Section title="About me">
+        {aboutMeEdit ? (
+          <div className="space-y-2">
+            <textarea
+              autoFocus
+              rows={4}
+              value={aboutMeValue}
+              onChange={e => setAboutMeValue(e.target.value)}
+              placeholder="Tell your team a bit about yourself, your role, what you sell..."
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+            />
+            {aboutMeError && <p className="text-xs text-red-600">{aboutMeError}</p>}
+            <div className="flex gap-2">
+              <button
+                onClick={handleAboutMeSave}
+                disabled={updateMutation.isPending}
+                className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
+              >
+                {updateMutation.isPending ? 'Saving…' : 'Save'}
+              </button>
+              <button
+                onClick={() => { setAboutMeEdit(false); setAboutMeError(''); }}
+                className="px-3 py-1.5 text-gray-600 text-xs font-medium rounded-lg hover:bg-gray-100"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-sm text-gray-700 whitespace-pre-wrap flex-1">
+              {profile?.aboutMe || <span className="text-gray-400 italic">No bio yet.</span>}
+            </p>
+            <button
+              onClick={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
+              className="text-xs text-brand-600 hover:text-brand-700 font-medium flex-shrink-0"
+            >
+              Edit
+            </button>
+          </div>
+        )}
+      </Section>
+
+      {/* About organisation */}
+      <Section title="About organisation">
+        {aboutOrgEdit && (role === 'owner' || role === 'admin' || role === 'superadmin') ? (
+          <div className="space-y-2">
+            <textarea
+              autoFocus
+              rows={4}
+              value={aboutOrgValue}
+              onChange={e => setAboutOrgValue(e.target.value)}
+              placeholder="Describe your company, product, ICP, value proposition..."
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+            />
+            {aboutOrgError && <p className="text-xs text-red-600">{aboutOrgError}</p>}
+            <div className="flex gap-2">
+              <button
+                onClick={handleAboutOrgSave}
+                disabled={aboutOrgSaving}
+                className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
+              >
+                {aboutOrgSaving ? 'Saving…' : 'Save'}
+              </button>
+              <button
+                onClick={() => { setAboutOrgEdit(false); setAboutOrgError(''); }}
+                className="px-3 py-1.5 text-gray-600 text-xs font-medium rounded-lg hover:bg-gray-100"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-sm text-gray-700 whitespace-pre-wrap flex-1">
+              {tenant?.about || <span className="text-gray-400 italic">No organisation description yet.</span>}
+            </p>
+            {(role === 'owner' || role === 'admin' || role === 'superadmin') && (
+              <button
+                onClick={() => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); }}
+                className="text-xs text-brand-600 hover:text-brand-700 font-medium flex-shrink-0"
+              >
+                Edit
+              </button>
+            )}
+          </div>
+        )}
       </Section>
 
       {/* Password */}

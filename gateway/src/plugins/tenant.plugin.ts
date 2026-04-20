@@ -48,6 +48,7 @@ export const tenantPlugin = fp(async (fastify: FastifyInstance) => {
       aiProvider: tenant.ai_provider as AiProvider,
       settings,
       demoLimits,
+      about: (tenant.about as string | null) ?? null,
     };
   });
 });

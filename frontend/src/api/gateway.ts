@@ -84,13 +84,14 @@ async function gatewayFetch<T>(
   return res.json() as Promise<T>;
 }
 
+type UserProfile = { id: string; email: string; role: string; tenantId: string; fullName: string | null; aboutMe: string | null; createdAt: string | null };
+
 // --- User self endpoint ---
 export const userApi = {
-  getMe: () =>
-    gatewayFetch<{ id: string; email: string; role: string; tenantId: string; fullName: string | null; createdAt: string | null }>('/users/me'),
+  getMe: () => gatewayFetch<UserProfile>('/users/me'),
 
-  updateMe: (data: { fullName?: string }) =>
-    gatewayFetch<{ id: string; email: string; role: string; tenantId: string; fullName: string | null; createdAt: string | null }>('/users/me', {
+  updateMe: (data: { fullName?: string; aboutMe?: string | null }) =>
+    gatewayFetch<UserProfile>('/users/me', {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
@@ -102,6 +103,12 @@ export const userApi = {
 // --- Tenant endpoints ---
 export const tenantApi = {
   getMe: () => gatewayFetch<Tenant>('/tenants/me'),
+
+  updateMe: (data: { about?: string | null }) =>
+    gatewayFetch<{ success: boolean }>('/tenants/me', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
 
   list: () => gatewayFetch<Tenant[]>('/tenants'),
 

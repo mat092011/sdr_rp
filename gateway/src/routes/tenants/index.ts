@@ -74,6 +74,27 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send(request.tenant);
   });
 
+  // PATCH /tenants/me — owner/admin updates own tenant's about text
+  fastify.patch('/tenants/me', async (request, reply) => {
+    if (!['superadmin', 'owner', 'admin'].includes(request.user.role)) {
+      throw createAppError('FORBIDDEN', 'Access denied', 403);
+    }
+
+    const schema = z.object({
+      about: z.string().max(2000).nullable().optional(),
+    });
+    const { about } = schema.parse(request.body);
+
+    const { error } = await supabaseAdmin
+      .from('tenants')
+      .update({ about })
+      .eq('id', request.user.tenantId);
+
+    if (error) throw createAppError('DB_ERROR', 'Failed to update organisation', 500);
+
+    return reply.send({ success: true });
+  });
+
   // PATCH /tenants/:id — update tenant (super-admin only)
   fastify.patch('/tenants/:id', async (request, reply) => {
     if (!requireSuperAdmin(request, reply)) return;
@@ -150,17 +171,19 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
   fastify.get('/users/me', async (request, reply) => {
     const { data } = await supabaseAdmin
       .from('users')
-      .select('id, tenant_id, email, full_name, role, created_at')
+      .select('id, tenant_id, email, full_name, role, about_me, created_at')
       .eq('id', request.user.id)
       .single();
 
+    const row = data as Record<string, unknown> | null;
     return reply.send({
       id: request.user.id,
       email: request.user.email,
       role: request.user.role,
       tenantId: request.user.tenantId,
-      fullName: (data as Record<string, unknown> | null)?.full_name ?? null,
-      createdAt: (data as Record<string, unknown> | null)?.created_at ?? null,
+      fullName: row?.full_name ?? null,
+      aboutMe: row?.about_me ?? null,
+      createdAt: row?.created_at ?? null,
     });
   });
 
@@ -168,14 +191,19 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
   fastify.patch('/users/me', async (request, reply) => {
     const schema = z.object({
       fullName: z.string().min(1).max(100).optional(),
+      aboutMe: z.string().max(2000).nullable().optional(),
     });
-    const { fullName } = schema.parse(request.body);
+    const { fullName, aboutMe } = schema.parse(request.body);
+
+    const updates: Record<string, unknown> = {};
+    if (fullName !== undefined) updates.full_name = fullName;
+    if (aboutMe !== undefined) updates.about_me = aboutMe;
 
     const { data, error } = await supabaseAdmin
       .from('users')
-      .update({ full_name: fullName })
+      .update(updates)
       .eq('id', request.user.id)
-      .select('id, tenant_id, email, full_name, role, created_at')
+      .select('id, tenant_id, email, full_name, role, about_me, created_at')
       .single();
 
     if (error) throw createAppError('DB_ERROR', 'Failed to update profile', 500);
@@ -187,6 +215,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       role: row.role,
       tenantId: row.tenant_id,
       fullName: row.full_name,
+      aboutMe: row.about_me,
       createdAt: row.created_at,
     });
   });

@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantApi, usageApi } from '../../api/gateway';
+import { useTenant } from '../../contexts/TenantContext';
 import type { Tenant, TenantPlan, AiProvider, User } from '../../types';
 
 type SuperAdminTab = 'tenants' | 'users' | 'usage';
@@ -1054,6 +1056,8 @@ function UsageTab() {
 // --- Main SuperAdminPage ---
 
 export function SuperAdminPage() {
+  const navigate = useNavigate();
+  const { role } = useTenant();
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('tenants');
 
   const { data: tenants = [] } = useQuery({
@@ -1066,6 +1070,16 @@ export function SuperAdminPage() {
     { id: 'users', label: 'Users' },
     { id: 'usage', label: 'Usage' },
   ];
+
+  if (role !== 'superadmin') {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-16 text-center">
+        <p className="text-lg font-semibold text-gray-900">Access denied</p>
+        <p className="text-sm text-gray-500 mt-1">Super-admin access required.</p>
+        <button onClick={() => navigate('/generate')} className="mt-4 text-sm text-brand-600 hover:underline">Go to dashboard</button>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

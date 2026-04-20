@@ -31,6 +31,7 @@ export interface Tenant {
   aiProvider: AiProvider;
   settings: TenantSettings;
   demoLimits: DemoLimits;
+  about: string | null;
   createdAt: string;
 }
 
