@@ -38,6 +38,18 @@ function requireSuperAdmin(request: { user: { role: string } }, reply: { status:
   return true;
 }
 
+type UserRole = 'superadmin' | 'owner' | 'admin' | 'user';
+
+// Roles that actorRole is allowed to assign
+function assignableRoles(actorRole: string): UserRole[] {
+  switch (actorRole) {
+    case 'superadmin': return ['superadmin', 'owner', 'admin', 'user'];
+    case 'owner':      return ['owner', 'admin', 'user'];
+    case 'admin':      return ['admin', 'user'];
+    default:           return [];
+  }
+}
+
 export async function tenantRoutes(fastify: FastifyInstance) {
   // POST /tenants — create tenant (super-admin only)
   fastify.post('/tenants', async (request, reply) => {
@@ -97,10 +109,11 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
       throw createAppError('FORBIDDEN', 'Access denied', 403);
     }
 
+    const allowed = assignableRoles(request.user.role);
     const schema = z.object({
       email: z.string().email(),
       fullName: z.string().min(2),
-      role: z.enum(['admin', 'user']).default('user'),
+      role: z.enum(allowed as [UserRole, ...UserRole[]]).default('user'),
     });
 
     const { email, fullName, role } = schema.parse(request.body);
@@ -119,9 +132,10 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
       throw createAppError('FORBIDDEN', 'Access denied', 403);
     }
 
+    const allowed = assignableRoles(request.user.role);
     const schema = z.object({
       isActive: z.boolean().optional(),
-      role: z.enum(['owner', 'admin', 'user']).optional(),
+      role: z.enum(allowed as [UserRole, ...UserRole[]]).optional(),
     });
 
     const updates = schema.parse(request.body);
@@ -160,7 +174,7 @@ export async function adminUserRoutes(fastify: FastifyInstance) {
     const { userId } = request.params as { userId: string };
     const schema = z.object({
       tenantId: z.string().uuid(),
-      role: z.enum(['owner', 'admin', 'user']).default('user'),
+      role: z.enum(['superadmin', 'owner', 'admin', 'user']).default('user'),
       fullName: z.string().min(1).optional(),
     });
     const body = schema.parse(request.body);

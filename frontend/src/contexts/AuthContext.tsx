@@ -17,19 +17,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check hash before getSession so we redirect before session is set
-    // and ProtectedRoute sends the user into the app
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    const linkType = hash.get('type');
-    if (linkType === 'invite') {
-      window.location.replace('/accept-invite' + window.location.hash);
-      return;
-    }
-    if (linkType === 'recovery') {
-      window.location.replace('/reset-password' + window.location.hash);
-      return;
-    }
-
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       setSession(s);
       setIsLoading(false);

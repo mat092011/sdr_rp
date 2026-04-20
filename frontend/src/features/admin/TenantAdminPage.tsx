@@ -8,9 +8,11 @@ type Tab = 'users' | 'ai-settings';
 
 function InviteModal({
   tenantId,
+  callerRole,
   onClose,
 }: {
   tenantId: string;
+  callerRole: string | null;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -89,7 +91,12 @@ function InviteModal({
             >
               <option value="user">User</option>
               <option value="admin">Admin</option>
-              <option value="owner">Owner</option>
+              {(callerRole === 'owner' || callerRole === 'superadmin') && (
+                <option value="owner">Owner</option>
+              )}
+              {callerRole === 'superadmin' && (
+                <option value="superadmin">Super Admin</option>
+              )}
             </select>
           </div>
           <div className="flex gap-3 pt-2">
@@ -116,6 +123,7 @@ function InviteModal({
 
 function RoleBadge({ role }: { role: string }) {
   const colors: Record<string, string> = {
+    superadmin: 'bg-red-100 text-red-700',
     owner: 'bg-purple-100 text-purple-700',
     admin: 'bg-blue-100 text-blue-700',
     user: 'bg-gray-100 text-gray-600',
@@ -128,7 +136,7 @@ function RoleBadge({ role }: { role: string }) {
 }
 
 export function TenantAdminPage() {
-  const { tenant } = useTenant();
+  const { tenant, role } = useTenant();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<Tab>('users');
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -357,7 +365,7 @@ export function TenantAdminPage() {
       )}
 
       {showInviteModal && tenantId && (
-        <InviteModal tenantId={tenantId} onClose={() => setShowInviteModal(false)} />
+        <InviteModal tenantId={tenantId} callerRole={role} onClose={() => setShowInviteModal(false)} />
       )}
     </div>
   );

@@ -282,6 +282,7 @@ function InviteUserModal({ tenantId, onClose }: { tenantId: string; onClose: () 
               <option value="user">User</option>
               <option value="admin">Admin</option>
               <option value="owner">Owner</option>
+              <option value="superadmin">Super Admin</option>
             </select>
           </div>
           <div className="flex gap-3 pt-2">
@@ -368,6 +369,7 @@ function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose: () => 
                           <option value="user">user</option>
                           <option value="admin">admin</option>
                           <option value="owner">owner</option>
+                          <option value="superadmin">superadmin</option>
                         </select>
                       </td>
                       <td className="px-4 py-3"><StatusBadge active={user.isActive} /></td>
@@ -651,6 +653,7 @@ function AssignUserModal({
               <option value="user">User</option>
               <option value="admin">Admin</option>
               <option value="owner">Owner</option>
+              <option value="superadmin">Super Admin</option>
             </select>
           </div>
         </div>
@@ -661,6 +664,78 @@ function AssignUserModal({
             {mutation.isPending ? 'Assigning...' : 'Assign'}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Invite User (Global, with tenant selector) Modal ---
+
+function InviteUserGlobalModal({ tenants, onClose }: { tenants: Tenant[]; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [tenantId, setTenantId] = useState(tenants[0]?.id ?? '');
+  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [role, setRole] = useState('user');
+  const [error, setError] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: () => tenantApi.inviteUser(tenantId, { email, fullName, role }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      onClose();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-semibold text-gray-900">Invite User</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        {error && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{error}</div>}
+
+        <form onSubmit={(e) => { e.preventDefault(); setError(null); mutation.mutate(); }} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Tenant</label>
+            <select
+              required
+              value={tenantId}
+              onChange={(e) => setTenantId(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
+            >
+              {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Full name</label>
+            <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Jane Smith" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jane@company.com" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+            <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+              <option value="owner">Owner</option>
+              <option value="superadmin">Super Admin</option>
+            </select>
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+            <button type="submit" disabled={mutation.isPending || !tenantId} className="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50">
+              {mutation.isPending ? 'Inviting...' : 'Send Invite'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -682,6 +757,7 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
   const [tenantFilter, setTenantFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [assigningUser, setAssigningUser] = useState<UserWithTenant | null>(null);
+  const [showInviteModal, setShowInviteModal] = useState(false);
 
   const { data: allUsers = [], isLoading } = useQuery({
     queryKey: ['admin-users'],
@@ -735,11 +811,20 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
         </select>
         <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
           <option value="">All roles</option>
+          <option value="superadmin">Super Admin</option>
           <option value="owner">Owner</option>
           <option value="admin">Admin</option>
           <option value="user">User</option>
         </select>
         <span className="text-sm text-gray-500 whitespace-nowrap">{filtered.length} user{filtered.length !== 1 ? 's' : ''}</span>
+        <button
+          onClick={() => setShowInviteModal(true)}
+          disabled={tenants.length === 0}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50 whitespace-nowrap ml-auto"
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+          Invite User
+        </button>
       </div>
 
       {isLoading ? (
@@ -787,6 +872,7 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
                         <option value="user">user</option>
                         <option value="admin">admin</option>
                         <option value="owner">owner</option>
+                        <option value="superadmin">superadmin</option>
                       </select>
                     )}
                   </td>
@@ -828,6 +914,13 @@ function UsersTab({ tenants }: { tenants: Tenant[] }) {
           user={assigningUser}
           tenants={tenants}
           onClose={() => setAssigningUser(null)}
+        />
+      )}
+
+      {showInviteModal && (
+        <InviteUserGlobalModal
+          tenants={tenants}
+          onClose={() => setShowInviteModal(false)}
         />
       )}
     </div>
