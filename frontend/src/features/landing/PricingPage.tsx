@@ -156,7 +156,7 @@ export function PricingPage() {
               Not your headcount.
             </span>
           </h1>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: '#85a8ff', maxWidth: 520, margin: '0 auto 0.75rem', lineHeight: 1.7 }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: '#b0c8ff', maxWidth: 520, margin: '0 auto 0.75rem', lineHeight: 1.7 }}>
             All plans include a 14-day free trial. No credit card required.
           </p>
         </Reveal>
@@ -205,7 +205,7 @@ export function PricingPage() {
                       <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: '#85a8ff' }}>{plan.period}</span>
                     )}
                   </div>
-                  <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: '#85a8ff', lineHeight: 1.6, margin: 0 }}>
+                  <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: '#b0c8ff', lineHeight: 1.6, margin: 0 }}>
                     {plan.description}
                   </p>
                 </div>
@@ -246,7 +246,7 @@ export function PricingPage() {
                       <span style={{ flexShrink: 0 }}>{f.included ? CHECK : CROSS}</span>
                       <span style={{
                         fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem',
-                        color: f.included ? '#b9cdff' : 'rgba(133,168,255,0.3)',
+                        color: f.included ? '#d0e0ff' : 'rgba(133,168,255,0.45)',
                       }}>
                         {f.label}
                         {f.note && <span style={{ color: 'rgba(133,168,255,0.45)', fontSize: '0.78rem', marginLeft: 6 }}>({f.note})</span>}
@@ -288,7 +288,7 @@ export function PricingPage() {
           <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: '#f0f4ff', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
             Start your free trial today
           </h2>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: '#85a8ff', marginBottom: '2rem' }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: '#b0c8ff', marginBottom: '2rem' }}>
             14 days. No card needed. Cancel whenever.
           </p>
           <button
@@ -335,7 +335,7 @@ function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }) {
         </div>
         {open && (
           <div style={{ padding: '0 1.5rem 1.25rem' }}>
-            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: '#85a8ff', lineHeight: 1.75, margin: 0 }}>{a}</p>
+            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: '#b0c8ff', lineHeight: 1.75, margin: 0 }}>{a}</p>
           </div>
         )}
       </div>
