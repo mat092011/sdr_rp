@@ -15,6 +15,7 @@ import { GeneratePage } from './features/generate/GeneratePage';
 import { ResearchPage } from './features/research/ResearchPage';
 import { TrainPage } from './features/train/TrainPage';
 import { ReportPage } from './features/report/ReportPage';
+import { CallHistoryPage } from './features/report/CallHistoryPage';
 import { TenantAdminPage } from './features/admin/TenantAdminPage';
 import { SuperAdminPage } from './features/admin/SuperAdminPage';
 import { LandingPage } from './features/landing/LandingPage';
@@ -34,6 +35,7 @@ const NAV_LINKS = [
   { to: '/generate', label: 'Generate' },
   { to: '/research', label: 'Research' },
   { to: '/train', label: 'Train' },
+  { to: '/reports', label: 'Reports' },
 ];
 
 type ProtectedRouteConfig = {
@@ -47,6 +49,7 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/research', element: <ResearchPage /> },
   { path: '/train', element: <TrainPage /> },
   { path: '/report', element: <ReportPage /> },
+  { path: '/reports', element: <CallHistoryPage /> },
   { path: '/profile', element: <ProfilePage /> },
   { path: '/admin', element: <TenantAdminPage />, minRole: ROLES.ADMIN },
   { path: '/superadmin', element: <SuperAdminPage />, minRole: ROLES.SUPERADMIN },

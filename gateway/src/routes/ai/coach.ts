@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
+import { supabaseAdmin } from '../../lib/supabase.js';
 
 const turnSchema = z.object({
   role: z.enum(['rep', 'prospect']),
@@ -12,6 +13,7 @@ const turnSchema = z.object({
 
 const schema = z.object({
   callType: z.string(),
+  language: z.string().default('en'),
   transcript: z.array(turnSchema),
   finalWarmth: z.number().min(0).max(10),
   durationSeconds: z.number().int().min(0),
@@ -73,22 +75,36 @@ Return only valid JSON, no markdown.
       parsed = { raw: aiResponse.content };
     }
 
-    await track({
-      tenantId: tenant.id,
-      userId: user.id,
-      eventType: 'call_completed',
-      feature: 'train',
-      tokensIn: aiResponse.tokensIn,
-      tokensOut: aiResponse.tokensOut,
-      aiProvider: tenant.aiProvider,
-      aiModel: aiResponse.model,
-      metadata: {
-        callType: body.callType,
-        turnCount: body.transcript.length,
-        finalWarmth: body.finalWarmth,
-        grade: (parsed as { grade?: string })?.grade,
-      },
-    });
+    const grade = (parsed as { grade?: string })?.grade;
+
+    await Promise.all([
+      track({
+        tenantId: tenant.id,
+        userId: user.id,
+        eventType: 'call_completed',
+        feature: 'train',
+        tokensIn: aiResponse.tokensIn,
+        tokensOut: aiResponse.tokensOut,
+        aiProvider: tenant.aiProvider,
+        aiModel: aiResponse.model,
+        metadata: {
+          callType: body.callType,
+          turnCount: body.transcript.length,
+          finalWarmth: body.finalWarmth,
+          grade,
+        },
+      }),
+      supabaseAdmin.from('call_reports').insert({
+        tenant_id: tenant.id,
+        user_id: user.id,
+        call_type: body.callType,
+        language: body.language,
+        transcript: body.transcript,
+        warmth_final: body.finalWarmth,
+        grade: grade ?? null,
+        report: parsed,
+      }),
+    ]);
 
     return reply.send({ report: parsed, model: aiResponse.model });
   });

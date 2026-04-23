@@ -11,6 +11,7 @@ import type {
   CoachingReport,
   TranscriptTurn,
   UsageDaily,
+  CallReport,
 } from '../types';
 
 const GATEWAY_URL = (import.meta.env.VITE_GATEWAY_URL as string) || 'http://localhost:3001';
@@ -302,6 +303,20 @@ export const usageApi = {
 
   getTenantUsage: (tenantId: string) =>
     gatewayFetch<UsageDaily[]>(`/admin/tenants/${tenantId}/usage`),
+};
+
+// --- Reports endpoints ---
+export const reportsApi = {
+  getAll: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    return gatewayFetch<{ data: CallReport[]; total: number; page: number; limit: number }>(
+      `/reports?${q}`,
+    );
+  },
+
+  getOne: (id: string) => gatewayFetch<CallReport>(`/reports/${id}`),
 };
 
 export { GatewayError };
