@@ -36,7 +36,8 @@
       "Bash(taskkill /PID 18992 /F)",
       "Bash(cmd /c \"taskkill /PID 18992 /F\")",
       "Bash(xargs grep *)",
-      "Bash(xargs wc *)"
+      "Bash(xargs wc *)",
+      "Bash(grep -E \"\\\\.ts$|\\\\.js$\")"
     ]
   }
 }

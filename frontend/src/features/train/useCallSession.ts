@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { aiApi } from '../../api/gateway';
 import type { CallType, Personality, TranscriptTurn } from '../../types';
 
@@ -44,6 +44,8 @@ const INITIAL_SESSION: CallSession = {
 
 export function useCallSession() {
   const [session, setSession] = useState<CallSession>(INITIAL_SESSION);
+  const sessionRef = useRef<CallSession>(INITIAL_SESSION);
+  sessionRef.current = session;
   const [error, setError] = useState<string | null>(null);
 
   const startCall = useCallback((config: CallConfig) => {
@@ -62,6 +64,14 @@ export function useCallSession() {
 
   const submitTurn = useCallback(
     async (audioBlob: Blob): Promise<SubmitTurnResult> => {
+      // Read session snapshot synchronously before any async work
+      const { persona, callType, language, transcript: prevTranscript, turnIndex, warmthScore } =
+        sessionRef.current;
+
+      if (!persona) {
+        throw new Error('Call not configured');
+      }
+
       setError(null);
       setSession((prev) => ({ ...prev, state: 'processing' }));
 
@@ -69,59 +79,39 @@ export function useCallSession() {
         // 1. Transcribe user audio
         const { text: userText } = await aiApi.transcribe(audioBlob);
 
-        // 2. Build updated transcript with user turn
+        // 2. Add user turn to transcript
         const userTurn: TranscriptTurn = {
           role: 'rep',
           content: userText,
           timestamp: Date.now(),
         };
 
-        let updatedTranscript: TranscriptTurn[] = [];
-        let currentPersona: CallConfig['persona'] | null = null;
-        let currentCallType: CallType = 'cold_call';
-        let currentLanguage = 'en';
-        let currentTurnIndex = 0;
-        let currentWarmth = 5;
+        setSession((prev) => ({ ...prev, transcript: [...prev.transcript, userTurn] }));
 
-        setSession((prev) => {
-          updatedTranscript = [...prev.transcript, userTurn];
-          currentPersona = prev.persona;
-          currentCallType = prev.callType ?? 'cold_call';
-          currentLanguage = prev.language;
-          currentTurnIndex = prev.turnIndex;
-          currentWarmth = prev.warmthScore;
-          return { ...prev, transcript: updatedTranscript };
-        });
-
-        if (!currentPersona) {
-          throw new Error('Call not configured');
-        }
-
-        // 3. Build history for AI chat (convert transcript to openai message format)
-        const history = updatedTranscript.slice(0, -1).map((turn) => ({
+        // 3. Build history for AI chat (all turns before this one)
+        const history = prevTranscript.map((turn) => ({
           role: turn.role === 'rep' ? ('user' as const) : ('assistant' as const),
           content: turn.content,
         }));
 
         // 4. Call AI chat
         const chatResult = await aiApi.chat({
-          callType: currentCallType,
-          persona: currentPersona,
-          language: currentLanguage,
+          callType: callType ?? 'cold_call',
+          persona,
+          language,
           history,
           userMessage: userText,
-          turnIndex: currentTurnIndex,
+          turnIndex,
         });
 
-        // 5. Add prospect turn
+        // 5. Add prospect turn and update warmth
         const prospectTurn: TranscriptTurn = {
           role: 'prospect',
           content: chatResult.prospectResponse,
           timestamp: Date.now(),
         };
 
-        // 6. Update warmth, clamp to 0-10
-        const newWarmth = Math.min(10, Math.max(0, currentWarmth + chatResult.warmthDelta));
+        const newWarmth = Math.min(10, Math.max(0, warmthScore + chatResult.warmthDelta));
 
         setSession((prev) => ({
           ...prev,
@@ -130,10 +120,9 @@ export function useCallSession() {
           turnIndex: prev.turnIndex + 1,
         }));
 
-        // 7. TTS for prospect response
+        // 6. TTS for prospect response
         const ttsBlob = await aiApi.tts(chatResult.prospectResponse);
 
-        // 8. Set state back to active
         setSession((prev) => ({ ...prev, state: 'active' }));
 
         return { audioBlob: ttsBlob, prospectResponse: chatResult.prospectResponse };
