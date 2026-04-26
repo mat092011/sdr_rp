@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
+import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
 
 const messageSchema = z.object({
   role: z.enum(['user', 'assistant']),
@@ -23,32 +24,25 @@ const schema = z.object({
   turnIndex: z.number().int().min(0),
 });
 
-const PERSONA_SYSTEM: Record<string, string> = {
-  skeptical: 'You are skeptical and push back on claims. Ask for proof. Don\'t give in easily.',
-  friendly: 'You are warm and open, but still professional. You engage genuinely.',
-  busy: 'You are very busy and impatient. You cut conversations short. Make them get to the point.',
-  analytical:
-    'You are data-driven. You ask about metrics, ROI, and specifics. Vague claims don\'t impress you.',
-  champion: 'You are interested and want to help the rep succeed. You offer insights about your org.',
-};
-
 export async function chatRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    const personalityNote = body.persona.personality
-      ? PERSONA_SYSTEM[body.persona.personality] ?? ''
-      : '';
+    const prompts = await getTrainPrompts(tenant.id);
 
-    const systemPrompt = `You are roleplaying as ${body.persona.name}, ${body.persona.title} at ${body.persona.company}.
-You are receiving a ${body.callType.replace('_', ' ')} call from a sales rep.
-${personalityNote}
+    const personalityKey = body.persona.personality
+      ? (`chat_personality_${body.persona.personality}` as keyof typeof prompts)
+      : null;
+    const personalityNote = personalityKey ? (prompts[personalityKey] ?? '') : '';
 
-Respond naturally as this persona would. Keep responses concise (2-4 sentences max).
-After your response, on a new line, output exactly: WARMTH_DELTA: <number from -2 to +2>
-where negative means the call is going worse, positive means better.
-Format: just the prospect's spoken words, then the WARMTH_DELTA line.`;
+    const systemPrompt = interpolate(prompts.chat_system, {
+      name: body.persona.name,
+      title: body.persona.title,
+      company: body.persona.company,
+      callType: body.callType.replace(/_/g, ' '),
+      personalityNote,
+    });
 
     const messages = [
       { role: 'system' as const, content: systemPrompt },

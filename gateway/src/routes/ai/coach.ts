@@ -4,6 +4,7 @@ import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
+import { getTrainPrompts } from '../../services/train-prompts.service.js';
 
 const turnSchema = z.object({
   role: z.enum(['rep', 'prospect']),
@@ -28,7 +29,8 @@ export async function coachRoutes(fastify: FastifyInstance) {
       .map((t) => `${t.role === 'rep' ? 'REP' : 'PROSPECT'}: ${t.content}`)
       .join('\n');
 
-    const systemPrompt = `You are an expert B2B sales coach analyzing a sales call recording. Be specific, honest, and actionable. Return structured JSON only.`;
+    const prompts = await getTrainPrompts(tenant.id);
+    const systemPrompt = prompts.coach_system;
 
     const userPrompt = `
 Analyze this ${body.callType.replace('_', ' ')} call:

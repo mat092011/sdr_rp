@@ -1,0 +1,113 @@
+import { supabaseAdmin } from '../lib/supabase.js';
+
+export const PROMPT_KEYS = [
+  'chat_system',
+  'chat_personality_skeptical',
+  'chat_personality_friendly',
+  'chat_personality_busy',
+  'chat_personality_analytical',
+  'chat_personality_champion',
+  'coach_system',
+] as const;
+
+export type PromptKey = (typeof PROMPT_KEYS)[number];
+
+export type TrainPrompts = Record<PromptKey, string>;
+
+/** Fetch resolved prompts for a tenant: global defaults overridden by tenant-specific rows. */
+export async function getTrainPrompts(tenantId: string): Promise<TrainPrompts> {
+  const { data, error } = await supabaseAdmin
+    .from('train_prompts')
+    .select('prompt_key, prompt_text, tenant_id')
+    .or(`tenant_id.is.null,tenant_id.eq.${tenantId}`);
+
+  if (error) throw error;
+
+  const rows = (data ?? []) as { prompt_key: string; prompt_text: string; tenant_id: string | null }[];
+
+  const merged: Partial<TrainPrompts> = {};
+
+  // Apply globals first, then tenant overrides on top
+  for (const row of rows.filter((r) => r.tenant_id === null)) {
+    merged[row.prompt_key as PromptKey] = row.prompt_text;
+  }
+  for (const row of rows.filter((r) => r.tenant_id !== null)) {
+    merged[row.prompt_key as PromptKey] = row.prompt_text;
+  }
+
+  return merged as TrainPrompts;
+}
+
+/** Get only the tenant-specific overrides (not merged with globals). */
+export async function getTenantPromptOverrides(
+  tenantId: string,
+): Promise<{ promptKey: string; promptText: string; updatedAt: string }[]> {
+  const { data, error } = await supabaseAdmin
+    .from('train_prompts')
+    .select('prompt_key, prompt_text, updated_at')
+    .eq('tenant_id', tenantId);
+
+  if (error) throw error;
+
+  return ((data ?? []) as { prompt_key: string; prompt_text: string; updated_at: string }[]).map(
+    (r) => ({ promptKey: r.prompt_key, promptText: r.prompt_text, updatedAt: r.updated_at }),
+  );
+}
+
+/** Get global defaults (tenant_id IS NULL). */
+export async function getGlobalPrompts(): Promise<{ promptKey: string; promptText: string; updatedAt: string }[]> {
+  const { data, error } = await supabaseAdmin
+    .from('train_prompts')
+    .select('prompt_key, prompt_text, updated_at')
+    .is('tenant_id', null);
+
+  if (error) throw error;
+
+  return ((data ?? []) as { prompt_key: string; prompt_text: string; updated_at: string }[]).map(
+    (r) => ({ promptKey: r.prompt_key, promptText: r.prompt_text, updatedAt: r.updated_at }),
+  );
+}
+
+/** Upsert a prompt row (global or tenant). */
+export async function upsertPrompt(
+  tenantId: string | null,
+  promptKey: string,
+  promptText: string,
+): Promise<void> {
+  const now = new Date().toISOString();
+
+  // Try update first
+  const updateQuery = supabaseAdmin
+    .from('train_prompts')
+    .update({ prompt_text: promptText, updated_at: now })
+    .eq('prompt_key', promptKey);
+
+  const { data: updated, error: updateError } = await (tenantId
+    ? updateQuery.eq('tenant_id', tenantId)
+    : updateQuery.is('tenant_id', null)
+  ).select('id');
+
+  if (updateError) throw updateError;
+
+  if (!updated || updated.length === 0) {
+    const { error: insertError } = await supabaseAdmin
+      .from('train_prompts')
+      .insert({ tenant_id: tenantId, prompt_key: promptKey, prompt_text: promptText, updated_at: now });
+    if (insertError) throw insertError;
+  }
+}
+
+/** Delete a tenant override (reverts to global). */
+export async function deleteTenantPromptOverride(tenantId: string, promptKey: string): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from('train_prompts')
+    .delete()
+    .eq('tenant_id', tenantId)
+    .eq('prompt_key', promptKey);
+  if (error) throw error;
+}
+
+/** Replace {{key}} placeholders in a template. */
+export function interpolate(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? '');
+}
