@@ -191,6 +191,8 @@ function ReportCard({ report: callReport }: { report: CallReport }) {
 
 const ALL_FILTER = '__all__';
 
+const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'objection_handling', 'closing'];
+
 export function CallHistoryPage() {
   const [filter, setFilter] = useState<string>(ALL_FILTER);
   const [page, setPage] = useState(1);
@@ -206,7 +208,6 @@ export function CallHistoryPage() {
     ? allReports
     : allReports.filter((r) => r.callType === filter);
 
-  const callTypes = [...new Set(allReports.map((r) => r.callType))];
   const totalPages = data ? Math.ceil(data.total / LIMIT) : 1;
 
   return (
@@ -221,7 +222,7 @@ export function CallHistoryPage() {
       </div>
 
       {/* Filters */}
-      {callTypes.length > 0 && (
+      {data && (
         <div className="flex gap-2 flex-wrap mb-5">
           <button
             onClick={() => setFilter(ALL_FILTER)}
@@ -234,7 +235,7 @@ export function CallHistoryPage() {
           >
             All
           </button>
-          {callTypes.map((ct) => (
+          {ALL_CALL_TYPES.map((ct) => (
             <button
               key={ct}
               onClick={() => setFilter(ct)}
@@ -245,7 +246,7 @@ export function CallHistoryPage() {
                 color: filter === ct ? '#f0f4ff' : '#85a8ff',
               }}
             >
-              {CALL_TYPE_LABELS[ct as CallType] ?? ct}
+              {CALL_TYPE_LABELS[ct]}
             </button>
           ))}
         </div>

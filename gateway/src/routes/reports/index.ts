@@ -2,6 +2,34 @@ import type { FastifyInstance } from 'fastify';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import { createAppError } from '../../types/index.js';
 
+interface DbCallReport {
+  id: string;
+  tenant_id: string;
+  user_id: string;
+  call_type: string;
+  language: string;
+  transcript: unknown;
+  warmth_final: number;
+  grade: string | null;
+  report: unknown;
+  created_at: string;
+}
+
+function toCallReport(r: DbCallReport) {
+  return {
+    id: r.id,
+    tenantId: r.tenant_id,
+    userId: r.user_id,
+    callType: r.call_type,
+    language: r.language,
+    transcript: r.transcript,
+    warmthFinal: r.warmth_final,
+    grade: r.grade,
+    report: r.report,
+    createdAt: r.created_at,
+  };
+}
+
 export async function reportsRoutes(fastify: FastifyInstance) {
   // GET /reports — user's own call reports, newest first
   fastify.get('/reports', async (request, reply) => {
@@ -20,7 +48,7 @@ export async function reportsRoutes(fastify: FastifyInstance) {
 
     if (error) throw createAppError('DB_ERROR', error.message, 500);
 
-    return reply.send({ data, total: count ?? 0, page, limit });
+    return reply.send({ data: (data ?? []).map(toCallReport), total: count ?? 0, page, limit });
   });
 
   // GET /reports/:id — single call report
@@ -37,6 +65,6 @@ export async function reportsRoutes(fastify: FastifyInstance) {
 
     if (error || !data) throw createAppError('NOT_FOUND', 'Report not found', 404);
 
-    return reply.send(data);
+    return reply.send(toCallReport(data as DbCallReport));
   });
 }
