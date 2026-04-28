@@ -394,6 +394,7 @@ function PromptEditor({
   label,
   description,
   overrideMap,
+  globalMap,
   tenantId,
   queryClient,
 }: {
@@ -401,6 +402,7 @@ function PromptEditor({
   label: string;
   description: string;
   overrideMap: Record<string, string>;
+  globalMap: Record<string, string>;
   tenantId: string;
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
@@ -408,6 +410,7 @@ function PromptEditor({
   const [saved, setSaved] = useState(false);
   const isOverridden = promptKey in overrideMap;
   const isEditing = editValue !== null;
+  const globalDefault = globalMap[promptKey] ?? '';
 
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
@@ -429,11 +432,10 @@ function PromptEditor({
       <div className="flex items-center justify-between gap-2">
         <div>
           <span className="text-sm font-medium text-white">{label}</span>
-          {isOverridden && (
-            <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-brand-900 text-brand-400 border border-brand-700">
-              custom
-            </span>
-          )}
+          {isOverridden
+            ? <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-brand-900 text-brand-400 border border-brand-700">custom</span>
+            : <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700">global default</span>
+          }
         </div>
         {isOverridden && !isEditing && (
           <button
@@ -448,13 +450,21 @@ function PromptEditor({
       <p className="text-xs text-gray-500">{description}</p>
 
       {isEditing ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <textarea
             rows={8}
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}
             className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
           />
+          {globalDefault && (
+            <div>
+              <p className="text-xs text-gray-600 mb-1">Global default (reference):</p>
+              <div className="bg-gray-800/50 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">
+                {globalDefault}
+              </div>
+            </div>
+          )}
           <div className="flex gap-2">
             <button
               onClick={() => saveMutation.mutate(editValue)}
@@ -474,15 +484,20 @@ function PromptEditor({
       ) : (
         <div className="space-y-2">
           <div
-            className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-400 font-mono whitespace-pre-wrap max-h-40 overflow-y-auto cursor-pointer hover:border-gray-500 transition-colors"
-            onClick={() => setEditValue(overrideMap[promptKey] ?? '')}
+            className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-300 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto cursor-pointer hover:border-gray-500 transition-colors"
+            onClick={() => setEditValue(overrideMap[promptKey] ?? globalDefault)}
           >
-            {overrideMap[promptKey] || <span className="italic text-gray-600">Using global default — click to override</span>}
+            {isOverridden
+              ? overrideMap[promptKey]
+              : globalDefault
+                ? <span className="text-gray-500">{globalDefault}</span>
+                : <span className="italic text-gray-600">No default found — click to add override</span>
+            }
           </div>
           {saved && <p className="text-xs text-green-400">Saved.</p>}
           {!isOverridden && (
             <button
-              onClick={() => setEditValue('')}
+              onClick={() => setEditValue(globalDefault)}
               className="text-xs text-brand-400 hover:text-brand-300 transition-colors"
             >
               + Override for this workspace
@@ -500,6 +515,7 @@ function MatrixCellEditor({
   difficultyLabel,
   difficultyStyle,
   overrideMap,
+  globalMap,
   tenantId,
   queryClient,
 }: {
@@ -508,13 +524,17 @@ function MatrixCellEditor({
   difficultyLabel: string;
   difficultyStyle: { color: string; textColor: string };
   overrideMap: Record<string, string>;
+  globalMap: Record<string, string>;
   tenantId: string;
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
   const [open, setOpen] = useState(false);
   const [editValue, setEditValue] = useState('');
+  const [showGlobal, setShowGlobal] = useState(false);
   const promptKey = `chat_matrix_${callTypeId}_${difficultyId}`;
   const isOverridden = promptKey in overrideMap;
+  const globalDefault = globalMap[promptKey] ?? '';
+  const displayText = isOverridden ? overrideMap[promptKey] : globalDefault;
 
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
@@ -526,11 +546,15 @@ function MatrixCellEditor({
 
   const resetMutation = useMutation({
     mutationFn: () => trainPromptsApi.deleteOverride(tenantId, promptKey),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      setOpen(false);
+    },
   });
 
   const handleOpen = () => {
-    setEditValue(overrideMap[promptKey] ?? '');
+    setEditValue(overrideMap[promptKey] ?? globalDefault);
+    setShowGlobal(false);
     setOpen(true);
   };
 
@@ -540,19 +564,22 @@ function MatrixCellEditor({
         onClick={handleOpen}
         className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors hover:opacity-90 ${difficultyStyle.color}`}
       >
-        <span className={`font-medium ${difficultyStyle.textColor}`}>{difficultyLabel}</span>
-        {isOverridden && (
-          <span className="ml-1.5 text-xs opacity-70 text-white">• custom</span>
-        )}
-        <p className="text-gray-500 mt-0.5 truncate">
-          {isOverridden ? overrideMap[promptKey]?.slice(0, 50) + '…' : 'global default'}
+        <div className="flex items-center gap-1.5 mb-1">
+          <span className={`font-medium ${difficultyStyle.textColor}`}>{difficultyLabel}</span>
+          {isOverridden
+            ? <span className="text-xs opacity-70 text-white">• custom</span>
+            : <span className="text-xs text-gray-600">• default</span>
+          }
+        </div>
+        <p className="text-gray-400 leading-relaxed line-clamp-2">
+          {displayText ? displayText.slice(0, 80) + (displayText.length > 80 ? '…' : '') : <span className="italic text-gray-600">empty</span>}
         </p>
       </button>
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setOpen(false)}>
           <div
-            className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col"
+            className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
@@ -560,7 +587,9 @@ function MatrixCellEditor({
                 <p className="text-sm font-semibold text-white">
                   {MATRIX_CALL_TYPES.find((c) => c.id === callTypeId)?.label} — {difficultyLabel}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">Key: {promptKey}</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {promptKey} · {isOverridden ? <span className="text-brand-400">custom override</span> : <span className="text-gray-500">global default</span>}
+                </p>
               </div>
               <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-white">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -568,24 +597,46 @@ function MatrixCellEditor({
                 </svg>
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-5">
-              <textarea
-                rows={18}
-                value={editValue}
-                onChange={(e) => setEditValue(e.target.value)}
-                className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
-                placeholder="Leave empty to use global default…"
-              />
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                  {isOverridden ? 'Workspace override' : 'Editing global default (will become workspace override on save)'}
+                </label>
+                <textarea
+                  rows={12}
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+                />
+              </div>
+
+              {isOverridden && globalDefault && (
+                <div>
+                  <button
+                    onClick={() => setShowGlobal((v) => !v)}
+                    className="text-xs text-gray-500 hover:text-gray-300 transition-colors flex items-center gap-1"
+                  >
+                    <span>{showGlobal ? '▾' : '▸'}</span> Global default (reference)
+                  </button>
+                  {showGlobal && (
+                    <div className="mt-2 bg-gray-800/50 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono whitespace-pre-wrap max-h-40 overflow-y-auto">
+                      {globalDefault}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
+
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-gray-700">
               <div>
                 {isOverridden && (
                   <button
-                    onClick={() => { resetMutation.mutate(); setOpen(false); }}
+                    onClick={() => resetMutation.mutate()}
                     disabled={resetMutation.isPending}
                     className="text-xs text-red-400 hover:text-red-300 transition-colors"
                   >
-                    Reset to global default
+                    {resetMutation.isPending ? 'Resetting…' : 'Reset to global default'}
                   </button>
                 )}
               </div>
@@ -613,14 +664,22 @@ function TrainPromptsTab({ tenantId }: { tenantId: string }) {
   const queryClient = useQueryClient();
   const [trainTab, setTrainTab] = useState<TrainTab>('matrix');
 
-  const { data: overrides = [], isLoading } = useQuery({
+  const { data: overrides = [], isLoading: overridesLoading } = useQuery({
     queryKey: ['train-prompt-overrides', tenantId],
     queryFn: () => trainPromptsApi.getOverrides(tenantId),
   });
 
-  const overrideMap = Object.fromEntries(overrides.map((o) => [o.promptKey, o.promptText]));
+  const { data: globals = [], isLoading: globalsLoading } = useQuery({
+    queryKey: ['train-prompt-globals'],
+    queryFn: () => trainPromptsApi.getGlobalDefaults(),
+  });
 
-  if (isLoading) return <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>;
+  const overrideMap = Object.fromEntries(overrides.map((o) => [o.promptKey, o.promptText]));
+  const globalMap = Object.fromEntries(globals.map((g) => [g.promptKey, g.promptText]));
+
+  if (overridesLoading || globalsLoading) {
+    return <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>;
+  }
 
   return (
     <div className="space-y-5">
@@ -639,7 +698,7 @@ function TrainPromptsTab({ tenantId }: { tenantId: string }) {
       {trainTab === 'matrix' && (
         <div>
           <p className="text-sm text-gray-400 mb-4">
-            One prompt per cell (call type × difficulty). Click any cell to override for this workspace.
+            One prompt per cell (call type × difficulty). Click any cell to view or override for this workspace.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
@@ -653,18 +712,19 @@ function TrainPromptsTab({ tenantId }: { tenantId: string }) {
                   ))}
                 </tr>
               </thead>
-              <tbody className="space-y-2">
+              <tbody>
                 {MATRIX_CALL_TYPES.map((ct) => (
                   <tr key={ct.id}>
                     <td className="text-xs font-medium text-gray-300 pr-3 py-1.5 align-top whitespace-nowrap">{ct.label}</td>
                     {MATRIX_DIFFICULTIES.map((d) => (
-                      <td key={d.id} className="px-1.5 py-1.5 align-top">
+                      <td key={d.id} className="px-1.5 py-1.5 align-top min-w-[160px]">
                         <MatrixCellEditor
                           callTypeId={ct.id}
                           difficultyId={d.id}
                           difficultyLabel={d.label}
                           difficultyStyle={{ color: d.color, textColor: d.textColor }}
                           overrideMap={overrideMap}
+                          globalMap={globalMap}
                           tenantId={tenantId}
                           queryClient={queryClient}
                         />
@@ -690,6 +750,7 @@ function TrainPromptsTab({ tenantId }: { tenantId: string }) {
               label={label}
               description={description}
               overrideMap={overrideMap}
+              globalMap={globalMap}
               tenantId={tenantId}
               queryClient={queryClient}
             />
