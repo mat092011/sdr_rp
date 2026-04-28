@@ -17,6 +17,7 @@ const CALL_TYPE_LABELS: Record<CallType, string> = {
   demo: 'Product Demo',
   objection_handling: 'Objection Handling',
   closing: 'Closing',
+  negotiation: 'Negotiation',
 };
 
 const GRADE_STYLES: Record<string, { bg: string; text: string; border: string }> = {

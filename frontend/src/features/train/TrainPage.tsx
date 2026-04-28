@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useCallSession } from './useCallSession';
 import type { CallConfig } from './useCallSession';
-import type { CallType, Personality, TranscriptTurn } from '../../types';
+import type { CallType, Difficulty, TranscriptTurn } from '../../types';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery } from '@tanstack/react-query';
 import { usageApi } from '../../api/gateway';
@@ -21,30 +21,35 @@ const INPUT_STYLE = {
   color: '#f0f4ff',
 };
 
+const CALL_TYPES: { id: CallType; label: string }[] = [
+  { id: 'cold_call', label: 'Cold Call' },
+  { id: 'discovery', label: 'Discovery' },
+  { id: 'demo', label: 'Product Demo' },
+  { id: 'closing', label: 'Closing' },
+  { id: 'negotiation', label: 'Negotiation' },
+  { id: 'objection_handling', label: 'Objection Handling' },
+];
+
+const DIFFICULTIES: { id: Difficulty; label: string; desc: string; color: string; activeColor: string }[] = [
+  { id: 1, label: 'Warm', desc: 'Open, curious, easy to engage', color: 'rgba(34,197,94,0.12)', activeColor: 'rgba(34,197,94,0.25)' },
+  { id: 2, label: 'Realistic', desc: 'Skeptical, guarded, standard resistance', color: 'rgba(234,179,8,0.12)', activeColor: 'rgba(234,179,8,0.25)' },
+  { id: 3, label: 'Brutal', desc: 'Hostile, dismissive, looking for an exit', color: 'rgba(239,68,68,0.12)', activeColor: 'rgba(239,68,68,0.25)' },
+];
+
+const DIFFICULTY_BORDER: Record<Difficulty, { active: string; inactive: string; text: string }> = {
+  1: { active: '2px solid rgba(34,197,94,0.6)', inactive: '2px solid rgba(34,197,94,0.2)', text: '#4ade80' },
+  2: { active: '2px solid rgba(234,179,8,0.6)', inactive: '2px solid rgba(234,179,8,0.2)', text: '#fbbf24' },
+  3: { active: '2px solid rgba(239,68,68,0.6)', inactive: '2px solid rgba(239,68,68,0.2)', text: '#f87171' },
+};
+
 // --- Setup Screen ---
 function SetupScreen({ onStart }: { onStart: (config: CallConfig) => void }) {
   const [callType, setCallType] = useState<CallType>('cold_call');
-  const [personality, setPersonality] = useState<Personality>('skeptical');
+  const [difficulty, setDifficulty] = useState<Difficulty>(2);
   const [language, setLanguage] = useState('en');
   const [personaName, setPersonaName] = useState('');
   const [personaTitle, setPersonaTitle] = useState('');
   const [personaCompany, setPersonaCompany] = useState('');
-
-  const callTypes: { id: CallType; label: string }[] = [
-    { id: 'cold_call', label: 'Cold Call' },
-    { id: 'discovery', label: 'Discovery' },
-    { id: 'demo', label: 'Product Demo' },
-    { id: 'objection_handling', label: 'Objection Handling' },
-    { id: 'closing', label: 'Closing' },
-  ];
-
-  const personalities: { id: Personality; label: string; desc: string }[] = [
-    { id: 'skeptical', label: 'Skeptical', desc: 'Hard to convince, lots of pushback' },
-    { id: 'friendly', label: 'Friendly', desc: 'Open and receptive' },
-    { id: 'busy', label: 'Busy', desc: 'Short on time, wants the point fast' },
-    { id: 'analytical', label: 'Analytical', desc: 'Data-driven, asks hard questions' },
-    { id: 'champion', label: 'Champion', desc: 'Already interested, help them buy' },
-  ];
 
   const handleStart = () => {
     onStart({
@@ -53,9 +58,9 @@ function SetupScreen({ onStart }: { onStart: (config: CallConfig) => void }) {
         name: personaName || 'Alex Morgan',
         title: personaTitle || 'VP of Sales',
         company: personaCompany || 'Prospect Corp',
-        personality,
       },
       language,
+      difficulty,
     });
   };
 
@@ -73,7 +78,7 @@ function SetupScreen({ onStart }: { onStart: (config: CallConfig) => void }) {
         <div>
           <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">Call type</label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {callTypes.map((ct) => (
+            {CALL_TYPES.map((ct) => (
               <button
                 key={ct.id}
                 type="button"
@@ -93,29 +98,33 @@ function SetupScreen({ onStart }: { onStart: (config: CallConfig) => void }) {
           </div>
         </div>
 
-        {/* Prospect persona */}
+        {/* Difficulty */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">Prospect persona</label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {personalities.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setPersonality(p.id)}
-                className="text-left px-3 py-2.5 rounded-lg transition-all"
-                style={{
-                  background: personality === p.id ? 'rgba(0, 51, 230, 0.2)' : 'rgba(3, 11, 26, 0.5)',
-                  border: personality === p.id
-                    ? '2px solid rgba(0, 120, 255, 0.5)'
-                    : '2px solid rgba(77, 120, 255, 0.15)',
-                }}
-              >
-                <p className="text-sm font-medium" style={{ color: personality === p.id ? '#f0f4ff' : '#85a8ff' }}>
-                  {p.label}
-                </p>
-                <p className="text-xs text-[#4d78ff]">{p.desc}</p>
-              </button>
-            ))}
+          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">Prospect difficulty</label>
+          <div className="grid grid-cols-3 gap-2">
+            {DIFFICULTIES.map((d) => {
+              const borders = DIFFICULTY_BORDER[d.id];
+              const isActive = difficulty === d.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setDifficulty(d.id)}
+                  className="text-left px-3 py-2.5 rounded-lg transition-all"
+                  style={{
+                    background: isActive ? d.activeColor : d.color,
+                    border: isActive ? borders.active : borders.inactive,
+                  }}
+                >
+                  <p className="text-sm font-semibold" style={{ color: isActive ? '#f0f4ff' : borders.text }}>
+                    {d.label}
+                  </p>
+                  <p className="text-xs mt-0.5" style={{ color: isActive ? 'rgba(240,244,255,0.7)' : 'rgba(133,168,255,0.7)' }}>
+                    {d.desc}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
 

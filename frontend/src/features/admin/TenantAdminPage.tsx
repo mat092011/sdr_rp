@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { tenantApi } from '../../api/gateway';
+import { tenantApi, trainPromptsApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import type { User, UserRole } from '../../types';
 import { assignableRoles, canEditUser } from '../../lib/roles';
 
-type Tab = 'users' | 'organisation' | 'ai-settings';
+type Tab = 'users' | 'organisation' | 'ai-settings' | 'train-prompts';
 
 function InviteModal({
   tenantId,
@@ -161,6 +161,7 @@ export function TenantAdminPage() {
     { id: 'users', label: 'Users' },
     { id: 'organisation', label: 'Organisation' },
     { id: 'ai-settings', label: 'AI Settings' },
+    { id: 'train-prompts', label: 'Train Prompts' },
   ];
 
   return (
@@ -356,8 +357,344 @@ export function TenantAdminPage() {
         </div>
       )}
 
+      {activeTab === 'train-prompts' && tenantId && (
+        <TrainPromptsTab tenantId={tenantId} />
+      )}
+
       {showInviteModal && tenantId && (
         <InviteModal tenantId={tenantId} callerRole={role} onClose={() => setShowInviteModal(false)} />
+      )}
+    </div>
+  );
+}
+
+const SYSTEM_PROMPT_META: { key: string; label: string; description: string }[] = [
+  { key: 'chat_system', label: 'Prospect System Prompt', description: 'Base wrapper. Variables: {{name}}, {{title}}, {{company}}, {{callType}}, {{language}}, {{difficultyLabel}}, {{difficultyPrompt}}' },
+  { key: 'coach_system', label: 'Coach System Prompt', description: 'System prompt for post-call coaching analysis' },
+];
+
+const MATRIX_CALL_TYPES: { id: string; label: string }[] = [
+  { id: 'cold_call', label: 'Cold Call' },
+  { id: 'discovery', label: 'Discovery' },
+  { id: 'demo', label: 'Demo' },
+  { id: 'closing', label: 'Closing' },
+  { id: 'negotiation', label: 'Negotiation' },
+];
+
+const MATRIX_DIFFICULTIES: { id: string; label: string; color: string; textColor: string }[] = [
+  { id: 'warm', label: 'Warm', color: 'bg-green-900/30 border-green-700/50', textColor: 'text-green-400' },
+  { id: 'realistic', label: 'Realistic', color: 'bg-yellow-900/30 border-yellow-700/50', textColor: 'text-yellow-400' },
+  { id: 'brutal', label: 'Brutal', color: 'bg-red-900/30 border-red-700/50', textColor: 'text-red-400' },
+];
+
+type TrainTab = 'system' | 'matrix';
+
+function PromptEditor({
+  promptKey,
+  label,
+  description,
+  overrideMap,
+  tenantId,
+  queryClient,
+}: {
+  promptKey: string;
+  label: string;
+  description: string;
+  overrideMap: Record<string, string>;
+  tenantId: string;
+  queryClient: ReturnType<typeof useQueryClient>;
+}) {
+  const [editValue, setEditValue] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const isOverridden = promptKey in overrideMap;
+  const isEditing = editValue !== null;
+
+  const saveMutation = useMutation({
+    mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      setEditValue(null);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    },
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: () => trainPromptsApi.deleteOverride(tenantId, promptKey),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] }),
+  });
+
+  return (
+    <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <span className="text-sm font-medium text-white">{label}</span>
+          {isOverridden && (
+            <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-brand-900 text-brand-400 border border-brand-700">
+              custom
+            </span>
+          )}
+        </div>
+        {isOverridden && !isEditing && (
+          <button
+            onClick={() => resetMutation.mutate()}
+            disabled={resetMutation.isPending}
+            className="text-xs text-gray-500 hover:text-red-400 transition-colors"
+          >
+            Reset to global
+          </button>
+        )}
+      </div>
+      <p className="text-xs text-gray-500">{description}</p>
+
+      {isEditing ? (
+        <div className="space-y-2">
+          <textarea
+            rows={8}
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+          />
+          <div className="flex gap-2">
+            <button
+              onClick={() => saveMutation.mutate(editValue)}
+              disabled={saveMutation.isPending}
+              className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
+            >
+              {saveMutation.isPending ? 'Saving…' : 'Save'}
+            </button>
+            <button
+              onClick={() => setEditValue(null)}
+              className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div
+            className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-400 font-mono whitespace-pre-wrap max-h-40 overflow-y-auto cursor-pointer hover:border-gray-500 transition-colors"
+            onClick={() => setEditValue(overrideMap[promptKey] ?? '')}
+          >
+            {overrideMap[promptKey] || <span className="italic text-gray-600">Using global default — click to override</span>}
+          </div>
+          {saved && <p className="text-xs text-green-400">Saved.</p>}
+          {!isOverridden && (
+            <button
+              onClick={() => setEditValue('')}
+              className="text-xs text-brand-400 hover:text-brand-300 transition-colors"
+            >
+              + Override for this workspace
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MatrixCellEditor({
+  callTypeId,
+  difficultyId,
+  difficultyLabel,
+  difficultyStyle,
+  overrideMap,
+  tenantId,
+  queryClient,
+}: {
+  callTypeId: string;
+  difficultyId: string;
+  difficultyLabel: string;
+  difficultyStyle: { color: string; textColor: string };
+  overrideMap: Record<string, string>;
+  tenantId: string;
+  queryClient: ReturnType<typeof useQueryClient>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [editValue, setEditValue] = useState('');
+  const promptKey = `chat_matrix_${callTypeId}_${difficultyId}`;
+  const isOverridden = promptKey in overrideMap;
+
+  const saveMutation = useMutation({
+    mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      setOpen(false);
+    },
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: () => trainPromptsApi.deleteOverride(tenantId, promptKey),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] }),
+  });
+
+  const handleOpen = () => {
+    setEditValue(overrideMap[promptKey] ?? '');
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <button
+        onClick={handleOpen}
+        className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors hover:opacity-90 ${difficultyStyle.color}`}
+      >
+        <span className={`font-medium ${difficultyStyle.textColor}`}>{difficultyLabel}</span>
+        {isOverridden && (
+          <span className="ml-1.5 text-xs opacity-70 text-white">• custom</span>
+        )}
+        <p className="text-gray-500 mt-0.5 truncate">
+          {isOverridden ? overrideMap[promptKey]?.slice(0, 50) + '…' : 'global default'}
+        </p>
+      </button>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setOpen(false)}>
+          <div
+            className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  {MATRIX_CALL_TYPES.find((c) => c.id === callTypeId)?.label} — {difficultyLabel}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">Key: {promptKey}</p>
+              </div>
+              <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-white">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <textarea
+                rows={18}
+                value={editValue}
+                onChange={(e) => setEditValue(e.target.value)}
+                className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+                placeholder="Leave empty to use global default…"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-gray-700">
+              <div>
+                {isOverridden && (
+                  <button
+                    onClick={() => { resetMutation.mutate(); setOpen(false); }}
+                    disabled={resetMutation.isPending}
+                    className="text-xs text-red-400 hover:text-red-300 transition-colors"
+                  >
+                    Reset to global default
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setOpen(false)} className="px-4 py-2 text-sm text-gray-400 rounded-lg hover:bg-gray-800">
+                  Cancel
+                </button>
+                <button
+                  onClick={() => saveMutation.mutate(editValue)}
+                  disabled={saveMutation.isPending}
+                  className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
+                >
+                  {saveMutation.isPending ? 'Saving…' : 'Save Override'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function TrainPromptsTab({ tenantId }: { tenantId: string }) {
+  const queryClient = useQueryClient();
+  const [trainTab, setTrainTab] = useState<TrainTab>('matrix');
+
+  const { data: overrides = [], isLoading } = useQuery({
+    queryKey: ['train-prompt-overrides', tenantId],
+    queryFn: () => trainPromptsApi.getOverrides(tenantId),
+  });
+
+  const overrideMap = Object.fromEntries(overrides.map((o) => [o.promptKey, o.promptText]));
+
+  if (isLoading) return <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-1 p-1 bg-gray-800 rounded-lg w-fit">
+        {([['matrix', 'Behavior Matrix'], ['system', 'System Prompts']] as [TrainTab, string][]).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setTrainTab(id)}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${trainTab === id ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-white'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {trainTab === 'matrix' && (
+        <div>
+          <p className="text-sm text-gray-400 mb-4">
+            One prompt per cell (call type × difficulty). Click any cell to override for this workspace.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className="text-left text-xs font-medium text-gray-500 pb-2 pr-3 w-32">Call type</th>
+                  {MATRIX_DIFFICULTIES.map((d) => (
+                    <th key={d.id} className={`text-xs font-semibold pb-2 px-2 text-center ${d.textColor}`}>
+                      {d.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="space-y-2">
+                {MATRIX_CALL_TYPES.map((ct) => (
+                  <tr key={ct.id}>
+                    <td className="text-xs font-medium text-gray-300 pr-3 py-1.5 align-top whitespace-nowrap">{ct.label}</td>
+                    {MATRIX_DIFFICULTIES.map((d) => (
+                      <td key={d.id} className="px-1.5 py-1.5 align-top">
+                        <MatrixCellEditor
+                          callTypeId={ct.id}
+                          difficultyId={d.id}
+                          difficultyLabel={d.label}
+                          difficultyStyle={{ color: d.color, textColor: d.textColor }}
+                          overrideMap={overrideMap}
+                          tenantId={tenantId}
+                          queryClient={queryClient}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {trainTab === 'system' && (
+        <div className="max-w-2xl space-y-4">
+          <p className="text-sm text-gray-400">
+            Override the wrapper system prompts. These apply to all call types and difficulties.
+          </p>
+          {SYSTEM_PROMPT_META.map(({ key, label, description }) => (
+            <PromptEditor
+              key={key}
+              promptKey={key}
+              label={label}
+              description={description}
+              overrideMap={overrideMap}
+              tenantId={tenantId}
+              queryClient={queryClient}
+            />
+          ))}
+        </div>
       )}
     </div>
   );

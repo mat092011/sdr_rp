@@ -8,6 +8,22 @@ export const PROMPT_KEYS = [
   'chat_personality_analytical',
   'chat_personality_champion',
   'coach_system',
+  // Behavior matrix: call_type x difficulty
+  'chat_matrix_cold_call_warm',
+  'chat_matrix_cold_call_realistic',
+  'chat_matrix_cold_call_brutal',
+  'chat_matrix_discovery_warm',
+  'chat_matrix_discovery_realistic',
+  'chat_matrix_discovery_brutal',
+  'chat_matrix_demo_warm',
+  'chat_matrix_demo_realistic',
+  'chat_matrix_demo_brutal',
+  'chat_matrix_closing_warm',
+  'chat_matrix_closing_realistic',
+  'chat_matrix_closing_brutal',
+  'chat_matrix_negotiation_warm',
+  'chat_matrix_negotiation_realistic',
+  'chat_matrix_negotiation_brutal',
 ] as const;
 
 export type PromptKey = (typeof PROMPT_KEYS)[number];

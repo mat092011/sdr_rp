@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { aiApi } from '../../api/gateway';
-import type { CallType, Personality, TranscriptTurn } from '../../types';
+import type { CallType, Difficulty, Personality, TranscriptTurn } from '../../types';
 
 export type CallState = 'idle' | 'setup' | 'active' | 'processing' | 'completed';
 
@@ -10,15 +10,17 @@ export interface CallConfig {
     name: string;
     title: string;
     company: string;
-    personality: Personality;
+    personality?: Personality;
   };
   language: string;
+  difficulty: Difficulty;
 }
 
 export interface CallSession {
   callType: CallType | null;
   persona: CallConfig['persona'] | null;
   language: string;
+  difficulty: Difficulty;
   transcript: TranscriptTurn[];
   warmthScore: number;
   turnIndex: number;
@@ -35,6 +37,7 @@ const INITIAL_SESSION: CallSession = {
   callType: null,
   persona: null,
   language: 'en',
+  difficulty: 2,
   transcript: [],
   warmthScore: 5,
   turnIndex: 0,
@@ -54,6 +57,7 @@ export function useCallSession() {
       callType: config.callType,
       persona: config.persona,
       language: config.language,
+      difficulty: config.difficulty,
       transcript: [],
       warmthScore: 5,
       turnIndex: 0,
@@ -65,7 +69,7 @@ export function useCallSession() {
   const submitTurn = useCallback(
     async (audioBlob: Blob): Promise<SubmitTurnResult> => {
       // Read session snapshot synchronously before any async work
-      const { persona, callType, language, transcript: prevTranscript, turnIndex, warmthScore } =
+      const { persona, callType, language, difficulty, transcript: prevTranscript, turnIndex, warmthScore } =
         sessionRef.current;
 
       if (!persona) {
@@ -99,6 +103,7 @@ export function useCallSession() {
           callType: callType ?? 'cold_call',
           persona,
           language,
+          difficulty,
           history,
           userMessage: userText,
           turnIndex,

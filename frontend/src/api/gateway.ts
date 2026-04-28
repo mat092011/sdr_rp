@@ -231,6 +231,7 @@ export const aiApi = {
       personality?: Personality;
     };
     language: string;
+    difficulty?: number;
     history: { role: 'user' | 'assistant'; content: string }[];
     userMessage: string;
     turnIndex: number;
@@ -317,6 +318,34 @@ export const reportsApi = {
   },
 
   getOne: (id: string) => gatewayFetch<CallReport>(`/reports/${id}`),
+};
+
+// --- Train prompt endpoints ---
+export const trainPromptsApi = {
+  getOverrides: (tenantId: string) =>
+    gatewayFetch<{ promptKey: string; promptText: string; updatedAt: string }[]>(
+      `/tenants/${tenantId}/train-prompts`,
+    ),
+
+  setOverride: (tenantId: string, key: string, promptText: string) =>
+    gatewayFetch<{ success: boolean }>(`/tenants/${tenantId}/train-prompts/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ promptText }),
+    }),
+
+  deleteOverride: (tenantId: string, key: string) =>
+    gatewayFetch<void>(`/tenants/${tenantId}/train-prompts/${key}`, { method: 'DELETE' }),
+
+  getGlobalDefaults: () =>
+    gatewayFetch<{ promptKey: string; promptText: string; updatedAt: string }[]>(
+      '/admin/train-prompts',
+    ),
+
+  setGlobalDefault: (key: string, promptText: string) =>
+    gatewayFetch<{ success: boolean }>(`/admin/train-prompts/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ promptText }),
+    }),
 };
 
 export { GatewayError };

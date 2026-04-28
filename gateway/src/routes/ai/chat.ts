@@ -10,8 +10,10 @@ const messageSchema = z.object({
   content: z.string(),
 });
 
+const DIFFICULTY_LABELS = { 1: 'warm', 2: 'realistic', 3: 'brutal' } as const;
+
 const schema = z.object({
-  callType: z.enum(['cold_call', 'discovery', 'demo', 'objection_handling', 'closing']),
+  callType: z.enum(['cold_call', 'discovery', 'demo', 'objection_handling', 'closing', 'negotiation']),
   persona: z.object({
     name: z.string(),
     title: z.string(),
@@ -19,6 +21,7 @@ const schema = z.object({
     personality: z.enum(['skeptical', 'friendly', 'busy', 'analytical', 'champion']).optional(),
   }),
   language: z.string().default('en'),
+  difficulty: z.number().int().min(1).max(3).default(2),
   history: z.array(messageSchema),
   userMessage: z.string().min(1),
   turnIndex: z.number().int().min(0),
@@ -31,6 +34,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
 
     const prompts = await getTrainPrompts(tenant.id);
 
+    const difficultyLabel = DIFFICULTY_LABELS[body.difficulty as 1 | 2 | 3] ?? 'realistic';
+    const matrixKey = `chat_matrix_${body.callType}_${difficultyLabel}` as keyof typeof prompts;
+    const difficultyPrompt = prompts[matrixKey] ?? '';
+
     const personalityKey = body.persona.personality
       ? (`chat_personality_${body.persona.personality}` as keyof typeof prompts)
       : null;
@@ -41,6 +48,9 @@ export async function chatRoutes(fastify: FastifyInstance) {
       title: body.persona.title,
       company: body.persona.company,
       callType: body.callType.replace(/_/g, ' '),
+      language: body.language,
+      difficultyLabel,
+      difficultyPrompt,
       personalityNote,
     });
 
