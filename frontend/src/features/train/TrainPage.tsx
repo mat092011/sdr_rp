@@ -319,7 +319,7 @@ function HoldToRecordButton({
 export function TrainPage() {
   const navigate = useNavigate();
   const { isDemo, tenant } = useTenant();
-  const { session, error: sessionError, startCall, initiateCall, submitTurn, endCall, reset } = useCallSession();
+  const { session, error: sessionError, initiateCall, submitTurn, endCall, reset } = useCallSession();
   const { isRecording, audioBlob, error: recorderError, startRecording, stopRecording } = useAudioRecorder();
   const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
