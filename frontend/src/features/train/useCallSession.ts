@@ -66,6 +66,58 @@ export function useCallSession() {
     });
   }, []);
 
+  const initiateCall = useCallback(async (config: CallConfig): Promise<{ audioBlob: Blob }> => {
+    setError(null);
+    setSession({
+      callType: config.callType,
+      persona: config.persona,
+      language: config.language,
+      difficulty: config.difficulty,
+      transcript: [],
+      warmthScore: 5,
+      turnIndex: 0,
+      state: 'processing',
+      startedAt: Date.now(),
+    });
+
+    try {
+      const chatResult = await aiApi.chat({
+        callType: config.callType,
+        persona: config.persona,
+        language: config.language,
+        difficulty: config.difficulty,
+        history: [],
+        userMessage: '[CALL_CONNECTED]',
+        turnIndex: 0,
+      });
+
+      const prospectTurn: TranscriptTurn = {
+        role: 'prospect',
+        content: chatResult.prospectResponse,
+        timestamp: Date.now(),
+      };
+
+      const newWarmth = Math.min(10, Math.max(0, 5 + chatResult.warmthDelta));
+
+      setSession((prev) => ({
+        ...prev,
+        transcript: [prospectTurn],
+        warmthScore: newWarmth,
+        turnIndex: 1,
+        state: 'active',
+      }));
+
+      const ttsBlob = await aiApi.tts(chatResult.prospectResponse);
+
+      return { audioBlob: ttsBlob };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'An error occurred';
+      setError(message);
+      setSession((prev) => ({ ...prev, state: 'active' }));
+      throw err;
+    }
+  }, []);
+
   const submitTurn = useCallback(
     async (audioBlob: Blob): Promise<SubmitTurnResult> => {
       // Read session snapshot synchronously before any async work
@@ -154,6 +206,7 @@ export function useCallSession() {
     session,
     error,
     startCall,
+    initiateCall,
     submitTurn,
     endCall,
     reset,

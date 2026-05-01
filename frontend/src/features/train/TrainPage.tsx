@@ -204,7 +204,7 @@ function TranscriptPanel({ transcript }: { transcript: TranscriptTurn[] }) {
   if (transcript.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center text-sm text-[#4d78ff] py-8">
-        Start speaking to begin the call...
+        Connecting prospect...
       </div>
     );
   }
@@ -319,7 +319,7 @@ function HoldToRecordButton({
 export function TrainPage() {
   const navigate = useNavigate();
   const { isDemo, tenant } = useTenant();
-  const { session, error: sessionError, startCall, submitTurn, endCall, reset } = useCallSession();
+  const { session, error: sessionError, startCall, initiateCall, submitTurn, endCall, reset } = useCallSession();
   const { isRecording, audioBlob, error: recorderError, startRecording, stopRecording } = useAudioRecorder();
   const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -395,7 +395,22 @@ export function TrainPage() {
             </div>
           </div>
         )}
-        <SetupScreen onStart={startCall} />
+        <SetupScreen onStart={async (config) => {
+          setIsProcessing(true);
+          try {
+            const result = await initiateCall(config);
+            const url = URL.createObjectURL(result.audioBlob);
+            if (audioRef.current) {
+              audioRef.current.src = url;
+              void audioRef.current.play();
+              audioRef.current.onended = () => URL.revokeObjectURL(url);
+            }
+          } catch {
+            // error shown via sessionError
+          } finally {
+            setIsProcessing(false);
+          }
+        }} />
       </>
     );
   }
@@ -500,7 +515,9 @@ export function TrainPage() {
         />
         <p className="text-xs text-[#4d78ff]">
           {isProcessingState
-            ? 'Processing your response...'
+            ? session.transcript.length === 0
+              ? 'Prospect is answering...'
+              : 'Processing your response...'
             : isRecording
             ? 'Recording... Release to send'
             : 'Hold to speak'}

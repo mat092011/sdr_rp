@@ -37,7 +37,8 @@
       "Bash(cmd /c \"taskkill /PID 18992 /F\")",
       "Bash(xargs grep *)",
       "Bash(xargs wc *)",
-      "Bash(grep -E \"\\\\.ts$|\\\\.js$\")"
+      "Bash(grep -E \"\\\\.ts$|\\\\.js$\")",
+      "Bash(find \"d:\\\\\\\\Projects\\\\\\\\sdr_project\\\\\\\\sdr_rp\\\\\\\\frontend\\\\\\\\src\\\\\\\\features\\\\\\\\train\" -type f -name \"*.ts\" -o -name \"*.tsx\" -o -name \"*.js\" -o -name \"*.jsx\")"
     ]
   }
 }
