@@ -323,6 +323,8 @@ export function TrainPage() {
   const { isRecording, audioBlob, error: recorderError, startRecording, stopRecording } = useAudioRecorder();
   const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isHoldModeRef = useRef(false);
 
   const { data: usageSummary } = useQuery({
     queryKey: ['usage-summary'],
@@ -507,8 +509,33 @@ export function TrainPage() {
       {/* Controls */}
       <div className="flex flex-col items-center gap-3">
         <HoldToRecordButton
-          onPointerDown={() => { void startRecording(); }}
-          onPointerUp={() => { stopRecording(); }}
+          onPointerDown={() => {
+            if (isRecording) {
+              // tap-to-stop (toggle mode)
+              if (holdTimerRef.current) {
+                clearTimeout(holdTimerRef.current);
+                holdTimerRef.current = null;
+              }
+              stopRecording();
+              return;
+            }
+            isHoldModeRef.current = false;
+            void startRecording();
+            holdTimerRef.current = setTimeout(() => {
+              isHoldModeRef.current = true;
+            }, 300);
+          }}
+          onPointerUp={() => {
+            if (holdTimerRef.current) {
+              clearTimeout(holdTimerRef.current);
+              holdTimerRef.current = null;
+            }
+            if (isHoldModeRef.current) {
+              // held long enough → stop on release
+              stopRecording();
+            }
+            // else: tap mode, keep recording until next tap
+          }}
           isRecording={isRecording}
           isProcessing={isProcessingState}
           disabled={isProcessingState}
@@ -519,8 +546,8 @@ export function TrainPage() {
               ? 'Prospect is answering...'
               : 'Processing your response...'
             : isRecording
-            ? 'Recording... Release to send'
-            : 'Hold to speak'}
+            ? 'Recording... tap to stop'
+            : 'Hold or tap to speak'}
         </p>
       </div>
 
