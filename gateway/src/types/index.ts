@@ -1,6 +1,7 @@
 export type UserRole = 'owner' | 'admin' | 'user' | 'superadmin';
 export type TenantPlan = 'demo' | 'starter' | 'pro' | 'enterprise';
 export type AiProvider = 'openai' | 'gemini' | 'anthropic';
+export type CampaignStatus = 'draft' | 'confirmed' | 'active';
 
 export interface UserContext {
   id: string;
@@ -68,9 +69,10 @@ export type EventType =
   | 'call_turn'
   | 'call_completed'
   | 'transcription'
-  | 'tts_generated';
+  | 'tts_generated'
+  | 'campaign_chat';
 
-export type FeatureType = 'generate' | 'research' | 'train';
+export type FeatureType = 'generate' | 'research' | 'train' | 'campaign';
 
 export interface AppError extends Error {
   code: string;

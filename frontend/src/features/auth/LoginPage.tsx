@@ -12,7 +12,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (!authLoading && session) {
-      navigate('/', { replace: true });
+      navigate('/campaigns', { replace: true });
     }
   }, [session, authLoading, navigate]);
 

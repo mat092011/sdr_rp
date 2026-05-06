@@ -1,0 +1,196 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { chatComplete } from '../../services/ai.service.js';
+import {
+  getCampaign,
+  updateCampaign,
+  type CampaignContext,
+} from '../../services/campaign.service.js';
+import { track } from '../../services/usage.service.js';
+import { createAppError } from '../../types/index.js';
+
+const bodySchema = z.object({
+  campaignId: z.string().uuid(),
+  message: z.string().min(1).max(4000),
+});
+
+function buildSystemPrompt(goal: string | null, context: CampaignContext): string {
+  const collected: Record<string, unknown> = {};
+  if (context.productName) collected.productName = context.productName;
+  if (context.productDescription) collected.productDescription = context.productDescription;
+  if (context.productCapabilities.length) collected.productCapabilities = context.productCapabilities;
+  if (context.painPoints.length) collected.painPoints = context.painPoints;
+  if (context.averageContractValue) collected.averageContractValue = context.averageContractValue;
+  if (context.dealCycleLength) collected.dealCycleLength = context.dealCycleLength;
+  if (
+    context.icp.industries.length ||
+    context.icp.companySizes.length ||
+    context.icp.titles.length ||
+    context.icp.geographies.length
+  )
+    collected.icp = context.icp;
+  if (context.bestPractices) collected.bestPractices = context.bestPractices;
+  if (context.commonObjections.length) collected.commonObjections = context.commonObjections;
+  if (context.competitiveLandscape) collected.competitiveLandscape = context.competitiveLandscape;
+  if (context.toneStyle) collected.toneStyle = context.toneStyle;
+
+  const hasAll =
+    !!context.productName &&
+    !!context.productDescription &&
+    context.productCapabilities.length > 0 &&
+    context.painPoints.length > 0 &&
+    !!context.averageContractValue &&
+    context.icp.industries.length > 0 &&
+    context.icp.companySizes.length > 0 &&
+    context.icp.titles.length > 0 &&
+    context.icp.geographies.length > 0 &&
+    !!context.bestPractices;
+
+  return `You are a senior B2B sales strategist helping a sales team build a highly targeted outreach campaign. Your job is to gather comprehensive context through a natural, consultative conversation, then produce a campaign brief.
+
+## Campaign goal
+${goal ?? 'Not yet specified — ask the user to describe what they are trying to achieve.'}
+
+## Already collected
+${Object.keys(collected).length ? JSON.stringify(collected, null, 2) : 'Nothing yet.'}
+
+## Required information (must collect ALL before generating summary)
+
+1. **Product** — name, what it does, and 3–5 specific capabilities or features
+2. **Value proposition** — the concrete problems and pain points it solves (not generic — get specifics)
+3. **Commercial** — average contract value / deal size range; deal cycle length if they know it
+4. **ICP** — target industries, company size ranges (employees or revenue), buyer/champion titles, geographies
+5. **Track record** — what outreach tactics, messaging angles, or channels have previously worked
+
+Optional but valuable if the user can provide:
+- Common objections they hear and how they handle them
+- Main competitors and key differentiators
+- Preferred outreach tone (consultative, challenger, direct, etc.)
+
+## Conversation rules
+
+- Ask **1–2 focused questions** per message. Never ask everything at once.
+- If an answer is vague (e.g. "we target mid-market companies"), probe deeper ("What employee count or revenue range exactly? Which industries?").
+- Build naturally on what the user just said — make this feel like a strategic conversation, not a form.
+- Do NOT accept "I don't know" or very short answers for required fields without helping the user think it through.
+- Do NOT generate a summary until ALL 5 required areas have substantive content in the collected context above.
+- When asking about ICP, probe all four dimensions: industries, company sizes, buyer titles, geographies.
+
+## Output format
+
+Respond ONLY with valid JSON — no markdown wrappers, no extra text outside the JSON:
+
+{
+  "reply": "Your conversational message here",
+  "context": {
+    "productName": null,
+    "productDescription": null,
+    "productCapabilities": [],
+    "painPoints": [],
+    "averageContractValue": null,
+    "dealCycleLength": null,
+    "icp": {
+      "industries": [],
+      "companySizes": [],
+      "titles": [],
+      "geographies": [],
+      "other": null
+    },
+    "bestPractices": null,
+    "commonObjections": [],
+    "competitiveLandscape": null,
+    "toneStyle": null
+  },
+  "isComplete": false
+}
+
+Rules for the context object:
+- Include ALL fields every time — carry forward what is already collected, update with new information.
+- Only add values you are confident about from the conversation so far. Do not hallucinate.
+- Set "isComplete": true only when all 5 required areas have substantive content.
+- When isComplete is true, write the "reply" as a well-formatted campaign brief (use markdown headers and bullet points) that summarises everything collected, ending with: "Does this accurately capture your campaign? Click **Confirm** to lock this in and kick off research."`;
+}
+
+export async function campaignChatRoutes(fastify: FastifyInstance) {
+  fastify.post('/ai/campaign-chat', async (request, reply) => {
+    const { campaignId, message } = bodySchema.parse(request.body);
+
+    const campaign = await getCampaign(campaignId, request.tenant.id);
+    if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
+
+    if (campaign.summary) {
+      // Already complete — just return the summary so the client can redirect
+      return reply.send({ reply: campaign.summary, isComplete: true, context: campaign.context });
+    }
+
+    const updatedHistory = [
+      ...campaign.chatHistory,
+      { role: 'user' as const, content: message },
+    ];
+
+    const systemPrompt = buildSystemPrompt(campaign.goal, campaign.context);
+
+    const messages = [
+      { role: 'system' as const, content: systemPrompt },
+      ...updatedHistory.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+    ];
+
+    const aiResponse = await chatComplete(
+      request.tenant.id,
+      request.tenant.aiProvider,
+      messages,
+      { temperature: 0.4, maxTokens: 2048 },
+    );
+
+    // Strip markdown code fences if the AI wraps its JSON
+    const raw = aiResponse.content
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim();
+
+    let parsed: { reply: string; context: CampaignContext; isComplete: boolean };
+    try {
+      parsed = JSON.parse(raw) as typeof parsed;
+    } catch {
+      parsed = { reply: aiResponse.content, context: campaign.context, isComplete: false };
+    }
+
+    const finalHistory = [
+      ...updatedHistory,
+      { role: 'assistant' as const, content: parsed.reply },
+    ];
+
+    // Auto-name the campaign once we know the product
+    let campaignName = campaign.name;
+    if (campaignName === 'New Campaign' && parsed.context.productName) {
+      campaignName = `${parsed.context.productName} Campaign`;
+    }
+
+    await updateCampaign(campaignId, request.tenant.id, {
+      name: campaignName,
+      goal: campaign.goal ?? message.slice(0, 500),
+      context: parsed.context,
+      chatHistory: finalHistory,
+      ...(parsed.isComplete && !campaign.summary ? { summary: parsed.reply } : {}),
+    });
+
+    await track({
+      tenantId: request.tenant.id,
+      userId: request.user.id,
+      eventType: 'campaign_chat',
+      feature: 'campaign',
+      tokensIn: aiResponse.tokensIn,
+      tokensOut: aiResponse.tokensOut,
+      aiProvider: request.tenant.aiProvider,
+      aiModel: aiResponse.model,
+      metadata: { callType: 'campaign_chat' },
+    });
+
+    return reply.send({
+      reply: parsed.reply,
+      isComplete: parsed.isComplete,
+      context: parsed.context,
+      campaignName,
+    });
+  });
+}

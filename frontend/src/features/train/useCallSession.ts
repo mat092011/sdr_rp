@@ -4,6 +4,13 @@ import type { CallType, Difficulty, Personality, TranscriptTurn } from '../../ty
 
 export type CallState = 'idle' | 'setup' | 'active' | 'processing' | 'completed';
 
+export interface CampaignContext {
+  productName?: string | null;
+  productDescription?: string | null;
+  painPoints?: string[];
+  icp?: { industries?: string[]; companySizes?: string[]; titles?: string[]; geographies?: string[] };
+}
+
 export interface CallConfig {
   callType: CallType;
   persona: {
@@ -14,6 +21,7 @@ export interface CallConfig {
   };
   language: string;
   difficulty: Difficulty;
+  campaignContext?: CampaignContext;
 }
 
 export interface CallSession {
@@ -26,6 +34,7 @@ export interface CallSession {
   turnIndex: number;
   state: CallState;
   startedAt: number | null;
+  campaignContext?: CampaignContext;
 }
 
 interface SubmitTurnResult {
@@ -43,6 +52,7 @@ const INITIAL_SESSION: CallSession = {
   turnIndex: 0,
   state: 'idle',
   startedAt: null,
+  campaignContext: undefined,
 };
 
 export function useCallSession() {
@@ -78,6 +88,7 @@ export function useCallSession() {
       turnIndex: 0,
       state: 'processing',
       startedAt: Date.now(),
+      campaignContext: config.campaignContext,
     });
 
     try {
@@ -89,6 +100,7 @@ export function useCallSession() {
         history: [],
         userMessage: '[CALL_CONNECTED]',
         turnIndex: 0,
+        campaignContext: config.campaignContext,
       });
 
       const prospectTurn: TranscriptTurn = {
@@ -121,7 +133,7 @@ export function useCallSession() {
   const submitTurn = useCallback(
     async (audioBlob: Blob): Promise<SubmitTurnResult> => {
       // Read session snapshot synchronously before any async work
-      const { persona, callType, language, difficulty, transcript: prevTranscript, turnIndex, warmthScore } =
+      const { persona, callType, language, difficulty, transcript: prevTranscript, turnIndex, warmthScore, campaignContext } =
         sessionRef.current;
 
       if (!persona) {
@@ -159,6 +171,7 @@ export function useCallSession() {
           history,
           userMessage: userText,
           turnIndex,
+          campaignContext,
         });
 
         // 5. Add prospect turn and update warmth

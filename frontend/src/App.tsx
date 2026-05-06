@@ -22,6 +22,9 @@ import { LandingPage } from './features/landing/LandingPage';
 import { PricingPage } from './features/landing/PricingPage';
 import { PlatformPage } from './features/landing/PlatformPage';
 import { ProfilePage } from './features/profile/ProfilePage';
+import { CampaignsPage } from './features/campaigns/CampaignsPage';
+import { CampaignChatPage } from './features/campaigns/CampaignChatPage';
+import { CampaignDetailPage } from './features/campaigns/CampaignDetailPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -32,6 +35,7 @@ const queryClient = new QueryClient({
 const PUBLIC_ROUTES = ['/', '/platform', '/pricing'];
 
 const NAV_LINKS = [
+  { to: '/campaigns', label: 'Campaigns' },
   { to: '/generate', label: 'Generate' },
   { to: '/research', label: 'Research' },
   { to: '/train', label: 'Train' },
@@ -45,6 +49,9 @@ type ProtectedRouteConfig = {
 };
 
 const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
+  { path: '/campaigns', element: <CampaignsPage /> },
+  { path: '/campaigns/:id/chat', element: <CampaignChatPage /> },
+  { path: '/campaigns/:id', element: <CampaignDetailPage /> },
   { path: '/generate', element: <GeneratePage /> },
   { path: '/research', element: <ResearchPage /> },
   { path: '/train', element: <TrainPage /> },
@@ -174,6 +181,7 @@ function NavBar() {
 // --- App shell ---
 
 function AppShell() {
+  const { session } = useAuth();
   return (
     <div style={{ background: '#030b1a', minHeight: '100vh' }}>
       <DemoBanner />
@@ -183,7 +191,7 @@ function AppShell() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={session ? <Navigate to="/campaigns" replace /> : <LandingPage />} />
           <Route path="/platform" element={<PlatformPage />} />
           <Route path="/pricing" element={<PricingPage />} />
 

@@ -12,6 +12,8 @@ import type {
   TranscriptTurn,
   UsageDaily,
   CallReport,
+  Campaign,
+  CampaignContext,
 } from '../types';
 
 const GATEWAY_URL = (import.meta.env.VITE_GATEWAY_URL as string) || 'http://localhost:3001';
@@ -235,6 +237,12 @@ export const aiApi = {
     history: { role: 'user' | 'assistant'; content: string }[];
     userMessage: string;
     turnIndex: number;
+    campaignContext?: {
+      productName?: string | null;
+      productDescription?: string | null;
+      painPoints?: string[];
+      icp?: { industries?: string[]; companySizes?: string[]; titles?: string[]; geographies?: string[] };
+    };
   }) =>
     gatewayFetch<{ prospectResponse: string; warmthDelta: number; model: string }>('/ai/chat', {
       method: 'POST',
@@ -346,6 +354,37 @@ export const trainPromptsApi = {
       method: 'PUT',
       body: JSON.stringify({ promptText }),
     }),
+};
+
+// --- Campaign endpoints ---
+export const campaignApi = {
+  list: () => gatewayFetch<Campaign[]>('/campaigns'),
+
+  get: (id: string) => gatewayFetch<Campaign>(`/campaigns/${id}`),
+
+  create: (data: { name: string; goal: string }) =>
+    gatewayFetch<Campaign>('/campaigns', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  update: (
+    id: string,
+    data: Partial<{ name: string; status: string; goal: string; context: Partial<CampaignContext>; confirmedAt: string }>,
+  ) =>
+    gatewayFetch<Campaign>(`/campaigns/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  delete: (id: string) =>
+    gatewayFetch<void>(`/campaigns/${id}`, { method: 'DELETE' }),
+
+  chat: (data: { campaignId: string; message: string }) =>
+    gatewayFetch<{ reply: string; isComplete: boolean; context: CampaignContext; campaignName?: string }>(
+      '/ai/campaign-chat',
+      { method: 'POST', body: JSON.stringify(data) },
+    ),
 };
 
 export { GatewayError };

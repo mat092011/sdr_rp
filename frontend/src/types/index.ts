@@ -1,6 +1,7 @@
 export type UserRole = 'owner' | 'admin' | 'user' | 'superadmin';
 export type TenantPlan = 'demo' | 'starter' | 'pro' | 'enterprise';
 export type AiProvider = 'openai' | 'gemini' | 'anthropic';
+export type CampaignStatus = 'draft' | 'confirmed' | 'active';
 export type EmailFramework = 'A' | 'B' | 'C' | 'D';
 export type CallType = 'cold_call' | 'discovery' | 'demo' | 'objection_handling' | 'closing' | 'negotiation';
 export type Difficulty = 1 | 2 | 3;
@@ -100,6 +101,45 @@ export interface CoachingReport {
   worstMoment: { quote: string; why: string };
   topImprovements: string[];
   nextDrill: { name: string; description: string };
+}
+
+export interface CampaignIcp {
+  industries: string[];
+  companySizes: string[];
+  titles: string[];
+  geographies: string[];
+  other: string | null;
+}
+
+export interface CampaignContext {
+  productName: string | null;
+  productDescription: string | null;
+  productCapabilities: string[];
+  painPoints: string[];
+  averageContractValue: string | null;
+  dealCycleLength: string | null;
+  icp: CampaignIcp;
+  bestPractices: string | null;
+  commonObjections: string[];
+  competitiveLandscape: string | null;
+  toneStyle: string | null;
+}
+
+export interface Campaign {
+  id: string;
+  tenantId: string;
+  userId: string;
+  name: string;
+  status: CampaignStatus;
+  goal: string | null;
+  context: CampaignContext;
+  chatHistory: { role: 'user' | 'assistant'; content: string }[];
+  summary: string | null;
+  confirmedAt: string | null;
+  researchData: unknown | null;
+  researchTriggeredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CallReport {

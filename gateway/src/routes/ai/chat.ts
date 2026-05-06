@@ -12,6 +12,18 @@ const messageSchema = z.object({
 
 const DIFFICULTY_LABELS = { 1: 'warm', 2: 'realistic', 3: 'brutal' } as const;
 
+const campaignContextSchema = z.object({
+  productName: z.string().nullable().optional(),
+  productDescription: z.string().nullable().optional(),
+  painPoints: z.array(z.string()).optional(),
+  icp: z.object({
+    industries: z.array(z.string()).optional(),
+    companySizes: z.array(z.string()).optional(),
+    titles: z.array(z.string()).optional(),
+    geographies: z.array(z.string()).optional(),
+  }).optional(),
+}).optional();
+
 const schema = z.object({
   callType: z.enum(['cold_call', 'discovery', 'demo', 'objection_handling', 'closing', 'negotiation']),
   persona: z.object({
@@ -25,6 +37,7 @@ const schema = z.object({
   history: z.array(messageSchema),
   userMessage: z.string().min(1),
   turnIndex: z.number().int().min(0),
+  campaignContext: campaignContextSchema,
 });
 
 export async function chatRoutes(fastify: FastifyInstance) {
@@ -43,16 +56,22 @@ export async function chatRoutes(fastify: FastifyInstance) {
       : null;
     const personalityNote = personalityKey ? (prompts[personalityKey] ?? '') : '';
 
-    const systemPrompt = interpolate(prompts.chat_system, {
-      name: body.persona.name,
-      title: body.persona.title,
-      company: body.persona.company,
-      callType: body.callType.replace(/_/g, ' '),
-      language: body.language,
-      difficultyLabel,
-      difficultyPrompt,
-      personalityNote,
-    });
+    const cc = body.campaignContext;
+    const campaignNote = cc?.productName
+      ? `\n\n## Campaign context (for realism — do NOT reveal this unprompted)\nThe rep is selling ${cc.productName}${cc.productDescription ? `, which ${cc.productDescription}` : ''}. You (the prospect) are not yet aware of their product — react naturally as they pitch it. You fit the profile of their ideal customer: ${[cc.icp?.industries?.join(', '), cc.icp?.companySizes?.join(', ')].filter(Boolean).join(' companies, ')}. ${cc.painPoints?.length ? `Your organisation likely feels these pressures: ${cc.painPoints.slice(0, 3).join('; ')}.` : ''}`
+      : '';
+
+    const systemPrompt =
+      interpolate(prompts.chat_system, {
+        name: body.persona.name,
+        title: body.persona.title,
+        company: body.persona.company,
+        callType: body.callType.replace(/_/g, ' '),
+        language: body.language,
+        difficultyLabel,
+        difficultyPrompt,
+        personalityNote,
+      }) + campaignNote;
 
     const messages = [
       { role: 'system' as const, content: systemPrompt },

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useCallSession } from './useCallSession';
 import type { CallConfig } from './useCallSession';
 import type { CallType, Difficulty, TranscriptTurn } from '../../types';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery } from '@tanstack/react-query';
-import { usageApi } from '../../api/gateway';
+import { usageApi, campaignApi } from '../../api/gateway';
 
 const CARD_STYLE = {
   background: 'rgba(8, 16, 48, 0.6)',
@@ -43,13 +43,20 @@ const DIFFICULTY_BORDER: Record<Difficulty, { active: string; inactive: string; 
 };
 
 // --- Setup Screen ---
-function SetupScreen({ onStart }: { onStart: (config: CallConfig) => void }) {
+interface SetupScreenProps {
+  onStart: (config: CallConfig) => void;
+  initialPersona?: { name: string; title: string; company: string };
+  campaignName?: string;
+  campaignContext?: CallConfig['campaignContext'];
+}
+
+function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }: SetupScreenProps) {
   const [callType, setCallType] = useState<CallType>('cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
   const [language, setLanguage] = useState('en');
-  const [personaName, setPersonaName] = useState('');
-  const [personaTitle, setPersonaTitle] = useState('');
-  const [personaCompany, setPersonaCompany] = useState('');
+  const [personaName, setPersonaName] = useState(initialPersona?.name ?? '');
+  const [personaTitle, setPersonaTitle] = useState(initialPersona?.title ?? '');
+  const [personaCompany, setPersonaCompany] = useState(initialPersona?.company ?? '');
 
   const handleStart = () => {
     onStart({
@@ -61,6 +68,7 @@ function SetupScreen({ onStart }: { onStart: (config: CallConfig) => void }) {
       },
       language,
       difficulty,
+      campaignContext,
     });
   };
 
@@ -71,6 +79,17 @@ function SetupScreen({ onStart }: { onStart: (config: CallConfig) => void }) {
         <p className="text-sm text-[#85a8ff] mt-1">
           Practice your sales calls with an AI prospect and get instant coaching.
         </p>
+        {campaignName && (
+          <div
+            style={{ background: 'rgba(0,180,100,0.08)', border: '1px solid rgba(0,180,100,0.2)' }}
+            className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-[#00c875]"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            Practising: {campaignName}
+          </div>
+        )}
       </div>
 
       <div className="rounded-2xl p-6 space-y-6" style={CARD_STYLE}>
@@ -318,7 +337,32 @@ function HoldToRecordButton({
 // --- Main Train Page ---
 export function TrainPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const campaignId = searchParams.get('campaignId');
   const { isDemo, tenant } = useTenant();
+
+  const { data: campaign } = useQuery({
+    queryKey: ['campaign', campaignId],
+    queryFn: () => campaignApi.get(campaignId!),
+    enabled: !!campaignId,
+  });
+
+  const campaignInitialPersona = campaign
+    ? {
+        name: 'Alex Morgan',
+        title: campaign.context.icp.titles[0] ?? 'VP of Sales',
+        company: `${campaign.context.icp.industries[0] ?? 'Prospect'} Co.`,
+      }
+    : undefined;
+
+  const campaignContext = campaign
+    ? {
+        productName: campaign.context.productName,
+        productDescription: campaign.context.productDescription,
+        painPoints: campaign.context.painPoints,
+        icp: campaign.context.icp,
+      }
+    : undefined;
   const { session, error: sessionError, initiateCall, submitTurn, endCall, reset } = useCallSession();
   const { isRecording, audioBlob, error: recorderError, startRecording, stopRecording } = useAudioRecorder();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -397,7 +441,11 @@ export function TrainPage() {
             </div>
           </div>
         )}
-        <SetupScreen onStart={async (config) => {
+        <SetupScreen
+          initialPersona={campaignInitialPersona}
+          campaignName={campaign?.name}
+          campaignContext={campaignContext}
+          onStart={async (config) => {
           setIsProcessing(true);
           try {
             const result = await initiateCall(config);

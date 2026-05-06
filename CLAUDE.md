@@ -184,21 +184,36 @@ Every table has RLS enabled. The pattern:
 
 ## Gateway Conventions
 
-### Auth Middleware
-Every route (except `/health`) requires a valid Supabase JWT. The middleware:
-1. Validates JWT signature with Supabase JWT secret
-2. Extracts `sub` (user_id), `tenant_id`, `role` from claims
-3. Attaches to `request.user` for downstream handlers
+### Request Lifecycle
+
+Every request (except `/health`) passes through two `onRequest` hooks in order:
+
+1. **`authPlugin`** — Verifies the JWT via JWKS fetched from `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` (using `jose`), then looks up the user row and attaches `request.user: UserContext`.
+2. **`tenantPlugin`** — Fetches the tenant row for `request.user.tenantId`, merges `demoLimits` from `settings` JSON with `DEFAULT_DEMO_LIMITS`, and attaches `request.tenant: TenantContext`.
+
+Route-level guards in `plugins/guards.ts`:
+- `requireRole(minRole)` — uses a numeric hierarchy: `superadmin(4) > owner(3) > admin(2) > user(1)`
+- `requireSameTenant()` — `request.params.id` must match user's `tenantId`; superadmin bypasses
+- `requireTenantConsistency()` — asserts JWT tenant == resolved tenant (used on all AI routes)
 
 ### Usage Tracking
-Every AI route handler calls `usageService.track()` after a successful AI response. Never fire-and-forget for usage — await it to ensure consistency.
+Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws.
 
 ### AI Abstraction
-`ai.service.ts` exposes a single `callAI(params)` function that:
-- Resolves the tenant's configured AI provider
-- Fetches the decrypted API key for that provider
-- Calls the appropriate provider SDK
-- Returns a normalized response `{ content, tokensIn, tokensOut, model }`
+`ai.service.ts` exposes `chatComplete`, `transcribe`, and `textToSpeech`.
+
+- **Key resolution**: checks `tenant_ai_keys` table first (decrypting with `ENCRYPTION_KEY`), falls back to platform env vars
+- **Current model defaults**: `gpt-4o-mini` (OpenAI), `claude-sonnet-4-6` (Anthropic), `gemini-1.5-flash` (Gemini)
+- STT (`/ai/transcribe`) and TTS (`/ai/tts`) always use OpenAI regardless of the tenant's configured provider
+
+### Train Prompts
+
+AI prompts for the call simulator are stored in the `train_prompts` table and managed at runtime. `PROMPT_KEYS` in `services/train-prompts.service.ts` is the authoritative list of valid keys:
+- `chat_system`, `coach_system` — base system prompts
+- `chat_personality_<type>` — per-personality overlays
+- `chat_matrix_<call_type>_<warm|realistic|brutal>` — behaviour matrix (call_type × difficulty)
+
+`getTrainPrompts(tenantId)` merges global rows (`tenant_id IS NULL`) with tenant-specific overrides. Use `interpolate(template, vars)` from the same file to substitute `{{placeholder}}` tokens before sending to the AI. Super-admins manage global defaults; tenant owners manage their own overrides.
 
 ### Error Handling
 All errors follow:
@@ -230,13 +245,16 @@ Both are guarded by role check in the router.
 ```
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=   # never expose to frontend
-JWT_SECRET=                  # same as Supabase JWT secret
-ENCRYPTION_KEY=              # 32-byte key for encrypting tenant AI keys
+ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
 OPENAI_API_KEY=              # platform-level fallback key
 GEMINI_API_KEY=
 ANTHROPIC_API_KEY=
 PORT=3001
+CORS_ORIGIN=http://localhost:5173
+FRONTEND_URL=http://localhost:5173
 ```
+
+> **Note**: There is no `JWT_SECRET` env var. Auth uses JWKS from Supabase's well-known endpoint (`jose` `createRemoteJWKSet`), not a local secret.
 
 ### Frontend (.env)
 ```
@@ -247,10 +265,24 @@ VITE_GATEWAY_URL=http://localhost:3001
 
 ## Development Workflow
 
-1. Start Supabase local: `supabase start`
-2. Run migrations: `supabase db reset`
-3. Start gateway: `cd gateway && npm run dev`
-4. Start frontend: `cd frontend && npm run dev`
+```bash
+# First-time setup (copies .env.example files, resets DB, starts both servers)
+npm run init-setup-launch
+
+# Normal development (separate terminals)
+npm run dev:gateway           # :3001, tsx watch
+npm run dev:frontend          # :5173, vite
+
+# Supabase
+npm run supabase:start
+npm run supabase:reset        # applies all migrations + seed
+npm run supabase:status
+
+# Quality (runs both workspaces)
+npm run lint
+npm run typecheck
+npm run build
+```
 
 ## Key Decisions
 

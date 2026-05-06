@@ -19,6 +19,8 @@ import { ttsRoutes } from './routes/ai/tts.js';
 import { usageRoutes } from './routes/usage/index.js';
 import { reportsRoutes } from './routes/reports/index.js';
 import { trainPromptRoutes } from './routes/train-prompts/index.js';
+import { campaignRoutes } from './routes/campaigns/index.js';
+import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
 
 const fastify = Fastify({
   logger: {
@@ -72,6 +74,8 @@ async function buildApp() {
   await fastify.register(usageRoutes);
   await fastify.register(reportsRoutes);
   await fastify.register(trainPromptRoutes);
+  await fastify.register(campaignRoutes);
+  await fastify.register(campaignChatRoutes);
 
   return fastify;
 }
