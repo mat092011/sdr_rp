@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { secureRandom } from '../../lib/crypto';
 import { PublicNav } from './PublicNav';
 import { PublicFooter } from './PricingPage';
 
@@ -30,12 +31,12 @@ function NeuralCanvas({ className = '' }: { className?: string }) {
     const initNodes = () => {
       const count = Math.max(40, Math.floor((canvas.width * canvas.height) / 14000));
       nodesRef.current = Array.from({ length: count }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.35,
-        vy: (Math.random() - 0.5) * 0.35,
-        radius: Math.random() * 2 + 1.2,
-        phase: Math.random() * Math.PI * 2,
+        x: secureRandom() * canvas.width,
+        y: secureRandom() * canvas.height,
+        vx: (secureRandom() - 0.5) * 0.35,
+        vy: (secureRandom() - 0.5) * 0.35,
+        radius: secureRandom() * 2 + 1.2,
+        phase: secureRandom() * Math.PI * 2,
       }));
     };
 
