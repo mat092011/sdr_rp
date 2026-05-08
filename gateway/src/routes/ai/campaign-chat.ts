@@ -143,10 +143,17 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     );
 
     // Strip markdown code fences if the AI wraps its JSON
-    const raw = aiResponse.content
+    let raw = aiResponse.content
       .replace(/^```(?:json)?\s*/i, '')
       .replace(/\s*```$/, '')
       .trim();
+
+    // Extract JSON from potential surrounding text
+    const jsonStart = raw.indexOf('{');
+    const jsonEnd = raw.lastIndexOf('}');
+    if (jsonStart !== -1 && jsonEnd !== -1 && jsonEnd > jsonStart) {
+      raw = raw.substring(jsonStart, jsonEnd + 1);
+    }
 
     let parsed: { reply: string; context: CampaignContext; isComplete: boolean };
     try {
