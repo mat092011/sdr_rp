@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { campaignApi } from '../../api/gateway';
-import type { CampaignContext } from '../../types';
+import type { Campaign, CampaignContext } from '../../types';
 
 function SummaryView({ summary }: { summary: string }) {
   const lines = summary.split('\n');
@@ -110,14 +110,15 @@ export function CampaignDetailPage() {
   const [editMode, setEditMode] = useState(false);
   const [localCtx, setLocalCtx] = useState<CampaignContext | null>(null);
 
-  const { data: campaign, isLoading } = useQuery({
+  const { data: campaign, isLoading } = useQuery<Campaign>({
     queryKey: ['campaign', id],
     queryFn: () => campaignApi.get(id!),
     enabled: !!id,
-    onSuccess: (data) => {
-      if (!localCtx) setLocalCtx(data.context);
-    },
-  } as Parameters<typeof useQuery>[0]);
+  });
+
+  useEffect(() => {
+    if (campaign && !localCtx) setLocalCtx(campaign.context);
+  }, [campaign]);
 
   const saveMutation = useMutation({
     mutationFn: () =>
