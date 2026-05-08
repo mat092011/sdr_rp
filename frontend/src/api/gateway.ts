@@ -308,6 +308,9 @@ export const usageApi = {
     );
   },
 
+  getStats: () =>
+    gatewayFetch<{ totalCalls: number; successfulCalls: number; totalEmails: number }>('/usage/stats'),
+
   getAdminUsage: () => gatewayFetch<unknown[]>('/admin/usage'),
 
   getTenantUsage: (tenantId: string) =>
