@@ -5,7 +5,7 @@ import { reportsApi } from '../../api/gateway';
 import type { CallReport, CallType, CoachingReport } from '../../types';
 
 const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
+  background: 'var(--bg-panel)',
   border: '1px solid rgba(77, 120, 255, 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
@@ -29,7 +29,7 @@ const GRADE_STYLES: Record<string, { bg: string; text: string; border: string }>
 };
 
 function GradeBadge({ grade }: { grade: string }) {
-  const s = GRADE_STYLES[grade] ?? { bg: 'rgba(77,120,255,0.1)', text: '#85a8ff', border: 'rgba(77,120,255,0.3)' };
+  const s = GRADE_STYLES[grade] ?? { bg: 'rgba(77,120,255,0.1)', text: 'var(--text-secondary)', border: 'rgba(77,120,255,0.3)' };
   return (
     <div
       className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold flex-shrink-0"
@@ -55,10 +55,10 @@ function PillarBar({ label, score }: { label: string; score: number }) {
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">
-        <span className="text-[#85a8ff]">{label}</span>
-        <span className="text-[#f0f4ff] font-medium">{score.toFixed(1)}</span>
+        <span className="text-theme-secondary">{label}</span>
+        <span className="text-theme-text font-medium">{score.toFixed(1)}</span>
       </div>
-      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(77,120,255,0.15)' }}>
+      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-panel-border)' }}>
         <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
       </div>
     </div>
@@ -77,15 +77,15 @@ function ReportDetail({ report }: { report: CoachingReport }) {
   return (
     <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgba(77,120,255,0.12)' }}>
       {/* Summary */}
-      <p className="text-sm text-[#b9cdff] leading-relaxed">{report.summary}</p>
+      <p className="text-sm text-theme-secondary leading-relaxed">{report.summary}</p>
 
       {/* Pillars */}
       <div className="space-y-3">
-        <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide">Pillar Scores</p>
+        <p className="text-xs font-semibold text-theme-secondary uppercase tracking-wide">Pillar Scores</p>
         {pillars.map((p) => (
           <div key={p.label}>
             <PillarBar label={p.label} score={p.score} />
-            <p className="text-xs text-[#4d78ff] mt-1 leading-relaxed">{p.feedback}</p>
+            <p className="text-xs text-brand-400 dark:text-brand-400 mt-1 leading-relaxed">{p.feedback}</p>
           </div>
         ))}
       </div>
@@ -94,22 +94,22 @@ function ReportDetail({ report }: { report: CoachingReport }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.2)' }}>
           <p className="text-xs font-semibold text-green-400">Best Moment</p>
-          <p className="text-xs text-[#b9cdff] italic">"{report.bestMoment.quote}"</p>
-          <p className="text-xs text-[#85a8ff]">{report.bestMoment.why}</p>
+          <p className="text-xs text-theme-secondary italic">"{report.bestMoment.quote}"</p>
+          <p className="text-xs text-theme-secondary">{report.bestMoment.why}</p>
         </div>
         <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)' }}>
           <p className="text-xs font-semibold text-red-400">Worst Moment</p>
-          <p className="text-xs text-[#b9cdff] italic">"{report.worstMoment.quote}"</p>
-          <p className="text-xs text-[#85a8ff]">{report.worstMoment.why}</p>
+          <p className="text-xs text-theme-secondary italic">"{report.worstMoment.quote}"</p>
+          <p className="text-xs text-theme-secondary">{report.worstMoment.why}</p>
         </div>
       </div>
 
       {/* Improvements */}
       <div className="space-y-2">
-        <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide">Top Improvements</p>
+        <p className="text-xs font-semibold text-theme-secondary uppercase tracking-wide">Top Improvements</p>
         {report.topImprovements.map((item, i) => (
-          <div key={i} className="flex gap-2 text-sm text-[#b9cdff]">
-            <span className="text-[#4d78ff] font-bold flex-shrink-0">{i + 1}.</span>
+          <div key={i} className="flex gap-2 text-sm text-theme-secondary">
+            <span className="text-brand-400 dark:text-brand-400 font-bold flex-shrink-0">{i + 1}.</span>
             <span>{item}</span>
           </div>
         ))}
@@ -117,8 +117,8 @@ function ReportDetail({ report }: { report: CoachingReport }) {
 
       {/* Next drill */}
       <div className="rounded-xl p-3" style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)' }}>
-        <p className="text-xs font-semibold text-[#85a8ff] mb-1">Next Drill: {report.nextDrill.name}</p>
-        <p className="text-xs text-[#b9cdff]">{report.nextDrill.description}</p>
+        <p className="text-xs font-semibold text-theme-secondary mb-1">Next Drill: {report.nextDrill.name}</p>
+        <p className="text-xs text-theme-secondary">{report.nextDrill.description}</p>
       </div>
     </div>
   );
@@ -145,20 +145,20 @@ function ReportCard({ report: callReport }: { report: CallReport }) {
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold text-[#f0f4ff]">{callLabel}</span>
+            <span className="text-sm font-semibold text-theme-text">{callLabel}</span>
             <span
               className="text-xs px-2 py-0.5 rounded-full"
-              style={{ background: 'rgba(77,120,255,0.12)', color: '#85a8ff', border: '1px solid rgba(77,120,255,0.2)' }}
+              style={{ background: 'rgba(77,120,255,0.12)', color: 'var(--text-secondary)', border: '1px solid rgba(77,120,255,0.2)' }}
             >
               {callReport.language?.toUpperCase() ?? 'EN'}
             </span>
           </div>
           <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-            <span className="text-xs text-[#4d78ff]">{date} · {time}</span>
-            <span className="text-xs text-[#4d78ff]">{turnCount} turns</span>
-            <span className="text-xs text-[#85a8ff]">Warmth: <WarmthDot score={callReport.warmthFinal} /></span>
+            <span className="text-xs text-brand-400 dark:text-brand-400">{date} · {time}</span>
+            <span className="text-xs text-brand-400 dark:text-brand-400">{turnCount} turns</span>
+            <span className="text-xs text-theme-secondary">Warmth: <WarmthDot score={callReport.warmthFinal} /></span>
             {callReport.report?.overallScore != null && (
-              <span className="text-xs text-[#85a8ff]">Score: <span className="text-[#f0f4ff] font-medium">{callReport.report.overallScore}/100</span></span>
+              <span className="text-xs text-theme-secondary">Score: <span className="text-theme-text font-medium">{callReport.report.overallScore}/100</span></span>
             )}
           </div>
         </div>
@@ -166,14 +166,14 @@ function ReportCard({ report: callReport }: { report: CallReport }) {
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => navigate('/train')}
-            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-[#85a8ff] hover:text-[#f0f4ff]"
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-theme-secondary hover:text-theme-text"
             style={{ border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(77,120,255,0.06)' }}
           >
             Practice
           </button>
           <button
             onClick={() => setExpanded((v) => !v)}
-            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-[#f0f4ff]"
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-theme-text"
             style={{
               background: expanded ? 'rgba(0,51,230,0.2)' : 'rgba(0,51,230,0.12)',
               border: '1px solid rgba(0,120,255,0.3)',
@@ -215,10 +215,10 @@ export function CallHistoryPage() {
     <div className="max-w-3xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#f0f4ff]">Call History</h1>
-        <p className="text-sm text-[#85a8ff] mt-1">
+        <h1 className="text-2xl font-bold text-theme-text">Call History</h1>
+        <p className="text-sm text-theme-secondary mt-1">
           All your past call coaching reports
-          {data && <span className="ml-2 text-[#4d78ff]">({data.total} total)</span>}
+          {data && <span className="ml-2 text-brand-400 dark:text-brand-400">({data.total} total)</span>}
         </p>
       </div>
 
@@ -231,7 +231,7 @@ export function CallHistoryPage() {
             style={{
               background: filter === ALL_FILTER ? 'rgba(0,51,230,0.2)' : 'rgba(3,11,26,0.5)',
               border: filter === ALL_FILTER ? '2px solid rgba(0,120,255,0.5)' : '2px solid rgba(77,120,255,0.15)',
-              color: filter === ALL_FILTER ? '#f0f4ff' : '#85a8ff',
+              color: filter === ALL_FILTER ? 'var(--text-primary)' : 'var(--text-secondary)',
             }}
           >
             All
@@ -244,7 +244,7 @@ export function CallHistoryPage() {
               style={{
                 background: filter === ct ? 'rgba(0,51,230,0.2)' : 'rgba(3,11,26,0.5)',
                 border: filter === ct ? '2px solid rgba(0,120,255,0.5)' : '2px solid rgba(77,120,255,0.15)',
-                color: filter === ct ? '#f0f4ff' : '#85a8ff',
+                color: filter === ct ? 'var(--text-primary)' : 'var(--text-secondary)',
               }}
             >
               {CALL_TYPE_LABELS[ct]}
@@ -275,12 +275,12 @@ export function CallHistoryPage() {
             className="w-14 h-14 rounded-full flex items-center justify-center"
             style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)' }}
           >
-            <svg className="w-7 h-7 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-7 h-7 text-brand-400 dark:text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
           </div>
-          <p className="text-sm text-[#85a8ff]">No reports yet</p>
-          <a href="/train" className="text-xs text-[#4d78ff] hover:text-[#85a8ff] transition-colors">
+          <p className="text-sm text-theme-secondary">No reports yet</p>
+          <a href="/train" className="text-xs text-brand-400 dark:text-brand-400 hover:text-theme-secondary transition-colors">
             Start a call to get coaching feedback →
           </a>
         </div>
@@ -300,16 +300,16 @@ export function CallHistoryPage() {
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-[#85a8ff] transition-colors hover:text-[#f0f4ff]"
+            className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-theme-secondary transition-colors hover:text-theme-text"
             style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)' }}
           >
             ← Prev
           </button>
-          <span className="text-xs text-[#4d78ff]">{page} / {totalPages}</span>
+          <span className="text-xs text-brand-400 dark:text-brand-400">{page} / {totalPages}</span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-[#85a8ff] transition-colors hover:text-[#f0f4ff]"
+            className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-theme-secondary transition-colors hover:text-theme-text"
             style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)' }}
           >
             Next →

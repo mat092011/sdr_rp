@@ -441,7 +441,7 @@ function PromptEditor({
           <button
             onClick={() => resetMutation.mutate()}
             disabled={resetMutation.isPending}
-            className="text-xs text-gray-500 hover:text-red-400 transition-colors"
+            className="text-xs text-gray-500 hover:text-theme-danger transition-colors"
           >
             Reset to global
           </button>

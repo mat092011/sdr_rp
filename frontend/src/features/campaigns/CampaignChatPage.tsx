@@ -23,13 +23,13 @@ function AssistantMessage({ content }: { content: string }) {
       </div>
       <div
         style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.15)' }}
-        className="flex-1 rounded-xl px-4 py-3 text-sm text-[#d0dcff] leading-relaxed"
+        className="flex-1 rounded-xl px-4 py-3 text-sm text-theme-secondary leading-relaxed"
       >
         {lines.map((line, i) => {
-          if (line.startsWith('## ')) return <p key={i} className="font-bold text-[#f0f4ff] mt-3 mb-1 first:mt-0">{line.slice(3)}</p>;
-          if (line.startsWith('# ')) return <p key={i} className="font-bold text-[#f0f4ff] text-base mt-3 mb-1 first:mt-0">{line.slice(2)}</p>;
-          if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-[#4d78ff]">{line.slice(2)}</p>;
-          if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-semibold text-[#f0f4ff]">{line.slice(2, -2)}</p>;
+          if (line.startsWith('## ')) return <p key={i} className="font-bold text-theme-text mt-3 mb-1 first:mt-0">{line.slice(3)}</p>;
+          if (line.startsWith('# ')) return <p key={i} className="font-bold text-theme-text text-base mt-3 mb-1 first:mt-0">{line.slice(2)}</p>;
+          if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-brand-400 dark:text-brand-400">{line.slice(2)}</p>;
+          if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-semibold text-theme-text">{line.slice(2, -2)}</p>;
           if (line === '') return <div key={i} className="h-2" />;
           return <p key={i}>{line}</p>;
         })}
@@ -43,7 +43,7 @@ function UserMessage({ content }: { content: string }) {
     <div className="flex gap-3 justify-end">
       <div
         style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}
-        className="max-w-[75%] rounded-xl px-4 py-3 text-sm text-[#f0f4ff]"
+        className="max-w-[75%] rounded-xl px-4 py-3 text-sm text-theme-text"
       >
         {content}
       </div>
@@ -134,7 +134,7 @@ export function CampaignChatPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-[#85a8ff] text-sm">
+      <div className="flex items-center justify-center min-h-screen text-theme-secondary text-sm">
         Loading campaign…
       </div>
     );
@@ -149,15 +149,15 @@ export function CampaignChatPage() {
       >
         <button
           onClick={() => navigate('/campaigns')}
-          className="text-[#85a8ff] hover:text-[#f0f4ff] transition-colors"
+          className="text-theme-secondary hover:text-theme-text transition-colors"
         >
           ←
         </button>
-        <span className="text-sm font-medium text-[#f0f4ff] truncate">
+        <span className="text-sm font-medium text-theme-text truncate">
           {campaign?.name ?? 'Campaign'}
         </span>
         {isComplete && (
-          <span className="ml-auto text-xs text-[#00c875] bg-[rgba(0,200,117,0.12)] px-2 py-0.5 rounded-full">
+          <span className="ml-auto text-xs text-theme-success bg-theme-success-bg px-2 py-0.5 rounded-full">
             Ready to confirm
           </span>
         )}
@@ -185,7 +185,7 @@ export function CampaignChatPage() {
             </div>
             <div
               style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.15)' }}
-              className="rounded-xl px-4 py-3 text-sm text-[#85a8ff]"
+              className="rounded-xl px-4 py-3 text-sm text-theme-secondary"
             >
               <span className="animate-pulse">Thinking…</span>
             </div>
@@ -201,7 +201,7 @@ export function CampaignChatPage() {
           style={{ borderTop: '1px solid rgba(0,200,117,0.2)', background: 'rgba(0,200,117,0.06)' }}
           className="px-4 py-3 flex items-center justify-between max-w-3xl w-full mx-auto"
         >
-          <p className="text-sm text-[#00c875]">
+          <p className="text-sm text-theme-success">
             Campaign context complete — confirm to lock it in.
           </p>
           <button
@@ -230,7 +230,7 @@ export function CampaignChatPage() {
               placeholder="Type your answer… (Enter to send, Shift+Enter for new line)"
               rows={2}
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(77,120,255,0.2)' }}
-              className="flex-1 rounded-xl px-4 py-3 text-sm text-[#f0f4ff] placeholder-[#4a6080] resize-none outline-none focus:border-[rgba(77,120,255,0.5)] transition-colors"
+              className="flex-1 rounded-xl px-4 py-3 text-sm text-theme-text placeholder-[#4a6080] resize-none outline-none focus:border-[rgba(77,120,255,0.5)] transition-colors"
             />
             <button
               onClick={handleSend}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { ThemeToggle } from '../../components/ThemeToggle';
 import { useTenant } from '../../contexts/TenantContext';
 
 const LOGO_SVG = (
@@ -61,7 +62,7 @@ export function PublicNav() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: scrolled ? 'rgba(3,11,26,0.92)' : 'transparent',
+        background: scrolled ? 'var(--bg-base-alpha)' : 'transparent',
         backdropFilter: scrolled ? 'blur(18px)' : 'none',
         borderBottom: scrolled ? '1px solid rgba(77,120,255,0.12)' : '1px solid transparent',
         transition: 'all 0.3s ease',
@@ -84,7 +85,7 @@ export function PublicNav() {
         <span style={{
           fontFamily: 'Outfit, sans-serif',
           fontWeight: 700, fontSize: '1rem',
-          color: '#f0f4ff', letterSpacing: '0.01em',
+          color: 'var(--text-primary)', letterSpacing: '0.01em',
         }}>
           neurobound
         </span>
@@ -102,15 +103,15 @@ export function PublicNav() {
               style={{
                 fontFamily: 'Outfit, sans-serif',
                 fontSize: '0.875rem',
-                color: active ? '#f0f4ff' : '#85a8ff',
+                color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
                 textDecoration: 'none',
                 transition: 'color 0.2s',
                 cursor: 'pointer',
                 borderBottom: active ? '1px solid rgba(77,120,255,0.5)' : '1px solid transparent',
                 paddingBottom: 2,
               }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#f0f4ff')}
-              onMouseLeave={e => (e.currentTarget.style.color = active ? '#f0f4ff' : '#85a8ff')}
+              onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
+              onMouseLeave={e => (e.currentTarget.style.color = active ? 'var(--text-primary)' : 'var(--text-secondary)')}
             >
               {label}
             </a>
@@ -119,6 +120,7 @@ export function PublicNav() {
 
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <ThemeToggle />
             {/* Dashboard link */}
             <button
               onClick={() => navigate('/generate')}
@@ -126,16 +128,16 @@ export function PublicNav() {
                 fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
                 padding: '0.5rem 1rem', borderRadius: 10,
                 background: 'rgba(77,120,255,0.12)',
-                color: '#85a8ff', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
+                color: 'var(--text-secondary)', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
                 transition: 'all 0.2s ease',
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.22)';
-                (e.currentTarget as HTMLElement).style.color = '#f0f4ff';
+                (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)';
               }}
               onMouseLeave={e => {
                 (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)';
-                (e.currentTarget as HTMLElement).style.color = '#85a8ff';
+                (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)';
               }}
             >
               Dashboard
@@ -150,7 +152,7 @@ export function PublicNav() {
                   fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
                   padding: '0.4rem 0.75rem', borderRadius: 10,
                   background: dropdownOpen ? 'rgba(77,120,255,0.18)' : 'rgba(255,255,255,0.06)',
-                  color: '#f0f4ff', border: '1px solid rgba(77,120,255,0.2)', cursor: 'pointer',
+                  color: 'var(--text-primary)', border: '1px solid rgba(77,120,255,0.2)', cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   maxWidth: 160,
                 }}
@@ -179,7 +181,7 @@ export function PublicNav() {
                 <div style={{
                   position: 'absolute', top: 'calc(100% + 8px)', right: 0,
                   minWidth: 180, borderRadius: 12,
-                  background: 'rgba(8,18,40,0.97)',
+                  background: 'var(--bg-dropdown)',
                   border: '1px solid rgba(77,120,255,0.18)',
                   boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
                   overflow: 'hidden',
@@ -223,7 +225,9 @@ export function PublicNav() {
             </div>
           </div>
         ) : (
-          <button
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <ThemeToggle />
+            <button
             onClick={() => navigate('/login')}
             style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
@@ -244,6 +248,7 @@ export function PublicNav() {
           >
             Get Started
           </button>
+          </div>
         )}
       </div>
     </nav>

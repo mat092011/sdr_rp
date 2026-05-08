@@ -1,3 +1,83 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    /* Base background */
+    --bg-base: #ffffff;
+    --bg-base-alpha: rgba(255, 255, 255, 0.85);
+
+    /* Text colors */
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+
+    /* Panel backgrounds */
+    --bg-panel: rgba(243, 244, 246, 0.8);
+    --bg-panel-hover: rgba(229, 231, 235, 0.8);
+    --bg-panel-border: rgba(209, 213, 219, 0.6);
+    --bg-dropdown: rgba(255, 255, 255, 0.97);
+
+    /* Feature accents */
+    --brand-primary: #0055ff;
+    --brand-primary-hover: #0033e6;
+
+    --brand-gradient-start: #0055ff;
+    --brand-gradient-end: #00b4ff;
+
+    /* Transparent accent colors for buttons/tags */
+    --brand-alpha-10: rgba(0, 85, 255, 0.1);
+    --brand-alpha-15: rgba(0, 85, 255, 0.15);
+    --brand-alpha-20: rgba(0, 85, 255, 0.2);
+    --brand-alpha-25: rgba(0, 85, 255, 0.25);
+
+    /* Status colors */
+    --status-success: #16a34a;
+    --status-success-bg: rgba(22, 163, 74, 0.15);
+
+    --status-warning: #d97706;
+    --status-warning-bg: rgba(217, 119, 6, 0.15);
+
+    --status-danger: #dc2626;
+    --status-danger-bg: rgba(220, 38, 38, 0.15);
+  }
+
+  .dark {
+    /* Base background */
+    --bg-base: #030b1a;
+    --bg-base-alpha: rgba(3, 11, 26, 0.85);
+
+    /* Text colors */
+    --text-primary: #f0f4ff;
+    --text-secondary: #85a8ff;
+
+    /* Panel backgrounds */
+    --bg-panel: rgba(8, 16, 48, 0.6);
+    --bg-panel-hover: rgba(77, 120, 255, 0.1);
+    --bg-panel-border: rgba(77, 120, 255, 0.15);
+    --bg-dropdown: rgba(8, 18, 40, 0.97);
+
+    /* Feature accents */
+    --brand-primary: #0033e6;
+    --brand-primary-hover: #0055ff;
+
+    --brand-gradient-start: #0033e6;
+    --brand-gradient-end: #00b4ff;
+
+    /* Transparent accent colors for buttons/tags */
+    --brand-alpha-10: rgba(77, 120, 255, 0.1);
+    --brand-alpha-15: rgba(77, 120, 255, 0.15);
+    --brand-alpha-20: rgba(77, 120, 255, 0.2);
+    --brand-alpha-25: rgba(77, 120, 255, 0.25);
+
+    /* Status colors */
+    --status-success: #00c875;
+    --status-success-bg: rgba(0, 180, 100, 0.15);
+
+    --status-warning: #fbbf24;
+    --status-warning-bg: rgba(251, 191, 36, 0.15);
+
+    --status-danger: #ff7878;
+    --status-danger-bg: rgba(255, 60, 60, 0.08);
+  }
+}

@@ -13,7 +13,7 @@ interface LocationState {
 }
 
 const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
+  background: 'var(--bg-panel)',
   border: '1px solid rgba(77, 120, 255, 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
@@ -68,8 +68,8 @@ export function GeneratePage() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">Generate Emails</h1>
-          <p className="text-sm text-[#85a8ff] mt-1">
+          <h1 className="text-2xl font-bold text-theme-text">Generate Emails</h1>
+          <p className="text-sm text-theme-secondary mt-1">
             Create personalised cold email copy in seconds.
           </p>
         </div>
@@ -93,7 +93,7 @@ export function GeneratePage() {
             >
               {emailsUsedToday}/{demoEmailLimit} emails used today
             </div>
-            <p className="text-xs text-[#4d78ff] mt-1">Demo limit</p>
+            <p className="text-xs text-brand-400 dark:text-brand-400 mt-1">Demo limit</p>
           </div>
         )}
       </div>
@@ -106,10 +106,10 @@ export function GeneratePage() {
             border: '1px solid rgba(0, 51, 230, 0.3)',
           }}
         >
-          <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
+          <p className="text-xs font-semibold text-theme-secondary uppercase tracking-wide mb-1">
             Signal context pre-filled
           </p>
-          <p className="text-sm text-[#b9cdff]">{locationState.signal.summary}</p>
+          <p className="text-sm text-theme-secondary">{locationState.signal.summary}</p>
         </div>
       )}
 
@@ -141,7 +141,7 @@ export function GeneratePage() {
                 className="w-8 h-8 rounded-full animate-spin"
                 style={{ border: '3px solid rgba(77, 120, 255, 0.2)', borderTopColor: '#00b4ff' }}
               />
-              <p className="text-sm text-[#85a8ff]">Crafting your emails...</p>
+              <p className="text-sm text-theme-secondary">Crafting your emails...</p>
             </div>
           )}
 
@@ -157,10 +157,10 @@ export function GeneratePage() {
                 border: '1px dashed rgba(77, 120, 255, 0.25)',
               }}
             >
-              <svg className="w-8 h-8 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-8 h-8 text-brand-400 dark:text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
-              <p className="text-sm text-[#4d78ff]">Your generated email will appear here</p>
+              <p className="text-sm text-brand-400 dark:text-brand-400">Your generated email will appear here</p>
             </div>
           )}
         </div>

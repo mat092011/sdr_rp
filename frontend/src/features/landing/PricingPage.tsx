@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PublicNav } from './PublicNav';
 
-const DARK_BG = '#030b1a';
+const DARK_BG = 'var(--bg-base)';
 const DARKER_BG = '#020710';
 
 function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
@@ -138,7 +138,7 @@ export function PricingPage() {
             background: 'rgba(0,51,230,0.1)', border: '1px solid rgba(0,51,230,0.25)',
             marginBottom: '1.5rem',
           }}>
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: '#85a8ff', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: 'var(--text-secondary)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               Pricing
             </span>
           </div>
@@ -146,7 +146,7 @@ export function PricingPage() {
             fontFamily: 'Outfit, sans-serif',
             fontWeight: 800,
             fontSize: 'clamp(2.5rem, 6vw, 4rem)',
-            color: '#f0f4ff',
+            color: 'var(--text-primary)',
             letterSpacing: '-0.03em',
             lineHeight: 1.1,
             marginBottom: '1rem',
@@ -194,15 +194,15 @@ export function PricingPage() {
                 )}
 
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.1rem', color: '#f0f4ff', marginBottom: '0.4rem' }}>
+                  <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.1rem', color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                     {plan.name}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: '0.75rem' }}>
-                    <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '2.75rem', color: '#f0f4ff', letterSpacing: '-0.03em' }}>
+                    <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '2.75rem', color: 'var(--text-primary)', letterSpacing: '-0.03em' }}>
                       {plan.price}
                     </span>
                     {plan.period && (
-                      <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: '#85a8ff' }}>{plan.period}</span>
+                      <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{plan.period}</span>
                     )}
                   </div>
                   <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: '#b0c8ff', lineHeight: 1.6, margin: 0 }}>
@@ -220,7 +220,7 @@ export function PricingPage() {
                     background: plan.highlight
                       ? 'linear-gradient(135deg, #0033e6, #0066ff)'
                       : 'rgba(77,120,255,0.1)',
-                    color: plan.highlight ? 'white' : '#85a8ff',
+                    color: plan.highlight ? 'white' : 'var(--text-secondary)',
                     boxShadow: plan.highlight ? '0 0 30px rgba(0,51,230,0.35)' : 'none',
                     outline: plan.highlight ? 'none' : '1px solid rgba(77,120,255,0.2)',
                   }}
@@ -228,13 +228,13 @@ export function PricingPage() {
                     const el = e.currentTarget as HTMLElement;
                     el.style.transform = 'translateY(-2px)';
                     if (plan.highlight) el.style.boxShadow = '0 0 50px rgba(0,51,230,0.5)';
-                    else { el.style.background = 'rgba(77,120,255,0.18)'; el.style.color = '#f0f4ff'; }
+                    else { el.style.background = 'rgba(77,120,255,0.18)'; el.style.color = 'var(--text-primary)'; }
                   }}
                   onMouseLeave={e => {
                     const el = e.currentTarget as HTMLElement;
                     el.style.transform = 'none';
                     if (plan.highlight) el.style.boxShadow = '0 0 30px rgba(0,51,230,0.35)';
-                    else { el.style.background = 'rgba(77,120,255,0.1)'; el.style.color = '#85a8ff'; }
+                    else { el.style.background = 'rgba(77,120,255,0.1)'; el.style.color = 'var(--text-secondary)'; }
                   }}
                 >
                   {plan.cta}
@@ -267,7 +267,7 @@ export function PricingPage() {
             <h2 style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 700,
               fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
-              color: '#f0f4ff', letterSpacing: '-0.025em',
+              color: 'var(--text-primary)', letterSpacing: '-0.025em',
               marginBottom: '3rem', textAlign: 'center',
             }}>
               Common questions
@@ -285,7 +285,7 @@ export function PricingPage() {
       {/* ── CTA ── */}
       <section style={{ padding: '6rem 2rem', textAlign: 'center' }}>
         <Reveal>
-          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: '#f0f4ff', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
+          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'var(--text-primary)', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
             Start your free trial today
           </h2>
           <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: '#b0c8ff', marginBottom: '2rem' }}>
@@ -330,7 +330,7 @@ function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }) {
         onMouseLeave={e => (e.currentTarget.style.background = DARK_BG)}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', gap: 16 }}>
-          <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.95rem', color: '#f0f4ff' }}>{q}</span>
+          <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)' }}>{q}</span>
           <span style={{ color: '#4d78ff', fontSize: '1.25rem', flexShrink: 0, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform 0.2s', lineHeight: 1 }}>+</span>
         </div>
         {open && (

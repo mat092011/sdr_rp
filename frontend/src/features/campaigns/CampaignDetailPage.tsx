@@ -7,11 +7,11 @@ import type { Campaign, CampaignContext } from '../../types';
 function SummaryView({ summary }: { summary: string }) {
   const lines = summary.split('\n');
   return (
-    <div className="space-y-1 text-sm text-[#d0dcff] leading-relaxed">
+    <div className="space-y-1 text-sm text-theme-secondary leading-relaxed">
       {lines.map((line, i) => {
-        if (line.startsWith('## ')) return <p key={i} className="font-bold text-[#f0f4ff] text-base mt-4 mb-1 first:mt-0">{line.slice(3)}</p>;
-        if (line.startsWith('# ')) return <p key={i} className="font-bold text-[#f0f4ff] text-lg mt-4 mb-1 first:mt-0">{line.slice(2)}</p>;
-        if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-[#4d78ff]">{line.slice(2)}</p>;
+        if (line.startsWith('## ')) return <p key={i} className="font-bold text-theme-text text-base mt-4 mb-1 first:mt-0">{line.slice(3)}</p>;
+        if (line.startsWith('# ')) return <p key={i} className="font-bold text-theme-text text-lg mt-4 mb-1 first:mt-0">{line.slice(2)}</p>;
+        if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-brand-400 dark:text-brand-400">{line.slice(2)}</p>;
         if (line === '') return <div key={i} className="h-1.5" />;
         return <p key={i}>{line}</p>;
       })}
@@ -30,7 +30,7 @@ function ContextField({
 }) {
   return (
     <div>
-      <label className="text-xs font-medium text-[#85a8ff] uppercase tracking-wide block mb-1">
+      <label className="text-xs font-medium text-theme-secondary uppercase tracking-wide block mb-1">
         {label}
       </label>
       <textarea
@@ -38,7 +38,7 @@ function ContextField({
         onChange={(e) => onChange(e.target.value)}
         rows={2}
         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(77,120,255,0.18)' }}
-        className="w-full rounded-lg px-3 py-2 text-sm text-[#f0f4ff] resize-none outline-none focus:border-[rgba(77,120,255,0.45)] transition-colors"
+        className="w-full rounded-lg px-3 py-2 text-sm text-theme-text resize-none outline-none focus:border-[rgba(77,120,255,0.45)] transition-colors"
       />
     </div>
   );
@@ -63,20 +63,20 @@ function TagsField({
 
   return (
     <div>
-      <label className="text-xs font-medium text-[#85a8ff] uppercase tracking-wide block mb-1">
+      <label className="text-xs font-medium text-theme-secondary uppercase tracking-wide block mb-1">
         {label}
       </label>
       <div className="flex flex-wrap gap-1.5 mb-2">
         {tags.map((t) => (
           <span
             key={t}
-            style={{ background: 'rgba(77,120,255,0.15)', border: '1px solid rgba(77,120,255,0.25)' }}
-            className="text-xs text-[#85a8ff] px-2 py-0.5 rounded-full flex items-center gap-1"
+            style={{ background: 'var(--bg-panel-border)', border: '1px solid rgba(77,120,255,0.25)' }}
+            className="text-xs text-theme-secondary px-2 py-0.5 rounded-full flex items-center gap-1"
           >
             {t}
             <button
               onClick={() => onChange(tags.filter((x) => x !== t))}
-              className="hover:text-red-400 transition-colors leading-none"
+              className="hover:text-theme-danger transition-colors leading-none"
             >
               ×
             </button>
@@ -90,11 +90,11 @@ function TagsField({
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
           placeholder="Add and press Enter"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(77,120,255,0.18)' }}
-          className="flex-1 rounded-lg px-3 py-1.5 text-sm text-[#f0f4ff] placeholder-[#4a6080] outline-none focus:border-[rgba(77,120,255,0.45)] transition-colors"
+          className="flex-1 rounded-lg px-3 py-1.5 text-sm text-theme-text placeholder-[#4a6080] outline-none focus:border-[rgba(77,120,255,0.45)] transition-colors"
         />
         <button
           onClick={addTag}
-          className="px-3 py-1.5 text-xs text-[#85a8ff] hover:text-[#f0f4ff] border border-[rgba(77,120,255,0.2)] rounded-lg transition-colors"
+          className="px-3 py-1.5 text-xs text-theme-secondary hover:text-theme-text border border-theme-panel-border rounded-lg transition-colors"
         >
           Add
         </button>
@@ -131,7 +131,7 @@ export function CampaignDetailPage() {
 
   if (isLoading || !campaign) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-[#85a8ff] text-sm">
+      <div className="flex items-center justify-center min-h-screen text-theme-secondary text-sm">
         Loading campaign…
       </div>
     );
@@ -153,7 +153,7 @@ export function CampaignDetailPage() {
       {/* Back */}
       <button
         onClick={() => navigate('/campaigns')}
-        className="text-sm text-[#85a8ff] hover:text-[#f0f4ff] mb-6 flex items-center gap-1 transition-colors"
+        className="text-sm text-theme-secondary hover:text-theme-text mb-6 flex items-center gap-1 transition-colors"
       >
         ← All campaigns
       </button>
@@ -161,15 +161,15 @@ export function CampaignDetailPage() {
       {/* Title */}
       <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-xl font-bold text-[#f0f4ff]">{campaign.name}</h1>
+          <h1 className="text-xl font-bold text-theme-text">{campaign.name}</h1>
           {campaign.goal && (
-            <p className="text-sm text-[#85a8ff] mt-1">{campaign.goal}</p>
+            <p className="text-sm text-theme-secondary mt-1">{campaign.goal}</p>
           )}
         </div>
         <div className="flex gap-2 flex-shrink-0">
           <button
             onClick={() => navigate(`/campaigns/${id}/chat`)}
-            className="px-3 py-1.5 text-xs text-[#85a8ff] border border-[rgba(77,120,255,0.2)] rounded-lg hover:text-[#f0f4ff] transition-colors"
+            className="px-3 py-1.5 text-xs text-theme-secondary border border-theme-panel-border rounded-lg hover:text-theme-text transition-colors"
           >
             View chat
           </button>
@@ -181,19 +181,19 @@ export function CampaignDetailPage() {
         <Link
           to={`/research?campaignId=${id}`}
           style={{ background: 'rgba(77,120,255,0.12)', border: '1px solid rgba(77,120,255,0.25)' }}
-          className="rounded-xl p-4 flex items-center gap-3 hover:bg-[rgba(77,120,255,0.2)] transition-colors group"
+          className="rounded-xl p-4 flex items-center gap-3 hover:bg-theme-alpha-20 transition-colors group"
         >
           <div
             style={{ background: 'rgba(77,120,255,0.2)' }}
             className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
           >
-            <svg className="w-4 h-4 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-4 h-4 text-brand-400 dark:text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#f0f4ff]">Find prospects</p>
-            <p className="text-xs text-[#85a8ff]">Research companies & signals</p>
+            <p className="text-sm font-semibold text-theme-text">Find prospects</p>
+            <p className="text-xs text-theme-secondary">Research companies & signals</p>
           </div>
         </Link>
 
@@ -206,13 +206,13 @@ export function CampaignDetailPage() {
             style={{ background: 'rgba(0,180,100,0.15)' }}
             className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
           >
-            <svg className="w-4 h-4 text-[#00c875]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-4 h-4 text-theme-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
             </svg>
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#f0f4ff]">Practice this campaign</p>
-            <p className="text-xs text-[#85a8ff]">Train with ICP-matched prospect</p>
+            <p className="text-sm font-semibold text-theme-text">Practice this campaign</p>
+            <p className="text-xs text-theme-secondary">Train with ICP-matched prospect</p>
           </div>
         </Link>
       </div>
@@ -223,7 +223,7 @@ export function CampaignDetailPage() {
           style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
           className="rounded-xl p-5 mb-6"
         >
-          <h2 className="text-sm font-semibold text-[#f0f4ff] mb-3">Campaign brief</h2>
+          <h2 className="text-sm font-semibold text-theme-text mb-3">Campaign brief</h2>
           <SummaryView summary={campaign.summary} />
         </div>
       )}
@@ -234,11 +234,11 @@ export function CampaignDetailPage() {
         className="rounded-xl p-5"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-[#f0f4ff]">Campaign context</h2>
+          <h2 className="text-sm font-semibold text-theme-text">Campaign context</h2>
           {!editMode ? (
             <button
               onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}
-              className="text-xs text-[#85a8ff] hover:text-[#f0f4ff] px-3 py-1 border border-[rgba(77,120,255,0.2)] rounded-lg transition-colors"
+              className="text-xs text-theme-secondary hover:text-theme-text px-3 py-1 border border-theme-panel-border rounded-lg transition-colors"
             >
               Edit
             </button>
@@ -246,7 +246,7 @@ export function CampaignDetailPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => { setLocalCtx(null); setEditMode(false); }}
-                className="text-xs text-[#85a8ff] hover:text-[#f0f4ff] px-3 py-1 transition-colors"
+                className="text-xs text-theme-secondary hover:text-theme-text px-3 py-1 transition-colors"
               >
                 Cancel
               </button>
@@ -356,8 +356,8 @@ export function CampaignDetailPage() {
               .filter((row) => row.value)
               .map((row) => (
                 <div key={row.label} className="flex gap-3">
-                  <span className="text-[#85a8ff] w-28 flex-shrink-0">{row.label}</span>
-                  <span className="text-[#d0dcff]">{row.value}</span>
+                  <span className="text-theme-secondary w-28 flex-shrink-0">{row.label}</span>
+                  <span className="text-theme-secondary">{row.value}</span>
                 </div>
               ))}
           </div>

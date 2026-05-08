@@ -229,7 +229,7 @@ function FeatureCard({
         style={{
           background: hovered
             ? 'linear-gradient(135deg, rgba(0,51,230,0.18) 0%, rgba(0,180,255,0.08) 100%)'
-            : 'rgba(8, 16, 48, 0.6)',
+            : 'var(--bg-panel)',
           border: hovered ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgba(77,120,255,0.15)',
           backdropFilter: 'blur(16px)',
           borderRadius: '20px',
@@ -254,10 +254,10 @@ function FeatureCard({
         >
           {icon}
         </div>
-        <h3 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.25rem', fontWeight: 700, color: '#f0f4ff', marginBottom: '0.5rem' }}>
+        <h3 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
           {title}
         </h3>
-        <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: '#85a8ff', lineHeight: 1.6, marginBottom: '1.25rem' }}>
+        <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1.25rem' }}>
           {description}
         </p>
         <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
@@ -275,7 +275,7 @@ function FeatureCard({
 
 // ─── Landing Page ─────────────────────────────────────────────────────────────
 
-const DARK_BG = '#030b1a';
+const DARK_BG = 'var(--bg-base)';
 const DARKER_BG = '#020710';
 
 export function LandingPage() {
@@ -309,7 +309,7 @@ export function LandingPage() {
             animation: 'fadeInDown 0.6s ease both',
           }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00d4ff', display: 'inline-block', boxShadow: '0 0 8px #00d4ff', animation: 'pulse 2s infinite' }} />
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'var(--text-secondary)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
               AI-Native Sales Intelligence
             </span>
           </div>
@@ -320,7 +320,7 @@ export function LandingPage() {
             fontSize: 'clamp(2rem, 5.5vw, 5.5rem)',
             lineHeight: 1.0,
             letterSpacing: '-0.01em',
-            color: '#f0f4ff',
+            color: 'var(--text-primary)',
             marginBottom: '1.5rem',
             animation: 'fadeInUp 0.7s ease 0.1s both',
           }}>
@@ -339,7 +339,7 @@ export function LandingPage() {
           <p style={{
             fontFamily: 'Outfit, sans-serif',
             fontSize: 'clamp(1rem, 2.5vw, 1.2rem)',
-            color: '#85a8ff',
+            color: 'var(--text-secondary)',
             maxWidth: 580,
             margin: '0 auto 2.5rem',
             lineHeight: 1.7,
@@ -370,11 +370,11 @@ export function LandingPage() {
                 fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1rem',
                 padding: '0.85rem 2.25rem', borderRadius: 12,
                 background: 'rgba(77,120,255,0.08)',
-                color: '#85a8ff', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
+                color: 'var(--text-secondary)', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
                 transition: 'all 0.25s ease',
               }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(77,120,255,0.5)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(77,120,255,0.25)'; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-panel-border)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(77,120,255,0.5)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(77,120,255,0.25)'; }}
             >
               See How It Works
             </button>
@@ -430,7 +430,7 @@ export function LandingPage() {
                 <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 400, color: '#4d78ff', marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
                   <Counter target={val} suffix={suffix} />
                 </div>
-                <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: '#85a8ff' }}>{label}</div>
+                <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{label}</div>
               </div>
             </Reveal>
           ))}
@@ -447,7 +447,7 @@ export function LandingPage() {
                 Platform
                 <span style={{ display: 'block', height: 1, width: 32, background: 'linear-gradient(to left, transparent, #0033e6)' }} />
               </div>
-              <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(2rem, 4vw, 3rem)', color: '#f0f4ff', letterSpacing: '-0.025em', lineHeight: 1.1 }}>
+              <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(2rem, 4vw, 3rem)', color: 'var(--text-primary)', letterSpacing: '-0.025em', lineHeight: 1.1 }}>
                 Three tools.<br />One neural stack.
               </h2>
             </div>
@@ -516,7 +516,7 @@ export function LandingPage() {
               How It Works
               <span style={{ display: 'block', height: 1, width: 32, background: 'linear-gradient(to left, transparent, #0033e6)' }} />
             </div>
-            <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: '#f0f4ff', letterSpacing: '-0.025em' }}>
+            <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
               From zero to pipeline in minutes
             </h2>
           </div>
@@ -537,8 +537,8 @@ export function LandingPage() {
                   {num}
                 </div>
                 <div>
-                  <h3 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.125rem', color: '#f0f4ff', marginBottom: '0.5rem' }}>{title}</h3>
-                  <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: '#85a8ff', lineHeight: 1.7, margin: 0 }}>{body}</p>
+                  <h3 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.125rem', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>{title}</h3>
+                  <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{body}</p>
                 </div>
               </div>
             </Reveal>
@@ -551,7 +551,7 @@ export function LandingPage() {
         <div style={{ maxWidth: 1000, margin: '0 auto' }}>
           <Reveal>
             <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
-              <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: '#f0f4ff', letterSpacing: '-0.025em' }}>
+              <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
                 What sales teams say
               </h2>
             </div>
@@ -595,7 +595,7 @@ export function LandingPage() {
                     {quote}
                   </p>
                   <div>
-                    <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: '#f0f4ff' }}>{name}</div>
+                    <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>{name}</div>
                     <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#4d78ff' }}>{role}</div>
                   </div>
                 </div>
@@ -618,7 +618,7 @@ export function LandingPage() {
             <h2 style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 700,
               fontSize: 'clamp(2rem, 5vw, 3.5rem)',
-              color: '#f0f4ff', letterSpacing: '-0.03em',
+              color: 'var(--text-primary)', letterSpacing: '-0.03em',
               lineHeight: 1.1, marginBottom: '1.25rem',
             }}>
               Ready to outbound at<br />
@@ -630,7 +630,7 @@ export function LandingPage() {
                 neural speed?
               </span>
             </h2>
-            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: '#85a8ff', marginBottom: '2.5rem', lineHeight: 1.7 }}>
+            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: 'var(--text-secondary)', marginBottom: '2.5rem', lineHeight: 1.7 }}>
               Join 847+ companies already using Neurobound to scale their outbound without scaling headcount.
             </p>
             <button

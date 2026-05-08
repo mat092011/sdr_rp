@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { PublicNav } from './PublicNav';
 import { PublicFooter } from './PricingPage';
 
-const DARK_BG = '#030b1a';
+const DARK_BG = 'var(--bg-base)';
 const DARKER_BG = '#020710';
 
 function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
@@ -41,7 +41,7 @@ function CapBadge({ children }: { children: string }) {
       display: 'inline-flex', alignItems: 'center', gap: 6,
       padding: '0.3rem 0.75rem', borderRadius: 999,
       background: 'rgba(0,51,230,0.1)', border: '1px solid rgba(0,51,230,0.2)',
-      fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff',
+      fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'var(--text-secondary)',
     }}>
       <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#00d4ff', flexShrink: 0 }} />
       {children}
@@ -86,7 +86,7 @@ function FeatureRow({
           <h3 style={{
             fontFamily: 'Outfit, sans-serif', fontWeight: 700,
             fontSize: 'clamp(1.6rem, 3vw, 2.25rem)',
-            color: '#f0f4ff', letterSpacing: '-0.025em', lineHeight: 1.15,
+            color: 'var(--text-primary)', letterSpacing: '-0.025em', lineHeight: 1.15,
             marginBottom: '1rem',
           }}>
             {title}
@@ -111,10 +111,10 @@ function FeatureRow({
 
 function GenerateMock() {
   return (
-    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden', fontSize: '0.8rem' }}>
+    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'var(--bg-panel)', backdropFilter: 'blur(12px)', overflow: 'hidden', fontSize: '0.8rem' }}>
       <div style={{ borderBottom: '1px solid rgba(77,120,255,0.1)', padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
         {['SPIN', 'AIDA', 'PAS', 'STAR'].map((f, i) => (
-          <span key={f} style={{ padding: '0.2rem 0.6rem', borderRadius: 6, background: i === 0 ? 'rgba(0,51,230,0.3)' : 'rgba(77,120,255,0.07)', color: i === 0 ? '#85a8ff' : 'rgba(133,168,255,0.4)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem' }}>
+          <span key={f} style={{ padding: '0.2rem 0.6rem', borderRadius: 6, background: i === 0 ? 'rgba(0,51,230,0.3)' : 'rgba(77,120,255,0.07)', color: i === 0 ? 'var(--text-secondary)' : 'rgba(133,168,255,0.4)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem' }}>
             {f}
           </span>
         ))}
@@ -129,7 +129,7 @@ function GenerateMock() {
         </div>
         <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(77,120,255,0.1)', display: 'flex', gap: 8 }}>
           <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'linear-gradient(135deg, #0033e6, #0066ff)', color: 'white', border: 'none', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>Copy</button>
-          <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'rgba(77,120,255,0.08)', color: '#85a8ff', border: '1px solid rgba(77,120,255,0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', cursor: 'pointer' }}>Regenerate</button>
+          <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'rgba(77,120,255,0.08)', color: 'var(--text-secondary)', border: '1px solid rgba(77,120,255,0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', cursor: 'pointer' }}>Regenerate</button>
         </div>
       </div>
     </div>
@@ -146,10 +146,10 @@ function ResearchMock() {
   ];
   const colors: Record<string, string> = { high: '#00d4ff', med: '#f59e0b', low: '#6b7280' };
   return (
-    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
+    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'var(--bg-panel)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
       <div style={{ padding: '0.875rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.95rem', color: '#f0f4ff' }}>Stackline</div>
+          <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>Stackline</div>
           <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: '#4d78ff' }}>stackline.com · 340 employees · SaaS</div>
         </div>
         <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.7rem', color: '#00d4ff', background: 'rgba(0,212,255,0.08)', border: '1px solid rgba(0,212,255,0.2)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
@@ -179,10 +179,10 @@ function TrainMock() {
     { role: 'user', text: "That makes sense. What if that time dropped to 20 minutes and volume tripled — would that change how you think about headcount?" },
   ];
   return (
-    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
+    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'var(--bg-panel)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
       <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)', display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#00d4ff', boxShadow: '0 0 8px #00d4ff', animation: 'pulse 2s infinite' }} />
-        <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff' }}>Live call simulation — AI Buyer: Sarah, VP Ops</span>
+        <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Live call simulation — AI Buyer: Sarah, VP Ops</span>
       </div>
       <div className="train-mock-scroll" style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: 220, overflowY: 'auto' }}>
         {messages.map((m, i) => (
@@ -217,9 +217,9 @@ function AdminMock() {
     { name: 'Vaultex', users: 3, emails: 280, plan: 'Demo', status: 'trial' },
   ];
   return (
-    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
+    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'var(--bg-panel)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
       <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)' }}>
-        <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: '#f0f4ff' }}>All Workspaces</div>
+        <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>All Workspaces</div>
       </div>
       <table style={{ width: '100%', borderCollapse: 'collapse', background: 'transparent' }}>
         <thead style={{ background: 'transparent' }}>
@@ -232,11 +232,11 @@ function AdminMock() {
         <tbody style={{ background: 'transparent' }}>
           {rows.map((r, i) => (
             <tr key={r.name} style={{ borderTop: '1px solid rgba(77,120,255,0.07)', background: i % 2 === 0 ? 'transparent' : 'rgba(77,120,255,0.03)' }}>
-              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#f0f4ff', fontWeight: 600, background: 'transparent' }}>{r.name}</td>
+              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600, background: 'transparent' }}>{r.name}</td>
               <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: '#a8bfff', background: 'transparent' }}>{r.users}</td>
               <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: '#a8bfff', background: 'transparent' }}>{r.emails.toLocaleString()}</td>
               <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
-                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: 4, background: r.plan === 'Pro' ? 'rgba(0,51,230,0.2)' : r.plan === 'Demo' ? 'rgba(245,158,11,0.1)' : 'rgba(77,120,255,0.08)', color: r.plan === 'Pro' ? '#85a8ff' : r.plan === 'Demo' ? '#f59e0b' : '#6b7280' }}>{r.plan}</span>
+                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: 4, background: r.plan === 'Pro' ? 'rgba(0,51,230,0.2)' : r.plan === 'Demo' ? 'rgba(245,158,11,0.1)' : 'rgba(77,120,255,0.08)', color: r.plan === 'Pro' ? 'var(--text-secondary)' : r.plan === 'Demo' ? '#f59e0b' : '#6b7280' }}>{r.plan}</span>
               </td>
               <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: r.status === 'active' ? '#22c55e' : '#f59e0b', display: 'inline-block', marginRight: 6 }} />
@@ -268,7 +268,7 @@ export function PlatformPage() {
           <h1 style={{
             fontFamily: 'Outfit, sans-serif', fontWeight: 700,
             fontSize: 'clamp(2.5rem, 6vw, 4.25rem)',
-            color: '#f0f4ff', letterSpacing: '-0.03em', lineHeight: 1.08,
+            color: 'var(--text-primary)', letterSpacing: '-0.03em', lineHeight: 1.08,
             marginBottom: '1.25rem',
           }}>
             Every tool your sales team<br />
@@ -276,7 +276,7 @@ export function PlatformPage() {
               needs in one neural stack
             </span>
           </h1>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.1rem', color: '#85a8ff', maxWidth: 560, margin: '0 auto', lineHeight: 1.75 }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.1rem', color: 'var(--text-secondary)', maxWidth: 560, margin: '0 auto', lineHeight: 1.75 }}>
             Neurobound connects AI to every stage of your outbound motion — from research to email to call coaching — in a single, secure platform.
           </p>
         </Reveal>
@@ -292,7 +292,7 @@ export function PlatformPage() {
             ].map(({ val, label }) => (
               <div key={label} style={{ padding: '0.5rem 1.25rem', borderRadius: 999, background: 'rgba(0,51,230,0.08)', border: '1px solid rgba(0,51,230,0.2)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.9rem', color: '#4d78ff' }}>{val}</span>
-                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff' }}>{label}</span>
+                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{label}</span>
               </div>
             ))}
           </div>
@@ -368,7 +368,7 @@ export function PlatformPage() {
           <Reveal>
             <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
               <SectionLabel>Security & Infrastructure</SectionLabel>
-              <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: '#f0f4ff', letterSpacing: '-0.025em' }}>
+              <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
                 Built secure from day one
               </h2>
             </div>
@@ -410,7 +410,7 @@ export function PlatformPage() {
               <Reveal key={title} delay={i * 60}>
                 <div style={{ padding: '1.75rem', borderRadius: 16, background: 'rgba(8,16,48,0.5)', border: '1px solid rgba(77,120,255,0.1)', height: '100%' }}>
                   <div style={{ fontSize: '1.5rem', marginBottom: '0.875rem' }}>{icon}</div>
-                  <h4 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1rem', color: '#f0f4ff', marginBottom: '0.5rem' }}>{title}</h4>
+                  <h4 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>{title}</h4>
                   <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: '#b0c8ff', lineHeight: 1.7, margin: 0 }}>{body}</p>
                 </div>
               </Reveal>
@@ -422,10 +422,10 @@ export function PlatformPage() {
       {/* ── CTA ── */}
       <section style={{ padding: '6rem 2rem', textAlign: 'center' }}>
         <Reveal>
-          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: '#f0f4ff', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
+          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'var(--text-primary)', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
             See it in your own workspace
           </h2>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: '#85a8ff', marginBottom: '2rem' }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: 'var(--text-secondary)', marginBottom: '2rem' }}>
             14-day trial, no card, full platform access.
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -448,11 +448,11 @@ export function PlatformPage() {
               style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1rem',
                 padding: '0.9rem 2.25rem', borderRadius: 12,
-                background: 'rgba(77,120,255,0.08)', color: '#85a8ff',
+                background: 'rgba(77,120,255,0.08)', color: 'var(--text-secondary)',
                 border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer', transition: 'all 0.25s ease',
               }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-panel-border)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
             >
               View pricing
             </button>

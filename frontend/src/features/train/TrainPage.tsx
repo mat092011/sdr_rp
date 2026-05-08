@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { usageApi, campaignApi } from '../../api/gateway';
 
 const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
+  background: 'var(--bg-panel)',
   border: '1px solid rgba(77, 120, 255, 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
@@ -18,7 +18,7 @@ const CARD_STYLE = {
 const INPUT_STYLE = {
   background: 'rgba(3, 11, 26, 0.7)',
   border: '1px solid rgba(77, 120, 255, 0.3)',
-  color: '#f0f4ff',
+  color: 'var(--text-primary)',
 };
 
 const CALL_TYPES: { id: CallType; label: string }[] = [
@@ -75,14 +75,14 @@ function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }:
   return (
     <div className="max-w-2xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#f0f4ff]">Call Simulator</h1>
-        <p className="text-sm text-[#85a8ff] mt-1">
+        <h1 className="text-2xl font-bold text-theme-text">Call Simulator</h1>
+        <p className="text-sm text-theme-secondary mt-1">
           Practice your sales calls with an AI prospect and get instant coaching.
         </p>
         {campaignName && (
           <div
             style={{ background: 'rgba(0,180,100,0.08)', border: '1px solid rgba(0,180,100,0.2)' }}
-            className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-[#00c875]"
+            className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-theme-success"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -95,7 +95,7 @@ function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }:
       <div className="rounded-2xl p-6 space-y-6" style={CARD_STYLE}>
         {/* Call type */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">Call type</label>
+          <label className="block text-sm font-semibold text-theme-text mb-2">Call type</label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {CALL_TYPES.map((ct) => (
               <button
@@ -108,7 +108,7 @@ function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }:
                   border: callType === ct.id
                     ? '2px solid rgba(0, 120, 255, 0.5)'
                     : '2px solid rgba(77, 120, 255, 0.15)',
-                  color: callType === ct.id ? '#f0f4ff' : '#85a8ff',
+                  color: callType === ct.id ? 'var(--text-primary)' : 'var(--text-secondary)',
                 }}
               >
                 {ct.label}
@@ -119,7 +119,7 @@ function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }:
 
         {/* Difficulty */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">Prospect difficulty</label>
+          <label className="block text-sm font-semibold text-theme-text mb-2">Prospect difficulty</label>
           <div className="grid grid-cols-3 gap-2">
             {DIFFICULTIES.map((d) => {
               const borders = DIFFICULTY_BORDER[d.id];
@@ -135,7 +135,7 @@ function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }:
                     border: isActive ? borders.active : borders.inactive,
                   }}
                 >
-                  <p className="text-sm font-semibold" style={{ color: isActive ? '#f0f4ff' : borders.text }}>
+                  <p className="text-sm font-semibold" style={{ color: isActive ? 'var(--text-primary)' : borders.text }}>
                     {d.label}
                   </p>
                   <p className="text-xs mt-0.5" style={{ color: isActive ? 'rgba(240,244,255,0.7)' : 'rgba(133,168,255,0.7)' }}>
@@ -149,8 +149,8 @@ function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }:
 
         {/* Prospect details */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">
-            Prospect details <span className="text-[#3a5299] font-normal">(optional)</span>
+          <label className="block text-sm font-semibold text-theme-text mb-2">
+            Prospect details <span className="text-theme-secondary opacity-70 font-normal">(optional)</span>
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
@@ -182,18 +182,18 @@ function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }:
 
         {/* Language */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">Language</label>
+          <label className="block text-sm font-semibold text-theme-text mb-2">Language</label>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
             className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6]"
             style={INPUT_STYLE}
           >
-            <option value="en" style={{ background: '#030b1a' }}>English</option>
-            <option value="fr" style={{ background: '#030b1a' }}>French</option>
-            <option value="es" style={{ background: '#030b1a' }}>Spanish</option>
-            <option value="de" style={{ background: '#030b1a' }}>German</option>
-            <option value="pt" style={{ background: '#030b1a' }}>Portuguese</option>
+            <option value="en" style={{ background: 'var(--bg-base)' }}>English</option>
+            <option value="fr" style={{ background: 'var(--bg-base)' }}>French</option>
+            <option value="es" style={{ background: 'var(--bg-base)' }}>Spanish</option>
+            <option value="de" style={{ background: 'var(--bg-base)' }}>German</option>
+            <option value="pt" style={{ background: 'var(--bg-base)' }}>Portuguese</option>
           </select>
         </div>
 
@@ -222,7 +222,7 @@ function TranscriptPanel({ transcript }: { transcript: TranscriptTurn[] }) {
 
   if (transcript.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center text-sm text-[#4d78ff] py-8">
+      <div className="flex-1 flex items-center justify-center text-sm text-brand-400 dark:text-brand-400 py-8">
         Connecting prospect...
       </div>
     );
@@ -270,10 +270,10 @@ function WarmthMeter({ score }: { score: number }) {
 
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs font-medium text-[#85a8ff] w-12 flex-shrink-0">Warmth</span>
+      <span className="text-xs font-medium text-theme-secondary w-12 flex-shrink-0">Warmth</span>
       <div
         className="flex-1 h-2 rounded-full overflow-hidden"
-        style={{ background: 'rgba(77, 120, 255, 0.15)' }}
+        style={{ background: 'var(--bg-panel-border)' }}
       >
         <div
           className="h-full rounded-full transition-all duration-500"
@@ -476,14 +476,14 @@ export function TrainPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="text-xl font-bold text-[#f0f4ff] mb-2">Call ended</h2>
-        <p className="text-sm text-[#85a8ff] mb-6">
+        <h2 className="text-xl font-bold text-theme-text mb-2">Call ended</h2>
+        <p className="text-sm text-theme-secondary mb-6">
           {session.transcript.length} turns completed. Final warmth: {session.warmthScore.toFixed(1)}/10
         </p>
         <div className="flex gap-3 justify-center">
           <button
             onClick={reset}
-            className="px-4 py-2 text-sm font-medium text-[#85a8ff] rounded-lg transition-all"
+            className="px-4 py-2 text-sm font-medium text-theme-secondary rounded-lg transition-all"
             style={{ background: 'rgba(77, 120, 255, 0.1)', border: '1px solid rgba(77, 120, 255, 0.2)' }}
           >
             New Call
@@ -511,10 +511,10 @@ export function TrainPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-sm font-semibold text-[#f0f4ff]">
+          <h2 className="text-sm font-semibold text-theme-text">
             {session.persona?.name} — {session.persona?.title}, {session.persona?.company}
           </h2>
-          <p className="text-xs text-[#85a8ff] capitalize">{session.callType?.replace(/_/g, ' ')}</p>
+          <p className="text-xs text-theme-secondary capitalize">{session.callType?.replace(/_/g, ' ')}</p>
         </div>
         <button
           onClick={handleEndCall}
@@ -549,7 +549,7 @@ export function TrainPage() {
           className="px-4 py-3"
           style={{ borderBottom: '1px solid rgba(77, 120, 255, 0.12)', background: 'rgba(3, 11, 26, 0.4)' }}
         >
-          <span className="text-xs font-medium text-[#85a8ff]">Transcript</span>
+          <span className="text-xs font-medium text-theme-secondary">Transcript</span>
         </div>
         <TranscriptPanel transcript={session.transcript} />
       </div>
@@ -588,7 +588,7 @@ export function TrainPage() {
           isProcessing={isProcessingState}
           disabled={isProcessingState}
         />
-        <p className="text-xs text-[#4d78ff]">
+        <p className="text-xs text-brand-400 dark:text-brand-400">
           {isProcessingState
             ? session.transcript.length === 0
               ? 'Prospect is answering...'

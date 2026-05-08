@@ -2,6 +2,8 @@ import { Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'reac
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TenantProvider, useTenant } from './contexts/TenantContext';
+import { ThemeProvider } from './contexts/ThemeContext';
+import { ThemeToggle } from './components/ThemeToggle';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner } from './components/DemoBanner';
@@ -68,27 +70,27 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
 const navCls = ({ isActive }: { isActive: boolean }) =>
   `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
     isActive
-      ? 'bg-[rgba(0,51,230,0.25)] text-[#f0f4ff]'
-      : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
+      ? 'bg-[rgba(0,51,230,0.25)] text-theme-text'
+      : 'text-theme-secondary hover:text-theme-text hover:bg-theme-alpha-10'
   }`;
 
 const superAdminCls = ({ isActive }: { isActive: boolean }) =>
   `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
     isActive
-      ? 'bg-[rgba(77,0,200,0.3)] text-[#f0f4ff]'
-      : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
+      ? 'bg-[rgba(77,0,200,0.3)] text-theme-text'
+      : 'text-theme-secondary hover:text-theme-text hover:bg-theme-alpha-10'
   }`;
 
 const mobileNavCls = ({ isActive }: { isActive: boolean }) =>
   `flex-1 py-1.5 rounded-lg text-xs font-medium text-center transition-colors ${
-    isActive ? 'bg-[rgba(0,51,230,0.25)] text-[#f0f4ff]' : 'text-[#85a8ff] hover:text-[#f0f4ff]'
+    isActive ? 'bg-[rgba(0,51,230,0.25)] text-theme-text' : 'text-theme-secondary hover:text-theme-text'
   }`;
 
 const profileCls = ({ isActive }: { isActive: boolean }) =>
   `text-xs font-medium px-2 py-1 rounded transition-colors ${
     isActive
-      ? 'text-[#f0f4ff] bg-[rgba(0,51,230,0.25)]'
-      : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
+      ? 'text-theme-text bg-[rgba(0,51,230,0.25)]'
+      : 'text-theme-secondary hover:text-theme-text hover:bg-theme-alpha-10'
   }`;
 
 // --- NavBar ---
@@ -109,7 +111,7 @@ function NavBar() {
   return (
     <nav
       style={{
-        background: 'rgba(3, 11, 26, 0.85)',
+        background: 'var(--bg-base-alpha)',
         borderBottom: '1px solid rgba(77, 120, 255, 0.15)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
@@ -128,7 +130,7 @@ function NavBar() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
-            <span className="text-sm font-bold text-[#f0f4ff]">Neurobound</span>
+            <span className="text-sm font-bold text-theme-text">Neurobound</span>
           </NavLink>
 
           <div className="hidden sm:flex items-center gap-1">
@@ -153,13 +155,14 @@ function NavBar() {
             style={{ borderLeft: '1px solid rgba(77, 120, 255, 0.2)' }}
             className="hidden sm:flex items-center gap-2 pl-2"
           >
-            <span className="text-xs text-[#85a8ff] max-w-[120px] truncate">
+            <span className="text-xs text-theme-secondary max-w-[120px] truncate">
               {tenant?.name ?? user.email}
             </span>
             <NavLink to="/profile" className={profileCls}>Profile</NavLink>
+            <ThemeToggle />
             <button
               onClick={handleSignOut}
-              className="text-xs font-medium text-[#85a8ff] hover:text-[#f0f4ff] px-2 py-1 rounded hover:bg-[rgba(77,120,255,0.1)] transition-colors"
+              className="text-xs font-medium text-theme-secondary hover:text-theme-text px-2 py-1 rounded hover:bg-theme-alpha-10 transition-colors"
             >
               Sign out
             </button>
@@ -184,7 +187,7 @@ function NavBar() {
 function AppShell() {
   const { session } = useAuth();
   return (
-    <div style={{ background: '#030b1a', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--bg-base)', minHeight: '100vh' }}>
       <DemoBanner />
       <NavBar />
       <main>
@@ -220,9 +223,11 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <TenantProvider>
+        <ThemeProvider>
+          <TenantProvider>
           <AppShell />
         </TenantProvider>
+          </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -7,7 +7,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import type { ResearchResult, Signal } from '../../types';
 
 const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
+  background: 'var(--bg-panel)',
   border: '1px solid rgba(77, 120, 255, 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
@@ -16,7 +16,7 @@ const CARD_STYLE = {
 const INPUT_STYLE = {
   background: 'rgba(3, 11, 26, 0.7)',
   border: '1px solid rgba(77, 120, 255, 0.3)',
-  color: '#f0f4ff',
+  color: 'var(--text-primary)',
 };
 
 export function ResearchPage() {
@@ -60,8 +60,8 @@ export function ResearchPage() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">Prospect Research</h1>
-          <p className="text-sm text-[#85a8ff] mt-1">
+          <h1 className="text-2xl font-bold text-theme-text">Prospect Research</h1>
+          <p className="text-sm text-theme-secondary mt-1">
             Surface buying signals and outreach angles for any company.
           </p>
         </div>
@@ -83,7 +83,7 @@ export function ResearchPage() {
             >
               {researchesUsedToday}/{demoResearchLimit} researches used today
             </div>
-            <p className="text-xs text-[#4d78ff] mt-1">Demo limit</p>
+            <p className="text-xs text-brand-400 dark:text-brand-400 mt-1">Demo limit</p>
           </div>
         )}
       </div>
@@ -93,7 +93,7 @@ export function ResearchPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+              <label className="block text-xs font-medium text-theme-secondary mb-1">
                 Company name <span className="text-red-400">*</span>
               </label>
               <input
@@ -107,8 +107,8 @@ export function ResearchPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-                Prospect LinkedIn URL <span className="text-[#3a5299] font-normal">(optional)</span>
+              <label className="block text-xs font-medium text-theme-secondary mb-1">
+                Prospect LinkedIn URL <span className="text-theme-secondary opacity-70 font-normal">(optional)</span>
               </label>
               <input
                 type="url"
@@ -180,18 +180,18 @@ export function ResearchPage() {
           {/* Company overview */}
           <div className="rounded-2xl p-6" style={CARD_STYLE}>
             <div className="flex items-center gap-2 mb-3">
-              <h2 className="text-lg font-semibold text-[#f0f4ff]">{result.company}</h2>
+              <h2 className="text-lg font-semibold text-theme-text">{result.company}</h2>
             </div>
-            <p className="text-sm text-[#b9cdff] leading-relaxed mb-3">{result.companyOverview}</p>
+            <p className="text-sm text-theme-secondary leading-relaxed mb-3">{result.companyOverview}</p>
             {result.outreachAngle && (
               <div
                 className="rounded-lg px-3 py-2"
                 style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.25)' }}
               >
-                <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
+                <p className="text-xs font-semibold text-theme-secondary uppercase tracking-wide mb-1">
                   Recommended angle
                 </p>
-                <p className="text-sm text-[#b9cdff]">{result.outreachAngle}</p>
+                <p className="text-sm text-theme-secondary">{result.outreachAngle}</p>
               </div>
             )}
           </div>
@@ -200,7 +200,7 @@ export function ResearchPage() {
           {result.signals.length > 0 ? (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-[#f0f4ff]">
+                <h3 className="text-sm font-semibold text-theme-text">
                   {result.signals.length} buying signal{result.signals.length !== 1 ? 's' : ''} found
                 </h3>
               </div>
@@ -212,7 +212,7 @@ export function ResearchPage() {
             </div>
           ) : (
             <div
-              className="text-center py-8 text-sm text-[#4d78ff] rounded-xl"
+              className="text-center py-8 text-sm text-brand-400 dark:text-brand-400 rounded-xl"
               style={CARD_STYLE}
             >
               No buying signals found for this company.
@@ -229,10 +229,10 @@ export function ResearchPage() {
             border: '1px dashed rgba(77, 120, 255, 0.25)',
           }}
         >
-          <svg className="w-8 h-8 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-8 h-8 text-brand-400 dark:text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <p className="text-sm text-[#4d78ff]">Enter a company name above to surface buying signals</p>
+          <p className="text-sm text-brand-400 dark:text-brand-400">Enter a company name above to surface buying signals</p>
         </div>
       )}
     </div>
