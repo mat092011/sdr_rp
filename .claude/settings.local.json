@@ -47,7 +47,10 @@
       "Bash(mkdir -p graphify-out)",
       "Bash(python -c \" import json from pathlib import Path analysis = json.loads\\(Path\\('.graphify_analysis.json'\\).read_text\\(\\)\\) communities = analysis['communities'] from graphify.build import build_from_json extraction = json.loads\\(Path\\('.graphify_extract.json'\\).read_text\\(\\)\\) G = build_from_json\\(extraction\\) for cid, nodes in sorted\\(communities.items\\(\\), key=lambda x: int\\(x[0]\\)\\): node_labels = [G.nodes[n].get\\('label', n\\) for n in nodes[:6] if n in G.nodes] cohesion = analysis['cohesion'].get\\(cid, '?'\\) print\\(f'C{cid} \\(n={len\\(nodes\\)}, coh={cohesion:.2f}\\): {node_labels}'\\) \")",
       "Bash(python -c \"import sys; [print\\(l.encode\\('ascii','replace'\\).decode\\(\\)\\) for l in sys.stdin]\")",
-      "Bash(rm -f .graphify_detect.json .graphify_extract.json .graphify_ast.json .graphify_semantic.json .graphify_analysis.json .graphify_labels.json .graphify_python)"
+      "Bash(rm -f .graphify_detect.json .graphify_extract.json .graphify_ast.json .graphify_semantic.json .graphify_analysis.json .graphify_labels.json .graphify_python)",
+      "Bash(graphify query *)",
+      "Bash(graphify path *)",
+      "Bash(graphify explain *)"
     ]
   }
 }

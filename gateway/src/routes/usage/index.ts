@@ -56,6 +56,37 @@ export async function usageRoutes(fastify: FastifyInstance) {
     return reply.send({ data, total: count, page, limit });
   });
 
+  // GET /usage/stats — all-time aggregated stats for the current user
+  fastify.get('/usage/stats', async (request, reply) => {
+    const tenantId = request.user.tenantId;
+    const userId = request.user.id;
+
+    const [eventsResult, successResult] = await Promise.all([
+      supabaseAdmin
+        .from('usage_events')
+        .select('event_type')
+        .eq('tenant_id', tenantId)
+        .eq('user_id', userId)
+        .in('event_type', ['call_completed', 'email_generated']),
+      supabaseAdmin
+        .from('call_reports')
+        .select('id', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId)
+        .eq('user_id', userId)
+        .in('grade', ['A', 'B']),
+    ]);
+
+    if (eventsResult.error) throw createAppError('DB_ERROR', eventsResult.error.message, 500);
+    if (successResult.error) throw createAppError('DB_ERROR', successResult.error.message, 500);
+
+    const rows = eventsResult.data ?? [];
+    const totalCalls = rows.filter((r: { event_type: string }) => r.event_type === 'call_completed').length;
+    const totalEmails = rows.filter((r: { event_type: string }) => r.event_type === 'email_generated').length;
+    const successfulCalls = successResult.count ?? 0;
+
+    return reply.send({ totalCalls, successfulCalls, totalEmails });
+  });
+
   // GET /admin/usage — super-admin: all tenants usage
   fastify.get('/admin/usage', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)

@@ -17,3 +17,17 @@ services:
       - ./gateway/src:/app/src
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - '5173:5173'
+    env_file:
+      - ./frontend/.env
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    depends_on:
+      - gateway

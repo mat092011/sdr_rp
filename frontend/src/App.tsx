@@ -5,7 +5,7 @@ import { TenantProvider, useTenant } from './contexts/TenantContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner } from './components/DemoBanner';
-import { ROLES, hasRole } from './lib/roles';
+import { ROLES } from './lib/roles';
 import type { UserRole } from './types';
 import { UpgradeModal } from './components/UpgradeModal';
 import { LoginPage } from './features/auth/LoginPage';
@@ -25,23 +25,11 @@ import { ProfilePage } from './features/profile/ProfilePage';
 import { CampaignsPage } from './features/campaigns/CampaignsPage';
 import { CampaignChatPage } from './features/campaigns/CampaignChatPage';
 import { CampaignDetailPage } from './features/campaigns/CampaignDetailPage';
+import { DashboardPage } from './features/dashboard/DashboardPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 });
-
-
-// --- Route config ---
-
-const PUBLIC_ROUTES = ['/', '/platform', '/pricing'];
-
-const NAV_LINKS = [
-  { to: '/campaigns', label: 'Campaigns' },
-  { to: '/generate', label: 'Generate' },
-  { to: '/research', label: 'Research' },
-  { to: '/train', label: 'Train' },
-  { to: '/reports', label: 'Reports' },
-];
 
 type ProtectedRouteConfig = {
   path: string;
@@ -50,6 +38,7 @@ type ProtectedRouteConfig = {
 };
 
 const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
+  { path: '/dashboard', element: <DashboardPage /> },
   { path: '/campaigns', element: <CampaignsPage /> },
   { path: '/campaigns/:id/chat', element: <CampaignChatPage /> },
   { path: '/campaigns/:id', element: <CampaignDetailPage /> },
@@ -63,43 +52,15 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/superadmin', element: <SuperAdminPage />, minRole: ROLES.SUPERADMIN },
 ];
 
-// --- Helpers ---
+const HIDE_HEADER_PATHS = ['/', '/platform', '/pricing', '/login', '/reset-password', '/accept-invite'];
 
-const navCls = ({ isActive }: { isActive: boolean }) =>
-  `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-    isActive
-      ? 'bg-[rgba(0,51,230,0.25)] text-[#f0f4ff]'
-      : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
-  }`;
-
-const superAdminCls = ({ isActive }: { isActive: boolean }) =>
-  `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-    isActive
-      ? 'bg-[rgba(77,0,200,0.3)] text-[#f0f4ff]'
-      : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
-  }`;
-
-const mobileNavCls = ({ isActive }: { isActive: boolean }) =>
-  `flex-1 py-1.5 rounded-lg text-xs font-medium text-center transition-colors ${
-    isActive ? 'bg-[rgba(0,51,230,0.25)] text-[#f0f4ff]' : 'text-[#85a8ff] hover:text-[#f0f4ff]'
-  }`;
-
-const profileCls = ({ isActive }: { isActive: boolean }) =>
-  `text-xs font-medium px-2 py-1 rounded transition-colors ${
-    isActive
-      ? 'text-[#f0f4ff] bg-[rgba(0,51,230,0.25)]'
-      : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
-  }`;
-
-// --- NavBar ---
-
-function NavBar() {
+function AppHeader() {
   const { user, signOut } = useAuth();
-  const { tenant, role } = useTenant();
+  const { tenant } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
 
-  if (!user || PUBLIC_ROUTES.includes(location.pathname)) return null;
+  if (!user || HIDE_HEADER_PATHS.includes(location.pathname)) return null;
 
   const handleSignOut = async () => {
     await signOut();
@@ -108,91 +69,72 @@ function NavBar() {
 
   return (
     <nav
+      className="px-4 sticky top-0 z-40"
       style={{
-        background: 'rgba(3, 11, 26, 0.85)',
-        borderBottom: '1px solid rgba(77, 120, 255, 0.15)',
+        background: 'rgba(3,11,26,0.85)',
+        borderBottom: '1px solid rgba(77,120,255,0.15)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
       }}
-      className="px-4 sticky top-0 z-40"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between h-14">
-        {/* Logo + main nav */}
-        <div className="flex items-center gap-6">
-          <NavLink to="/" className="flex items-center gap-2 flex-shrink-0">
-            <div
-              style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
-              className="w-7 h-7 rounded-lg flex items-center justify-center"
-            >
-              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-            <span className="text-sm font-bold text-[#f0f4ff]">Neurobound</span>
-          </NavLink>
-
-          <div className="hidden sm:flex items-center gap-1">
-            {NAV_LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} className={navCls}>
-                {link.label}
-              </NavLink>
-            ))}
+        {/* Logo → dashboard */}
+        <NavLink to="/dashboard" className="flex items-center gap-2 flex-shrink-0">
+          <div
+            className="w-7 h-7 rounded-lg flex items-center justify-center"
+            style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+          >
+            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
           </div>
-        </div>
+          <span className="text-sm font-bold" style={{ color: '#f0f4ff' }}>Neurobound</span>
+        </NavLink>
 
         {/* Right side */}
-        <div className="flex items-center gap-2">
-          {hasRole(role, ROLES.ADMIN) && (
-            <NavLink to="/admin" className={navCls}>Admin</NavLink>
-          )}
-          {hasRole(role, ROLES.SUPERADMIN) && (
-            <NavLink to="/superadmin" className={superAdminCls}>Super Admin</NavLink>
-          )}
-
-          <div
-            style={{ borderLeft: '1px solid rgba(77, 120, 255, 0.2)' }}
-            className="hidden sm:flex items-center gap-2 pl-2"
+        <div
+          className="flex items-center gap-2"
+          style={{ borderLeft: '1px solid rgba(77,120,255,0.2)', paddingLeft: '12px' }}
+        >
+          <span className="text-xs max-w-[120px] truncate hidden sm:block" style={{ color: '#85a8ff' }}>
+            {tenant?.name ?? user.email}
+          </span>
+          <NavLink
+            to="/profile"
+            className={({ isActive }) =>
+              `text-xs font-medium px-2 py-1 rounded transition-colors ${
+                isActive
+                  ? 'text-[#f0f4ff] bg-[rgba(0,51,230,0.25)]'
+                  : 'text-[#85a8ff] hover:text-[#f0f4ff] hover:bg-[rgba(77,120,255,0.1)]'
+              }`
+            }
           >
-            <span className="text-xs text-[#85a8ff] max-w-[120px] truncate">
-              {tenant?.name ?? user.email}
-            </span>
-            <NavLink to="/profile" className={profileCls}>Profile</NavLink>
-            <button
-              onClick={handleSignOut}
-              className="text-xs font-medium text-[#85a8ff] hover:text-[#f0f4ff] px-2 py-1 rounded hover:bg-[rgba(77,120,255,0.1)] transition-colors"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile nav */}
-      <div className="sm:hidden flex gap-1 pb-2">
-        {NAV_LINKS.map((link) => (
-          <NavLink key={link.to} to={link.to} className={mobileNavCls}>
-            {link.label}
+            Profile
           </NavLink>
-        ))}
+          <button
+            onClick={handleSignOut}
+            className="text-xs font-medium text-[#85a8ff] hover:text-[#f0f4ff] px-2 py-1 rounded hover:bg-[rgba(77,120,255,0.1)] transition-colors"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
     </nav>
   );
 }
-
-// --- App shell ---
 
 function AppShell() {
   const { session } = useAuth();
   return (
     <div style={{ background: '#030b1a', minHeight: '100vh' }}>
       <DemoBanner />
-      <NavBar />
+      <AppHeader />
       <main>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
-          <Route path="/" element={session ? <Navigate to="/campaigns" replace /> : <LandingPage />} />
+          <Route path="/" element={session ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
           <Route path="/platform" element={<PlatformPage />} />
           <Route path="/pricing" element={<PricingPage />} />
 
