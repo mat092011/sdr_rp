@@ -58,6 +58,15 @@ function CampaignCard({
         >
           {isChat ? 'Continue building' : 'View campaign'}
         </button>
+        {!isChat && (
+          <button
+            onClick={() => navigate(`/train?campaignId=${campaign.id}`)}
+            style={{ background: 'rgba(0,180,100,0.15)', color: '#00c875' }}
+            className="flex-1 py-1.5 rounded-lg text-sm font-medium text-center hover:bg-[rgba(0,180,100,0.25)] transition-colors"
+          >
+            Practice
+          </button>
+        )}
         <button
           onClick={() => onDelete(campaign.id)}
           className="px-3 py-1.5 rounded-lg text-sm text-[#85a8ff] hover:text-red-400 hover:bg-[rgba(255,60,60,0.08)] transition-colors"
