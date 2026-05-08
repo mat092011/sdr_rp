@@ -182,7 +182,6 @@ function NavBar() {
 // --- App shell ---
 
 function AppShell() {
-  const { session } = useAuth();
   return (
     <div style={{ background: '#030b1a', minHeight: '100vh' }}>
       <DemoBanner />
@@ -192,7 +191,7 @@ function AppShell() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
-          <Route path="/" element={session ? <Navigate to="/campaigns" replace /> : <LandingPage />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/platform" element={<PlatformPage />} />
           <Route path="/pricing" element={<PricingPage />} />
 
