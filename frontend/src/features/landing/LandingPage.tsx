@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PublicNav } from './PublicNav';
 import { PublicFooter } from './components/PublicFooter';
 import { HeroSection } from './components/HeroSection';
 import { TrustedBySection } from './components/TrustedBySection';
@@ -21,7 +20,6 @@ export function LandingPage() {
 
   return (
     <div style={{ background: DARK_BG, minHeight: '100vh', overflowX: 'hidden' }}>
-      <PublicNav />
 
       <HeroSection
         onStartClick={() => navigate('/login')}

@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PublicNav } from './PublicNav';
 import { PublicFooter } from './components/PublicFooter';
 import { Reveal } from './components/Reveal';
 import { PricingCard } from './components/PricingCard';
@@ -95,7 +94,6 @@ export function PricingPage() {
 
   return (
     <div style={{ background: DARK_BG, minHeight: '100vh' }}>
-      <PublicNav />
 
       {/* ── Hero ── */}
       <section style={{ paddingTop: 130, paddingBottom: '4rem', textAlign: 'center', padding: '130px 2rem 4rem' }}>

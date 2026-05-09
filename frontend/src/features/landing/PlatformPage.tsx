@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PublicNav } from './PublicNav';
 import { PublicFooter } from './components/PublicFooter';
 import { Reveal } from './components/Reveal';
 import { SectionLabel } from './components/SectionLabel';
@@ -20,7 +19,6 @@ export function PlatformPage() {
 
   return (
     <div style={{ background: DARK_BG, minHeight: '100vh' }}>
-      <PublicNav />
 
       {/* ── Hero ── */}
       <section style={{ padding: '130px 2rem 5rem', textAlign: 'center' }}>
