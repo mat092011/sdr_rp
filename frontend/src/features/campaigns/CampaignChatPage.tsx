@@ -2,53 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { campaignApi } from '../../api/gateway';
+import { AssistantMessage } from './components/AssistantMessage';
+import { UserMessage } from './components/UserMessage';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
-}
-
-function AssistantMessage({ content }: { content: string }) {
-  // Render simple markdown-like formatting for the final summary
-  const lines = content.split('\n');
-  return (
-    <div className="flex gap-3">
-      <div
-        style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)', flexShrink: 0 }}
-        className="w-7 h-7 rounded-lg flex items-center justify-center mt-0.5"
-      >
-        <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-        </svg>
-      </div>
-      <div
-        style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.15)' }}
-        className="flex-1 rounded-xl px-4 py-3 text-sm text-[#d0dcff] leading-relaxed"
-      >
-        {lines.map((line, i) => {
-          if (line.startsWith('## ')) return <p key={i} className="font-bold text-[#f0f4ff] mt-3 mb-1 first:mt-0">{line.slice(3)}</p>;
-          if (line.startsWith('# ')) return <p key={i} className="font-bold text-[#f0f4ff] text-base mt-3 mb-1 first:mt-0">{line.slice(2)}</p>;
-          if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-[#4d78ff]">{line.slice(2)}</p>;
-          if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-semibold text-[#f0f4ff]">{line.slice(2, -2)}</p>;
-          if (line === '') return <div key={i} className="h-2" />;
-          return <p key={i}>{line}</p>;
-        })}
-      </div>
-    </div>
-  );
-}
-
-function UserMessage({ content }: { content: string }) {
-  return (
-    <div className="flex gap-3 justify-end">
-      <div
-        style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}
-        className="max-w-[75%] rounded-xl px-4 py-3 text-sm text-[#f0f4ff]"
-      >
-        {content}
-      </div>
-    </div>
-  );
 }
 
 export function CampaignChatPage() {

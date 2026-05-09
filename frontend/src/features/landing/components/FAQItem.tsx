@@ -1,0 +1,28 @@
+import { useState } from 'react';
+import { Reveal } from './Reveal';
+
+const DARK_BG = '#030b1a';
+
+export function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Reveal delay={delay}>
+      <div
+        style={{ background: DARK_BG, cursor: 'pointer', transition: 'background 0.2s' }}
+        onClick={() => setOpen(v => !v)}
+        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,20,60,0.9)')}
+        onMouseLeave={e => (e.currentTarget.style.background = DARK_BG)}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', gap: 16 }}>
+          <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.95rem', color: '#f0f4ff' }}>{q}</span>
+          <span style={{ color: '#4d78ff', fontSize: '1.25rem', flexShrink: 0, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform 0.2s', lineHeight: 1 }}>+</span>
+        </div>
+        {open && (
+          <div style={{ padding: '0 1.5rem 1.25rem' }}>
+            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: '#b0c8ff', lineHeight: 1.75, margin: 0 }}>{a}</p>
+          </div>
+        )}
+      </div>
+    </Reveal>
+  );
+}

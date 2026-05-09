@@ -5,24 +5,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../contexts/TenantContext';
 import { userApi, tenantApi } from '../../api/gateway';
 import { supabase } from '../../lib/supabase';
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="bg-gray-900 border border-gray-700 rounded-xl p-6">
-      <h2 className="text-sm font-semibold text-white mb-4">{title}</h2>
-      {children}
-    </div>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-xs text-gray-400">{label}</span>
-      <span className="text-sm text-white font-medium">{value || '—'}</span>
-    </div>
-  );
-}
+import { Section } from './components/Section';
+import { Field } from './components/Field';
 
 export function ProfilePage() {
   const navigate = useNavigate();

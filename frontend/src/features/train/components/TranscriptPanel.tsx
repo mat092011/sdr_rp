@@ -1,0 +1,50 @@
+import { useEffect, useRef } from 'react';
+import type { TranscriptTurn } from '../../../types';
+
+export function TranscriptPanel({ transcript }: { transcript: TranscriptTurn[] }) {
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [transcript.length]);
+
+  if (transcript.length === 0) {
+    return (
+      <div className="flex-1 flex items-center justify-center text-sm text-[#4d78ff] py-8">
+        Connecting prospect...
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto space-y-3 p-4">
+      {transcript.map((turn, i) => (
+        <div
+          key={i}
+          className={`flex gap-2 ${turn.role === 'rep' ? 'flex-row-reverse' : 'flex-row'}`}
+        >
+          <div
+            className="max-w-[80%] px-3 py-2 rounded-xl text-sm leading-relaxed"
+            style={
+              turn.role === 'rep'
+                ? {
+                    background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+                    color: '#fff',
+                    borderTopRightRadius: 4,
+                  }
+                : {
+                    background: 'rgba(77, 120, 255, 0.12)',
+                    border: '1px solid rgba(77, 120, 255, 0.2)',
+                    color: '#b9cdff',
+                    borderTopLeftRadius: 4,
+                  }
+            }
+          >
+            {turn.content}
+          </div>
+        </div>
+      ))}
+      <div ref={bottomRef} />
+    </div>
+  );
+}

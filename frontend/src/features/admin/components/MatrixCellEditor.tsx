@@ -1,0 +1,168 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { trainPromptsApi } from '../../../api/gateway';
+
+export const MATRIX_CALL_TYPES: { id: string; label: string }[] = [
+  { id: 'cold_call', label: 'Cold Call' },
+  { id: 'discovery', label: 'Discovery' },
+  { id: 'demo', label: 'Demo' },
+  { id: 'closing', label: 'Closing' },
+  { id: 'negotiation', label: 'Negotiation' },
+];
+
+export const MATRIX_DIFFICULTIES: { id: string; label: string; color: string; textColor: string }[] = [
+  { id: 'warm', label: 'Warm', color: 'bg-green-900/30 border-green-700/50', textColor: 'text-green-400' },
+  { id: 'realistic', label: 'Realistic', color: 'bg-yellow-900/30 border-yellow-700/50', textColor: 'text-yellow-400' },
+  { id: 'brutal', label: 'Brutal', color: 'bg-red-900/30 border-red-700/50', textColor: 'text-red-400' },
+];
+
+export function MatrixCellEditor({
+  callTypeId,
+  difficultyId,
+  difficultyLabel,
+  difficultyStyle,
+  overrideMap,
+  globalMap,
+  tenantId,
+  queryClient,
+}: {
+  callTypeId: string;
+  difficultyId: string;
+  difficultyLabel: string;
+  difficultyStyle: { color: string; textColor: string };
+  overrideMap: Record<string, string>;
+  globalMap: Record<string, string>;
+  tenantId: string;
+  queryClient: ReturnType<typeof useQueryClient>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [editValue, setEditValue] = useState('');
+  const [showGlobal, setShowGlobal] = useState(false);
+  const promptKey = `chat_matrix_${callTypeId}_${difficultyId}`;
+  const isOverridden = promptKey in overrideMap;
+  const globalDefault = globalMap[promptKey] ?? '';
+  const displayText = isOverridden ? overrideMap[promptKey] : globalDefault;
+
+  const saveMutation = useMutation({
+    mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      setOpen(false);
+    },
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: () => trainPromptsApi.deleteOverride(tenantId, promptKey),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      setOpen(false);
+    },
+  });
+
+  const handleOpen = () => {
+    setEditValue(overrideMap[promptKey] ?? globalDefault);
+    setShowGlobal(false);
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <button
+        onClick={handleOpen}
+        className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors hover:opacity-90 ${difficultyStyle.color}`}
+      >
+        <div className="flex items-center gap-1.5 mb-1">
+          <span className={`font-medium ${difficultyStyle.textColor}`}>{difficultyLabel}</span>
+          {isOverridden
+            ? <span className="text-xs opacity-70 text-white">• custom</span>
+            : <span className="text-xs text-gray-600">• default</span>
+          }
+        </div>
+        <p className="text-gray-400 leading-relaxed line-clamp-2">
+          {displayText ? displayText.slice(0, 80) + (displayText.length > 80 ? '…' : '') : <span className="italic text-gray-600">empty</span>}
+        </p>
+      </button>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setOpen(false)}>
+          <div
+            className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  {MATRIX_CALL_TYPES.find((c) => c.id === callTypeId)?.label} — {difficultyLabel}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {promptKey} · {isOverridden ? <span className="text-brand-400">custom override</span> : <span className="text-gray-500">global default</span>}
+                </p>
+              </div>
+              <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-white">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                  {isOverridden ? 'Workspace override' : 'Editing global default (will become workspace override on save)'}
+                </label>
+                <textarea
+                  rows={12}
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+                />
+              </div>
+
+              {isOverridden && globalDefault && (
+                <div>
+                  <button
+                    onClick={() => setShowGlobal((v) => !v)}
+                    className="text-xs text-gray-500 hover:text-gray-300 transition-colors flex items-center gap-1"
+                  >
+                    <span>{showGlobal ? '▾' : '▸'}</span> Global default (reference)
+                  </button>
+                  {showGlobal && (
+                    <div className="mt-2 bg-gray-800/50 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono whitespace-pre-wrap max-h-40 overflow-y-auto">
+                      {globalDefault}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-gray-700">
+              <div>
+                {isOverridden && (
+                  <button
+                    onClick={() => resetMutation.mutate()}
+                    disabled={resetMutation.isPending}
+                    className="text-xs text-red-400 hover:text-red-300 transition-colors"
+                  >
+                    {resetMutation.isPending ? 'Resetting…' : 'Reset to global default'}
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setOpen(false)} className="px-4 py-2 text-sm text-gray-400 rounded-lg hover:bg-gray-800">
+                  Cancel
+                </button>
+                <button
+                  onClick={() => saveMutation.mutate(editValue)}
+                  disabled={saveMutation.isPending}
+                  className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
+                >
+                  {saveMutation.isPending ? 'Saving…' : 'Save Override'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

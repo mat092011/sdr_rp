@@ -1,0 +1,39 @@
+export function AdminMock() {
+  const rows = [
+    { name: 'Meridian AI', users: 18, emails: 4210, plan: 'Pro', status: 'active' },
+    { name: 'Stackline', users: 7, emails: 1840, plan: 'Starter', status: 'active' },
+    { name: 'Vaultex', users: 3, emails: 280, plan: 'Demo', status: 'trial' },
+  ];
+  return (
+    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
+      <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)' }}>
+        <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: '#f0f4ff' }}>All Workspaces</div>
+      </div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', background: 'transparent' }}>
+        <thead style={{ background: 'transparent' }}>
+          <tr style={{ background: 'rgba(77,120,255,0.04)' }}>
+            {['Tenant', 'Users', 'Emails', 'Plan', 'Status'].map(h => (
+              <th key={h} style={{ padding: '0.5rem 0.75rem', textAlign: 'left', fontFamily: 'Outfit, sans-serif', fontSize: '0.7rem', color: 'rgba(133,168,255,0.6)', fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase', background: 'transparent' }}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody style={{ background: 'transparent' }}>
+          {rows.map((r, i) => (
+            <tr key={r.name} style={{ borderTop: '1px solid rgba(77,120,255,0.07)', background: i % 2 === 0 ? 'transparent' : 'rgba(77,120,255,0.03)' }}>
+              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#f0f4ff', fontWeight: 600, background: 'transparent' }}>{r.name}</td>
+              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: '#a8bfff', background: 'transparent' }}>{r.users}</td>
+              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: '#a8bfff', background: 'transparent' }}>{r.emails.toLocaleString()}</td>
+              <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
+                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: 4, background: r.plan === 'Pro' ? 'rgba(0,51,230,0.2)' : r.plan === 'Demo' ? 'rgba(245,158,11,0.1)' : 'rgba(77,120,255,0.08)', color: r.plan === 'Pro' ? '#85a8ff' : r.plan === 'Demo' ? '#f59e0b' : '#6b7280' }}>{r.plan}</span>
+              </td>
+              <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: r.status === 'active' ? '#22c55e' : '#f59e0b', display: 'inline-block', marginRight: 6 }} />
+                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: 'rgba(133,168,255,0.7)' }}>{r.status}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

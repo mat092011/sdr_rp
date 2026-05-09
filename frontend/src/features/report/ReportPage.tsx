@@ -3,6 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { aiApi } from '../../api/gateway';
 import type { CoachingReport, TranscriptTurn, CallType } from '../../types';
+import { ScoreBar } from './components/ScoreBar';
+import { OverallGauge } from './components/OverallGauge';
+import { TalkRatioBar } from './components/TalkRatioBar';
 
 interface CallSessionData {
   callType: CallType;
@@ -15,72 +18,7 @@ interface LocationState {
   session?: CallSessionData;
 }
 
-const GRADE_COLORS: Record<string, string> = {
-  A: 'text-green-600 bg-green-100',
-  B: 'text-blue-600 bg-blue-100',
-  C: 'text-yellow-600 bg-yellow-100',
-  D: 'text-orange-600 bg-orange-100',
-  F: 'text-red-600 bg-red-100',
-};
-
 const PILLAR_COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#f59e0b', '#10b981'];
-
-function ScoreBar({ label, score, feedback }: { label: string; score: number; feedback: string }) {
-  const pct = Math.round(score * 10);
-  const color = score >= 7 ? 'bg-green-500' : score >= 5 ? 'bg-yellow-400' : 'bg-red-400';
-
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-medium text-gray-700">{label}</span>
-        <span className="font-semibold text-gray-900">{score.toFixed(1)}/10</span>
-      </div>
-      <div className="h-2.5 bg-gray-200 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all duration-700 ${color}`} style={{ width: `${pct}%` }} />
-      </div>
-      <p className="text-xs text-gray-500 leading-relaxed">{feedback}</p>
-    </div>
-  );
-}
-
-function OverallGauge({ score, grade }: { score: number; grade: string }) {
-  const gradeStyle = GRADE_COLORS[grade] ?? 'text-gray-600 bg-gray-100';
-
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold ${gradeStyle}`}>
-        {grade}
-      </div>
-      <div className="text-3xl font-bold text-gray-900">{score.toFixed(0)}</div>
-      <div className="text-xs text-gray-500">Overall score</div>
-    </div>
-  );
-}
-
-function TalkRatioBar({ ratio }: { ratio: number }) {
-  const repPct = Math.round(ratio * 100);
-  const prospectPct = 100 - repPct;
-  const isGood = repPct <= 50;
-
-  return (
-    <div>
-      <div className="flex items-center justify-between text-xs font-medium text-gray-500 mb-1">
-        <span>You ({repPct}%)</span>
-        <span>Prospect ({prospectPct}%)</span>
-      </div>
-      <div className="h-3 rounded-full overflow-hidden flex">
-        <div
-          className={`h-full transition-all duration-700 ${isGood ? 'bg-blue-500' : 'bg-orange-400'}`}
-          style={{ width: `${repPct}%` }}
-        />
-        <div className="h-full bg-gray-200 flex-1" />
-      </div>
-      <p className="text-xs text-gray-500 mt-1">
-        {isGood ? 'Good talk ratio — you are listening well.' : 'You are talking too much. Aim for under 50%.'}
-      </p>
-    </div>
-  );
-}
 
 export function ReportPage() {
   const location = useLocation();

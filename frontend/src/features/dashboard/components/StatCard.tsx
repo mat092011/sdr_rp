@@ -1,0 +1,29 @@
+// ─── Stat Card ───────────────────────────────────────────────────────────────
+
+export function StatCard({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: number | string;
+  color: string;
+}) {
+  return (
+    <div
+      className="rounded-2xl p-5 flex flex-col gap-2"
+      style={{
+        background: 'rgba(8,16,48,0.6)',
+        border: '1px solid rgba(77,120,255,0.15)',
+        backdropFilter: 'blur(16px)',
+      }}
+    >
+      <span className="text-xs font-medium uppercase tracking-wide" style={{ color: '#85a8ff' }}>
+        {label}
+      </span>
+      <span className="text-3xl font-bold" style={{ color }}>
+        {value}
+      </span>
+    </div>
+  );
+}

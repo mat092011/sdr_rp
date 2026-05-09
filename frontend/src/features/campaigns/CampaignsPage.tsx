@@ -2,72 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { campaignApi } from '../../api/gateway';
-import type { Campaign } from '../../types';
-
-function StatusBadge({ status }: { status: Campaign['status'] }) {
-  const styles = {
-    draft: 'bg-[rgba(77,120,255,0.15)] text-[#85a8ff]',
-    confirmed: 'bg-[rgba(0,180,100,0.15)] text-[#00c875]',
-    active: 'bg-[rgba(0,180,255,0.15)] text-[#00b4ff]',
-  };
-  return (
-    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${styles[status]}`}>
-      {status}
-    </span>
-  );
-}
-
-function CampaignCard({
-  campaign,
-  onDelete,
-}: {
-  campaign: Campaign;
-  onDelete: (id: string) => void;
-}) {
-  const navigate = useNavigate();
-  const isChat = !campaign.summary;
-  const destination = isChat
-    ? `/campaigns/${campaign.id}/chat`
-    : `/campaigns/${campaign.id}`;
-
-  return (
-    <div
-      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(77,120,255,0.15)' }}
-      className="rounded-xl p-5 flex flex-col gap-3"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <StatusBadge status={campaign.status} />
-            <span className="text-xs text-[#85a8ff]">
-              {new Date(campaign.updatedAt).toLocaleDateString()}
-            </span>
-          </div>
-          <h3 className="text-[#f0f4ff] font-semibold truncate">{campaign.name}</h3>
-          {campaign.goal && (
-            <p className="text-sm text-[#85a8ff] mt-1 line-clamp-2">{campaign.goal}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 pt-1">
-        <button
-          onClick={() => navigate(destination)}
-          style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
-          className="flex-1 py-1.5 rounded-lg text-sm font-medium text-white text-center"
-        >
-          {isChat ? 'Continue building' : 'View campaign'}
-        </button>
-        <button
-          onClick={() => onDelete(campaign.id)}
-          className="px-3 py-1.5 rounded-lg text-sm text-[#85a8ff] hover:text-red-400 hover:bg-[rgba(255,60,60,0.08)] transition-colors"
-        >
-          Delete
-        </button>
-      </div>
-    </div>
-  );
-}
+import { CampaignCard } from './components/CampaignCard';
 
 export function CampaignsPage() {
   const navigate = useNavigate();

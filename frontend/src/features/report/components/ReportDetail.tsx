@@ -1,0 +1,61 @@
+import type { CoachingReport } from '../../../types';
+import { PillarBar } from './PillarBar';
+
+export function ReportDetail({ report }: { report: CoachingReport }) {
+  const pillars = [
+    { label: 'Opening', score: report.pillars.opening.score, feedback: report.pillars.opening.feedback },
+    { label: 'Discovery', score: report.pillars.discovery.score, feedback: report.pillars.discovery.feedback },
+    { label: 'Value Prop', score: report.pillars.valueProposition.score, feedback: report.pillars.valueProposition.feedback },
+    { label: 'Objections', score: report.pillars.objectionHandling.score, feedback: report.pillars.objectionHandling.feedback },
+    { label: 'Closing', score: report.pillars.closing.score, feedback: report.pillars.closing.feedback },
+  ];
+
+  return (
+    <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgba(77,120,255,0.12)' }}>
+      {/* Summary */}
+      <p className="text-sm text-[#b9cdff] leading-relaxed">{report.summary}</p>
+
+      {/* Pillars */}
+      <div className="space-y-3">
+        <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide">Pillar Scores</p>
+        {pillars.map((p) => (
+          <div key={p.label}>
+            <PillarBar label={p.label} score={p.score} />
+            <p className="text-xs text-[#4d78ff] mt-1 leading-relaxed">{p.feedback}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Best / Worst */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.2)' }}>
+          <p className="text-xs font-semibold text-green-400">Best Moment</p>
+          <p className="text-xs text-[#b9cdff] italic">"{report.bestMoment.quote}"</p>
+          <p className="text-xs text-[#85a8ff]">{report.bestMoment.why}</p>
+        </div>
+        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)' }}>
+          <p className="text-xs font-semibold text-red-400">Worst Moment</p>
+          <p className="text-xs text-[#b9cdff] italic">"{report.worstMoment.quote}"</p>
+          <p className="text-xs text-[#85a8ff]">{report.worstMoment.why}</p>
+        </div>
+      </div>
+
+      {/* Improvements */}
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide">Top Improvements</p>
+        {report.topImprovements.map((item, i) => (
+          <div key={i} className="flex gap-2 text-sm text-[#b9cdff]">
+            <span className="text-[#4d78ff] font-bold flex-shrink-0">{i + 1}.</span>
+            <span>{item}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Next drill */}
+      <div className="rounded-xl p-3" style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)' }}>
+        <p className="text-xs font-semibold text-[#85a8ff] mb-1">Next Drill: {report.nextDrill.name}</p>
+        <p className="text-xs text-[#b9cdff]">{report.nextDrill.description}</p>
+      </div>
+    </div>
+  );
+}
