@@ -124,6 +124,7 @@ function AppHeader() {
 }
 
 function AppShell() {
+  const { session } = useAuth();
   return (
     <div style={{ background: '#030b1a', minHeight: '100vh' }}>
       <DemoBanner />
