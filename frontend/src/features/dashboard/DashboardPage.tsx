@@ -546,7 +546,6 @@ type Tab = 'dashboard' | 'statistics';
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('dashboard');
   const [goalModalOpen, setGoalModalOpen] = useState(false);
 
