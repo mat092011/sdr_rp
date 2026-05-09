@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useTenant } from '../../contexts/TenantContext';
 
 const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
 
@@ -30,7 +29,6 @@ const dropdownItemStyle: React.CSSProperties = {
 
 export function AppHeader() {
   const { user, signOut } = useAuth();
-  const { tenant } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
@@ -64,7 +62,7 @@ export function AppHeader() {
     navigate('/');
   };
 
-  const displayName = tenant?.name ?? user?.email ?? '';
+  const displayName = user?.user_metadata?.full_name ?? user?.email ?? '';
   const showNavLinks = isPublicPage;
 
   return (
@@ -131,6 +129,23 @@ export function AppHeader() {
             </a>
           );
         })}
+
+        {isAuthenticated && showNavLinks && (
+          <button
+            onClick={() => navigate('/dashboard')}
+            style={{
+              fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
+              padding: '0.5rem 1rem', borderRadius: 10,
+              background: 'rgba(77,120,255,0.12)',
+              color: '#85a8ff', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.22)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
+          >
+            Dashboard
+          </button>
+        )}
 
         {isAuthenticated ? (
           <div ref={dropdownRef} style={{ position: 'relative' }}>
