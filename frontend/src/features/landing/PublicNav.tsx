@@ -121,7 +121,7 @@ export function PublicNav() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             {/* Dashboard link */}
             <button
-              onClick={() => navigate('/generate')}
+              onClick={() => navigate('/dashboard')}
               style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
                 padding: '0.5rem 1rem', borderRadius: 10,
@@ -195,7 +195,7 @@ export function PublicNav() {
                     </div>
                   </div>
                   <button
-                    onClick={() => { setDropdownOpen(false); navigate('/generate'); }}
+                    onClick={() => { setDropdownOpen(false); navigate('/dashboard'); }}
                     style={dropdownItemStyle}
                     onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.1)'}
                     onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}

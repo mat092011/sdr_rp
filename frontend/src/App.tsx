@@ -64,13 +64,14 @@ function AppShellInner() {
   const { collapsed } = useSidebar();
   const hasSidebar = !!user && !HIDE_CHROME_PATHS.includes(location.pathname);
   const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : undefined;
+  const hideHeader = ['/login', '/reset-password', '/accept-invite'].includes(location.pathname);
 
   return (
     <div style={{ background: '#030b1a', minHeight: '100vh' }}>
       <DemoBanner />
       <AppHeader />
       <AppSidebar />
-      <main style={{ paddingLeft: sidebarWidth, transition: 'padding-left 0.2s' }}>
+      <main style={{ paddingLeft: sidebarWidth, paddingTop: hideHeader ? undefined : 64, transition: 'padding-left 0.2s' }}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />

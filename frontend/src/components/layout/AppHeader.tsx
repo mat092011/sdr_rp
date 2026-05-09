@@ -1,102 +1,228 @@
-import { useState } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTenant } from '../../contexts/TenantContext';
 
-const HIDE_CHROME_PATHS = ['/', '/landing', '/platform', '/pricing', '/login', '/reset-password', '/accept-invite'];
+const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
 
-function UserMenu() {
-  const { user, signOut } = useAuth();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+const PUBLIC_PATHS = ['/', '/landing', '/platform', '/pricing'];
 
-  const displayName = user?.user_metadata?.full_name ?? user?.email ?? 'Account';
+const NAV_LINKS = [
+  { label: 'Platform', href: '/platform' },
+  { label: 'Pricing', href: '/pricing' },
+];
 
-  const handleSignOut = async () => {
-    setOpen(false);
-    await signOut();
-    navigate('/login');
-  };
+const LOGO_SVG = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="2" /><circle cx="4" cy="6" r="2" /><circle cx="20" cy="6" r="2" />
+    <circle cx="4" cy="18" r="2" /><circle cx="20" cy="18" r="2" />
+    <line x1="6" y1="6" x2="10" y2="11" /><line x1="18" y1="6" x2="14" y2="11" />
+    <line x1="6" y1="18" x2="10" y2="13" /><line x1="18" y1="18" x2="14" y2="13" />
+  </svg>
+);
 
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium transition-colors"
-        style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)', color: '#f0f4ff' }}
-      >
-        <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}>
-          {displayName[0].toUpperCase()}
-        </div>
-        <span className="max-w-[120px] truncate hidden sm:block">{displayName}</span>
-        <svg className="w-3 h-3 flex-shrink-0" style={{ color: '#85a8ff' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div
-            className="absolute right-0 top-full mt-2 w-48 rounded-xl py-1 z-50"
-            style={{ background: 'rgba(8,16,48,0.98)', border: '1px solid rgba(77,120,255,0.2)', backdropFilter: 'blur(16px)' }}
-          >
-            <button
-              onClick={() => { setOpen(false); navigate('/profile'); }}
-              className="w-full flex items-center gap-2 px-4 py-2 text-sm transition-colors text-left"
-              style={{ color: '#85a8ff' }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = '#85a8ff'; (e.currentTarget as HTMLElement).style.background = ''; }}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-              Profile
-            </button>
-            <div style={{ borderTop: '1px solid rgba(77,120,255,0.12)', margin: '4px 0' }} />
-            <button
-              onClick={handleSignOut}
-              className="w-full flex items-center gap-2 px-4 py-2 text-sm transition-colors text-left"
-              style={{ color: '#f87171' }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'rgba(239,68,68,0.08)'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = ''; }}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-              Log out
-            </button>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
+const dropdownItemStyle: React.CSSProperties = {
+  display: 'block', width: '100%', textAlign: 'left',
+  padding: '0.6rem 1rem', background: 'transparent', border: 'none',
+  color: '#c8d8ff', fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
+  cursor: 'pointer', transition: 'background 0.15s',
+};
 
 export function AppHeader() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  const { tenant } = useTenant();
+  const navigate = useNavigate();
   const location = useLocation();
+  const [scrolled, setScrolled] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  if (!user || HIDE_CHROME_PATHS.includes(location.pathname)) return null;
+  const isPublicPage = PUBLIC_PATHS.includes(location.pathname);
+  const isAuthenticated = !!user;
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  if (HIDE_HEADER_PATHS.includes(location.pathname)) return null;
+
+  const handleSignOut = async () => {
+    setDropdownOpen(false);
+    await signOut();
+    navigate('/');
+  };
+
+  const displayName = tenant?.name ?? user?.email ?? '';
+  const showNavLinks = isPublicPage;
 
   return (
     <nav
-      className="px-4 sticky top-0 z-40"
       style={{
-        background: 'rgba(3,11,26,0.85)',
-        borderBottom: '1px solid rgba(77,120,255,0.15)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
+        position: 'fixed',
+        top: 0, left: 0, right: 0,
+        zIndex: 100,
+        padding: '0 2rem',
+        height: 64,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        background: scrolled || !isPublicPage ? 'rgba(3,11,26,0.92)' : 'transparent',
+        backdropFilter: scrolled || !isPublicPage ? 'blur(18px)' : 'none',
+        borderBottom: scrolled || !isPublicPage ? '1px solid rgba(77,120,255,0.12)' : '1px solid transparent',
+        transition: 'all 0.3s ease',
       }}
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-between h-14">
-        <NavLink to="/landing" className="flex items-center gap-2 flex-shrink-0">
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
-          >
-            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
+      {/* Logo */}
+      <div
+        onClick={() => navigate(isAuthenticated ? '/landing' : '/')}
+        style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+      >
+        <div style={{
+          width: 34, height: 34, borderRadius: 10,
+          background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: '0 0 16px rgba(0,51,230,0.5)',
+          flexShrink: 0,
+        }}>
+          {LOGO_SVG}
+        </div>
+        <span style={{
+          fontFamily: 'Outfit, sans-serif',
+          fontWeight: 700, fontSize: '1rem',
+          color: '#f0f4ff', letterSpacing: '0.01em',
+        }}>
+          neurobound
+        </span>
+      </div>
+
+      {/* Right side */}
+      <div style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
+        {/* Platform / Pricing links — public pages only */}
+        {showNavLinks && NAV_LINKS.map(({ label, href }) => {
+          const active = location.pathname === href;
+          return (
+            <a
+              key={label}
+              onClick={e => { e.preventDefault(); navigate(href); }}
+              href={href}
+              style={{
+                fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
+                color: active ? '#f0f4ff' : '#85a8ff',
+                textDecoration: 'none', transition: 'color 0.2s', cursor: 'pointer',
+                borderBottom: active ? '1px solid rgba(77,120,255,0.5)' : '1px solid transparent',
+                paddingBottom: 2,
+              }}
+              onMouseEnter={e => (e.currentTarget.style.color = '#f0f4ff')}
+              onMouseLeave={e => (e.currentTarget.style.color = active ? '#f0f4ff' : '#85a8ff')}
+            >
+              {label}
+            </a>
+          );
+        })}
+
+        {isAuthenticated ? (
+          <div ref={dropdownRef} style={{ position: 'relative' }}>
+            <button
+              onClick={() => setDropdownOpen(o => !o)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
+                padding: '0.4rem 0.75rem', borderRadius: 10,
+                background: dropdownOpen ? 'rgba(77,120,255,0.18)' : 'rgba(255,255,255,0.06)',
+                color: '#f0f4ff', border: '1px solid rgba(77,120,255,0.2)', cursor: 'pointer',
+                transition: 'all 0.2s ease', maxWidth: 180,
+              }}
+              onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; }}
+              onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.06)'; }}
+            >
+              <div style={{
+                width: 22, height: 22, borderRadius: '50%',
+                background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '0.65rem', fontWeight: 700, color: 'white', flexShrink: 0,
+              }}>
+                {displayName.charAt(0).toUpperCase()}
+              </div>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {displayName}
+              </span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                style={{ flexShrink: 0, transform: dropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+
+            {dropdownOpen && (
+              <div style={{
+                position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+                minWidth: 180, borderRadius: 12,
+                background: 'rgba(8,18,40,0.97)',
+                border: '1px solid rgba(77,120,255,0.18)',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+                overflow: 'hidden',
+              }}>
+                <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>Signed in as</div>
+                  <div style={{
+                    fontSize: '0.8rem', color: '#c8d8ff', fontFamily: 'Outfit, sans-serif',
+                    fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>
+                    {user?.email}
+                  </div>
+                </div>
+                <button
+                  onClick={() => { setDropdownOpen(false); navigate('/profile'); }}
+                  style={dropdownItemStyle}
+                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.1)'}
+                  onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
+                >
+                  Profile
+                </button>
+                <button
+                  onClick={handleSignOut}
+                  style={{ ...dropdownItemStyle, color: '#ff7878' }}
+                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,80,80,0.08)'}
+                  onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
+                >
+                  Sign out
+                </button>
+              </div>
+            )}
           </div>
-          <span className="text-sm font-bold" style={{ color: '#f0f4ff' }}>Neurobound</span>
-        </NavLink>
-        <UserMenu />
+        ) : (
+          <button
+            onClick={() => navigate('/login')}
+            style={{
+              fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
+              padding: '0.5rem 1.25rem', borderRadius: 10,
+              background: 'linear-gradient(135deg, #0033e6, #0055ff)',
+              color: 'white', border: 'none', cursor: 'pointer',
+              boxShadow: '0 0 20px rgba(0,51,230,0.35)', transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(0,51,230,0.6)';
+              (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgba(0,51,230,0.35)';
+              (e.currentTarget as HTMLElement).style.transform = 'none';
+            }}
+          >
+            Get Started
+          </button>
+        )}
       </div>
     </nav>
   );

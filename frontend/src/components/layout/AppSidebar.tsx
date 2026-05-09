@@ -52,13 +52,8 @@ export function AppSidebar() {
 
   return (
     <aside
-      className="fixed left-0 top-14 bottom-0 flex flex-col py-4 overflow-y-auto z-30 transition-all duration-200"
-      style={{
-        width: collapsed ? '3.5rem' : '13rem',
-        background: 'rgba(3,11,26,0.95)',
-        borderRight: '1px solid rgba(77,120,255,0.12)',
-        backdropFilter: 'blur(16px)',
-      }}
+      className="fixed left-0 bottom-0 flex flex-col py-4 overflow-y-auto z-30 transition-all duration-200"
+      style={{ top: 64, width: collapsed ? '3.5rem' : '13rem', background: 'rgba(3,11,26,0.95)', borderRight: '1px solid rgba(77,120,255,0.12)', backdropFilter: 'blur(16px)' }}
     >
       <div className={`flex flex-col flex-1 ${collapsed ? 'px-1' : 'px-3'}`}>
         {!onDashboard && !collapsed && (
