@@ -34,18 +34,6 @@ function buildSystemPrompt(goal: string | null, context: CampaignContext): strin
   if (context.competitiveLandscape) collected.competitiveLandscape = context.competitiveLandscape;
   if (context.toneStyle) collected.toneStyle = context.toneStyle;
 
-  const hasAll =
-    !!context.productName &&
-    !!context.productDescription &&
-    context.productCapabilities.length > 0 &&
-    context.painPoints.length > 0 &&
-    !!context.averageContractValue &&
-    context.icp.industries.length > 0 &&
-    context.icp.companySizes.length > 0 &&
-    context.icp.titles.length > 0 &&
-    context.icp.geographies.length > 0 &&
-    !!context.bestPractices;
-
   return `You are a senior B2B sales strategist helping a sales team build a highly targeted outreach campaign. Your job is to gather comprehensive context through a natural, consultative conversation, then produce a campaign brief.
 
 ## Campaign goal
@@ -161,6 +149,21 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     } catch {
       parsed = { reply: aiResponse.content, context: campaign.context, isComplete: false };
     }
+
+    // Enforce isComplete based on collected context, not solely AI judgment
+    const ctx = parsed.context;
+    const hasAll =
+      !!ctx.productName &&
+      !!ctx.productDescription &&
+      ctx.productCapabilities.length > 0 &&
+      ctx.painPoints.length > 0 &&
+      !!ctx.averageContractValue &&
+      ctx.icp.industries.length > 0 &&
+      ctx.icp.companySizes.length > 0 &&
+      ctx.icp.titles.length > 0 &&
+      ctx.icp.geographies.length > 0 &&
+      !!ctx.bestPractices;
+    if (hasAll) parsed.isComplete = true;
 
     const finalHistory = [
       ...updatedHistory,
