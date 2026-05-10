@@ -32,9 +32,11 @@ export function TagsField({
             {t}
             <button
               onClick={() => onChange(tags.filter((x) => x !== t))}
+              aria-label={`Remove tag ${t}`}
+              title={`Remove tag ${t}`}
               className="hover:text-red-400 transition-colors leading-none"
             >
-              ×
+              <span aria-hidden="true">×</span>
             </button>
           </span>
         ))}
