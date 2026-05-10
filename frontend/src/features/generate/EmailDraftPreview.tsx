@@ -81,7 +81,9 @@ function GmailButton({ text }: { text: string }) {
 }
 
 function parseSequence(content: string): string[] {
-  const numbered = content.split(/(?=(?:Email\s+\d+|Touch\s+\d+|\d+\.)\s*[\r\n:])/i).filter(Boolean);
+  const numbered = content
+    .split(/(?=(?:Email\s+\d+|Touch\s+\d+|\d+\.)\s*[\r\n:])/i)
+    .filter((s) => /^(?:Email\s+\d+|Touch\s+\d+|\d+\.)/i.test(s.trimStart()));
   if (numbered.length >= 2) return numbered;
 
   const paragraphs = content.split(/\n{2,}/).filter(Boolean);

@@ -56,8 +56,8 @@ Return a JSON object with this exact structure:
     "closing": { "score": <0-10>, "feedback": "specific feedback" }
   },
   "talkRatio": <rep percentage 0-100>,
-  "bestMoment": { "quote": "exact quote from transcript", "why": "why it worked" },
-  "worstMoment": { "quote": "exact quote from transcript", "why": "what went wrong" },
+  "bestMoment": { "quote": "exact REP line from transcript", "why": "why it worked" },
+  "worstMoment": { "quote": "exact REP line from transcript", "why": "what went wrong" },
   "topImprovements": ["improvement 1", "improvement 2", "improvement 3"],
   "nextDrill": { "name": "drill name", "description": "what to practice and how" }
 }

@@ -87,7 +87,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     // Parse warmth delta from response
     const warmthMatch = aiResponse.content.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
     const warmthDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
-    const prospectResponse = aiResponse.content.replace(/\nWARMTH_DELTA:.*$/m, '').trim();
+    const prospectResponse = aiResponse.content.replace(/\s*WARMTH_DELTA:.*$/m, '').trim();
 
     await track({
       tenantId: tenant.id,

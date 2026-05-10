@@ -123,6 +123,57 @@ export async function deleteTenantPromptOverride(tenantId: string, promptKey: st
   if (error) throw error;
 }
 
+/** Get all tenant-saved prompt defaults (the tenant's custom baseline, separate from active overrides). */
+export async function getTenantPromptDefaults(
+  tenantId: string,
+): Promise<{ promptKey: string; promptText: string; updatedAt: string }[]> {
+  const { data, error } = await supabaseAdmin
+    .from('tenant_prompt_defaults')
+    .select('prompt_key, prompt_text, updated_at')
+    .eq('tenant_id', tenantId);
+
+  if (error) throw error;
+
+  return ((data ?? []) as { prompt_key: string; prompt_text: string; updated_at: string }[]).map(
+    (r) => ({ promptKey: r.prompt_key, promptText: r.prompt_text, updatedAt: r.updated_at }),
+  );
+}
+
+/** Upsert a tenant prompt default row. */
+export async function upsertTenantPromptDefault(
+  tenantId: string,
+  promptKey: string,
+  promptText: string,
+): Promise<void> {
+  const now = new Date().toISOString();
+
+  const { data: updated, error: updateError } = await supabaseAdmin
+    .from('tenant_prompt_defaults')
+    .update({ prompt_text: promptText, updated_at: now })
+    .eq('tenant_id', tenantId)
+    .eq('prompt_key', promptKey)
+    .select('id');
+
+  if (updateError) throw updateError;
+
+  if (!updated || updated.length === 0) {
+    const { error: insertError } = await supabaseAdmin
+      .from('tenant_prompt_defaults')
+      .insert({ tenant_id: tenantId, prompt_key: promptKey, prompt_text: promptText, updated_at: now });
+    if (insertError) throw insertError;
+  }
+}
+
+/** Delete a tenant prompt default. */
+export async function deleteTenantPromptDefault(tenantId: string, promptKey: string): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from('tenant_prompt_defaults')
+    .delete()
+    .eq('tenant_id', tenantId)
+    .eq('prompt_key', promptKey);
+  if (error) throw error;
+}
+
 /** Replace {{key}} placeholders in a template. */
 export function interpolate(template: string, vars: Record<string, string>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? '');

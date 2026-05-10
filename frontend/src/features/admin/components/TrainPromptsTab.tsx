@@ -20,10 +20,16 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
     queryFn: () => trainPromptsApi.getGlobalDefaults(),
   });
 
+  const { data: tenantDefaults = [], isLoading: tenantDefaultsLoading } = useQuery({
+    queryKey: ['train-prompt-tenant-defaults', tenantId],
+    queryFn: () => trainPromptsApi.getTenantDefaults(tenantId),
+  });
+
   const overrideMap = Object.fromEntries(overrides.map((o) => [o.promptKey, o.promptText]));
   const globalMap = Object.fromEntries(globals.map((g) => [g.promptKey, g.promptText]));
+  const tenantDefaultMap = Object.fromEntries(tenantDefaults.map((d) => [d.promptKey, d.promptText]));
 
-  if (overridesLoading || globalsLoading) {
+  if (overridesLoading || globalsLoading || tenantDefaultsLoading) {
     return <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>;
   }
 
@@ -71,6 +77,7 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
                           difficultyStyle={{ color: d.color, textColor: d.textColor }}
                           overrideMap={overrideMap}
                           globalMap={globalMap}
+                          tenantDefaultMap={tenantDefaultMap}
                           tenantId={tenantId}
                           queryClient={queryClient}
                         />
@@ -97,6 +104,7 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
               description={description}
               overrideMap={overrideMap}
               globalMap={globalMap}
+              tenantDefaultMap={tenantDefaultMap}
               tenantId={tenantId}
               queryClient={queryClient}
             />

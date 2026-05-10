@@ -23,6 +23,7 @@ export function MatrixCellEditor({
   difficultyStyle,
   overrideMap,
   globalMap,
+  tenantDefaultMap,
   tenantId,
   queryClient,
 }: {
@@ -32,15 +33,21 @@ export function MatrixCellEditor({
   difficultyStyle: { color: string; textColor: string };
   overrideMap: Record<string, string>;
   globalMap: Record<string, string>;
+  tenantDefaultMap: Record<string, string>;
   tenantId: string;
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
   const [open, setOpen] = useState(false);
   const [editValue, setEditValue] = useState('');
   const [showGlobal, setShowGlobal] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState<'global' | 'default' | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
+
   const promptKey = `chat_matrix_${callTypeId}_${difficultyId}`;
   const isOverridden = promptKey in overrideMap;
   const globalDefault = globalMap[promptKey] ?? '';
+  const tenantDefault = tenantDefaultMap[promptKey] ?? '';
+  const hasTenantDefault = promptKey in tenantDefaultMap;
   const displayText = isOverridden ? overrideMap[promptKey] : globalDefault;
 
   const saveMutation = useMutation({
@@ -51,17 +58,50 @@ export function MatrixCellEditor({
     },
   });
 
-  const resetMutation = useMutation({
+  const saveDefaultMutation = useMutation({
+    mutationFn: async (text: string) => {
+      await trainPromptsApi.setTenantDefault(tenantId, promptKey, text);
+      await trainPromptsApi.setOverride(tenantId, promptKey, text);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['train-prompt-tenant-defaults', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      setOpen(false);
+    },
+  });
+
+  const resetGlobalMutation = useMutation({
     mutationFn: () => trainPromptsApi.deleteOverride(tenantId, promptKey),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      setResetConfirm(null);
+      setResetError(null);
       setOpen(false);
+    },
+    onError: () => {
+      setResetError('Reset failed — try again');
+      setResetConfirm(null);
+    },
+  });
+
+  const resetToDefaultMutation = useMutation({
+    mutationFn: () => trainPromptsApi.setOverride(tenantId, promptKey, tenantDefault),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      setResetConfirm(null);
+      setResetError(null);
+      setOpen(false);
+    },
+    onError: () => {
+      setResetError('Reset failed — try again');
+      setResetConfirm(null);
     },
   });
 
   const handleOpen = () => {
     setEditValue(overrideMap[promptKey] ?? globalDefault);
     setShowGlobal(false);
+    setResetConfirm(null);
     setOpen(true);
   };
 
@@ -77,6 +117,7 @@ export function MatrixCellEditor({
             ? <span className="text-xs opacity-70 text-white">• custom</span>
             : <span className="text-xs text-gray-600">• default</span>
           }
+          {hasTenantDefault && <span className="text-xs text-purple-400 opacity-70">• baseline</span>}
         </div>
         <p className="text-gray-400 leading-relaxed line-clamp-2">
           {displayText ? displayText.slice(0, 80) + (displayText.length > 80 ? '…' : '') : <span className="italic text-gray-600">empty</span>}
@@ -95,7 +136,12 @@ export function MatrixCellEditor({
                   {MATRIX_CALL_TYPES.find((c) => c.id === callTypeId)?.label} — {difficultyLabel}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  {promptKey} · {isOverridden ? <span className="text-brand-400">custom override</span> : <span className="text-gray-500">global default</span>}
+                  {promptKey} ·{' '}
+                  {isOverridden
+                    ? <span className="text-brand-400">custom override</span>
+                    : <span className="text-gray-500">global default</span>
+                  }
+                  {hasTenantDefault && <span className="text-purple-400"> · has baseline</span>}
                 </p>
               </div>
               <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-white">
@@ -118,6 +164,15 @@ export function MatrixCellEditor({
                 />
               </div>
 
+              {tenantDefault && (
+                <div>
+                  <p className="text-xs text-purple-500 mb-1">Your baseline (reference):</p>
+                  <div className="bg-gray-800/50 border border-purple-900/40 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">
+                    {tenantDefault}
+                  </div>
+                </div>
+              )}
+
               {isOverridden && globalDefault && (
                 <div>
                   <button
@@ -136,20 +191,77 @@ export function MatrixCellEditor({
             </div>
 
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-gray-700">
-              <div>
+              <div className="flex items-center gap-3">
                 {isOverridden && (
-                  <button
-                    onClick={() => resetMutation.mutate()}
-                    disabled={resetMutation.isPending}
-                    className="text-xs text-red-400 hover:text-red-300 transition-colors"
-                  >
-                    {resetMutation.isPending ? 'Resetting…' : 'Reset to global default'}
-                  </button>
+                  hasTenantDefault ? (
+                    resetConfirm === 'default' ? (
+                      <span className="flex items-center gap-2 text-xs">
+                        <span className="text-gray-400">Reset to baseline?</span>
+                        <button
+                          onClick={() => resetToDefaultMutation.mutate()}
+                          disabled={resetToDefaultMutation.isPending}
+                          className="text-purple-400 hover:text-purple-300 font-medium"
+                        >
+                          Confirm
+                        </button>
+                        <button onClick={() => setResetConfirm(null)} className="text-gray-500 hover:text-gray-400">
+                          Cancel
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => setResetConfirm('default')}
+                        className="text-xs text-purple-400 hover:text-purple-300 transition-colors"
+                      >
+                        Reset to baseline
+                      </button>
+                    )
+                  ) : (
+                    <span className="text-xs text-gray-600 cursor-default" title="Save a baseline first using 'Save as baseline'">
+                      Reset to baseline
+                    </span>
+                  )
+                )}
+
+                {isOverridden && (
+                  resetConfirm === 'global' ? (
+                    <span className="flex items-center gap-2 text-xs">
+                      <span className="text-gray-400">Reset to global?</span>
+                      <button
+                        onClick={() => resetGlobalMutation.mutate()}
+                        disabled={resetGlobalMutation.isPending}
+                        className="text-red-400 hover:text-red-300 font-medium"
+                      >
+                        Confirm
+                      </button>
+                      <button onClick={() => setResetConfirm(null)} className="text-gray-500 hover:text-gray-400">
+                        Cancel
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => setResetConfirm('global')}
+                      className="text-xs text-red-400 hover:text-red-300 transition-colors"
+                    >
+                      Reset to global default
+                    </button>
+                  )
                 )}
               </div>
+              {resetError && (
+                <p className="text-xs text-red-400 mt-1">{resetError}</p>
+              )}
+
               <div className="flex gap-2">
                 <button onClick={() => setOpen(false)} className="px-4 py-2 text-sm text-gray-400 rounded-lg hover:bg-gray-800">
                   Cancel
+                </button>
+                <button
+                  onClick={() => saveDefaultMutation.mutate(editValue)}
+                  disabled={saveDefaultMutation.isPending}
+                  className="px-4 py-2 bg-purple-700 text-white text-sm font-medium rounded-lg hover:bg-purple-600 disabled:opacity-50"
+                >
+                  {saveDefaultMutation.isPending ? 'Saving…' : 'Save as baseline'}
                 </button>
                 <button
                   onClick={() => saveMutation.mutate(editValue)}

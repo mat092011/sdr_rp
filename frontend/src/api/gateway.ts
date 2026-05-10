@@ -50,7 +50,7 @@ async function gatewayFetch<T>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  if (!(options.body instanceof FormData)) {
+  if (options.body && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -84,7 +84,9 @@ async function gatewayFetch<T>(
     );
   }
 
-  return res.json() as Promise<T>;
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  return (text.trim() ? JSON.parse(text) : undefined) as T;
 }
 
 type UserProfile = { id: string; email: string; role: string; tenantId: string; fullName: string | null; aboutMe: string | null; createdAt: string | null };
@@ -357,6 +359,20 @@ export const trainPromptsApi = {
       method: 'PUT',
       body: JSON.stringify({ promptText }),
     }),
+
+  getTenantDefaults: (tenantId: string) =>
+    gatewayFetch<{ promptKey: string; promptText: string; updatedAt: string }[]>(
+      `/tenants/${tenantId}/train-prompt-defaults`,
+    ),
+
+  setTenantDefault: (tenantId: string, key: string, promptText: string) =>
+    gatewayFetch<{ success: boolean }>(`/tenants/${tenantId}/train-prompt-defaults/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ promptText }),
+    }),
+
+  deleteTenantDefault: (tenantId: string, key: string) =>
+    gatewayFetch<void>(`/tenants/${tenantId}/train-prompt-defaults/${key}`, { method: 'DELETE' }),
 };
 
 // --- Campaign endpoints ---

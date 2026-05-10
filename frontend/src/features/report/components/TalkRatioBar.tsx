@@ -1,5 +1,5 @@
 export function TalkRatioBar({ ratio }: { ratio: number }) {
-  const repPct = Math.round(ratio * 100);
+  const repPct = Math.round(ratio);
   const prospectPct = 100 - repPct;
   const isGood = repPct <= 50;
 

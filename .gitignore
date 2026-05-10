@@ -9,6 +9,7 @@ Thumbs.db
 .supabase/
 supabase/.branches/
 supabase/.temp/
+supabase/snippets/
 coverage/
 .vite/
 *.tsbuildinfo
