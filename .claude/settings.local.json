@@ -54,5 +54,6 @@
       "Bash(python3 *)",
       "Skill(update-config)"
     ]
-  }
+  },
+  "enabledPlugins": {}
 }

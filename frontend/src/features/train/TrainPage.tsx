@@ -56,7 +56,9 @@ export function TrainPage() {
     setActive,
     setSessionError,
   } = useCallSession();
-  const { isRecording, audioBlob, error: recorderError, startRecording, stopRecording } = useAudioRecorder();
+  const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
+    lang: session.language ?? 'en-US',
+  });
   const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -89,15 +91,15 @@ export function TrainPage() {
 
   useEffect(() => {
     if (audioBlob && session.state === 'active') {
-      void handleSubmitTurn(audioBlob);
+      void handleSubmitTurn(audioBlob, transcriptionResult);
     }
   }, [audioBlob]);
 
-  const handleSubmitTurn = async (blob: Blob) => {
+  const handleSubmitTurn = async (blob: Blob, preTranscript?: string | null) => {
     bargeIn.stopMonitoring();
     setIsProcessing(true);
     try {
-      await submitStreamingTurn(blob);
+      await submitStreamingTurn(blob, preTranscript);
     } catch {
       // error shown via sessionError
     } finally {
@@ -205,7 +207,7 @@ export function TrainPage() {
   }
 
   // Active / processing call
-  const isProcessingState = session.state === 'processing' || isProcessing;
+  const isProcessingState = session.state === 'processing' || isProcessing || isProcessingAudio;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6">
@@ -296,7 +298,7 @@ export function TrainPage() {
               : 'Processing your response...'
             : isRecording
             ? 'Recording... tap to stop'
-            : 'Hold or tap to speak'}
+            : 'Hold or tap to speak, or just start talking'}
         </p>
       </div>
 

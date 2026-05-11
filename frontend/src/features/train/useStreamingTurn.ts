@@ -51,7 +51,7 @@ export function useStreamingTurn(
   }, [ttsQueue, mutations]);
 
   const submitStreamingTurn = useCallback(
-    async (audioBlob: Blob) => {
+    async (audioBlob: Blob, preTranscript?: string | null) => {
       const {
         persona,
         callType,
@@ -74,7 +74,9 @@ export function useStreamingTurn(
       abortCtrlRef.current = new AbortController();
 
       try {
-        const { text: userText } = await aiApi.transcribe(audioBlob);
+        const userText = preTranscript?.trim()
+          ? preTranscript.trim()
+          : (await aiApi.transcribe(audioBlob)).text;
         mutations.appendUserTurn(userText);
 
         const history = prevTranscript.map((turn) => ({
@@ -103,9 +105,15 @@ export function useStreamingTurn(
           if (event.type === 'token') {
             accumulatedText += event.text;
             sentenceBuffer += event.text;
-            setStreamingContent(accumulatedText);
 
-            const { sentences, remainder } = splitIntoSentences(sentenceBuffer);
+            // Strip WARMTH_DELTA annotation from display (gateway strips it in done event,
+            // but raw tokens include it)
+            const displayText = accumulatedText.replace(/\s*WARMTH_DELTA:[\s\S]*$/, '').trimEnd();
+            setStreamingContent(displayText);
+
+            // Also strip from sentence buffer before sending to TTS
+            const cleanBuffer = sentenceBuffer.replace(/\s*WARMTH_DELTA:[\s\S]*$/, '');
+            const { sentences, remainder } = splitIntoSentences(cleanBuffer);
             sentenceBuffer = remainder;
             for (const s of sentences) ttsQueue.enqueue(s);
           } else if (event.type === 'done') {

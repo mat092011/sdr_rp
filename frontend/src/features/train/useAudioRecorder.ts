@@ -5,9 +5,37 @@ const SILENCE_RMS_THRESHOLD = 0.015;
 const SILENCE_CHECK_INTERVAL_MS = 100;
 const MIN_RECORDING_BEFORE_SILENCE_MS = 500;
 
+interface SpeechRecognitionResult {
+  isFinal: boolean;
+  [index: number]: { transcript: string } | undefined;
+}
+interface SpeechRecognitionResultList {
+  length: number;
+  [index: number]: SpeechRecognitionResult | undefined;
+}
+interface SpeechRecognitionEventLike extends Event {
+  resultIndex: number;
+  results: SpeechRecognitionResultList;
+}
+interface SpeechRecognitionLike extends EventTarget {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((ev: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((ev: Event) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+interface SpeechRecognitionCtor {
+  new(): SpeechRecognitionLike;
+}
+
 interface AudioRecorderState {
   isRecording: boolean;
+  isProcessingAudio: boolean;
   audioBlob: Blob | null;
+  transcriptionResult: string | null;
   error: string | null;
 }
 
@@ -17,12 +45,14 @@ interface AudioRecorderActions {
 }
 
 export function useAudioRecorder(
-  options: { silenceTimeoutMs?: number } = {},
+  options: { silenceTimeoutMs?: number; lang?: string } = {},
 ): AudioRecorderState & AudioRecorderActions {
-  const { silenceTimeoutMs = 5000 } = options;
+  const { silenceTimeoutMs = 5000, lang = 'en-US' } = options;
 
   const [isRecording, setIsRecording] = useState(false);
+  const [isProcessingAudio, setIsProcessingAudio] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [transcriptionResult, setTranscriptionResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -35,6 +65,9 @@ export function useAudioRecorder(
   const lastSpeechAtRef = useRef<number>(0);
   const recordingStartedAtRef = useRef<number>(0);
 
+  const speechRecRef = useRef<SpeechRecognitionLike | null>(null);
+  const speechTranscriptRef = useRef<string>('');
+
   const cleanupSilenceDetection = useCallback(() => {
     if (silenceIntervalRef.current !== null) {
       clearInterval(silenceIntervalRef.current);
@@ -45,17 +78,30 @@ export function useAudioRecorder(
     silenceCtxRef.current = null;
   }, []);
 
+  const stopSpeechRecognition = useCallback(() => {
+    if (speechRecRef.current) {
+      speechRecRef.current.onresult = null;
+      speechRecRef.current.onerror = null;
+      speechRecRef.current.onend = null;
+      try { speechRecRef.current.stop(); } catch { /* ignore */ }
+      speechRecRef.current = null;
+    }
+  }, []);
+
   const stopRecording = useCallback(() => {
     cleanupSilenceDetection();
+    stopSpeechRecognition();
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
-  }, [cleanupSilenceDetection]);
+  }, [cleanupSilenceDetection, stopSpeechRecognition]);
 
   const startRecording = useCallback(async () => {
     setError(null);
     setAudioBlob(null);
+    setTranscriptionResult(null);
+    speechTranscriptRef.current = '';
     chunksRef.current = [];
 
     try {
@@ -80,14 +126,49 @@ export function useAudioRecorder(
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
 
+        const capturedTranscript = speechTranscriptRef.current.trim() || null;
+        setTranscriptionResult(capturedTranscript);
+
+        setIsProcessingAudio(true);
         const timeout = new Promise<Blob>((resolve) =>
           setTimeout(() => resolve(rawBlob), 3000),
         );
-        void Promise.race([trimSilence(rawBlob).catch(() => rawBlob), timeout]).then(setAudioBlob);
+        void Promise.race([trimSilence(rawBlob).catch(() => rawBlob), timeout]).then((blob) => {
+          setIsProcessingAudio(false);
+          setAudioBlob(blob);
+        });
       };
 
       recorder.start(100);
       setIsRecording(true);
+
+      // Web Speech API — client-side transcription (Whisper fallback if unsupported/empty)
+      const win = window as unknown as { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor };
+      const SpeechRecognitionClass = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+      if (SpeechRecognitionClass) {
+        const rec = new SpeechRecognitionClass();
+        rec.lang = lang;
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.onresult = (event: SpeechRecognitionEventLike) => {
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const result = event.results[i];
+            if (result?.isFinal) {
+              speechTranscriptRef.current += (speechTranscriptRef.current ? ' ' : '') +
+                (result[0]?.transcript ?? '');
+            }
+          }
+        };
+        rec.onerror = () => { /* silent — Whisper will handle */ };
+        rec.onend = () => {
+          // Restart if still recording (browser stops recognition on silence)
+          if (mediaRecorderRef.current?.state === 'recording') {
+            try { rec.start(); } catch { /* ignore */ }
+          }
+        };
+        try { rec.start(); } catch { /* ignore */ }
+        speechRecRef.current = rec;
+      }
 
       // Silence detection via AnalyserNode
       const silenceCtx = new AudioContext();
@@ -135,7 +216,7 @@ export function useAudioRecorder(
         setError('An unexpected error occurred while accessing the microphone.');
       }
     }
-  }, [silenceTimeoutMs, stopRecording]);
+  }, [silenceTimeoutMs, lang, stopRecording]);
 
-  return { isRecording, audioBlob, error, startRecording, stopRecording };
+  return { isRecording, isProcessingAudio, audioBlob, transcriptionResult, error, startRecording, stopRecording };
 }
