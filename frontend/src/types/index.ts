@@ -89,13 +89,7 @@ export interface CoachingReport {
   grade: string;
   overallScore: number;
   summary: string;
-  pillars: {
-    opening: CoachingPillar;
-    discovery: CoachingPillar;
-    valueProposition: CoachingPillar;
-    objectionHandling: CoachingPillar;
-    closing: CoachingPillar;
-  };
+  pillars: Record<string, CoachingPillar>;
   talkRatio: number;
   bestMoment: { quote: string; why: string };
   worstMoment: { quote: string; why: string };
