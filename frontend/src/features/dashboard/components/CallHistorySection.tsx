@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { reportsApi } from '../../../api/gateway';
+import { qk } from '../../../api/queryKeys';
+import { USER_CONTENT_QUERY } from '../../../api/queryDefaults';
 import type { CallReport, CallType, CoachingReport } from '../../../types';
 
 // ─── Call History (for stats tab) ────────────────────────────────────────────
@@ -158,8 +160,9 @@ export function CallHistorySection() {
   const [page, setPage] = useState(1);
   const LIMIT = 10;
   const { data, isLoading, error } = useQuery({
-    queryKey: ['call-reports', page],
+    queryKey: qk.callReports(page),
     queryFn: () => reportsApi.getAll({ page, limit: LIMIT }),
+    ...USER_CONTENT_QUERY,
   });
   const reports = data?.data ?? [];
   const totalPages = data ? Math.ceil(data.total / LIMIT) : 1;

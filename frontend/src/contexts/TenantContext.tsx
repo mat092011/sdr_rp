@@ -1,8 +1,11 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useCallback } from 'react';
 import type { ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Tenant, UserRole } from '../types';
 import { tenantApi, userApi } from '../api/gateway';
 import { useAuth } from './AuthContext';
+import { qk } from '../api/queryKeys';
+import { STATIC_QUERY } from '../api/queryDefaults';
 
 interface TenantContextValue {
   tenant: Tenant | null;
@@ -16,37 +19,37 @@ const TenantContext = createContext<TenantContextValue | null>(null);
 
 export function TenantProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
-  const [tenant, setTenant] = useState<Tenant | null>(null);
-  const [role, setRole] = useState<UserRole | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const queryClient = useQueryClient();
+  const enabled = !!session;
 
-  const loadTenant = async () => {
-    if (!session) {
-      setTenant(null);
-      setRole(null);
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const [t, u] = await Promise.all([tenantApi.getMe(), userApi.getMe()]);
-      setTenant(t);
-      setRole(u.role as UserRole);
-    } catch {
-      setTenant(null);
-      setRole(null);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const tenantQuery = useQuery({
+    queryKey: qk.tenantMe,
+    queryFn: () => tenantApi.getMe(),
+    enabled,
+    ...STATIC_QUERY,
+  });
 
-  useEffect(() => {
-    void loadTenant();
-  }, [session?.user?.id]);
+  const meQuery = useQuery({
+    queryKey: qk.me,
+    queryFn: () => userApi.getMe(),
+    enabled,
+    ...STATIC_QUERY,
+  });
 
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.tenantMe }),
+      queryClient.invalidateQueries({ queryKey: qk.me }),
+    ]);
+  }, [queryClient]);
+
+  const tenant = (enabled && tenantQuery.data) ? tenantQuery.data : null;
+  const role = (enabled && meQuery.data) ? (meQuery.data.role as UserRole) : null;
+  const isLoading = enabled && (tenantQuery.isLoading || meQuery.isLoading);
   const isDemo = tenant?.plan === 'demo';
 
   return (
-    <TenantContext.Provider value={{ tenant, role, isLoading, isDemo, refresh: loadTenant }}>
+    <TenantContext.Provider value={{ tenant, role, isLoading, isDemo, refresh }}>
       {children}
     </TenantContext.Provider>
   );

@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../contexts/TenantContext';
 import { userApi, tenantApi } from '../../api/gateway';
+import { qk } from '../../api/queryKeys';
+import { STATIC_QUERY } from '../../api/queryDefaults';
 import { supabase } from '../../lib/supabase';
 import { Section } from './components/Section';
 import { Field } from './components/Field';
@@ -36,14 +38,15 @@ export function ProfilePage() {
   const [deleteInput, setDeleteInput] = useState('');
 
   const { data: profile, isLoading } = useQuery({
-    queryKey: ['profile'],
+    queryKey: qk.me,
     queryFn: userApi.getMe,
+    ...STATIC_QUERY,
   });
 
   const updateMutation = useMutation({
     mutationFn: userApi.updateMe,
     onSuccess: (data) => {
-      queryClient.setQueryData(['profile'], data);
+      queryClient.setQueryData(qk.me, data);
       setNameEdit(false);
       setNameError('');
       setAboutMeEdit(false);

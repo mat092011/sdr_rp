@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
 import { usageApi } from '../../api/gateway';
+import { qk } from '../../api/queryKeys';
+import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
 import type { UsageDaily } from '../../types';
 import { CircleGoalMeter } from './components/CircleGoalMeter';
 import { GoalModal, useGoals } from './components/GoalModal';
@@ -31,15 +33,17 @@ export function DashboardPage() {
   const { goals, save: saveGoals } = useGoals(user?.id ?? '');
 
   const { data: summary } = useQuery({
-    queryKey: ['usage-summary'],
+    queryKey: qk.usageSummary,
     queryFn: () => usageApi.getSummary(),
     enabled: !!user,
+    ...USER_CONTENT_QUERY,
   });
 
   const { data: stats } = useQuery({
-    queryKey: ['usage-stats'],
+    queryKey: qk.usageStats,
     queryFn: () => usageApi.getStats(),
     enabled: !!user,
+    ...USER_CONTENT_QUERY,
   });
 
   const today = summary?.today;

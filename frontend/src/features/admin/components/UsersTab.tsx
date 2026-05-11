@@ -2,6 +2,8 @@ import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import type { Tenant, User } from '../../../types';
+import { qk } from '../../../api/queryKeys';
+import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../../api/queryDefaults';
 import { PlanBadge, StatusBadge } from './shared';
 import { AssignUserModal } from './AssignUserModal';
 import { EditUserModal } from './EditUserModal';
@@ -15,7 +17,7 @@ export type UserWithTenant = User & {
   isOrphaned?: boolean;
 };
 
-export function UsersTab({ tenants }: { tenants: Tenant[] }) {
+export function UsersTab() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [tenantFilter, setTenantFilter] = useState('');
@@ -24,9 +26,16 @@ export function UsersTab({ tenants }: { tenants: Tenant[] }) {
   const [editingUser, setEditingUser] = useState<UserWithTenant | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
 
+  const { data: tenants = [] } = useQuery<Tenant[]>({
+    queryKey: qk.tenants,
+    queryFn: () => tenantApi.list(),
+    ...STATIC_QUERY,
+  });
+
   const { data: allUsers = [], isLoading } = useQuery({
-    queryKey: ['admin-users'],
+    queryKey: qk.adminUsers,
     queryFn: () => tenantApi.listAllUsers(),
+    ...ADMIN_LIVE_QUERY,
   });
 
   const filtered = useMemo(() => {
@@ -48,13 +57,13 @@ export function UsersTab({ tenants }: { tenants: Tenant[] }) {
   const toggleMutation = useMutation({
     mutationFn: ({ tenantId, userId, isActive }: { tenantId: string; userId: string; isActive: boolean }) =>
       tenantApi.updateUser(tenantId, userId, { isActive }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.adminUsers }),
   });
 
   const roleMutation = useMutation({
     mutationFn: ({ tenantId, userId, role }: { tenantId: string; userId: string; role: string }) =>
       tenantApi.updateUser(tenantId, userId, { role }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.adminUsers }),
   });
 
   return (
