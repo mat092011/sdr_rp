@@ -252,7 +252,7 @@ export function TrainPage() {
         >
           <span className="text-xs font-medium text-[#85a8ff]">Transcript</span>
         </div>
-        <TranscriptPanel transcript={session.transcript} streamingContent={streamingContent} />
+        <TranscriptPanel transcript={session.transcript} streamingContent={ttsQueue.isPlaying ? streamingContent : undefined} />
       </div>
 
       {/* Controls */}
