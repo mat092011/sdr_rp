@@ -48,7 +48,7 @@ interface AudioRecorderActions {
 export function useAudioRecorder(
   options: { silenceTimeoutMs?: number; lang?: string } = {},
 ): AudioRecorderState & AudioRecorderActions {
-  const { silenceTimeoutMs = 5000, lang = 'en-US' } = options;
+  const { silenceTimeoutMs = 2000, lang = 'en-US' } = options;
 
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessingAudio, setIsProcessingAudio] = useState(false);
