@@ -1,12 +1,18 @@
 import { useEffect, useRef } from 'react';
 import type { TranscriptTurn } from '../../../types';
 
-export function TranscriptPanel({ transcript }: { transcript: TranscriptTurn[] }) {
+export function TranscriptPanel({
+  transcript,
+  streamingContent,
+}: {
+  transcript: TranscriptTurn[];
+  streamingContent?: string;
+}) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [transcript.length]);
+  }, [transcript.length, streamingContent]);
 
   if (transcript.length === 0) {
     return (
@@ -44,6 +50,22 @@ export function TranscriptPanel({ transcript }: { transcript: TranscriptTurn[] }
           </div>
         </div>
       ))}
+      {streamingContent && (
+        <div className="flex gap-2 flex-row">
+          <div
+            className="max-w-[80%] px-3 py-2 rounded-xl text-sm leading-relaxed"
+            style={{
+              background: 'rgba(77, 120, 255, 0.12)',
+              border: '1px solid rgba(77, 120, 255, 0.2)',
+              color: '#b9cdff',
+              borderTopLeftRadius: 4,
+            }}
+          >
+            {streamingContent}
+            <span className="inline-block w-0.5 h-3.5 bg-[#85a8ff] ml-0.5 animate-pulse align-middle" />
+          </div>
+        </div>
+      )}
       <div ref={bottomRef} />
     </div>
   );

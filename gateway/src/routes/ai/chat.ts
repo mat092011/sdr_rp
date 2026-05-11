@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete } from '../../services/ai.service.js';
+import { chatComplete, chatCompleteStream } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
@@ -40,51 +40,55 @@ const schema = z.object({
   campaignContext: campaignContextSchema,
 });
 
+function buildChatPromptParts(body: ReturnType<typeof schema.parse>, prompts: Awaited<ReturnType<typeof getTrainPrompts>>) {
+  const difficultyLabel = DIFFICULTY_LABELS[body.difficulty as 1 | 2 | 3] ?? 'realistic';
+  const matrixKey = `chat_matrix_${body.callType}_${difficultyLabel}` as keyof typeof prompts;
+  const difficultyPrompt = prompts[matrixKey] ?? '';
+
+  const personalityKey = body.persona.personality
+    ? (`chat_personality_${body.persona.personality}` as keyof typeof prompts)
+    : null;
+  const personalityNote = personalityKey ? (prompts[personalityKey] ?? '') : '';
+
+  const cc = body.campaignContext;
+  const campaignNote = cc?.productName
+    ? `\n\n## Campaign context (for realism — do NOT reveal this unprompted)\nThe rep is selling ${cc.productName}${cc.productDescription ? `, which ${cc.productDescription}` : ''}. You (the prospect) are not yet aware of their product — react naturally as they pitch it. You fit the profile of their ideal customer: ${[cc.icp?.industries?.join(', '), cc.icp?.companySizes?.join(', ')].filter(Boolean).join(' companies, ')}. ${cc.painPoints?.length ? `Your organisation likely feels these pressures: ${cc.painPoints.slice(0, 3).join('; ')}.` : ''}`
+    : '';
+
+  const systemPrompt =
+    interpolate(prompts.chat_system, {
+      name: body.persona.name,
+      title: body.persona.title,
+      company: body.persona.company,
+      callType: body.callType.replace(/_/g, ' '),
+      language: body.language,
+      difficultyLabel,
+      difficultyPrompt,
+      personalityNote,
+    }) + campaignNote;
+
+  const messages = [
+    { role: 'system' as const, content: systemPrompt },
+    ...body.history.map((m) => ({ role: m.role, content: m.content })),
+    { role: 'user' as const, content: body.userMessage },
+  ];
+
+  return messages;
+}
+
 export async function chatRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
     const prompts = await getTrainPrompts(tenant.id);
-
-    const difficultyLabel = DIFFICULTY_LABELS[body.difficulty as 1 | 2 | 3] ?? 'realistic';
-    const matrixKey = `chat_matrix_${body.callType}_${difficultyLabel}` as keyof typeof prompts;
-    const difficultyPrompt = prompts[matrixKey] ?? '';
-
-    const personalityKey = body.persona.personality
-      ? (`chat_personality_${body.persona.personality}` as keyof typeof prompts)
-      : null;
-    const personalityNote = personalityKey ? (prompts[personalityKey] ?? '') : '';
-
-    const cc = body.campaignContext;
-    const campaignNote = cc?.productName
-      ? `\n\n## Campaign context (for realism — do NOT reveal this unprompted)\nThe rep is selling ${cc.productName}${cc.productDescription ? `, which ${cc.productDescription}` : ''}. You (the prospect) are not yet aware of their product — react naturally as they pitch it. You fit the profile of their ideal customer: ${[cc.icp?.industries?.join(', '), cc.icp?.companySizes?.join(', ')].filter(Boolean).join(' companies, ')}. ${cc.painPoints?.length ? `Your organisation likely feels these pressures: ${cc.painPoints.slice(0, 3).join('; ')}.` : ''}`
-      : '';
-
-    const systemPrompt =
-      interpolate(prompts.chat_system, {
-        name: body.persona.name,
-        title: body.persona.title,
-        company: body.persona.company,
-        callType: body.callType.replace(/_/g, ' '),
-        language: body.language,
-        difficultyLabel,
-        difficultyPrompt,
-        personalityNote,
-      }) + campaignNote;
-
-    const messages = [
-      { role: 'system' as const, content: systemPrompt },
-      ...body.history.map((m) => ({ role: m.role, content: m.content })),
-      { role: 'user' as const, content: body.userMessage },
-    ];
+    const messages = buildChatPromptParts(body, prompts);
 
     const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, messages, {
       temperature: 0.8,
       maxTokens: 300,
     });
 
-    // Parse warmth delta from response
     const warmthMatch = aiResponse.content.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
     const warmthDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
     const prospectResponse = aiResponse.content.replace(/\s*WARMTH_DELTA:.*$/m, '').trim();
@@ -101,10 +105,71 @@ export async function chatRoutes(fastify: FastifyInstance) {
       metadata: { turnIndex: body.turnIndex, callType: body.callType },
     });
 
-    return reply.send({
-      prospectResponse,
-      warmthDelta,
-      model: aiResponse.model,
+    return reply.send({ prospectResponse, warmthDelta, model: aiResponse.model });
+  });
+
+  fastify.post('/ai/chat/stream', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const body = schema.parse(request.body);
+    const { tenant, user } = request;
+
+    const prompts = await getTrainPrompts(tenant.id);
+    const messages = buildChatPromptParts(body, prompts);
+
+    reply.hijack();
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
     });
+
+    let fullContent = '';
+    let tokensIn = 0;
+    let tokensOut = 0;
+    let model = '';
+    let clientGone = false;
+    request.raw.on('close', () => { clientGone = true; });
+
+    try {
+      for await (const event of chatCompleteStream(tenant.id, tenant.aiProvider, messages, {
+        temperature: 0.8,
+        maxTokens: 300,
+      })) {
+        if (clientGone) break;
+        if (event.type === 'token') {
+          fullContent += event.text;
+          reply.raw.write(`event: token\ndata: ${JSON.stringify({ text: event.text })}\n\n`);
+        } else if (event.type === 'done') {
+          tokensIn = event.tokensIn;
+          tokensOut = event.tokensOut;
+          model = event.model;
+        }
+      }
+
+      if (!clientGone) {
+        const warmthMatch = fullContent.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
+        const warmthDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
+        const prospectResponse = fullContent.replace(/\s*WARMTH_DELTA:.*$/m, '').trim();
+        reply.raw.write(`event: done\ndata: ${JSON.stringify({ warmthDelta, prospectResponse, model, tokensIn, tokensOut })}\n\n`);
+      }
+
+      await track({
+        tenantId: tenant.id,
+        userId: user.id,
+        eventType: 'call_turn',
+        feature: 'train',
+        tokensIn,
+        tokensOut,
+        aiProvider: tenant.aiProvider,
+        aiModel: model,
+        metadata: { turnIndex: body.turnIndex, callType: body.callType },
+      });
+    } catch (err) {
+      if (!clientGone) {
+        reply.raw.write(`event: error\ndata: ${JSON.stringify({ message: (err as Error).message })}\n\n`);
+      }
+    } finally {
+      reply.raw.end();
+    }
   });
 }

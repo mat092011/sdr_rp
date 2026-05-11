@@ -76,7 +76,7 @@ export function useCallSession() {
     });
   }, []);
 
-  const initiateCall = useCallback(async (config: CallConfig): Promise<{ audioBlob: Blob }> => {
+  const initiateCall = useCallback(async (config: CallConfig): Promise<{ prospectResponse: string }> => {
     setError(null);
     setSession({
       callType: config.callType,
@@ -103,25 +103,17 @@ export function useCallSession() {
         campaignContext: config.campaignContext,
       });
 
-      const prospectTurn: TranscriptTurn = {
-        role: 'prospect',
-        content: chatResult.prospectResponse,
-        timestamp: Date.now(),
-      };
-
       const newWarmth = Math.min(10, Math.max(0, 5 + chatResult.warmthDelta));
 
       setSession((prev) => ({
         ...prev,
-        transcript: [prospectTurn],
+        transcript: [{ role: 'prospect', content: chatResult.prospectResponse, timestamp: Date.now() }],
         warmthScore: newWarmth,
         turnIndex: 1,
         state: 'active',
       }));
 
-      const ttsBlob = await aiApi.tts(chatResult.prospectResponse);
-
-      return { audioBlob: ttsBlob };
+      return { prospectResponse: chatResult.prospectResponse };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An error occurred';
       setError(message);
@@ -215,13 +207,47 @@ export function useCallSession() {
     setError(null);
   }, []);
 
+  const appendUserTurn = useCallback((text: string) => {
+    setSession((prev) => ({
+      ...prev,
+      transcript: [...prev.transcript, { role: 'rep', content: text, timestamp: Date.now() }],
+    }));
+  }, []);
+
+  const appendProspectTurn = useCallback((text: string, warmthDelta: number) => {
+    setSession((prev) => ({
+      ...prev,
+      transcript: [...prev.transcript, { role: 'prospect', content: text, timestamp: Date.now() }],
+      warmthScore: Math.min(10, Math.max(0, prev.warmthScore + warmthDelta)),
+      turnIndex: prev.turnIndex + 1,
+    }));
+  }, []);
+
+  const setProcessing = useCallback(() => {
+    setSession((prev) => ({ ...prev, state: 'processing' }));
+  }, []);
+
+  const setActive = useCallback(() => {
+    setSession((prev) => ({ ...prev, state: 'active' }));
+  }, []);
+
+  const setSessionError = useCallback((msg: string | null) => {
+    setError(msg);
+  }, []);
+
   return {
     session,
+    sessionRef,
     error,
     startCall,
     initiateCall,
     submitTurn,
     endCall,
     reset,
+    appendUserTurn,
+    appendProspectTurn,
+    setProcessing,
+    setActive,
+    setSessionError,
   };
 }

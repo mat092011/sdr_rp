@@ -151,6 +151,124 @@ export async function chatComplete(
   throw new Error(`Unsupported provider: ${provider}`);
 }
 
+type StreamToken = { type: 'token'; text: string };
+type StreamDone = { type: 'done'; tokensIn: number; tokensOut: number; model: string };
+export type ChatStreamEvent = StreamToken | StreamDone;
+
+export async function* chatCompleteStream(
+  tenantId: string,
+  provider: AiProvider,
+  messages: ChatMessage[],
+  options: { temperature?: number; maxTokens?: number } = {},
+): AsyncGenerator<ChatStreamEvent> {
+  const apiKey = await resolveApiKey(tenantId, provider);
+  const { temperature = 0.7, maxTokens = 2048 } = options;
+
+  if (provider === 'openai') {
+    const client = new OpenAI({ apiKey });
+    const stream = await client.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      temperature,
+      max_tokens: maxTokens,
+      stream: true,
+      stream_options: { include_usage: true },
+    });
+
+    let tokensIn = 0;
+    let tokensOut = 0;
+    let model = 'gpt-4o-mini';
+
+    for await (const chunk of stream) {
+      const text = chunk.choices[0]?.delta?.content ?? '';
+      if (text) yield { type: 'token', text };
+      if (chunk.usage) {
+        tokensIn = chunk.usage.prompt_tokens;
+        tokensOut = chunk.usage.completion_tokens;
+      }
+      if (chunk.model) model = chunk.model;
+    }
+
+    yield { type: 'done', tokensIn, tokensOut, model };
+    return;
+  }
+
+  if (provider === 'anthropic') {
+    const client = new Anthropic({ apiKey });
+    const systemMsg = messages.find((m) => m.role === 'system');
+    const chatMessages = messages.filter((m) => m.role !== 'system');
+
+    const stream = await client.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: maxTokens,
+      system: systemMsg?.content,
+      messages: chatMessages.map((m) => ({
+        role: m.role as 'user' | 'assistant',
+        content: m.content,
+      })),
+      stream: true,
+    });
+
+    let tokensIn = 0;
+    let tokensOut = 0;
+    let model = 'claude-sonnet-4-6';
+
+    for await (const event of stream) {
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+        yield { type: 'token', text: event.delta.text };
+      }
+      if (event.type === 'message_start') {
+        tokensIn = event.message.usage.input_tokens;
+        model = event.message.model;
+      }
+      if (event.type === 'message_delta') {
+        tokensOut = event.usage.output_tokens;
+      }
+    }
+
+    yield { type: 'done', tokensIn, tokensOut, model };
+    return;
+  }
+
+  if (provider === 'gemini') {
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const genModel = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+
+    const systemMsg = messages.find((m) => m.role === 'system');
+    const chatMessages = messages.filter((m) => m.role !== 'system');
+
+    const history = chatMessages.slice(0, -1).map((m) => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content }],
+    }));
+
+    const lastMessage = chatMessages[chatMessages.length - 1];
+    const prompt = systemMsg
+      ? `${systemMsg.content}\n\n${lastMessage?.content ?? ''}`
+      : (lastMessage?.content ?? '');
+
+    const chat = genModel.startChat({ history });
+    const result = await chat.sendMessageStream(prompt);
+
+    for await (const chunk of result.stream) {
+      const text = chunk.text();
+      if (text) yield { type: 'token', text };
+    }
+
+    const finalResponse = await result.response;
+    const usage = finalResponse.usageMetadata;
+    yield {
+      type: 'done',
+      tokensIn: usage?.promptTokenCount ?? 0,
+      tokensOut: usage?.candidatesTokenCount ?? 0,
+      model: 'gemini-1.5-flash',
+    };
+    return;
+  }
+
+  throw new Error(`Unsupported provider: ${provider}`);
+}
+
 export async function transcribe(tenantId: string, audioBuffer: Buffer, filename: string): Promise<{ text: string }> {
   const apiKey = await resolveApiKey(tenantId, 'openai');
   const client = new OpenAI({ apiKey });

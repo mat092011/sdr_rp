@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { trimSilence } from './audioUtils';
 
 interface AudioRecorderState {
   isRecording: boolean;
@@ -46,14 +47,20 @@ export function useAudioRecorder(): AudioRecorderState & AudioRecorderActions {
       };
 
       recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, {
+        const rawBlob = new Blob(chunksRef.current, {
           type: mimeType || 'audio/webm',
         });
-        setAudioBlob(blob);
 
-        // Release microphone
+        // Release microphone immediately before async trim
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
+
+        const timeout = new Promise<Blob>((resolve) =>
+          setTimeout(() => resolve(rawBlob), 3000),
+        );
+        void Promise.race([trimSilence(rawBlob).catch(() => rawBlob), timeout]).then(
+          setAudioBlob,
+        );
       };
 
       recorder.start(100); // collect chunks every 100ms

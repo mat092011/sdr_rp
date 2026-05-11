@@ -200,6 +200,27 @@ export const tenantApi = {
     }),
 };
 
+export interface ChatRequestBody {
+  callType: CallType;
+  persona: {
+    name: string;
+    title: string;
+    company: string;
+    personality?: Personality;
+  };
+  language: string;
+  difficulty?: number;
+  history: { role: 'user' | 'assistant'; content: string }[];
+  userMessage: string;
+  turnIndex: number;
+  campaignContext?: {
+    productName?: string | null;
+    productDescription?: string | null;
+    painPoints?: string[];
+    icp?: { industries?: string[]; companySizes?: string[]; titles?: string[]; geographies?: string[] };
+  };
+}
+
 // --- AI endpoints ---
 export const aiApi = {
   generateEmails: (data: {
@@ -227,26 +248,7 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  chat: (data: {
-    callType: CallType;
-    persona: {
-      name: string;
-      title: string;
-      company: string;
-      personality?: Personality;
-    };
-    language: string;
-    difficulty?: number;
-    history: { role: 'user' | 'assistant'; content: string }[];
-    userMessage: string;
-    turnIndex: number;
-    campaignContext?: {
-      productName?: string | null;
-      productDescription?: string | null;
-      painPoints?: string[];
-      icp?: { industries?: string[]; companySizes?: string[]; titles?: string[]; geographies?: string[] };
-    };
-  }) =>
+  chat: (data: ChatRequestBody) =>
     gatewayFetch<{ prospectResponse: string; warmthDelta: number; model: string }>('/ai/chat', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -278,7 +280,7 @@ export const aiApi = {
     return res.json() as Promise<{ text: string }>;
   },
 
-  tts: async (text: string, voice: TtsVoice = 'nova'): Promise<Blob> => {
+  tts: async (text: string, voice: TtsVoice = 'nova', signal?: AbortSignal): Promise<Blob> => {
     const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
@@ -287,10 +289,78 @@ export const aiApi = {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ text, voice }),
+      signal,
     });
 
     if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');
     return res.blob();
+  },
+
+  chatStream: async function* (
+    data: ChatRequestBody,
+    signal?: AbortSignal,
+  ): AsyncGenerator<ChatStreamEvent> {
+    const token = await getToken();
+    const res = await fetch(`${GATEWAY_URL}/ai/chat/stream`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+      signal,
+    });
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+      throw new GatewayError(
+        res.status,
+        body.error?.code ?? 'CHAT_STREAM_ERROR',
+        body.error?.message ?? 'Chat stream failed',
+      );
+    }
+
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop() ?? '';
+
+        for (const part of parts) {
+          const lines = part.trim().split('\n');
+          let eventType = '';
+          let dataStr = '';
+          for (const line of lines) {
+            if (line.startsWith('event: ')) eventType = line.slice(7).trim();
+            else if (line.startsWith('data: ')) dataStr = line.slice(6).trim();
+          }
+          if (!dataStr) continue;
+          try {
+            const payload = JSON.parse(dataStr) as Record<string, unknown>;
+            if (eventType === 'token') yield { type: 'token', text: payload.text as string };
+            else if (eventType === 'done')
+              yield {
+                type: 'done',
+                warmthDelta: payload.warmthDelta as number,
+                prospectResponse: payload.prospectResponse as string,
+                model: payload.model as string,
+              };
+            else if (eventType === 'error') yield { type: 'error', message: payload.message as string };
+          } catch {
+            // malformed JSON chunk — skip
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
   },
 };
 
@@ -406,5 +476,10 @@ export const campaignApi = {
       { method: 'POST', body: JSON.stringify(data) },
     ),
 };
+
+export type ChatStreamEvent =
+  | { type: 'token'; text: string }
+  | { type: 'done'; warmthDelta: number; prospectResponse: string; model: string }
+  | { type: 'error'; message: string };
 
 export { GatewayError };

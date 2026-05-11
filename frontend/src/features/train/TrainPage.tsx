@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useCallSession } from './useCallSession';
 import type { CallConfig } from './useCallSession';
+import { useBargeIn } from './useBargeIn';
+import { useTtsQueue } from './useTtsQueue';
+import { useStreamingTurn } from './useStreamingTurn';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery } from '@tanstack/react-query';
 import { usageApi, campaignApi } from '../../api/gateway';
@@ -40,12 +43,40 @@ export function TrainPage() {
         icp: campaign.context.icp,
       }
     : undefined;
-  const { session, error: sessionError, initiateCall, submitTurn, endCall, reset } = useCallSession();
+  const {
+    session,
+    sessionRef,
+    error: sessionError,
+    initiateCall,
+    endCall,
+    reset,
+    appendUserTurn,
+    appendProspectTurn,
+    setProcessing,
+    setActive,
+    setSessionError,
+  } = useCallSession();
   const { isRecording, audioBlob, error: recorderError, startRecording, stopRecording } = useAudioRecorder();
   const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isHoldModeRef = useRef(false);
+
+  const ttsQueue = useTtsQueue(audioRef);
+
+  const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
+  const { submitStreamingTurn, streamingContent, abortCurrentTurn } = useStreamingTurn(
+    sessionRef,
+    mutations,
+    ttsQueue,
+  );
+
+  const handleBargeIn = useCallback(() => {
+    abortCurrentTurn();
+    void startRecording();
+  }, [abortCurrentTurn, startRecording]);
+
+  const bargeIn = useBargeIn(handleBargeIn);
 
   const { data: usageSummary } = useQuery({
     queryKey: ['usage-summary'],
@@ -63,20 +94,17 @@ export function TrainPage() {
   }, [audioBlob]);
 
   const handleSubmitTurn = async (blob: Blob) => {
+    bargeIn.stopMonitoring();
     setIsProcessing(true);
     try {
-      const result = await submitTurn(blob);
-      const url = URL.createObjectURL(result.audioBlob);
-      if (audioRef.current) {
-        audioRef.current.src = url;
-        void audioRef.current.play();
-        audioRef.current.onended = () => URL.revokeObjectURL(url);
-      }
+      await submitStreamingTurn(blob);
     } catch {
       // error shown via sessionError
     } finally {
       setIsProcessing(false);
     }
+    // Start barge-in monitoring once state returns to active (TTS queue may still be playing)
+    void bargeIn.startMonitoring();
   };
 
   const handleEndCall = () => {
@@ -126,12 +154,8 @@ export function TrainPage() {
           setIsProcessing(true);
           try {
             const result = await initiateCall(config);
-            const url = URL.createObjectURL(result.audioBlob);
-            if (audioRef.current) {
-              audioRef.current.src = url;
-              void audioRef.current.play();
-              audioRef.current.onended = () => URL.revokeObjectURL(url);
-            }
+            ttsQueue.enqueue(result.prospectResponse);
+            void bargeIn.startMonitoring();
           } catch {
             // error shown via sessionError
           } finally {
@@ -228,7 +252,7 @@ export function TrainPage() {
         >
           <span className="text-xs font-medium text-[#85a8ff]">Transcript</span>
         </div>
-        <TranscriptPanel transcript={session.transcript} />
+        <TranscriptPanel transcript={session.transcript} streamingContent={streamingContent} />
       </div>
 
       {/* Controls */}
