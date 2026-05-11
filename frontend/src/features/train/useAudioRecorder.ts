@@ -36,6 +36,7 @@ interface AudioRecorderState {
   isProcessingAudio: boolean;
   audioBlob: Blob | null;
   transcriptionResult: string | null;
+  interimTranscript: string;
   error: string | null;
 }
 
@@ -53,6 +54,7 @@ export function useAudioRecorder(
   const [isProcessingAudio, setIsProcessingAudio] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [transcriptionResult, setTranscriptionResult] = useState<string | null>(null);
+  const [interimTranscript, setInterimTranscript] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -101,6 +103,7 @@ export function useAudioRecorder(
     setError(null);
     setAudioBlob(null);
     setTranscriptionResult(null);
+    setInterimTranscript('');
     speechTranscriptRef.current = '';
     chunksRef.current = [];
 
@@ -127,6 +130,7 @@ export function useAudioRecorder(
         streamRef.current = null;
 
         const capturedTranscript = speechTranscriptRef.current.trim() || null;
+        setInterimTranscript('');
         setTranscriptionResult(capturedTranscript);
 
         setIsProcessingAudio(true);
@@ -149,15 +153,22 @@ export function useAudioRecorder(
         const rec = new SpeechRecognitionClass();
         rec.lang = lang;
         rec.continuous = true;
-        rec.interimResults = false;
+        rec.interimResults = true;
         rec.onresult = (event: SpeechRecognitionEventLike) => {
+          let interim = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const result = event.results[i];
-            if (result?.isFinal) {
+            if (!result) continue;
+            if (result.isFinal) {
               speechTranscriptRef.current += (speechTranscriptRef.current ? ' ' : '') +
                 (result[0]?.transcript ?? '');
+            } else {
+              interim += result[0]?.transcript ?? '';
             }
           }
+          setInterimTranscript(
+            (speechTranscriptRef.current ? speechTranscriptRef.current + ' ' : '') + interim,
+          );
         };
         rec.onerror = () => { /* silent — Whisper will handle */ };
         rec.onend = () => {
@@ -218,5 +229,5 @@ export function useAudioRecorder(
     }
   }, [silenceTimeoutMs, lang, stopRecording]);
 
-  return { isRecording, isProcessingAudio, audioBlob, transcriptionResult, error, startRecording, stopRecording };
+  return { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error, startRecording, stopRecording };
 }

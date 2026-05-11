@@ -4,15 +4,17 @@ import type { TranscriptTurn } from '../../../types';
 export function TranscriptPanel({
   transcript,
   streamingContent,
+  interimTranscript,
 }: {
   transcript: TranscriptTurn[];
   streamingContent?: string;
+  interimTranscript?: string;
 }) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [transcript.length, streamingContent]);
+  }, [transcript.length, streamingContent, interimTranscript]);
 
   if (transcript.length === 0) {
     return (
@@ -63,6 +65,21 @@ export function TranscriptPanel({
           >
             {streamingContent}
             <span className="inline-block w-0.5 h-3.5 bg-[#85a8ff] ml-0.5 animate-pulse align-middle" />
+          </div>
+        </div>
+      )}
+      {interimTranscript && (
+        <div className="flex gap-2 flex-row-reverse">
+          <div
+            className="max-w-[80%] px-3 py-2 rounded-xl text-sm leading-relaxed opacity-70"
+            style={{
+              background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+              color: '#fff',
+              borderTopRightRadius: 4,
+            }}
+          >
+            {interimTranscript}
+            <span className="inline-block w-0.5 h-3.5 bg-white/70 ml-0.5 animate-pulse align-middle" />
           </div>
         </div>
       )}

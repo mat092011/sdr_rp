@@ -56,7 +56,7 @@ export function TrainPage() {
     setActive,
     setSessionError,
   } = useCallSession();
-  const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
+  const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
     lang: session.language ?? 'en-US',
   });
   const [isProcessing, setIsProcessing] = useState(false);
@@ -254,7 +254,11 @@ export function TrainPage() {
         >
           <span className="text-xs font-medium text-[#85a8ff]">Transcript</span>
         </div>
-        <TranscriptPanel transcript={session.transcript} streamingContent={ttsQueue.isPlaying ? streamingContent : undefined} />
+        <TranscriptPanel
+          transcript={session.transcript}
+          streamingContent={ttsQueue.isPlaying ? streamingContent : undefined}
+          interimTranscript={isRecording ? interimTranscript : undefined}
+        />
       </div>
 
       {/* Controls */}
