@@ -14,7 +14,7 @@ const bodySchema = z.object({
   message: z.string().min(1).max(4000),
 });
 
-function buildSystemPrompt(goal: string | null, context: CampaignContext): string {
+function buildSystemPrompt(goal: string | null, context: CampaignContext, tenantAbout: string | null): string {
   const collected: Record<string, unknown> = {};
   if (context.productName) collected.productName = context.productName;
   if (context.productDescription) collected.productDescription = context.productDescription;
@@ -34,35 +34,35 @@ function buildSystemPrompt(goal: string | null, context: CampaignContext): strin
   if (context.competitiveLandscape) collected.competitiveLandscape = context.competitiveLandscape;
   if (context.toneStyle) collected.toneStyle = context.toneStyle;
 
-  return `You are a senior B2B sales strategist helping a sales team build a highly targeted outreach campaign. Your job is to gather comprehensive context through a natural, consultative conversation, then produce a campaign brief.
+  return `You are a senior B2B sales strategist helping a sales team build a targeted outreach campaign. Gather context through a natural, consultative conversation, then produce a campaign brief.
 
 ## Campaign goal
 ${goal ?? 'Not yet specified — ask the user to describe what they are trying to achieve.'}
-
+${tenantAbout ? `\n## Company background (already known — use this, don't re-ask)\n${tenantAbout}` : ''}
 ## Already collected
 ${Object.keys(collected).length ? JSON.stringify(collected, null, 2) : 'Nothing yet.'}
 
-## Required information (must collect ALL before generating summary)
+## Required information (collect all before generating summary)
 
 1. **Product** — name, what it does, and 3–5 specific capabilities or features
-2. **Value proposition** — the concrete problems and pain points it solves (not generic — get specifics)
-3. **Commercial** — average contract value / deal size range; deal cycle length if they know it
-4. **ICP** — target industries, company size ranges (employees or revenue), buyer/champion titles, geographies
-5. **Track record** — what outreach tactics, messaging angles, or channels have previously worked
+2. **Value proposition** — concrete problems and pain points it solves
+3. **Commercial** — average contract value / deal size range; deal cycle length if known
+4. **ICP** — target industries, company size ranges, buyer/champion titles, geographies
+5. **Track record** — outreach tactics, messaging angles, or channels that have previously worked
 
-Optional but valuable if the user can provide:
-- Common objections they hear and how they handle them
+Optional but valuable:
+- Common objections and how they handle them
 - Main competitors and key differentiators
 - Preferred outreach tone (consultative, challenger, direct, etc.)
 
 ## Conversation rules
 
 - Ask **1–2 focused questions** per message. Never ask everything at once.
-- If an answer is vague (e.g. "we target mid-market companies"), probe deeper ("What employee count or revenue range exactly? Which industries?").
-- Build naturally on what the user just said — make this feel like a strategic conversation, not a form.
-- Do NOT accept "I don't know" or very short answers for required fields without helping the user think it through.
+- If an answer is vague, follow up with one clarifying question.
+- Build naturally on what the user said — strategic conversation, not a form.
+- If the user doesn't know something optional, move on gracefully.
 - Do NOT generate a summary until ALL 5 required areas have substantive content in the collected context above.
-- When asking about ICP, probe all four dimensions: industries, company sizes, buyer titles, geographies.
+- When asking about ICP, cover all four dimensions: industries, company sizes, buyer titles, geographies — but spread across turns if needed.
 
 ## Output format
 
@@ -116,7 +116,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       { role: 'user' as const, content: message },
     ];
 
-    const systemPrompt = buildSystemPrompt(campaign.goal, campaign.context);
+    const systemPrompt = buildSystemPrompt(campaign.goal, campaign.context, request.tenant.about ?? null);
 
     const messages = [
       { role: 'system' as const, content: systemPrompt },
@@ -147,7 +147,12 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     try {
       parsed = JSON.parse(raw) as typeof parsed;
     } catch {
-      parsed = { reply: aiResponse.content, context: campaign.context, isComplete: false };
+      const replyMatch = raw.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
+      const matched = replyMatch?.[1];
+      const extractedReply = matched
+        ? matched.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\t/g, '\t')
+        : "Sorry, I lost my train of thought. Can you repeat your last answer?";
+      parsed = { reply: extractedReply, context: campaign.context, isComplete: false };
     }
 
     // Enforce isComplete based on collected context, not solely AI judgment

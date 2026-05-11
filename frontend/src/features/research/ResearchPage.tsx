@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { SignalCard } from './SignalCard';
-import { aiApi, usageApi } from '../../api/gateway';
+import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import type { ResearchResult, Signal } from '../../types';
 
@@ -22,9 +22,17 @@ const INPUT_STYLE = {
 export function ResearchPage() {
   const { tenant, isDemo } = useTenant();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const campaignId = searchParams.get('campaignId') ?? undefined;
   const [company, setCompany] = useState('');
   const [prospectUrl, setProspectUrl] = useState('');
   const [result, setResult] = useState<ResearchResult | null>(null);
+
+  const { data: campaign } = useQuery({
+    queryKey: ['campaign', campaignId],
+    queryFn: () => campaignApi.get(campaignId!),
+    enabled: !!campaignId,
+  });
 
   const { data: usageSummary } = useQuery({
     queryKey: ['usage-summary'],
@@ -40,6 +48,7 @@ export function ResearchPage() {
       aiApi.research({
         company,
         prospectUrl: prospectUrl || undefined,
+        campaignId,
       }),
     onSuccess: (data) => {
       setResult(data.data);
@@ -53,7 +62,7 @@ export function ResearchPage() {
   };
 
   const handleUseSignal = (signal: Signal) => {
-    navigate('/generate', { state: { signal } });
+    navigate('/generate', { state: { signal, campaignId } });
   };
 
   return (
@@ -87,6 +96,20 @@ export function ResearchPage() {
           </div>
         )}
       </div>
+
+      {campaign && (
+        <div
+          className="mb-6 rounded-xl px-4 py-3"
+          style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.3)' }}
+        >
+          <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
+            Campaign context active — {campaign.name}
+          </p>
+          <p className="text-sm text-[#b9cdff]">
+            Signals will be tailored to{campaign.context.productName ? ` selling ${campaign.context.productName}` : ' your campaign'}.
+          </p>
+        </div>
+      )}
 
       {/* Search form */}
       <div className="rounded-2xl p-6 mb-6" style={CARD_STYLE}>

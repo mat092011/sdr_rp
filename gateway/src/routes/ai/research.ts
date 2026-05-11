@@ -4,11 +4,13 @@ import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
+import { getCampaign } from '../../services/campaign.service.js';
 
 const schema = z.object({
   company: z.string().min(1),
   prospectName: z.string().optional(),
   prospectUrl: z.string().url().optional(),
+  campaignId: z.string().uuid().optional(),
 });
 
 export async function researchRoutes(fastify: FastifyInstance) {
@@ -19,6 +21,9 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
+    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
+    const campaignCtx = campaign?.context;
+
     const systemPrompt = `You are a B2B sales intelligence analyst. When given a company name or prospect, you identify sales signals and score them. Return structured JSON only.`;
 
     const userPrompt = `
@@ -26,7 +31,11 @@ Research this prospect for B2B outreach:
 Company: ${body.company}
 ${body.prospectName ? `Prospect: ${body.prospectName}` : ''}
 ${body.prospectUrl ? `Profile URL: ${body.prospectUrl}` : ''}
-
+${campaignCtx?.productName ? `\nProduct being sold: ${campaignCtx.productName}` : ''}
+${campaignCtx?.productDescription ? `Product description: ${campaignCtx.productDescription}` : ''}
+${campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join(', ')}` : ''}
+${campaignCtx?.icp?.industries?.length ? `Target industries: ${campaignCtx.icp.industries.join(', ')}` : ''}
+${campaignCtx ? '\nFocus signals that are most relevant to selling this specific product to this type of buyer.' : ''}
 Return a JSON object with this exact structure:
 {
   "company": "company name",

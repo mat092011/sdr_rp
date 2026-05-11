@@ -51,7 +51,8 @@
       "Bash(graphify query *)",
       "Bash(graphify path *)",
       "Bash(graphify explain *)",
-      "Bash(python3 *)"
+      "Bash(python3 *)",
+      "Skill(update-config)"
     ]
   }
 }

@@ -211,6 +211,7 @@ export const aiApi = {
     framework: EmailFramework;
     senderName?: string;
     senderTitle?: string;
+    campaignId?: string;
   }) =>
     gatewayFetch<{ content: string; framework: EmailFramework; model: string }>(
       '/ai/generate-emails',
@@ -220,7 +221,7 @@ export const aiApi = {
       },
     ),
 
-  research: (data: { company: string; prospectName?: string; prospectUrl?: string }) =>
+  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string }) =>
     gatewayFetch<{ data: ResearchResult; model: string }>('/ai/research', {
       method: 'POST',
       body: JSON.stringify(data),

@@ -4,6 +4,7 @@ import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
+import { getCampaign } from '../../services/campaign.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -14,6 +15,7 @@ const schema = z.object({
   framework: z.enum(['A', 'B', 'C', 'D']),
   senderName: z.string().optional(),
   senderTitle: z.string().optional(),
+  campaignId: z.string().uuid().optional(),
 });
 
 const FRAMEWORK_PROMPTS: Record<string, string> = {
@@ -31,6 +33,9 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
+    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
+    const campaignCtx = campaign?.context;
+
     const systemPrompt = `You are an expert B2B cold email copywriter. You write concise, personalized, conversion-focused cold emails. Never use generic openers like "I hope this finds you well." Always be specific.`;
 
     const userPrompt = `
@@ -38,6 +43,10 @@ Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}
 ${body.signal ? `Trigger/Signal: ${body.signal}` : ''}
 ${body.socialProof ? `Social proof to use: ${body.socialProof}` : ''}
 ${body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : ''}
+${campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : ''}
+${campaignCtx?.productDescription ? `What it does: ${campaignCtx.productDescription}` : ''}
+${campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join('; ')}` : ''}
+${campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : ''}
 
 ${FRAMEWORK_PROMPTS[body.framework]}
 

@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
-import { aiApi, usageApi } from '../../api/gateway';
+import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import type { EmailFramework, Signal } from '../../types';
 import type { ProspectFormData } from './ProspectForm';
 
 interface LocationState {
   signal?: Signal;
+  campaignId?: string;
 }
 
 const CARD_STYLE = {
@@ -22,7 +23,15 @@ const CARD_STYLE = {
 export function GeneratePage() {
   const { tenant, isDemo } = useTenant();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const locationState = location.state as LocationState | null;
+  const campaignId = locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
+
+  const { data: campaign } = useQuery({
+    queryKey: ['campaign', campaignId],
+    queryFn: () => campaignApi.get(campaignId!),
+    enabled: !!campaignId,
+  });
 
   const [result, setResult] = useState<{ content: string; framework: EmailFramework } | null>(null);
 
@@ -53,6 +62,7 @@ export function GeneratePage() {
         framework: data.framework,
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
+        campaignId,
       }),
     onSuccess: (data) => {
       setResult({ content: data.content, framework: data.framework });
@@ -97,6 +107,20 @@ export function GeneratePage() {
           </div>
         )}
       </div>
+
+      {campaign && (
+        <div
+          className="mb-4 rounded-xl px-4 py-3"
+          style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.3)' }}
+        >
+          <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
+            Campaign context active — {campaign.name}
+          </p>
+          <p className="text-sm text-[#b9cdff]">
+            Emails will be written for{campaign.context.productName ? ` ${campaign.context.productName}` : ' your campaign product'}.
+          </p>
+        </div>
+      )}
 
       {locationState?.signal && (
         <div
