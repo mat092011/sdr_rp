@@ -256,7 +256,7 @@ export function TrainPage() {
         </div>
         <TranscriptPanel
           transcript={session.transcript}
-          streamingContent={ttsQueue.isPlaying ? streamingContent : undefined}
+          streamingContent={streamingContent || undefined}
           interimTranscript={isRecording ? interimTranscript : undefined}
         />
       </div>
