@@ -77,7 +77,7 @@ export async function coachRoutes(fastify: FastifyInstance) {
     const prompts = await getTrainPrompts(tenant.id);
     const systemPrompt = prompts.coach_system;
 
-    const pillars = CALL_TYPE_PILLARS[body.callType] ?? CALL_TYPE_PILLARS['cold_call'];
+    const pillars = CALL_TYPE_PILLARS[body.callType] ?? CALL_TYPE_PILLARS['cold_call']!;
     const pillarsSchema = pillars
       .map((p) => `    "${p.key}": { "score": <0-10>, "feedback": "feedback on: ${p.description}" }`)
       .join(',\n');

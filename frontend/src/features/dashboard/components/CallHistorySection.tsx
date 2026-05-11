@@ -51,14 +51,27 @@ export function PillarBar({ label, score }: { label: string; score: number }) {
   );
 }
 
+const PILLAR_LABELS: Record<string, string> = {
+  hook: 'Hook', permissionToTalk: 'Permission to Talk', qualification: 'Qualification',
+  valueTeaser: 'Value Teaser', nextStepBooking: 'Next Step',
+  questionQuality: 'Question Quality', activeListening: 'Active Listening',
+  painUncovering: 'Pain Uncovering', stakeholderMapping: 'Stakeholder Mapping', nextSteps: 'Next Steps',
+  personalization: 'Personalization', storytelling: 'Storytelling', featureBenefit: 'Feature → Benefit',
+  handlingQuestions: 'Handling Questions', callToAction: 'Call to Action',
+  trialClose: 'Trial Close', urgency: 'Urgency', objectionHandling: 'Objection Handling',
+  valueReaffirmation: 'Value Reaffirmation', commitment: 'Commitment',
+  anchoring: 'Anchoring', concessionManagement: 'Concessions', valueVsPrice: 'Value vs Price',
+  walkAwayDiscipline: 'Walk-Away Discipline', dealStructure: 'Deal Structure',
+  listensFirst: 'Listens First', acknowledgment: 'Acknowledgment', reframe: 'Reframe',
+  evidence: 'Evidence', moveForward: 'Move Forward',
+};
+
 export function ReportDetail({ report }: { report: CoachingReport }) {
-  const pillars = [
-    { label: 'Opening', score: report.pillars.opening.score, feedback: report.pillars.opening.feedback },
-    { label: 'Discovery', score: report.pillars.discovery.score, feedback: report.pillars.discovery.feedback },
-    { label: 'Value Prop', score: report.pillars.valueProposition.score, feedback: report.pillars.valueProposition.feedback },
-    { label: 'Objections', score: report.pillars.objectionHandling.score, feedback: report.pillars.objectionHandling.feedback },
-    { label: 'Closing', score: report.pillars.closing.score, feedback: report.pillars.closing.feedback },
-  ];
+  const pillars = Object.entries(report.pillars).map(([key, data]) => ({
+    label: PILLAR_LABELS[key] ?? key,
+    score: data.score,
+    feedback: data.feedback,
+  }));
   return (
     <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgba(77,120,255,0.12)' }}>
       <p className="text-sm leading-relaxed" style={{ color: '#b9cdff' }}>{report.summary}</p>
@@ -154,9 +167,9 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
   );
 }
 
-export function CallHistorySection() {
+export function CallHistorySection({ limit = 10 }: { limit?: number }) {
   const [page, setPage] = useState(1);
-  const LIMIT = 10;
+  const LIMIT = limit;
   const { data, isLoading, error } = useQuery({
     queryKey: ['call-reports', page],
     queryFn: () => reportsApi.getAll({ page, limit: LIMIT }),

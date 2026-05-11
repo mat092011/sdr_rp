@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import type { CallType, Difficulty } from '../../types';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useCallSession } from './useCallSession';
 import type { CallConfig } from './useCallSession';
@@ -18,6 +19,8 @@ import { HoldToRecordButton } from './components/HoldToRecordButton';
 export function TrainPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const locationState = location.state as { callType?: CallType; difficulty?: Difficulty } | null;
   const campaignId = searchParams.get('campaignId');
   const { isDemo, tenant } = useTenant();
 
@@ -150,6 +153,8 @@ export function TrainPage() {
         )}
         <SetupScreen
           initialPersona={campaignInitialPersona}
+          initialCallType={locationState?.callType}
+          initialDifficulty={locationState?.difficulty}
           campaignName={campaign?.name}
           campaignContext={campaignContext}
           onStart={async (config: CallConfig) => {

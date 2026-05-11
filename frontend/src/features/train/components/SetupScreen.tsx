@@ -78,13 +78,15 @@ export const DIFFICULTY_BORDER: Record<Difficulty, { active: string; inactive: s
 interface SetupScreenProps {
   onStart: (config: CallConfig) => void;
   initialPersona?: { name: string; title: string; company: string };
+  initialCallType?: CallType;
+  initialDifficulty?: Difficulty;
   campaignName?: string;
   campaignContext?: CallConfig['campaignContext'];
 }
 
-export function SetupScreen({ onStart, initialPersona, campaignName, campaignContext }: SetupScreenProps) {
-  const [callType, setCallType] = useState<CallType>('cold_call');
-  const [difficulty, setDifficulty] = useState<Difficulty>(2);
+export function SetupScreen({ onStart, initialPersona, initialCallType, initialDifficulty, campaignName, campaignContext }: SetupScreenProps) {
+  const [callType, setCallType] = useState<CallType>(initialCallType ?? 'cold_call');
+  const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty ?? 2);
   const [language, setLanguage] = useState('en');
   const [personaName, setPersonaName] = useState(initialPersona?.name ?? '');
   const [personaTitle, setPersonaTitle] = useState(initialPersona?.title ?? '');
