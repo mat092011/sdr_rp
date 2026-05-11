@@ -20,6 +20,39 @@ interface LocationState {
 
 const PILLAR_COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#f59e0b', '#10b981'];
 
+const PILLAR_LABELS: Record<string, string> = {
+  hook: 'Hook',
+  permissionToTalk: 'Permission to Talk',
+  qualification: 'Qualification',
+  valueTeaser: 'Value Teaser',
+  nextStepBooking: 'Next Step',
+  questionQuality: 'Question Quality',
+  activeListening: 'Active Listening',
+  painUncovering: 'Pain Uncovering',
+  stakeholderMapping: 'Stakeholder Mapping',
+  nextSteps: 'Next Steps',
+  personalization: 'Personalization',
+  storytelling: 'Storytelling',
+  featureBenefit: 'Feature → Benefit',
+  handlingQuestions: 'Handling Questions',
+  callToAction: 'Call to Action',
+  trialClose: 'Trial Close',
+  urgency: 'Urgency',
+  objectionHandling: 'Objection Handling',
+  valueReaffirmation: 'Value Reaffirmation',
+  commitment: 'Commitment',
+  anchoring: 'Anchoring',
+  concessionManagement: 'Concessions',
+  valueVsPrice: 'Value vs Price',
+  walkAwayDiscipline: 'Walk-Away Discipline',
+  dealStructure: 'Deal Structure',
+  listensFirst: 'Listens First',
+  acknowledgment: 'Acknowledgment',
+  reframe: 'Reframe',
+  evidence: 'Evidence',
+  moveForward: 'Move Forward',
+};
+
 export function ReportPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -98,13 +131,11 @@ export function ReportPage() {
 
   if (!report) return null;
 
-  const pillars = [
-    { key: 'opening', label: 'Opening', data: report.pillars.opening },
-    { key: 'discovery', label: 'Discovery', data: report.pillars.discovery },
-    { key: 'valueProposition', label: 'Value Prop', data: report.pillars.valueProposition },
-    { key: 'objectionHandling', label: 'Objections', data: report.pillars.objectionHandling },
-    { key: 'closing', label: 'Closing', data: report.pillars.closing },
-  ];
+  const pillars = Object.entries(report.pillars).map(([key, data]) => ({
+    key,
+    label: PILLAR_LABELS[key] ?? key,
+    data,
+  }));
 
   const chartData = pillars.map((p) => ({ name: p.label, score: p.data.score }));
 

@@ -24,10 +24,49 @@ export const CALL_TYPES: { id: CallType; label: string }[] = [
   { id: 'objection_handling', label: 'Objection Handling' },
 ];
 
-export const DIFFICULTIES: { id: Difficulty; label: string; desc: string; color: string; activeColor: string }[] = [
-  { id: 1, label: 'Warm', desc: 'Open, curious, easy to engage', color: 'rgba(34,197,94,0.12)', activeColor: 'rgba(34,197,94,0.25)' },
-  { id: 2, label: 'Realistic', desc: 'Skeptical, guarded, standard resistance', color: 'rgba(234,179,8,0.12)', activeColor: 'rgba(234,179,8,0.25)' },
-  { id: 3, label: 'Brutal', desc: 'Hostile, dismissive, looking for an exit', color: 'rgba(239,68,68,0.12)', activeColor: 'rgba(239,68,68,0.25)' },
+export const CALL_TYPE_INFO: Record<CallType, { description: string; pillars: string[] }> = {
+  cold_call: {
+    description: 'Interrupt a stranger, earn 30 seconds, book the meeting.',
+    pillars: ['Hook', 'Permission to Talk', 'Qualification', 'Value Teaser', 'Next Step'],
+  },
+  discovery: {
+    description: 'Uncover pain, map stakeholders, earn the demo.',
+    pillars: ['Question Quality', 'Active Listening', 'Pain Uncovering', 'Stakeholder Mapping', 'Next Steps'],
+  },
+  demo: {
+    description: 'Show the product through the lens of their pain.',
+    pillars: ['Personalization', 'Storytelling', 'Feature → Benefit', 'Handling Questions', 'Call to Action'],
+  },
+  closing: {
+    description: 'Remove final blockers and get a decision.',
+    pillars: ['Trial Close', 'Urgency', 'Objection Handling', 'Value Reaffirmation', 'Commitment'],
+  },
+  negotiation: {
+    description: 'Protect value while building a deal both sides want.',
+    pillars: ['Anchoring', 'Concessions', 'Value vs Price', 'Walk-Away Discipline', 'Deal Structure'],
+  },
+  objection_handling: {
+    description: 'Defuse resistance and move the deal forward.',
+    pillars: ['Listens First', 'Acknowledgment', 'Reframe', 'Evidence', 'Move Forward'],
+  },
+};
+
+export const DIFFICULTIES: { id: Difficulty; label: string; desc: string; tips: string[]; color: string; activeColor: string }[] = [
+  {
+    id: 1, label: 'Warm', desc: 'Open, curious, easy to engage',
+    tips: ['Asks clarifying questions', 'Willing to share context', 'Open to scheduling next steps'],
+    color: 'rgba(34,197,94,0.12)', activeColor: 'rgba(34,197,94,0.25)',
+  },
+  {
+    id: 2, label: 'Realistic', desc: 'Skeptical, guarded, standard resistance',
+    tips: ['Busy — limited patience', 'Pushes back on price and timing', 'Needs a clear reason to continue'],
+    color: 'rgba(234,179,8,0.12)', activeColor: 'rgba(234,179,8,0.25)',
+  },
+  {
+    id: 3, label: 'Brutal', desc: 'Hostile, dismissive, looking for an exit',
+    tips: ['Tries to end call immediately', 'Dismisses claims and social proof', 'Compares you aggressively to competitors'],
+    color: 'rgba(239,68,68,0.12)', activeColor: 'rgba(239,68,68,0.25)',
+  },
 ];
 
 export const DIFFICULTY_BORDER: Record<Difficulty, { active: string; inactive: string; text: string }> = {
@@ -108,6 +147,24 @@ export function SetupScreen({ onStart, initialPersona, campaignName, campaignCon
               </button>
             ))}
           </div>
+          {/* Call type info */}
+          <div
+            className="mt-3 rounded-xl px-4 py-3 space-y-2"
+            style={{ background: 'rgba(0, 51, 230, 0.08)', border: '1px solid rgba(77, 120, 255, 0.15)' }}
+          >
+            <p className="text-xs text-[#85a8ff]">{CALL_TYPE_INFO[callType].description}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {CALL_TYPE_INFO[callType].pillars.map((pillar) => (
+                <span
+                  key={pillar}
+                  className="text-xs px-2 py-0.5 rounded-md font-medium"
+                  style={{ background: 'rgba(77, 120, 255, 0.15)', color: '#a5b8ff' }}
+                >
+                  {pillar}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Difficulty */}
@@ -138,6 +195,26 @@ export function SetupScreen({ onStart, initialPersona, campaignName, campaignCon
               );
             })}
           </div>
+          {/* Difficulty tips */}
+          {(() => {
+            const d = DIFFICULTIES.find((d) => d.id === difficulty)!;
+            const borders = DIFFICULTY_BORDER[difficulty];
+            return (
+              <div
+                className="mt-3 rounded-xl px-4 py-3"
+                style={{ background: d.color, border: `1px solid ${borders.inactive}` }}
+              >
+                <ul className="space-y-1">
+                  {d.tips.map((tip) => (
+                    <li key={tip} className="flex items-start gap-2 text-xs" style={{ color: 'rgba(240,244,255,0.65)' }}>
+                      <span style={{ color: borders.text }} className="mt-0.5 flex-shrink-0">›</span>
+                      {tip}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Prospect details */}
