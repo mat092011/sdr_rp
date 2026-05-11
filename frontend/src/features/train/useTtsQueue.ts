@@ -11,77 +11,63 @@ const canStream =
 
 type Slot = { url: string; cleanup: () => void } | null | undefined;
 
-async function pipeToMediaSource(
+function pipeToMediaSource(
   ms: MediaSource,
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
-  onFirstChunk: () => void,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    ms.addEventListener(
-      'sourceopen',
-      () => {
-        let sb: SourceBuffer;
-        try {
-          sb = ms.addSourceBuffer(MS_MIME);
-        } catch (e) {
-          reject(e);
-          return;
+): void {
+  ms.addEventListener(
+    'sourceopen',
+    () => {
+      let sb: SourceBuffer;
+      try {
+        sb = ms.addSourceBuffer(MS_MIME);
+      } catch {
+        return;
+      }
+
+      const queue: Uint8Array<ArrayBuffer>[] = [];
+      let appending = false;
+      let streamDone = false;
+
+      const flush = () => {
+        if (appending || queue.length === 0) return;
+        appending = true;
+        sb.appendBuffer(queue.shift()!);
+      };
+
+      sb.addEventListener('updateend', () => {
+        appending = false;
+        if (queue.length > 0) {
+          flush();
+        } else if (streamDone && ms.readyState === 'open') {
+          ms.endOfStream();
         }
+      });
 
-        const queue: Uint8Array<ArrayBuffer>[] = [];
-        let appending = false;
-        let streamDone = false;
-        let firstChunk = true;
-
-        const flush = () => {
-          if (appending || queue.length === 0) return;
-          appending = true;
-          sb.appendBuffer(queue.shift()!);
-        };
-
-        sb.addEventListener('updateend', () => {
-          appending = false;
-          if (firstChunk) {
-            firstChunk = false;
-            onFirstChunk();
-          }
-          if (queue.length > 0) {
-            flush();
-          } else if (streamDone) {
-            if (ms.readyState === 'open') ms.endOfStream();
-            resolve();
-          }
-        });
-
-        const reader = body.getReader();
-        void (async () => {
-          try {
-            while (true) {
-              if (signal.aborted) {
-                reader.cancel();
-                break;
+      const reader = body.getReader();
+      void (async () => {
+        try {
+          while (true) {
+            if (signal.aborted) { reader.cancel(); break; }
+            const { done, value } = await reader.read();
+            if (done) {
+              streamDone = true;
+              if (!appending && queue.length === 0 && ms.readyState === 'open') {
+                ms.endOfStream();
               }
-              const { done, value } = await reader.read();
-              if (done) {
-                streamDone = true;
-                if (!appending && queue.length === 0) {
-                  if (ms.readyState === 'open') ms.endOfStream();
-                  resolve();
-                }
-                break;
-              }
-              queue.push(value as Uint8Array<ArrayBuffer>);
-              flush();
+              break;
             }
-          } catch (e) {
-            reject(e);
+            queue.push(value as Uint8Array<ArrayBuffer>);
+            flush();
           }
-        })();
-      },
-      { once: true },
-    );
-  });
+        } catch {
+          // stream aborted or network error — audio element handles stall
+        }
+      })();
+    },
+    { once: true },
+  );
 }
 
 export function useTtsQueue(audioRef: RefObject<HTMLAudioElement | null>, voice: TtsVoice = 'nova') {
@@ -100,17 +86,18 @@ export function useTtsQueue(audioRef: RefObject<HTMLAudioElement | null>, voice:
     const idx = nextPlayIndex.current;
     if (idx >= nextEnqueueIndex.current) return;
     const slot = slots.current[idx];
-    if (slot === undefined) return; // not ready yet
+    if (slot === undefined) return;
 
     nextPlayIndex.current++;
 
     if (!slot) {
-      tryPlayOrdered(); // failed — skip
+      tryPlayOrdered();
       return;
     }
 
     isPlayingRef.current = true;
     setIsPlaying(true);
+    // Setting src here triggers MediaSource sourceopen → piping starts
     audioRef.current.src = slot.url;
     audioRef.current.onended = () => {
       slot.cleanup();
@@ -138,27 +125,18 @@ export function useTtsQueue(audioRef: RefObject<HTMLAudioElement | null>, voice:
         try {
           if (canStream) {
             const res = await aiApi.ttsFetch(text, voice, ctrl.signal);
+            if (resetRequestedRef.current) return;
             if (!res.body) throw new Error('no body');
 
             const ms = new MediaSource();
             const url = URL.createObjectURL(ms);
             const cleanup = () => URL.revokeObjectURL(url);
 
-            // Start piping — slot becomes ready on first appended chunk
-            void pipeToMediaSource(ms, res.body, ctrl.signal, () => {
-              if (resetRequestedRef.current) { cleanup(); return; }
-              slots.current[idx] = { url, cleanup };
-              tryPlayOrdered();
-            }).catch(() => {
-              if (slots.current[idx] === undefined) {
-                // first chunk never arrived
-                slots.current[idx] = null;
-                cleanup();
-                tryPlayOrdered();
-              }
-            });
+            // Slot ready immediately — sourceopen fires when audio.src is set in tryPlayOrdered
+            slots.current[idx] = { url, cleanup };
+            pipeToMediaSource(ms, res.body, ctrl.signal);
+            tryPlayOrdered();
           } else {
-            // Fallback: buffer full blob (Safari, Firefox)
             const blob = await aiApi.tts(text, voice, ctrl.signal);
             if (resetRequestedRef.current) return;
             const url = URL.createObjectURL(blob);
