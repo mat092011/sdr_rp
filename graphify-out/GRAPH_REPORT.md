@@ -1,72 +1,83 @@
 # Graph Report - .  (2026-05-11)
 
 ## Corpus Check
-- 167 files · ~62,861 words
+- 123 files · ~0 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 744 nodes · 1406 edges · 58 communities (37 shown, 21 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 45 edges (avg confidence: 0.89)
+- 825 nodes · 1565 edges · 71 communities (50 shown, 21 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 49 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- [[_COMMUNITY_AI Chat + Train Routes|AI Chat + Train Routes]]
-- [[_COMMUNITY_Admin + Gateway Core|Admin + Gateway Core]]
 - [[_COMMUNITY_Landing Page Components|Landing Page Components]]
-- [[_COMMUNITY_DB Schema + Prompt Concepts|DB Schema + Prompt Concepts]]
-- [[_COMMUNITY_Report + Scoring UI|Report + Scoring UI]]
-- [[_COMMUNITY_Frontend API Client Layer|Frontend API Client Layer]]
+- [[_COMMUNITY_App Shell & API Layer|App Shell & API Layer]]
 - [[_COMMUNITY_Call Simulator UI|Call Simulator UI]]
-- [[_COMMUNITY_App Shell Layout|App Shell Layout]]
-- [[_COMMUNITY_Campaign Feature|Campaign Feature]]
-- [[_COMMUNITY_User Auth + Routing|User Auth + Routing]]
-- [[_COMMUNITY_Prompt System + AI Keys|Prompt System + AI Keys]]
-- [[_COMMUNITY_Dashboard UI|Dashboard UI]]
-- [[_COMMUNITY_Campaign Chat AI Route|Campaign Chat AI Route]]
-- [[_COMMUNITY_Landing Marketing Components|Landing Marketing Components]]
-- [[_COMMUNITY_Encryption + Tenant Service|Encryption + Tenant Service]]
-- [[_COMMUNITY_Types + Config Layer|Types + Config Layer]]
-- [[_COMMUNITY_Admin Pages|Admin Pages]]
-- [[_COMMUNITY_Call Report UI|Call Report UI]]
-- [[_COMMUNITY_Auth Login Flow|Auth Login Flow]]
-- [[_COMMUNITY_Auth Invite + Reset|Auth Invite + Reset]]
-- [[_COMMUNITY_User Management Modals|User Management Modals]]
-- [[_COMMUNITY_Train Prompts Admin|Train Prompts Admin]]
-- [[_COMMUNITY_Sidebar Context|Sidebar Context]]
-- [[_COMMUNITY_Upgrade Modal + UI Store|Upgrade Modal + UI Store]]
-- [[_COMMUNITY_Tenant Admin Modals|Tenant Admin Modals]]
-- [[_COMMUNITY_Auth Form Components|Auth Form Components]]
-- [[_COMMUNITY_Usage Aggregation (pg_cron)|Usage Aggregation (pg_cron)]]
+- [[_COMMUNITY_DB Schema & Behavior Config|DB Schema & Behavior Config]]
+- [[_COMMUNITY_Call Reports UI|Call Reports UI]]
+- [[_COMMUNITY_AI Backend Routes|AI Backend Routes]]
+- [[_COMMUNITY_Campaigns Feature|Campaigns Feature]]
+- [[_COMMUNITY_AI Chat Prompt Engine|AI Chat Prompt Engine]]
+- [[_COMMUNITY_React Query & Usage|React Query & Usage]]
+- [[_COMMUNITY_Email Generation Feature|Email Generation Feature]]
+- [[_COMMUNITY_AI Service Layer|AI Service Layer]]
+- [[_COMMUNITY_Prompt Config & DB Auth|Prompt Config & DB Auth]]
+- [[_COMMUNITY_Metric Visualizations|Metric Visualizations]]
+- [[_COMMUNITY_Campaign AI Chat|Campaign AI Chat]]
+- [[_COMMUNITY_Gateway Core Plugins|Gateway Core Plugins]]
+- [[_COMMUNITY_Landing Page Sections|Landing Page Sections]]
+- [[_COMMUNITY_API Type Definitions|API Type Definitions]]
+- [[_COMMUNITY_Tenant Management UI|Tenant Management UI]]
+- [[_COMMUNITY_Config & Shared Types|Config & Shared Types]]
+- [[_COMMUNITY_Auth Context & Guards|Auth Context & Guards]]
+- [[_COMMUNITY_Sidebar State|Sidebar State]]
+- [[_COMMUNITY_Gateway Plugins & Services|Gateway Plugins & Services]]
+- [[_COMMUNITY_Admin User Management|Admin User Management]]
+- [[_COMMUNITY_Post-Call Report UI|Post-Call Report UI]]
+- [[_COMMUNITY_Auth Login UI|Auth Login UI]]
+- [[_COMMUNITY_Tenant Admin & Demo Mode|Tenant Admin & Demo Mode]]
+- [[_COMMUNITY_Tenant Service|Tenant Service]]
+- [[_COMMUNITY_Auth Flow Pages|Auth Flow Pages]]
+- [[_COMMUNITY_Train Prompt Management|Train Prompt Management]]
+- [[_COMMUNITY_Gateway Bootstrap|Gateway Bootstrap]]
+- [[_COMMUNITY_Score Meters|Score Meters]]
+- [[_COMMUNITY_Super Admin Dashboard|Super Admin Dashboard]]
+- [[_COMMUNITY_Tenant Context|Tenant Context]]
+- [[_COMMUNITY_Dev Infrastructure|Dev Infrastructure]]
+- [[_COMMUNITY_Upgrade Modal & UI Store|Upgrade Modal & UI Store]]
+- [[_COMMUNITY_Admin Tenant Tabs|Admin Tenant Tabs]]
+- [[_COMMUNITY_Auth Forms|Auth Forms]]
+- [[_COMMUNITY_Usage Aggregation|Usage Aggregation]]
 - [[_COMMUNITY_Vite Env Types|Vite Env Types]]
 - [[_COMMUNITY_App Entry Point|App Entry Point]]
-- [[_COMMUNITY_Prompt Matrix Editor|Prompt Matrix Editor]]
-- [[_COMMUNITY_User Role Components|User Role Components]]
+- [[_COMMUNITY_Admin Prompt Editor|Admin Prompt Editor]]
+- [[_COMMUNITY_Admin Users Tab|Admin Users Tab]]
 - [[_COMMUNITY_Campaign Pages|Campaign Pages]]
-- [[_COMMUNITY_Campaign Message Components|Campaign Message Components]]
-- [[_COMMUNITY_Campaign Card + Status|Campaign Card + Status]]
-- [[_COMMUNITY_App Brand + HTML|App Brand + HTML]]
-- [[_COMMUNITY_Build Config|Build Config]]
-- [[_COMMUNITY_Auth Password Pages|Auth Password Pages]]
-- [[_COMMUNITY_Platform Landing Mock|Platform Landing Mock]]
-- [[_COMMUNITY_Research Feature|Research Feature]]
+- [[_COMMUNITY_Campaign Types|Campaign Types]]
+- [[_COMMUNITY_Campaign Messages|Campaign Messages]]
+- [[_COMMUNITY_Brand Identity|Brand Identity]]
+- [[_COMMUNITY_CSS Config|CSS Config]]
+- [[_COMMUNITY_Auth Recovery Pages|Auth Recovery Pages]]
+- [[_COMMUNITY_Landing Admin Demo|Landing Admin Demo]]
+- [[_COMMUNITY_Prospect Research Feature|Prospect Research Feature]]
 - [[_COMMUNITY_Gateway Types|Gateway Types]]
 - [[_COMMUNITY_Docker Services|Docker Services]]
-- [[_COMMUNITY_Usage Tab|Usage Tab]]
+- [[_COMMUNITY_Admin Usage Tab|Admin Usage Tab]]
 - [[_COMMUNITY_Campaign Context Field|Campaign Context Field]]
 - [[_COMMUNITY_Campaign Tags Field|Campaign Tags Field]]
-- [[_COMMUNITY_Landing Page|Landing Page]]
-- [[_COMMUNITY_Pricing Page|Pricing Page]]
-- [[_COMMUNITY_Cap Badge|Cap Badge]]
-- [[_COMMUNITY_Public Footer|Public Footer]]
-- [[_COMMUNITY_Trusted By Section|Trusted By Section]]
+- [[_COMMUNITY_Landing Page Root|Landing Page Root]]
+- [[_COMMUNITY_Landing Pricing Page|Landing Pricing Page]]
+- [[_COMMUNITY_Landing CapBadge|Landing CapBadge]]
+- [[_COMMUNITY_Landing Footer|Landing Footer]]
+- [[_COMMUNITY_Landing TrustedBy|Landing TrustedBy]]
 - [[_COMMUNITY_Profile Section|Profile Section]]
-- [[_COMMUNITY_Frontend Supabase Client|Frontend Supabase Client]]
-- [[_COMMUNITY_UI Store (Zustand)|UI Store (Zustand)]]
+- [[_COMMUNITY_Frontend Supabase Lib|Frontend Supabase Lib]]
+- [[_COMMUNITY_Frontend UI Store|Frontend UI Store]]
 - [[_COMMUNITY_Gateway ESLint|Gateway ESLint]]
 - [[_COMMUNITY_Docker Compose|Docker Compose]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `useTenant()` - 21 edges
+1. `useTenant()` - 23 edges
 2. `useAuth()` - 19 edges
 3. `createAppError()` - 19 edges
 4. `Migration 0012: train_prompts_matrix` - 18 edges
@@ -82,173 +93,213 @@
   frontend/src/types/index.ts → gateway/src/plugins/tenant.plugin.ts
 - `Campaign Service` --calls--> `DB Table: tenants`  [INFERRED]
   gateway/src/services/campaign.service.ts → supabase/migrations/0001_tenants.sql
-- `GenerateMock` --semantically_similar_to--> `FeatureRow`  [INFERRED] [semantically similar]
-  frontend/src/features/landing/components/GenerateMock.tsx → frontend/src/features/landing/components/FeatureRow.tsx
-- `ResearchMock` --semantically_similar_to--> `FeatureRow`  [INFERRED] [semantically similar]
-  frontend/src/features/landing/components/ResearchMock.tsx → frontend/src/features/landing/components/FeatureRow.tsx
-- `TrainMock` --semantically_similar_to--> `FeatureRow`  [INFERRED] [semantically similar]
-  frontend/src/features/landing/components/TrainMock.tsx → frontend/src/features/landing/components/FeatureRow.tsx
+- `FeatureRow` --semantically_similar_to--> `GenerateMock`  [INFERRED] [semantically similar]
+  frontend/src/features/landing/components/FeatureRow.tsx → frontend/src/features/landing/components/GenerateMock.tsx
+- `FeatureRow` --semantically_similar_to--> `ResearchMock`  [INFERRED] [semantically similar]
+  frontend/src/features/landing/components/FeatureRow.tsx → frontend/src/features/landing/components/ResearchMock.tsx
+- `FeatureRow` --semantically_similar_to--> `TrainMock`  [INFERRED] [semantically similar]
+  frontend/src/features/landing/components/FeatureRow.tsx → frontend/src/features/landing/components/TrainMock.tsx
 
 ## Hyperedges (group relationships)
-- **Authentication Gating Components** — protected_route, role_route, auth_context, tenant_context [INFERRED 0.95]
-- **React Context Provider Stack** — auth_context, tenant_context, sidebar_context, app_tsx [EXTRACTED 1.00]
-- **Demo Mode UI Enforcement** — demo_banner, upgrade_modal, gateway_ts, demo_mode_pattern [INFERRED 0.95]
-- **Admin Mutation Modals** — assign_user_modal, edit_tenant_modal, edit_user_modal, invite_modal, gateway_ts [EXTRACTED 1.00]
-- **App Shell Chrome Components** — app_header, app_sidebar, demo_banner, sidebar_context [INFERRED 0.90]
+- **Docker Development Environment (Gateway + Frontend)** — compose_gateway_service, compose_frontend_service, compose_supabase_external [EXTRACTED 0.90]
 
-## Communities (58 total, 21 thin omitted)
+## Communities (71 total, 21 thin omitted)
 
-### Community 0 - "AI Chat + Train Routes"
-Cohesion: 0.05
-Nodes (75): campaignContextSchema, chatRoutes(), DIFFICULTY_LABELS, messageSchema, schema, coachRoutes(), schema, turnSchema (+67 more)
-
-### Community 1 - "Admin + Gateway Core"
-Cohesion: 0.05
-Nodes (63): SuperAdminTab, GatewayError, gatewayFetch(), getToken(), reportsApi, tenantApi, usageApi, UserProfile (+55 more)
-
-### Community 2 - "Landing Page Components"
+### Community 0 - "Landing Page Components"
 Cohesion: 0.07
 Nodes (30): AdminMock(), CapBadge(), Counter(), FAQItem(), FeatureCard(), FeatureRow(), FeaturesSection(), FinalCTASection() (+22 more)
 
-### Community 3 - "DB Schema + Prompt Concepts"
+### Community 1 - "App Shell & API Layer"
+Cohesion: 0.06
+Nodes (56): Gateway API Client, aiApi (gateway), reportsApi (gateway), usageApi (gateway), AppHeader Layout Component, AppShell Provider Nesting Pattern, AppSidebar Layout Component, App (Root Component) (+48 more)
+
+### Community 2 - "Call Simulator UI"
+Cohesion: 0.06
+Nodes (41): aiApi, HoldToRecordButton(), CALL_TYPES, CARD_STYLE, DIFFICULTIES, DIFFICULTY_BORDER, INPUT_STYLE, SetupScreen() (+33 more)
+
+### Community 3 - "DB Schema & Behavior Config"
 Cohesion: 0.07
 Nodes (36): Column: tenants.about, Column: users.about_me, Concept: Call Behavior Matrix, RLS Policy: users_own_campaigns, RLS Policy: train_prompts_tenant_read, Concept: WARMTH_DELTA Scoring, Migration 0010: about_fields, Migration 0011: train_prompts (+28 more)
 
-### Community 4 - "Report + Scoring UI"
-Cohesion: 0.07
-Nodes (24): aiApi, GRADE_COLORS, OverallGauge(), ScoreBar(), TalkRatioBar(), BTN_STYLE, CARD_STYLE, EmailDraftPreview() (+16 more)
+### Community 4 - "Call Reports UI"
+Cohesion: 0.09
+Nodes (19): reportsApi, CALL_TYPE_LABELS, CallHistorySection(), GRADE_STYLES, GRADE_STYLES, GradeBadge(), PillarBar(), CALL_TYPE_LABELS (+11 more)
 
-### Community 5 - "Frontend API Client Layer"
-Cohesion: 0.08
-Nodes (30): Gateway API Client, aiApi (gateway), reportsApi (gateway), usageApi (gateway), AuthContext, TenantContext, CallHistorySection Component, CircleGoalMeter Component (+22 more)
+### Community 5 - "AI Backend Routes"
+Cohesion: 0.14
+Nodes (18): coachRoutes(), schema, turnSchema, FRAMEWORK_PROMPTS, generateEmailsRoutes(), schema, researchRoutes(), schema (+10 more)
 
-### Community 6 - "Call Simulator UI"
-Cohesion: 0.1
-Nodes (22): HoldToRecordButton(), CALL_TYPES, CARD_STYLE, DIFFICULTIES, DIFFICULTY_BORDER, INPUT_STYLE, SetupScreen(), SetupScreenProps (+14 more)
-
-### Community 7 - "App Shell Layout"
-Cohesion: 0.15
-Nodes (26): AppHeader Layout Component, AppShell Provider Nesting Pattern, AppSidebar Layout Component, App (Root Component), AssignUserModal Component, AuthContext, DemoBanner Component, Demo Mode Enforcement Pattern (+18 more)
-
-### Community 8 - "Campaign Feature"
+### Community 6 - "Campaigns Feature"
 Cohesion: 0.12
 Nodes (13): campaignApi, CampaignChatPage(), ChatMessage, CampaignDetailPage(), CampaignsPage(), AssistantMessage(), CampaignCard(), ContextField() (+5 more)
 
-### Community 9 - "User Auth + Routing"
+### Community 7 - "AI Chat Prompt Engine"
 Cohesion: 0.13
-Nodes (18): userApi, Props, ProtectedRoute(), AuthContext, AuthContextValue, AuthProvider(), useAuth(), TenantContext (+10 more)
+Nodes (20): buildChatPromptParts(), campaignContextSchema, chatRoutes(), DIFFICULTY_LABELS, messageSchema, schema, deleteTenantPromptDefault(), deleteTenantPromptOverride() (+12 more)
 
-### Community 10 - "Prompt System + AI Keys"
+### Community 8 - "React Query & Usage"
+Cohesion: 0.14
+Nodes (13): usageApi, ADMIN_LIVE_QUERY, STATIC_QUERY, USER_CONTENT_QUERY, qk, AssignUserModal(), InviteUserGlobalModal(), TenantUsageSummary (+5 more)
+
+### Community 9 - "Email Generation Feature"
+Cohesion: 0.12
+Nodes (15): BTN_STYLE, CARD_STYLE, EmailDraftPreview(), HEADER_STYLE, parseSequence(), Props, CARD_STYLE, LocationState (+7 more)
+
+### Community 10 - "AI Service Layer"
+Cohesion: 0.13
+Nodes (20): chat, chatComplete(), ChatMessage, chatMessages, ChatStreamEvent, client, genAI, genModel (+12 more)
+
+### Community 11 - "Prompt Config & DB Auth"
 Cohesion: 0.12
 Nodes (22): PROMPT_KEYS (authoritative list), resolveApiKey (tenant key в†’ platform fallback), DB Auth Hook Grants, DB Table: call_reports, DB Function: custom_access_token_hook, pg_cron: aggregate_usage_hourly, DB Table: tenant_ai_keys, DB Table: tenants (+14 more)
 
-### Community 11 - "Dashboard UI"
+### Community 12 - "Metric Visualizations"
 Cohesion: 0.15
 Nodes (15): CircleGoalMeter(), FeatureCardProps, IconBriefcase(), IconEnvelope(), IconPhone(), IconSearch(), DEFAULT_GOALS, GoalModal() (+7 more)
 
-### Community 12 - "Campaign Chat AI Route"
+### Community 13 - "Campaign AI Chat"
 Cohesion: 0.16
 Nodes (16): bodySchema, campaignChatRoutes(), campaignRoutes(), createBodySchema, updateBodySchema, Campaign, CampaignContext, CampaignIcp (+8 more)
 
-### Community 13 - "Landing Marketing Components"
+### Community 14 - "Gateway Core Plugins"
+Cohesion: 0.18
+Nodes (15): authPlugin, errorHandler, requireRole(), requireSameTenant(), healthRoutes(), fastify, adminUserRoutes(), aiKeyRoutes() (+7 more)
+
+### Community 15 - "Landing Page Sections"
 Cohesion: 0.11
 Nodes (20): CapBadge, Counter, FAQItem, FeatureCard, FeatureRow, FeaturesSection, FinalCTASection, GenerateMock (+12 more)
 
-### Community 14 - "Encryption + Tenant Service"
-Cohesion: 0.22
-Nodes (17): decrypt(), encrypt(), getKey(), assignOrphanedUser(), createTenant(), CreateTenantParams, getTenantAiKeyStatus(), inviteUser() (+9 more)
+### Community 16 - "API Type Definitions"
+Cohesion: 0.15
+Nodes (16): ChatRequestBody, ChatStreamEvent, GatewayError, gatewayFetch(), getToken(), UserProfile, EditUserModal(), CampaignContext (+8 more)
 
-### Community 15 - "Types + Config Layer"
+### Community 17 - "Tenant Management UI"
+Cohesion: 0.2
+Nodes (12): tenantApi, EditTenantModal(), NewTenantForm, NewTenantModal(), PLAN_COLORS, PlanBadge(), StatusBadge(), TenantAiKeysModal() (+4 more)
+
+### Community 18 - "Config & Shared Types"
 Cohesion: 0.22
 Nodes (19): Frontend Shared Types, Gateway Config (Zod-validated Env), Role Hierarchy & Guards Lib, Gateway Supabase Admin Client, Auth Plugin (JWT + JWKS), Demo Limit Enforcer, Global Error Handler Plugin, Route Guards (requireRole, requireSameTenant, requireTenantConsistency) (+11 more)
 
-### Community 16 - "Admin Pages"
-Cohesion: 0.18
-Nodes (12): SuperAdminPage(), TenantAdminPage(), DemoBanner(), Props, RoleRoute(), useTenant(), GeneratePage(), ResearchPage() (+4 more)
+### Community 19 - "Auth Context & Guards"
+Cohesion: 0.15
+Nodes (14): Props, ProtectedRoute(), AuthContext, AuthContextValue, AuthProvider(), useAuth(), dropdownItemStyle, NAV_LINKS (+6 more)
 
-### Community 17 - "Call Report UI"
+### Community 20 - "Sidebar State"
+Cohesion: 0.16
+Nodes (12): SidebarContext, SidebarContextValue, SidebarProvider(), useSidebar(), AppSidebar(), HIDE_CHROME_PATHS, SIDEBAR_MAIN, AppShellInner() (+4 more)
+
+### Community 21 - "Gateway Plugins & Services"
+Cohesion: 0.16
+Nodes (13): tenantPlugin, TrackParams, FastifyRequest, AiResponse, AppError, DEFAULT_DEMO_LIMITS, DemoLimits, EventType (+5 more)
+
+### Community 22 - "Admin User Management"
+Cohesion: 0.21
+Nodes (11): Tab, InviteModal(), RoleBadge(), Props, RoleRoute(), TrainPromptsTab(), assignableRoles(), canEditUser() (+3 more)
+
+### Community 23 - "Post-Call Report UI"
 Cohesion: 0.15
 Nodes (17): CallHistoryPage, GradeBadge Component, OverallGauge Component, PillarBar Component, ReportCard Component, ReportDetail Component, ReportPage, ScoreBar Component (+9 more)
 
-### Community 18 - "Auth Login Flow"
+### Community 24 - "Auth Login UI"
 Cohesion: 0.16
 Nodes (11): LoginPage(), Tab, ForgotPasswordForm(), ForgotPasswordFormProps, LoginTabs(), LoginTabsProps, Tab, MagicLinkForm() (+3 more)
 
-### Community 19 - "Auth Invite + Reset"
+### Community 25 - "Tenant Admin & Demo Mode"
+Cohesion: 0.17
+Nodes (12): TenantAdminPage(), DemoBanner(), useTenant(), GeneratePage(), CARD_STYLE, INPUT_STYLE, ResearchPage(), FRAMEWORK_LABELS (+4 more)
+
+### Community 26 - "Tenant Service"
+Cohesion: 0.28
+Nodes (14): assignOrphanedUser(), createTenant(), CreateTenantParams, getTenantAiKeyStatus(), inviteUser(), listAllUsers(), listTenants(), listTenantUsers() (+6 more)
+
+### Community 27 - "Auth Flow Pages"
 Cohesion: 0.2
 Nodes (8): AcceptInvitePage(), ResetPasswordPage(), Field(), Section(), supabase, supabaseAnonKey, supabaseUrl, ProfilePage()
 
-### Community 20 - "User Management Modals"
-Cohesion: 0.28
-Nodes (8): Tab, InviteModal(), RoleBadge(), assignableRoles(), canEditUser(), hasRole(), HIERARCHY, UserRole
+### Community 28 - "Train Prompt Management"
+Cohesion: 0.27
+Nodes (8): trainPromptsApi, GlobalTab, MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES, MatrixCellEditor(), PromptEditor(), SYSTEM_PROMPT_META, TrainTab
 
-### Community 21 - "Train Prompts Admin"
-Cohesion: 0.31
-Nodes (8): trainPromptsApi, MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES, MatrixCellEditor(), PromptEditor(), SYSTEM_PROMPT_META, TrainPromptsTab(), TrainTab
+### Community 29 - "Gateway Bootstrap"
+Cohesion: 0.23
+Nodes (7): supabaseAdmin, JWKS, DbCallReport, reportsRoutes(), Config, configSchema, parsed
 
-### Community 22 - "Sidebar Context"
-Cohesion: 0.22
-Nodes (8): SidebarContext, SidebarContextValue, SidebarProvider(), useSidebar(), AppSidebar(), HIDE_CHROME_PATHS, SIDEBAR_MAIN, AppShellInner()
+### Community 30 - "Score Meters"
+Cohesion: 0.19
+Nodes (9): GRADE_COLORS, OverallGauge(), ScoreBar(), TalkRatioBar(), CallSessionData, LocationState, PILLAR_COLORS, ReportPage() (+1 more)
 
-### Community 23 - "Upgrade Modal + UI Store"
+### Community 31 - "Super Admin Dashboard"
+Cohesion: 0.18
+Nodes (7): SuperAdminPage(), SuperAdminTab, GlobalPromptsTab(), TenantsTab(), UsersTab(), client, { listTenantsMock, listAllUsersMock, getAdminUsageMock }
+
+### Community 32 - "Tenant Context"
+Cohesion: 0.2
+Nodes (7): userApi, TenantContext, TenantContextValue, TenantProvider(), client, Consumer(), { getMeMock, tenantGetMeMock, useAuthMock }
+
+### Community 33 - "Dev Infrastructure"
+Cohesion: 0.32
+Nodes (8): Frontend Docker Service, Gateway Docker Service, Supabase (External CLI-managed), Favicon SVG (Network Graph Icon), Google Fonts (Inter, Outfit, Share Tech Mono), React Entry Script (main.tsx), Neurobound Brand Identity, Frontend HTML Entry Point
+
+### Community 34 - "Upgrade Modal & UI Store"
 Cohesion: 0.6
 Nodes (3): UpgradeModal(), UiState, useUiStore
 
-### Community 24 - "Tenant Admin Modals"
+### Community 35 - "Admin Tenant Tabs"
 Cohesion: 0.4
 Nodes (5): NewTenantModal, Shared Badges (PlanBadge, StatusBadge), TenantAiKeysModal, TenantsTab, TenantUsersModal
 
-### Community 25 - "Auth Form Components"
+### Community 36 - "Auth Forms"
 Cohesion: 0.4
 Nodes (5): ForgotPasswordForm, LoginPage, LoginTabs, MagicLinkForm, PasswordForm
 
-### Community 26 - "Usage Aggregation (pg_cron)"
+### Community 37 - "Usage Aggregation"
 Cohesion: 0.67
 Nodes (4): Concept: pg_cron Usage Aggregation, Script: aggregate_usage_now.sql, DB Table: usage_daily, DB Table: usage_events
 
-### Community 29 - "Prompt Matrix Editor"
+### Community 40 - "Admin Prompt Editor"
 Cohesion: 1.0
 Nodes (3): MatrixCellEditor, PromptEditor, TrainPromptsTab
 
-### Community 30 - "User Role Components"
+### Community 41 - "Admin Users Tab"
 Cohesion: 0.67
 Nodes (3): InviteUserGlobalModal, RoleBadge, UsersTab
 
-### Community 31 - "Campaign Pages"
+### Community 42 - "Campaign Pages"
 Cohesion: 0.67
 Nodes (3): CampaignChatPage, CampaignDetailPage, CampaignsPage
 
-### Community 32 - "Campaign Message Components"
-Cohesion: 0.67
-Nodes (3): AssistantMessage Component, SummaryView Component, UserMessage Component
-
-### Community 33 - "Campaign Card + Status"
+### Community 43 - "Campaign Types"
 Cohesion: 1.0
 Nodes (3): CampaignCard Component, StatusBadge Component, Campaign Type
 
-### Community 34 - "App Brand + HTML"
+### Community 44 - "Campaign Messages"
+Cohesion: 0.67
+Nodes (3): AssistantMessage Component, SummaryView Component, UserMessage Component
+
+### Community 45 - "Brand Identity"
 Cohesion: 0.67
 Nodes (3): App Brand: Neurobound, Frontend: favicon.svg, Frontend: index.html
 
 ## Knowledge Gaps
-- **232 isolated node(s):** `queryClient`, `ProtectedRouteConfig`, `PROTECTED_ROUTES`, `HIDE_CHROME_PATHS`, `_h` (+227 more)
+- **264 isolated node(s):** `queryClient`, `ProtectedRouteConfig`, `PROTECTED_ROUTES`, `HIDE_CHROME_PATHS`, `_h` (+259 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `UserRole` connect `User Management Modals` to `Admin Pages`, `User Auth + Routing`, `Admin + Gateway Core`, `AI Chat + Train Routes`?**
-  _High betweenness centrality (0.112) - this node is a cross-community bridge._
-- **Why does `AiProvider` connect `Admin + Gateway Core` to `AI Chat + Train Routes`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
-- **Why does `CampaignStatus` connect `Campaign Chat AI Route` to `AI Chat + Train Routes`, `Admin + Gateway Core`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `UserRole` connect `Admin User Management` to `Tenant Context`, `AI Backend Routes`, `Gateway Core Plugins`, `API Type Definitions`, `Sidebar State`, `Gateway Plugins & Services`, `Gateway Bootstrap`?**
+  _High betweenness centrality (0.113) - this node is a cross-community bridge._
+- **Why does `AiProvider` connect `Tenant Management UI` to `API Type Definitions`, `AI Service Layer`, `Gateway Plugins & Services`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+- **Why does `CampaignStatus` connect `Campaign AI Chat` to `API Type Definitions`, `Gateway Plugins & Services`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **What connects `queryClient`, `ProtectedRouteConfig`, `PROTECTED_ROUTES` to the rest of the system?**
-  _232 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `AI Chat + Train Routes` be split into smaller, more focused modules?**
-  _Cohesion score 0.05 - nodes in this community are weakly interconnected._
-- **Should `Admin + Gateway Core` be split into smaller, more focused modules?**
-  _Cohesion score 0.05 - nodes in this community are weakly interconnected._
+  _264 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Landing Page Components` be split into smaller, more focused modules?**
   _Cohesion score 0.07 - nodes in this community are weakly interconnected._
+- **Should `App Shell & API Layer` be split into smaller, more focused modules?**
+  _Cohesion score 0.06 - nodes in this community are weakly interconnected._
+- **Should `Call Simulator UI` be split into smaller, more focused modules?**
+  _Cohesion score 0.06 - nodes in this community are weakly interconnected._
