@@ -5,8 +5,9 @@ import type { Tenant } from '../../types';
 import { TenantsTab } from './components/TenantsTab';
 import { UsersTab } from './components/UsersTab';
 import { UsageTab } from './components/UsageTab';
+import { GlobalPromptsTab } from './components/GlobalPromptsTab';
 
-type SuperAdminTab = 'tenants' | 'users' | 'usage';
+type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'prompts';
 
 export function SuperAdminPage() {
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('tenants');
@@ -20,6 +21,7 @@ export function SuperAdminPage() {
     { id: 'tenants', label: 'Tenants' },
     { id: 'users', label: 'Users' },
     { id: 'usage', label: 'Usage' },
+    { id: 'prompts', label: 'Prompts' },
   ];
 
   return (
@@ -46,6 +48,7 @@ export function SuperAdminPage() {
       {activeTab === 'tenants' && <TenantsTab />}
       {activeTab === 'users' && <UsersTab tenants={tenants as Tenant[]} />}
       {activeTab === 'usage' && <UsageTab />}
+      {activeTab === 'prompts' && <GlobalPromptsTab />}
     </div>
   );
 }
