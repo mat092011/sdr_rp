@@ -1,3 +1,4 @@
+import { PassThrough } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { chatComplete, chatCompleteStream } from '../../services/ai.service.js';
@@ -115,13 +116,13 @@ export async function chatRoutes(fastify: FastifyInstance) {
     const prompts = await getTrainPrompts(tenant.id);
     const messages = buildChatPromptParts(body, prompts);
 
-    reply.hijack();
-    reply.raw.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
-      'X-Accel-Buffering': 'no',
-    });
+    const sseStream = new PassThrough();
+
+    reply.header('Content-Type', 'text/event-stream');
+    reply.header('Cache-Control', 'no-cache');
+    reply.header('Connection', 'keep-alive');
+    reply.header('X-Accel-Buffering', 'no');
+    void reply.send(sseStream);
 
     let fullContent = '';
     let tokensIn = 0;
@@ -138,7 +139,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         if (clientGone) break;
         if (event.type === 'token') {
           fullContent += event.text;
-          reply.raw.write(`event: token\ndata: ${JSON.stringify({ text: event.text })}\n\n`);
+          sseStream.write(`event: token\ndata: ${JSON.stringify({ text: event.text })}\n\n`);
         } else if (event.type === 'done') {
           tokensIn = event.tokensIn;
           tokensOut = event.tokensOut;
@@ -150,7 +151,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         const warmthMatch = fullContent.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
         const warmthDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
         const prospectResponse = fullContent.replace(/\s*WARMTH_DELTA:.*$/m, '').trim();
-        reply.raw.write(`event: done\ndata: ${JSON.stringify({ warmthDelta, prospectResponse, model, tokensIn, tokensOut })}\n\n`);
+        sseStream.write(`event: done\ndata: ${JSON.stringify({ warmthDelta, prospectResponse, model, tokensIn, tokensOut })}\n\n`);
       }
 
       await track({
@@ -166,10 +167,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
       });
     } catch (err) {
       if (!clientGone) {
-        reply.raw.write(`event: error\ndata: ${JSON.stringify({ message: (err as Error).message })}\n\n`);
+        sseStream.write(`event: error\ndata: ${JSON.stringify({ message: (err as Error).message })}\n\n`);
       }
     } finally {
-      reply.raw.end();
+      sseStream.end();
     }
   });
 }
