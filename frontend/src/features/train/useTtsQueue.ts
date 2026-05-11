@@ -29,7 +29,7 @@ async function pipeToMediaSource(
           return;
         }
 
-        const queue: Uint8Array[] = [];
+        const queue: Uint8Array<ArrayBuffer>[] = [];
         let appending = false;
         let streamDone = false;
         let firstChunk = true;
@@ -71,7 +71,7 @@ async function pipeToMediaSource(
                 }
                 break;
               }
-              queue.push(value);
+              queue.push(value as Uint8Array<ArrayBuffer>);
               flush();
             }
           } catch (e) {
