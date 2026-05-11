@@ -1,0 +1,17 @@
+export const qk = {
+  me: ['me'] as const,
+  tenantMe: ['tenant', 'me'] as const,
+  tenants: ['tenants'] as const,
+  tenantUsers: (id: string) => ['tenant-users', id] as const,
+  adminUsers: ['admin-users'] as const,
+  adminUsage: ['admin-usage'] as const,
+  usageSummary: ['usage-summary'] as const,
+  usageStats: ['usage-stats'] as const,
+  callReports: (page: number) => ['call-reports', page] as const,
+  trainPromptOverrides: (id: string) => ['train-prompt-overrides', id] as const,
+  trainPromptGlobals: ['train-prompt-globals'] as const,
+  trainPromptTenantDefaults: (id: string) => ['train-prompt-tenant-defaults', id] as const,
+  campaigns: ['campaigns'] as const,
+  campaign: (id: string) => ['campaign', id] as const,
+  aiKeyStatus: (id: string) => ['ai-key-status', id] as const,
+};

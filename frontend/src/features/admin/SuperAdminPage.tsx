@@ -1,7 +1,4 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { tenantApi } from '../../api/gateway';
-import type { Tenant } from '../../types';
 import { TenantsTab } from './components/TenantsTab';
 import { UsersTab } from './components/UsersTab';
 import { UsageTab } from './components/UsageTab';
@@ -11,11 +8,6 @@ type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'prompts';
 
 export function SuperAdminPage() {
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('tenants');
-
-  const { data: tenants = [] } = useQuery({
-    queryKey: ['tenants'],
-    queryFn: () => tenantApi.list(),
-  });
 
   const tabs: { id: SuperAdminTab; label: string }[] = [
     { id: 'tenants', label: 'Tenants' },
@@ -46,7 +38,7 @@ export function SuperAdminPage() {
       </div>
 
       {activeTab === 'tenants' && <TenantsTab />}
-      {activeTab === 'users' && <UsersTab tenants={tenants as Tenant[]} />}
+      {activeTab === 'users' && <UsersTab />}
       {activeTab === 'usage' && <UsageTab />}
       {activeTab === 'prompts' && <GlobalPromptsTab />}
     </div>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { trainPromptsApi } from '../../../api/gateway';
+import { qk } from '../../../api/queryKeys';
+import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../../api/queryDefaults';
 import { PromptEditor, SYSTEM_PROMPT_META } from './PromptEditor';
 import { MatrixCellEditor, MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './MatrixCellEditor';
 
@@ -11,18 +13,21 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
   const [trainTab, setTrainTab] = useState<TrainTab>('matrix');
 
   const { data: overrides = [], isLoading: overridesLoading } = useQuery({
-    queryKey: ['train-prompt-overrides', tenantId],
+    queryKey: qk.trainPromptOverrides(tenantId),
     queryFn: () => trainPromptsApi.getOverrides(tenantId),
+    ...ADMIN_LIVE_QUERY,
   });
 
   const { data: globals = [], isLoading: globalsLoading } = useQuery({
-    queryKey: ['train-prompt-globals'],
+    queryKey: qk.trainPromptGlobals,
     queryFn: () => trainPromptsApi.getGlobalDefaults(),
+    ...STATIC_QUERY,
   });
 
   const { data: tenantDefaults = [], isLoading: tenantDefaultsLoading } = useQuery({
-    queryKey: ['train-prompt-tenant-defaults', tenantId],
+    queryKey: qk.trainPromptTenantDefaults(tenantId),
     queryFn: () => trainPromptsApi.getTenantDefaults(tenantId),
+    ...STATIC_QUERY,
   });
 
   const overrideMap = Object.fromEntries(overrides.map((o) => [o.promptKey, o.promptText]));

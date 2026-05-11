@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { usageApi } from '../../../api/gateway';
+import { qk } from '../../../api/queryKeys';
+import { ADMIN_LIVE_QUERY } from '../../../api/queryDefaults';
 import { PlanBadge } from './shared';
 
 interface UsageRow {
@@ -29,8 +31,9 @@ interface TenantUsageSummary {
 
 export function UsageTab() {
   const { data: rawUsage = [], isLoading } = useQuery({
-    queryKey: ['admin-usage'],
+    queryKey: qk.adminUsage,
     queryFn: () => usageApi.getAdminUsage(),
+    ...ADMIN_LIVE_QUERY,
   });
 
   const summaries = useMemo<TenantUsageSummary[]>(() => {

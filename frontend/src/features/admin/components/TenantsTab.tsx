@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import type { Tenant } from '../../../types';
+import { qk } from '../../../api/queryKeys';
+import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { PlanBadge, StatusBadge } from './shared';
 import { NewTenantModal } from './NewTenantModal';
 import { EditTenantModal } from './EditTenantModal';
@@ -14,9 +16,10 @@ export function TenantsTab() {
   const [usersTenant, setUsersTenant] = useState<Tenant | null>(null);
   const [keysTenant, setKeysTenant] = useState<Tenant | null>(null);
 
-  const { data: tenants = [], isLoading } = useQuery({
-    queryKey: ['tenants'],
+  const { data: tenants = [], isLoading } = useQuery<Tenant[]>({
+    queryKey: qk.tenants,
     queryFn: () => tenantApi.list(),
+    ...STATIC_QUERY,
   });
 
   const activeTenants = tenants.filter((t: Tenant) => t.isActive).length;

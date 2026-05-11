@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import type { User } from '../../types';
+import { qk } from '../../api/queryKeys';
+import { ADMIN_LIVE_QUERY } from '../../api/queryDefaults';
 import { assignableRoles, canEditUser } from '../../lib/roles';
 import { InviteModal } from './components/InviteModal';
 import { RoleBadge } from './components/RoleBadge';
@@ -31,21 +33,22 @@ export function TenantAdminPage() {
   const tenantId = tenant?.id ?? '';
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
-    queryKey: ['tenant-users', tenantId],
+    queryKey: qk.tenantUsers(tenantId),
     queryFn: () => tenantApi.getUsers(tenantId),
     enabled: !!tenantId,
+    ...ADMIN_LIVE_QUERY,
   });
 
   const toggleUserMutation = useMutation({
     mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
       tenantApi.updateUser(tenantId, userId, { isActive }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['tenant-users', tenantId] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.tenantUsers(tenantId) }),
   });
 
   const roleMutation = useMutation({
     mutationFn: ({ userId, newRole }: { userId: string; newRole: string }) =>
       tenantApi.updateUser(tenantId, userId, { role: newRole }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['tenant-users', tenantId] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.tenantUsers(tenantId) }),
   });
 
   const saveAboutOrg = async () => {
