@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from 'react-i18next';
+
 interface MagicLinkFormProps {
   email: string;
   isLoading: boolean;
@@ -17,6 +19,7 @@ export function MagicLinkForm({
   onReset,
   inputClass,
 }: MagicLinkFormProps) {
+  const { t } = useTranslation('auth');
   if (magicSent) {
     return (
       <div className="text-center py-4">
@@ -25,16 +28,21 @@ export function MagicLinkForm({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <p className="text-sm font-medium text-white mb-1">Check your inbox</p>
+        <p className="text-sm font-medium text-white mb-1">{t('magic.sentTitle')}</p>
         <p className="text-sm text-gray-400">
-          We sent a sign-in link to <span className="font-medium text-gray-200">{email}</span>
+          <Trans
+            i18nKey="magic.sentBody"
+            ns="auth"
+            values={{ email }}
+            components={{ strong: <span className="font-medium text-gray-200" /> }}
+          />
         </p>
         <button
           type="button"
           onClick={onReset}
           className="mt-4 text-sm text-brand-400 hover:text-brand-300"
         >
-          Use a different email
+          {t('magic.tryAnother')}
         </button>
       </div>
     );
@@ -44,7 +52,7 @@ export function MagicLinkForm({
     <form onSubmit={onSubmit} className="space-y-4">
       <div>
         <label htmlFor="magic-email" className="block text-sm font-medium text-gray-300 mb-1">
-          Work email
+          {t('magic.workEmail')}
         </label>
         <input
           id="magic-email"
@@ -53,19 +61,17 @@ export function MagicLinkForm({
           required
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
-          placeholder="you@company.com"
+          placeholder={t('magic.emailPlaceholder')}
           className={inputClass}
         />
       </div>
-      <p className="text-xs text-gray-500">
-        We will send you a secure, one-click sign-in link. No password required.
-      </p>
+      <p className="text-xs text-gray-500">{t('magic.hint')}</p>
       <button
         type="submit"
         disabled={isLoading}
         className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors"
       >
-        {isLoading ? 'Sending...' : 'Send magic link'}
+        {isLoading ? t('magic.submitting') : t('magic.submit')}
       </button>
     </form>
   );

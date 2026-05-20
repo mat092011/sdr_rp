@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { PublicFooter } from './components/PublicFooter';
 import { Reveal } from './components/Reveal';
 import { SectionLabel } from './components/SectionLabel';
@@ -9,13 +10,27 @@ import { ResearchMock } from './components/ResearchMock';
 import { TrainMock } from './components/TrainMock';
 import { AdminMock } from './components/AdminMock';
 import { SecuritySection } from './components/SecuritySection';
+import { BRAND } from '../../i18n';
 
 const DARK_BG = '#030b1a';
 
 export function PlatformPage() {
+  const { t } = useTranslation('landing');
   const navigate = useNavigate();
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
+
+  const pills = [
+    { val: '< 10s', label: t('platform.pills.research') },
+    { val: '3×', label: t('platform.pills.replyRate') },
+    { val: '100%', label: t('platform.pills.serverSide') },
+    { val: 'SOC 2', label: t('platform.pills.soc2') },
+  ];
+
+  const rowKeys = ['generate', 'research', 'train', 'admin'] as const;
+  type RowKey = (typeof rowKeys)[number];
+  const getCaps = (key: RowKey) =>
+    t(`platform.rows.${key}.caps`, { returnObjects: true }) as string[];
 
   return (
     <div style={{ background: DARK_BG, minHeight: '100vh' }}>
@@ -23,32 +38,27 @@ export function PlatformPage() {
       {/* ── Hero ── */}
       <section style={{ padding: '130px 2rem 5rem', textAlign: 'center' }}>
         <Reveal>
-          <SectionLabel>Platform</SectionLabel>
+          <SectionLabel>{t('platform.label')}</SectionLabel>
           <h1 style={{
             fontFamily: 'Outfit, sans-serif', fontWeight: 700,
             fontSize: 'clamp(2.5rem, 6vw, 4.25rem)',
             color: '#f0f4ff', letterSpacing: '-0.03em', lineHeight: 1.08,
             marginBottom: '1.25rem',
           }}>
-            Every tool your sales team<br />
+            {t('platform.headlineLine1')}<br />
             <span style={{ background: 'linear-gradient(135deg, #4d78ff, #00d4ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              needs in one neural stack
+              {t('platform.headlineLine2')}
             </span>
           </h1>
           <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.1rem', color: '#85a8ff', maxWidth: 560, margin: '0 auto', lineHeight: 1.75 }}>
-            Neurobound connects AI to every stage of your outbound motion — from research to email to call coaching — in a single, secure platform.
+            {t('platform.subtitle', { brand: BRAND })}
           </p>
         </Reveal>
 
         {/* Stat pills */}
         <Reveal delay={150}>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '2.5rem' }}>
-            {[
-              { val: '< 10s', label: 'prospect research' },
-              { val: '3×', label: 'reply rate improvement' },
-              { val: '100%', label: 'server-side AI calls' },
-              { val: 'SOC 2', label: 'compliant architecture' },
-            ].map(({ val, label }) => (
+            {pills.map(({ val, label }) => (
               <div key={label} style={{ padding: '0.5rem 1.25rem', borderRadius: 999, background: 'rgba(0,51,230,0.08)', border: '1px solid rgba(0,51,230,0.2)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.9rem', color: '#4d78ff' }}>{val}</span>
                 <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff' }}>{label}</span>
@@ -63,10 +73,10 @@ export function PlatformPage() {
 
         <FeatureRow
           delay={0}
-          label="Generate"
-          title="Hyper-personalized cold emails in seconds"
-          subtitle="Neurobound's generation engine analyzes your prospect's role, company signals, and industry triggers, then writes tailored cold emails using battle-tested frameworks. Every draft is different. Every draft is on-brief."
-          caps={['SPIN · AIDA · PAS · STAR frameworks', 'Tone & length calibration', 'Signal-aware personalization', 'One-click regeneration', 'Multi-provider AI backbone']}
+          label={t('platform.rows.generate.label')}
+          title={t('platform.rows.generate.title')}
+          subtitle={t('platform.rows.generate.subtitle', { brand: BRAND })}
+          caps={getCaps('generate')}
           icon={
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
@@ -78,10 +88,10 @@ export function PlatformPage() {
         <FeatureRow
           delay={0}
           reverse
-          label="Research"
-          title="Deep prospect intelligence in under 10 seconds"
-          subtitle="Stop spending 30 minutes per account. Neurobound surfaces real-time hiring signals, funding events, tech stack changes, and competitive triggers — ranked by signal strength so you know exactly what to lead with."
-          caps={['Real-time signal detection', 'Funding & hiring triggers', 'Tech stack intelligence', 'Strength scoring (High/Med/Low)', 'Signal-to-email auto-linking']}
+          label={t('platform.rows.research.label')}
+          title={t('platform.rows.research.title')}
+          subtitle={t('platform.rows.research.subtitle', { brand: BRAND })}
+          caps={getCaps('research')}
           icon={
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -92,10 +102,10 @@ export function PlatformPage() {
 
         <FeatureRow
           delay={0}
-          label="Train"
-          title="AI call simulation with real coaching feedback"
-          subtitle="Your reps practice against an AI buyer calibrated to your ICP — industry, role, typical objections, even personality. After every session they get a coaching report breaking down what worked, what didn't, and what to say next time."
-          caps={['ICP-calibrated AI personas', 'Objection simulation', 'Real-time conversation scoring', 'Post-call coaching reports', 'Custom call scenarios']}
+          label={t('platform.rows.train.label')}
+          title={t('platform.rows.train.title')}
+          subtitle={t('platform.rows.train.subtitle')}
+          caps={getCaps('train')}
           icon={
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.62 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
@@ -107,10 +117,10 @@ export function PlatformPage() {
         <FeatureRow
           delay={0}
           reverse
-          label="Admin"
-          title="Full tenant control and usage visibility"
-          subtitle="Workspace admins get a complete picture of team usage — emails generated, researches run, calls completed — plus user management and role-based access. Super admins can provision and monitor all tenants from a single dashboard."
-          caps={['Per-tenant usage dashboards', 'User management & roles', 'Demo mode with expiry', 'AI provider configuration', 'Global super-admin view']}
+          label={t('platform.rows.admin.label')}
+          title={t('platform.rows.admin.title')}
+          subtitle={t('platform.rows.admin.subtitle')}
+          caps={getCaps('admin')}
           icon={
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
@@ -127,10 +137,10 @@ export function PlatformPage() {
       <section style={{ padding: '6rem 2rem', textAlign: 'center' }}>
         <Reveal>
           <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: '#f0f4ff', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
-            See it in your own workspace
+            {t('platform.ctaTitle')}
           </h2>
           <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: '#85a8ff', marginBottom: '2rem' }}>
-            14-day trial, no card, full platform access.
+            {t('platform.ctaSubtitle')}
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
@@ -145,7 +155,7 @@ export function PlatformPage() {
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 60px rgba(0,51,230,0.6)'; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 40px rgba(0,51,230,0.4)'; }}
             >
-              Start free trial
+              {t('platform.ctaStart')}
             </button>
             <button
               onClick={() => navigate('/pricing')}
@@ -158,7 +168,7 @@ export function PlatformPage() {
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
             >
-              View pricing
+              {t('platform.ctaPricing')}
             </button>
           </div>
         </Reveal>

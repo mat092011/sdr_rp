@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { usageApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
@@ -19,19 +20,10 @@ const CARD_BG = {
   WebkitBackdropFilter: 'blur(16px)',
 };
 
-const CALL_TYPES: { id: CallType; label: string }[] = [
-  { id: 'cold_call', label: 'Cold Call' },
-  { id: 'discovery', label: 'Discovery' },
-  { id: 'demo', label: 'Product Demo' },
-  { id: 'closing', label: 'Closing' },
-  { id: 'negotiation', label: 'Negotiation' },
-  { id: 'objection_handling', label: 'Objection Handling' },
-];
-
-const DIFFICULTIES: { id: Difficulty; label: string; color: string; active: string; border: string; activeBorder: string; text: string }[] = [
-  { id: 1, label: 'Warm', color: 'rgba(34,197,94,0.1)', active: 'rgba(34,197,94,0.22)', border: '1px solid rgba(34,197,94,0.2)', activeBorder: '1px solid rgba(34,197,94,0.55)', text: '#4ade80' },
-  { id: 2, label: 'Realistic', color: 'rgba(234,179,8,0.1)', active: 'rgba(234,179,8,0.22)', border: '1px solid rgba(234,179,8,0.2)', activeBorder: '1px solid rgba(234,179,8,0.55)', text: '#fbbf24' },
-  { id: 3, label: 'Brutal', color: 'rgba(239,68,68,0.1)', active: 'rgba(239,68,68,0.22)', border: '1px solid rgba(239,68,68,0.2)', activeBorder: '1px solid rgba(239,68,68,0.55)', text: '#f87171' },
+const DIFFICULTIES_BASE: { id: Difficulty; color: string; active: string; border: string; activeBorder: string; text: string }[] = [
+  { id: 1, color: 'rgba(34,197,94,0.1)', active: 'rgba(34,197,94,0.22)', border: '1px solid rgba(34,197,94,0.2)', activeBorder: '1px solid rgba(34,197,94,0.55)', text: '#4ade80' },
+  { id: 2, color: 'rgba(234,179,8,0.1)', active: 'rgba(234,179,8,0.22)', border: '1px solid rgba(234,179,8,0.2)', activeBorder: '1px solid rgba(234,179,8,0.55)', text: '#fbbf24' },
+  { id: 3, color: 'rgba(239,68,68,0.1)', active: 'rgba(239,68,68,0.22)', border: '1px solid rgba(239,68,68,0.2)', activeBorder: '1px solid rgba(239,68,68,0.55)', text: '#f87171' },
 ];
 
 function sumField(rows: UsageDaily[], field: keyof UsageDaily): number {
@@ -45,6 +37,7 @@ function lastN(rows: UsageDaily[], n: number): UsageDaily[] {
 // ─── Dashboard Page ──────────────────────────────────────────────────────────
 
 export function DashboardPage() {
+  const { t } = useTranslation('dashboard');
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -53,6 +46,21 @@ export function DashboardPage() {
   const [goalModalOpen, setGoalModalOpen] = useState(false);
 
   const { goals, save: saveGoals } = useGoals(user?.id ?? '');
+
+  const callTypes: { id: CallType; label: string }[] = [
+    { id: 'cold_call', label: t('callTypes.cold_call') },
+    { id: 'discovery', label: t('callTypes.discovery') },
+    { id: 'demo', label: t('callTypes.demo') },
+    { id: 'closing', label: t('callTypes.closing') },
+    { id: 'negotiation', label: t('callTypes.negotiation') },
+    { id: 'objection_handling', label: t('callTypes.objection_handling') },
+  ];
+
+  const difficultyLabels: Record<Difficulty, string> = {
+    1: t('difficulty.warm'),
+    2: t('difficulty.realistic'),
+    3: t('difficulty.brutal'),
+  };
 
   const { data: summary } = useQuery({
     queryKey: qk.usageSummary,
@@ -68,7 +76,7 @@ export function DashboardPage() {
   const weeklyProgress = sumField(lastN(last30, 7), 'callsCompleted');
   const monthlyProgress = sumField(last30, 'callsCompleted');
 
-  const firstName = (user?.user_metadata?.full_name as string | undefined)?.split(' ')[0] ?? 'there';
+  const firstName = (user?.user_metadata?.full_name as string | undefined)?.split(' ')[0] ?? t('greetingFallback');
 
   const handleStartCall = () => {
     navigate('/train', { state: { callType, difficulty } });
@@ -80,27 +88,27 @@ export function DashboardPage() {
 
         {/* Greeting */}
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: '#f0f4ff' }}>Hey, {firstName}</h1>
-          <p className="text-sm mt-0.5" style={{ color: '#85a8ff' }}>Pick a call type and start training.</p>
+          <h1 className="text-2xl font-bold" style={{ color: '#f0f4ff' }}>{t('greeting', { name: firstName })}</h1>
+          <p className="text-sm mt-0.5" style={{ color: '#85a8ff' }}>{t('subtitle')}</p>
         </div>
 
         {/* ── Train Hero ─────────────────────────────────────────────────── */}
         <section className="rounded-2xl p-6 space-y-5" style={CARD_BG}>
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>Call Simulator</h2>
+            <h2 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>{t('simulator.title')}</h2>
             <span
               className="text-xs px-2.5 py-1 rounded-full font-medium"
               style={{ background: 'rgba(0,51,230,0.18)', border: '1px solid rgba(0,120,255,0.3)', color: '#85a8ff' }}
             >
-              AI-powered
+              {t('simulator.aiPowered')}
             </span>
           </div>
 
           {/* Call type */}
           <div>
-            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>Call type</p>
+            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>{t('simulator.callType')}</p>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {CALL_TYPES.map((ct) => (
+              {callTypes.map((ct) => (
                 <button
                   key={ct.id}
                   type="button"
@@ -120,9 +128,9 @@ export function DashboardPage() {
 
           {/* Difficulty */}
           <div>
-            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>Prospect difficulty</p>
+            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>{t('simulator.difficulty')}</p>
             <div className="grid grid-cols-3 gap-2">
-              {DIFFICULTIES.map((d) => (
+              {DIFFICULTIES_BASE.map((d) => (
                 <button
                   key={d.id}
                   type="button"
@@ -134,7 +142,7 @@ export function DashboardPage() {
                     color: difficulty === d.id ? '#f0f4ff' : d.text,
                   }}
                 >
-                  {d.label}
+                  {difficultyLabels[d.id]}
                 </button>
               ))}
             </div>
@@ -149,7 +157,7 @@ export function DashboardPage() {
               boxShadow: '0 4px 24px rgba(0,51,230,0.4)',
             }}
           >
-            Start Training →
+            {t('simulator.startCta')}
           </button>
         </section>
 
@@ -159,30 +167,30 @@ export function DashboardPage() {
           {/* Goals */}
           <section className="rounded-2xl p-5 space-y-4" style={CARD_BG}>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>Goals</h2>
+              <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('goals.title')}</h2>
               <button
                 onClick={() => setGoalModalOpen(true)}
                 className="text-xs px-2.5 py-1 rounded-lg transition-colors"
                 style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
               >
-                Edit
+                {t('goals.edit')}
               </button>
             </div>
             <div className="flex items-center justify-around">
-              <CircleGoalMeter label="Daily" current={dailyProgress} target={goals.daily} />
-              <CircleGoalMeter label="Weekly" current={weeklyProgress} target={goals.weekly} />
-              <CircleGoalMeter label="Monthly" current={monthlyProgress} target={goals.monthly} />
+              <CircleGoalMeter label={t('goals.daily')} current={dailyProgress} target={goals.daily} />
+              <CircleGoalMeter label={t('goals.weekly')} current={weeklyProgress} target={goals.weekly} />
+              <CircleGoalMeter label={t('goals.monthly')} current={monthlyProgress} target={goals.monthly} />
             </div>
           </section>
 
           {/* Quick links */}
           <section className="rounded-2xl p-5 space-y-3" style={CARD_BG}>
-            <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>Other tools</h2>
+            <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('tools.title')}</h2>
             <div className="space-y-2">
               {[
-                { to: '/generate', label: 'Generate Email', desc: 'AI-written cold emails' },
-                { to: '/campaigns', label: 'Campaigns', desc: 'Manage your campaigns' },
-                { to: '/research', label: 'Research', desc: 'Prospect intelligence' },
+                { to: '/generate', label: t('tools.generate.label'), desc: t('tools.generate.desc') },
+                { to: '/campaigns', label: t('tools.campaigns.label'), desc: t('tools.campaigns.desc') },
+                { to: '/research', label: t('tools.research.label'), desc: t('tools.research.desc') },
               ].map((item) => (
                 <button
                   key={item.to}
@@ -203,7 +211,7 @@ export function DashboardPage() {
 
         {/* ── Call History ──────────────────────────────────────────────── */}
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>Recent calls</h2>
+          <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('recentCalls')}</h2>
           <CallHistorySection limit={5} />
         </section>
 

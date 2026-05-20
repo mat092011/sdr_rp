@@ -1,0 +1,65 @@
+{
+  "tenantAdmin": {
+    "title": "Workspace Admin",
+    "tabs": {
+      "users": "Users",
+      "organisation": "Organisation",
+      "aiSettings": "AI Settings",
+      "trainPrompts": "Train Prompts"
+    },
+    "users": {
+      "seats": "{{used}} of {{max}} seats used",
+      "invite": "Invite User",
+      "empty": "No users yet. Invite your first team member.",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "lastSeen": "Last seen"
+      },
+      "active": "Active",
+      "inactive": "Inactive",
+      "never": "Never",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "protected": "protected"
+    },
+    "organisation": {
+      "intro": "Describe your company, product, ideal customer profile, and value proposition. This context will be used by AI features to personalise generated emails and call simulations.",
+      "saved": "Saved successfully.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "add": "Add description",
+      "empty": "No organisation description yet.",
+      "placeholder": "e.g. We sell a B2B SaaS platform for sales teams. Our ICP is SDR managers at mid-market SaaS companies..."
+    },
+    "aiSettings": {
+      "intro": "Provide your own AI provider keys. If left blank, the platform default keys will be used. Keys are encrypted at rest.",
+      "saved": "API keys saved successfully.",
+      "openai": "OpenAI API Key",
+      "gemini": "Google Gemini API Key",
+      "anthropic": "Anthropic API Key",
+      "save": "Save API Keys",
+      "saving": "Saving..."
+    },
+    "trainPrompts": {
+      "matrixTab": "Behavior Matrix",
+      "systemTab": "System Prompts",
+      "matrixDesc": "One prompt per cell (call type × difficulty). Click any cell to view or override for this workspace.",
+      "systemDesc": "Override the wrapper system prompts. These apply to all call types and difficulties.",
+      "callTypeColumn": "Call type"
+    }
+  },
+  "superAdmin": {
+    "title": "Super Admin",
+    "subtitle": "Platform administration",
+    "tabs": {
+      "tenants": "Tenants",
+      "users": "Users",
+      "usage": "Usage",
+      "prompts": "Prompts"
+    }
+  }
+}

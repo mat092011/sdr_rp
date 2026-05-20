@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { trainPromptsApi } from '../../../api/gateway';
 
 export const MATRIX_CALL_TYPES: { id: string; label: string }[] = [
@@ -37,6 +38,7 @@ export function MatrixCellEditor({
   tenantId: string;
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
+  const { t } = useTranslation('train');
   const [open, setOpen] = useState(false);
   const [editValue, setEditValue] = useState('');
   const [showGlobal, setShowGlobal] = useState(false);
@@ -133,7 +135,7 @@ export function MatrixCellEditor({
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
               <div>
                 <p className="text-sm font-semibold text-white">
-                  {MATRIX_CALL_TYPES.find((c) => c.id === callTypeId)?.label} — {difficultyLabel}
+                  {t(`callTypes.${callTypeId}`)} — {difficultyLabel}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
                   {promptKey} ·{' '}

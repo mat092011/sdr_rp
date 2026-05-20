@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../types';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useCallSession } from './useCallSession';
@@ -17,6 +18,7 @@ import { HoldToRecordButton } from './components/HoldToRecordButton';
 
 // --- Main Train Page ---
 export function TrainPage() {
+  const { t } = useTranslation('train');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -147,7 +149,7 @@ export function TrainPage() {
                   : '1px solid rgba(217, 119, 6, 0.3)',
               }}
             >
-              {callsUsedToday}/{demoCallLimit} calls used today (demo limit)
+              {t('demoUsage', { used: callsUsedToday, limit: demoCallLimit })}
             </div>
           </div>
         )}
@@ -184,9 +186,9 @@ export function TrainPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="text-xl font-bold text-[#f0f4ff] mb-2">Call ended</h2>
+        <h2 className="text-xl font-bold text-[#f0f4ff] mb-2">{t('completed.title')}</h2>
         <p className="text-sm text-[#85a8ff] mb-6">
-          {session.transcript.length} turns completed. Final warmth: {session.warmthScore.toFixed(1)}/10
+          {t('completed.summary', { count: session.transcript.length, score: session.warmthScore.toFixed(1) })}
         </p>
         <div className="flex gap-3 justify-center">
           <button
@@ -194,7 +196,7 @@ export function TrainPage() {
             className="px-4 py-2 text-sm font-medium text-[#85a8ff] rounded-lg transition-all"
             style={{ background: 'rgba(77, 120, 255, 0.1)', border: '1px solid rgba(77, 120, 255, 0.2)' }}
           >
-            New Call
+            {t('completed.newCall')}
           </button>
           <button
             onClick={handleGoToReport}
@@ -204,7 +206,7 @@ export function TrainPage() {
               boxShadow: '0 4px 16px rgba(0, 51, 230, 0.3)',
             }}
           >
-            View Coaching Report
+            {t('completed.viewReport')}
           </button>
         </div>
       </div>
@@ -213,6 +215,9 @@ export function TrainPage() {
 
   // Active / processing call
   const isProcessingState = session.state === 'processing' || isProcessing || isProcessingAudio;
+  const callTypeLabel = session.callType
+    ? t(`callTypes.${session.callType}`, { defaultValue: session.callType.replace(/_/g, ' ') })
+    : '';
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6">
@@ -222,14 +227,14 @@ export function TrainPage() {
           <h2 className="text-sm font-semibold text-[#f0f4ff]">
             {session.persona?.name} — {session.persona?.title}, {session.persona?.company}
           </h2>
-          <p className="text-xs text-[#85a8ff] capitalize">{session.callType?.replace(/_/g, ' ')}</p>
+          <p className="text-xs text-[#85a8ff]">{callTypeLabel}</p>
         </div>
         <button
           onClick={handleEndCall}
           className="px-3 py-1.5 text-xs font-medium text-red-400 rounded-lg transition-colors hover:text-red-300"
           style={{ border: '1px solid rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.08)' }}
         >
-          End Call
+          {t('session.endCall')}
         </button>
       </div>
 
@@ -257,7 +262,7 @@ export function TrainPage() {
           className="px-4 py-3"
           style={{ borderBottom: '1px solid rgba(77, 120, 255, 0.12)', background: 'rgba(3, 11, 26, 0.4)' }}
         >
-          <span className="text-xs font-medium text-[#85a8ff]">Transcript</span>
+          <span className="text-xs font-medium text-[#85a8ff]">{t('session.transcript')}</span>
         </div>
         <TranscriptPanel
           transcript={session.transcript}
@@ -303,11 +308,11 @@ export function TrainPage() {
         <p className="text-xs text-[#4d78ff]">
           {isProcessingState
             ? session.transcript.length === 0
-              ? 'Prospect is answering...'
-              : 'Processing your response...'
+              ? t('session.prospectAnswering')
+              : t('session.processing')
             : isRecording
-            ? 'Recording... tap to stop'
-            : 'Hold or tap to speak, or just start talking'}
+            ? t('session.recording')
+            : t('session.hint')}
         </p>
       </div>
 

@@ -1,27 +1,33 @@
+import { useTranslation } from 'react-i18next';
 import { Reveal } from './Reveal';
+import { BRAND } from '../../../i18n';
 
 export function HowItWorksSection() {
+  const { t } = useTranslation('landing');
+  const stepsData = t('howItWorks.steps', { returnObjects: true, brand: BRAND }) as { title: string; body: string }[];
+  const steps = stepsData.map((step, idx) => ({
+    num: String(idx + 1).padStart(2, '0'),
+    title: step.title,
+    body: step.body,
+  }));
+
   return (
     <section id="how-it-works" style={{ padding: '7rem 2rem', maxWidth: 900, margin: '0 auto' }}>
       <Reveal>
         <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
           <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: '#0033e6', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <span style={{ display: 'block', height: 1, width: 32, background: 'linear-gradient(to right, transparent, #0033e6)' }} />
-            How It Works
+            {t('howItWorks.label')}
             <span style={{ display: 'block', height: 1, width: 32, background: 'linear-gradient(to left, transparent, #0033e6)' }} />
           </div>
           <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: '#f0f4ff', letterSpacing: '-0.025em' }}>
-            From zero to pipeline in minutes
+            {t('howItWorks.headline')}
           </h2>
         </div>
       </Reveal>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        {[
-          { num: '01', title: 'Connect your workspace', body: 'Your team is onboarded in minutes. Roles, permissions, and AI provider config are set by your admin — no engineering needed.' },
-          { num: '02', title: 'Research and generate', body: 'Paste a LinkedIn URL or company name. Neurobound surfaces live signals, then writes tailored emails using proven frameworks — SPIN, AIDA, PAS, and more.' },
-          { num: '03', title: 'Train and close', body: 'Run call simulations against an AI buyer. Get coached after each session. Ship better reps, faster.' },
-        ].map(({ num, title, body }, i) => (
+        {steps.map(({ num, title, body }, i) => (
           <Reveal key={num} delay={i * 120}>
             <div style={{
               display: 'grid', gridTemplateColumns: '80px 1fr', gap: '2rem', alignItems: 'start',

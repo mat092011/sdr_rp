@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { CallReport, CallType } from '../../../types';
 import { GradeBadge } from './GradeBadge';
 import { WarmthDot } from './WarmthDot';
@@ -12,27 +13,19 @@ const CARD_STYLE = {
   WebkitBackdropFilter: 'blur(16px)',
 };
 
-const CALL_TYPE_LABELS: Record<CallType, string> = {
-  cold_call: 'Cold Call',
-  discovery: 'Discovery',
-  demo: 'Product Demo',
-  objection_handling: 'Objection Handling',
-  closing: 'Closing',
-  negotiation: 'Negotiation',
-};
-
 export function ReportCard({ report: callReport }: { report: CallReport }) {
+  const { t, i18n } = useTranslation(['report', 'train']);
   const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
 
-  const date = new Date(callReport.createdAt).toLocaleDateString('en-US', {
+  const date = new Date(callReport.createdAt).toLocaleDateString(i18n.language, {
     month: 'short', day: 'numeric', year: 'numeric',
   });
-  const time = new Date(callReport.createdAt).toLocaleTimeString('en-US', {
+  const time = new Date(callReport.createdAt).toLocaleTimeString(i18n.language, {
     hour: '2-digit', minute: '2-digit',
   });
   const turnCount = callReport.transcript?.length ?? 0;
-  const callLabel = CALL_TYPE_LABELS[callReport.callType as CallType] ?? callReport.callType;
+  const callLabel = t(`train:callTypes.${callReport.callType as CallType}`, { defaultValue: callReport.callType });
 
   return (
     <div className="rounded-2xl p-4" style={CARD_STYLE}>
@@ -52,10 +45,10 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
           </div>
           <div className="flex items-center gap-3 mt-0.5 flex-wrap">
             <span className="text-xs text-[#4d78ff]">{date} · {time}</span>
-            <span className="text-xs text-[#4d78ff]">{turnCount} turns</span>
-            <span className="text-xs text-[#85a8ff]">Warmth: <WarmthDot score={callReport.warmthFinal} /></span>
+            <span className="text-xs text-[#4d78ff]">{t('report:history.turns', { count: turnCount })}</span>
+            <span className="text-xs text-[#85a8ff]">{t('report:history.warmth')} <WarmthDot score={callReport.warmthFinal} /></span>
             {callReport.report?.overallScore != null && (
-              <span className="text-xs text-[#85a8ff]">Score: <span className="text-[#f0f4ff] font-medium">{callReport.report.overallScore}/100</span></span>
+              <span className="text-xs text-[#85a8ff]">{t('report:history.score')} <span className="text-[#f0f4ff] font-medium">{callReport.report.overallScore}/100</span></span>
             )}
           </div>
         </div>
@@ -66,7 +59,7 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-[#85a8ff] hover:text-[#f0f4ff]"
             style={{ border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(77,120,255,0.06)' }}
           >
-            Practice
+            {t('report:history.practice')}
           </button>
           <button
             onClick={() => setExpanded((v) => !v)}
@@ -76,7 +69,7 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
               border: '1px solid rgba(0,120,255,0.3)',
             }}
           >
-            {expanded ? 'Hide' : 'View report'}
+            {expanded ? t('report:history.hide') : t('report:history.viewReport')}
           </button>
         </div>
       </div>

@@ -1,0 +1,44 @@
+{
+  "title": "Дослідження клієнта",
+  "subtitle": "Знаходьте сигнали покупки та кути для outreach по будь-якій компанії.",
+  "demoUsage": "{{used}}/{{limit}} досліджень сьогодні",
+  "demoLimit": "Ліміт демо",
+  "campaignActive": "Активна кампанія — {{name}}",
+  "campaignDescription": "Сигнали будуть підібрані під {{product}}.",
+  "campaignDefaultProduct": "вашу кампанію",
+  "campaignSelling": "продаж {{product}}",
+  "form": {
+    "company": "Назва компанії",
+    "companyPlaceholder": "Acme Corp",
+    "prospectUrl": "LinkedIn клієнта",
+    "prospectUrlPlaceholder": "https://linkedin.com/in/...",
+    "optional": "(необов'язково)",
+    "required": "*",
+    "submit": "Досліджувати компанію",
+    "submitting": "Досліджую..."
+  },
+  "result": {
+    "recommendedAngle": "Рекомендований кут",
+    "signalsFound_one": "Знайдено {{count}} сигнал покупки",
+    "signalsFound_few": "Знайдено {{count}} сигнали покупки",
+    "signalsFound_many": "Знайдено {{count}} сигналів покупки",
+    "signalsFound_other": "Знайдено {{count}} сигналів покупки",
+    "noSignals": "Сигналів покупки по цій компанії не знайдено."
+  },
+  "empty": "Введіть назву компанії вище, щоб знайти сигнали покупки",
+  "signal": {
+    "useInGenerate": "Використати в генерації",
+    "frameworkLabel": "Фреймворк {{letter}} — {{name}}",
+    "strength": {
+      "strong": "Сильний",
+      "medium": "Середній",
+      "weak": "Слабкий"
+    },
+    "frameworks": {
+      "A": "Прямий інсайт",
+      "B": "Проблема-Підсилення-Рішення",
+      "C": "Соціальний доказ",
+      "D": "Послідовність з 5 дотиків"
+    }
+  }
+}

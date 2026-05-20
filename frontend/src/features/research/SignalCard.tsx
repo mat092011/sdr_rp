@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Signal } from '../../types';
 
 interface Props {
@@ -11,33 +12,26 @@ const STRENGTH_STYLES = {
     border: 'rgba(34, 197, 94, 0.3)',
     text: '#4ade80',
     dot: '#22c55e',
-    label: 'Strong',
   },
   medium: {
     color: 'rgba(234, 179, 8, 0.15)',
     border: 'rgba(234, 179, 8, 0.3)',
     text: '#fbbf24',
     dot: '#eab308',
-    label: 'Medium',
   },
   weak: {
     color: 'rgba(239, 68, 68, 0.15)',
     border: 'rgba(239, 68, 68, 0.3)',
     text: '#f87171',
     dot: '#ef4444',
-    label: 'Weak',
   },
 };
 
-const FRAMEWORK_LABELS: Record<string, string> = {
-  A: 'Direct Insight',
-  B: 'Problem-Agitate-Solve',
-  C: 'Social Proof',
-  D: '5-Touch Sequence',
-};
-
 export function SignalCard({ signal, onUse }: Props) {
+  const { t } = useTranslation('research');
   const s = STRENGTH_STYLES[signal.strength] ?? STRENGTH_STYLES.medium;
+  const strengthLabel = t(`signal.strength.${signal.strength}`);
+  const frameworkName = t(`signal.frameworks.${signal.suggestedFramework}`, { defaultValue: signal.suggestedFramework });
 
   return (
     <div
@@ -65,7 +59,7 @@ export function SignalCard({ signal, onUse }: Props) {
             style={{ background: s.color, border: `1px solid ${s.border}`, color: s.text }}
           >
             <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.dot }} />
-            {s.label}
+            {strengthLabel}
           </span>
         </div>
 
@@ -78,7 +72,7 @@ export function SignalCard({ signal, onUse }: Props) {
               boxShadow: '0 2px 10px rgba(0, 51, 230, 0.3)',
             }}
           >
-            Use in Generate
+            {t('signal.useInGenerate')}
           </button>
         )}
       </div>
@@ -88,7 +82,7 @@ export function SignalCard({ signal, onUse }: Props) {
       <div className="flex items-center justify-between">
         <p className="text-xs text-[#4d78ff] italic">{signal.relevance}</p>
         <span className="text-xs text-[#85a8ff] font-medium">
-          Framework {signal.suggestedFramework} — {FRAMEWORK_LABELS[signal.suggestedFramework]}
+          {t('signal.frameworkLabel', { letter: signal.suggestedFramework, name: frameworkName })}
         </span>
       </div>
     </div>

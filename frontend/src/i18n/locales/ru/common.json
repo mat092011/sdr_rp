@@ -1,0 +1,75 @@
+{
+  "actions": {
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "edit": "Изменить",
+    "delete": "Удалить",
+    "back": "Назад",
+    "next": "Далее",
+    "prev": "Назад",
+    "saving": "Сохраняется…",
+    "loading": "Загрузка...",
+    "retry": "Повторить",
+    "getStarted": "Начать",
+    "signOut": "Выйти",
+    "dashboard": "Дашборд"
+  },
+  "header": {
+    "navPlatform": "Платформа",
+    "navPricing": "Цены",
+    "navDashboard": "Дашборд",
+    "signedInAs": "Вход выполнен",
+    "profile": "Профиль",
+    "signOut": "Выйти",
+    "languageLabel": "Язык"
+  },
+  "sidebar": {
+    "dashboard": "Дашборд",
+    "train": "Тренажёр",
+    "generate": "Генерация",
+    "campaigns": "Кампании",
+    "research": "Исследование",
+    "reports": "Отчёты",
+    "profile": "Профиль",
+    "backToDashboard": "Назад к дашборду",
+    "adminSectionLabel": "Админ",
+    "superAdminSectionLabel": "Супер-админ",
+    "teamAdmin": "Админ команды",
+    "superAdmin": "Супер-админ",
+    "collapse": "Свернуть",
+    "expand": "Развернуть панель",
+    "collapseHint": "Свернуть панель"
+  },
+  "demoBanner": {
+    "badge": "ДЕМО-РЕЖИМ",
+    "expiresIn_one": "Демо истекает через {{count}} день",
+    "expiresIn_few": "Демо истекает через {{count}} дня",
+    "expiresIn_many": "Демо истекает через {{count}} дней",
+    "expiresIn_other": "Демо истекает через {{count}} дней",
+    "expired": "Срок демо истёк",
+    "limited": "Вы используете демо-режим с ограничениями",
+    "upgrade": "Улучшить →"
+  },
+  "upgradeModal": {
+    "title": "Перейти на платный план",
+    "defaultMessage": "Вы достигли лимита демо-режима. Перейдите на платный план, чтобы снять ограничения.",
+    "perks": {
+      "emails": "Безлимитная генерация писем",
+      "research": "Безлимитное исследование клиентов",
+      "calls": "Безлимитные симуляции звонков",
+      "support": "Приоритетная поддержка"
+    },
+    "maybeLater": "Позже",
+    "contactSales": "Связаться с продажами"
+  },
+  "languages": {
+    "en": "English",
+    "ru": "Русский",
+    "uk": "Українська"
+  },
+  "errors": {
+    "unexpected": "Произошла непредвиденная ошибка. Попробуйте ещё раз.",
+    "failedToLoad": "Не удалось загрузить",
+    "failedToSave": "Не удалось сохранить."
+  }
+}

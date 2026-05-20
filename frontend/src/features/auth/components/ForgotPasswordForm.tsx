@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from 'react-i18next';
+
 interface ForgotPasswordFormProps {
   email: string;
   isLoading: boolean;
@@ -17,6 +19,7 @@ export function ForgotPasswordForm({
   onReset,
   inputClass,
 }: ForgotPasswordFormProps) {
+  const { t } = useTranslation('auth');
   if (resetSent) {
     return (
       <div className="text-center py-4">
@@ -25,16 +28,21 @@ export function ForgotPasswordForm({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <p className="text-sm font-medium text-white mb-1">Check your inbox</p>
+        <p className="text-sm font-medium text-white mb-1">{t('forgot.sentTitle')}</p>
         <p className="text-sm text-gray-400">
-          We sent a password reset link to <span className="font-medium text-gray-200">{email}</span>
+          <Trans
+            i18nKey="forgot.sentBody"
+            ns="auth"
+            values={{ email }}
+            components={{ strong: <span className="font-medium text-gray-200" /> }}
+          />
         </p>
         <button
           type="button"
           onClick={onReset}
           className="mt-4 text-sm text-brand-400 hover:text-brand-300"
         >
-          Use a different email
+          {t('forgot.tryAnother')}
         </button>
       </div>
     );
@@ -44,7 +52,7 @@ export function ForgotPasswordForm({
     <form onSubmit={onSubmit} className="space-y-4">
       <div>
         <label htmlFor="reset-email" className="block text-sm font-medium text-gray-300 mb-1">
-          Work email
+          {t('forgot.workEmail')}
         </label>
         <input
           id="reset-email"
@@ -53,19 +61,17 @@ export function ForgotPasswordForm({
           required
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
-          placeholder="you@company.com"
+          placeholder={t('forgot.emailPlaceholder')}
           className={inputClass}
         />
       </div>
-      <p className="text-xs text-gray-500">
-        We will email you a link to reset your password.
-      </p>
+      <p className="text-xs text-gray-500">{t('forgot.hint')}</p>
       <button
         type="submit"
         disabled={isLoading}
         className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors"
       >
-        {isLoading ? 'Sending…' : 'Send reset link'}
+        {isLoading ? t('forgot.submitting') : t('forgot.submit')}
       </button>
     </form>
   );

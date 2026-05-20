@@ -1,0 +1,44 @@
+{
+  "title": "Prospect Research",
+  "subtitle": "Surface buying signals and outreach angles for any company.",
+  "demoUsage": "{{used}}/{{limit}} researches used today",
+  "demoLimit": "Demo limit",
+  "campaignActive": "Campaign context active — {{name}}",
+  "campaignDescription": "Signals will be tailored to {{product}}.",
+  "campaignDefaultProduct": "your campaign",
+  "campaignSelling": "selling {{product}}",
+  "form": {
+    "company": "Company name",
+    "companyPlaceholder": "Acme Corp",
+    "prospectUrl": "Prospect LinkedIn URL",
+    "prospectUrlPlaceholder": "https://linkedin.com/in/...",
+    "optional": "(optional)",
+    "required": "*",
+    "submit": "Research Company",
+    "submitting": "Researching..."
+  },
+  "result": {
+    "recommendedAngle": "Recommended angle",
+    "signalsFound_one": "{{count}} buying signal found",
+    "signalsFound_few": "{{count}} buying signals found",
+    "signalsFound_many": "{{count}} buying signals found",
+    "signalsFound_other": "{{count}} buying signals found",
+    "noSignals": "No buying signals found for this company."
+  },
+  "empty": "Enter a company name above to surface buying signals",
+  "signal": {
+    "useInGenerate": "Use in Generate",
+    "frameworkLabel": "Framework {{letter}} — {{name}}",
+    "strength": {
+      "strong": "Strong",
+      "medium": "Medium",
+      "weak": "Weak"
+    },
+    "frameworks": {
+      "A": "Direct Insight",
+      "B": "Problem-Agitate-Solve",
+      "C": "Social Proof",
+      "D": "5-Touch Sequence"
+    }
+  }
+}
