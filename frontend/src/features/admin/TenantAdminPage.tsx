@@ -85,26 +85,12 @@ export function TenantAdminPage() {
   const roleOptions = assignableRoles(role);
 
   const tabs: { id: Tab; label: string }[] = [
-<<<<<<< Updated upstream
-    { id: 'users', label: t('tenantAdmin.tabs.users') },
-    { id: 'organisation', label: t('tenantAdmin.tabs.organisation') },
-    { id: 'ai-settings', label: t('tenantAdmin.tabs.aiSettings') },
-    { id: 'train-prompts', label: t('tenantAdmin.tabs.trainPrompts') },
-=======
-<<<<<<< Updated upstream
-    { id: 'users', label: 'Users' },
-    { id: 'organisation', label: 'Organisation' },
-    { id: 'ai-settings', label: 'AI Settings' },
-    { id: 'train-prompts', label: 'Train Prompts' },
-=======
     { id: 'users', label: t('tenantAdmin.tabs.users') },
     { id: 'organisation', label: t('tenantAdmin.tabs.organisation') },
     ...(hasRole(role, ROLES.OWNER) ? [
       { id: 'ai-settings' as Tab, label: t('tenantAdmin.tabs.aiSettings') },
       { id: 'train-prompts' as Tab, label: t('tenantAdmin.tabs.trainPrompts') },
     ] : []),
->>>>>>> Stashed changes
->>>>>>> Stashed changes
   ];
 
   return (
