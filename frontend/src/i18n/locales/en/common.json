@@ -1,0 +1,75 @@
+{
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "back": "Back",
+    "next": "Next",
+    "prev": "Prev",
+    "saving": "Saving…",
+    "loading": "Loading...",
+    "retry": "Retry",
+    "getStarted": "Get Started",
+    "signOut": "Sign out",
+    "dashboard": "Dashboard"
+  },
+  "header": {
+    "navPlatform": "Platform",
+    "navPricing": "Pricing",
+    "navDashboard": "Dashboard",
+    "signedInAs": "Signed in as",
+    "profile": "Profile",
+    "signOut": "Sign out",
+    "languageLabel": "Language"
+  },
+  "sidebar": {
+    "dashboard": "Dashboard",
+    "train": "Train",
+    "generate": "Generate",
+    "campaigns": "Campaigns",
+    "research": "Research",
+    "reports": "Reports",
+    "profile": "Profile",
+    "backToDashboard": "Back to Dashboard",
+    "adminSectionLabel": "Admin",
+    "superAdminSectionLabel": "Super Admin",
+    "teamAdmin": "Team Admin",
+    "superAdmin": "Super Admin",
+    "collapse": "Collapse",
+    "expand": "Expand sidebar",
+    "collapseHint": "Collapse sidebar"
+  },
+  "demoBanner": {
+    "badge": "DEMO MODE",
+    "expiresIn_one": "Your demo expires in {{count}} day",
+    "expiresIn_few": "Your demo expires in {{count}} days",
+    "expiresIn_many": "Your demo expires in {{count}} days",
+    "expiresIn_other": "Your demo expires in {{count}} days",
+    "expired": "Your demo has expired",
+    "limited": "You are in demo mode with limited usage",
+    "upgrade": "Upgrade →"
+  },
+  "upgradeModal": {
+    "title": "Upgrade to Continue",
+    "defaultMessage": "You have reached your demo limit. Upgrade to a paid plan to unlock unlimited usage.",
+    "perks": {
+      "emails": "Unlimited email generations",
+      "research": "Unlimited prospect research",
+      "calls": "Unlimited call simulations",
+      "support": "Priority support"
+    },
+    "maybeLater": "Maybe later",
+    "contactSales": "Contact Sales"
+  },
+  "languages": {
+    "en": "English",
+    "ru": "Русский",
+    "uk": "Українська"
+  },
+  "errors": {
+    "unexpected": "An unexpected error occurred. Please try again.",
+    "failedToLoad": "Failed to load",
+    "failedToSave": "Failed to save."
+  }
+}

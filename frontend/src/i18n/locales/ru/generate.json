@@ -1,0 +1,70 @@
+{
+  "title": "Генерация писем",
+  "subtitle": "Создавайте персонализированные холодные письма за секунды.",
+  "demoUsage": "{{used}}/{{limit}} писем сегодня",
+  "demoLimit": "Лимит демо",
+  "campaignActive": "Активна кампания — {{name}}",
+  "campaignDescription": "Письма будут написаны для {{product}}.",
+  "campaignDefaultProduct": "продукта вашей кампании",
+  "signalPrefilled": "Сигнал предзаполнен",
+  "form": {
+    "prospectHeader": "Клиент",
+    "fullName": "Полное имя",
+    "title": "Должность",
+    "company": "Компания",
+    "required": "*",
+    "fullNamePlaceholder": "Sarah Chen",
+    "titlePlaceholder": "VP of Sales",
+    "companyPlaceholder": "Acme Corp",
+    "triggerSignal": "Триггерный сигнал",
+    "triggerSignalPlaceholder": "Что стало триггером? Например: подняли Series B, открыли вакансию SDR Manager...",
+    "socialProof": "Кейс / соц. доказательство",
+    "socialProofPlaceholder": "Например: HubSpot увеличил долю ответов на 40%",
+    "optional": "(необязательно)",
+    "framework": "Фреймворк письма",
+    "sender": "Отправитель",
+    "senderName": "Ваше имя",
+    "senderTitle": "Ваша должность",
+    "senderNamePlaceholder": "Alex Johnson",
+    "senderTitlePlaceholder": "Account Executive",
+    "submit": "Сгенерировать письма",
+    "submitting": "Генерация писем..."
+  },
+  "errors": {
+    "prospectName": "Имя клиента обязательно",
+    "prospectTitle": "Должность клиента обязательна",
+    "company": "Компания обязательна"
+  },
+  "frameworks": {
+    "A": {
+      "name": "Фреймворк A",
+      "tagline": "Прямой инсайт",
+      "description": "Короткое письмо с острым наблюдением о бизнесе клиента."
+    },
+    "B": {
+      "name": "Фреймворк B",
+      "tagline": "Проблема-Усиление-Решение",
+      "description": "Структура от боли: называем проблему, усиливаем её, предлагаем решение."
+    },
+    "C": {
+      "name": "Фреймворк C",
+      "tagline": "Социальное доказательство",
+      "description": "Сначала релевантный результат, потом связь с ситуацией клиента."
+    },
+    "D": {
+      "name": "Фреймворк D",
+      "tagline": "Последовательность из 5 касаний",
+      "description": "Полная серия из пяти писем с нарастающей срочностью."
+    }
+  },
+  "preview": {
+    "crafting": "Создаём ваши письма...",
+    "placeholder": "Сгенерированное письмо появится здесь",
+    "header": "Сгенерированное письмо",
+    "copy": "Копировать",
+    "copied": "Скопировано",
+    "openInGmail": "Открыть в Gmail",
+    "sequenceHeader": "Последовательность из 5 касаний ({{count}} писем)",
+    "touch": "Касание {{index}}"
+  }
+}

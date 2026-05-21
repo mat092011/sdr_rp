@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoginTabs } from './components/LoginTabs';
 import { PasswordForm } from './components/PasswordForm';
 import { MagicLinkForm } from './components/MagicLinkForm';
 import { ForgotPasswordForm } from './components/ForgotPasswordForm';
+import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 
 type Tab = 'password' | 'magic' | 'forgot';
 
 export function LoginPage() {
+  const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const { session, isLoading: authLoading } = useAuth();
   const [tab, setTab] = useState<Tab>('password');
@@ -37,7 +40,7 @@ export function LoginPage() {
       const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
       if (authError) { setError(authError.message); return; }
     } catch {
-      setError('An unexpected error occurred. Please try again.');
+      setError(t('login.errors.unexpected'));
     } finally {
       setIsLoading(false);
     }
@@ -54,7 +57,7 @@ export function LoginPage() {
       if (authError) { setError(authError.message); return; }
       setResetSent(true);
     } catch {
-      setError('An unexpected error occurred. Please try again.');
+      setError(t('login.errors.unexpected'));
     } finally {
       setIsLoading(false);
     }
@@ -72,7 +75,7 @@ export function LoginPage() {
       if (authError) { setError(authError.message); return; }
       setMagicSent(true);
     } catch {
-      setError('An unexpected error occurred. Please try again.');
+      setError(t('login.errors.unexpected'));
     } finally {
       setIsLoading(false);
     }
@@ -86,7 +89,10 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 flex flex-col justify-center">
+    <div className="min-h-screen bg-gray-950 flex flex-col justify-center relative">
+      <div className="absolute top-4 right-4 z-10">
+        <LanguageSwitcher />
+      </div>
       <div className="sm:mx-auto sm:w-full sm:max-w-md px-4">
         {/* Logo */}
         <div className="flex justify-center mb-8">
@@ -101,8 +107,8 @@ export function LoginPage() {
         </div>
 
         <div className="bg-gray-900 rounded-2xl border border-gray-700 px-8 py-10">
-          <h1 className="text-2xl font-bold text-white text-center mb-1">Sign in to your workspace</h1>
-          <p className="text-sm text-gray-400 text-center mb-8">AI-powered sales enablement platform</p>
+          <h1 className="text-2xl font-bold text-white text-center mb-1">{t('login.title')}</h1>
+          <p className="text-sm text-gray-400 text-center mb-8">{t('login.subtitle')}</p>
 
           <LoginTabs tab={tab} onTabChange={handleTabChange} />
 
@@ -150,7 +156,7 @@ export function LoginPage() {
         </div>
 
         <p className="text-center text-xs text-gray-600 mt-6">
-          Having trouble? Contact{' '}
+          {t('login.support')}{' '}
           <a href="mailto:support@sdrplatform.com" className="text-gray-500 underline hover:text-gray-300">
             support@sdrplatform.com
           </a>

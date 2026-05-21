@@ -1,16 +1,19 @@
+import { useTranslation } from 'react-i18next';
 import { Reveal } from './Reveal';
 import { Counter } from './Counter';
 
 export function StatsSection() {
+  const { t } = useTranslation('landing');
+  const stats = [
+    { val: 847, suffix: '+', label: t('stats.companies') },
+    { val: 2.4, suffix: 'M+', label: t('stats.emails') },
+    { val: 94, suffix: '%', label: t('stats.satisfaction') },
+    { val: 320, suffix: '%', label: t('stats.replyLift') },
+  ];
   return (
     <section style={{ padding: '6rem 2rem', maxWidth: 1100, margin: '0 auto' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '2rem' }}>
-        {[
-          { val: 847, suffix: '+', label: 'Companies onboarded' },
-          { val: 2.4, suffix: 'M+', label: 'Emails generated', prefix: '' },
-          { val: 94, suffix: '%', label: 'Satisfaction rate' },
-          { val: 320, suffix: '%', label: 'Average reply rate lift' },
-        ].map(({ val, suffix, label }) => (
+        {stats.map(({ val, suffix, label }) => (
           <Reveal key={label}>
             <div style={{ textAlign: 'center', padding: '2rem 1rem', borderRadius: 16, background: 'rgba(8,16,48,0.4)', border: '1px solid rgba(77,120,255,0.1)' }}>
               <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 400, color: '#4d78ff', marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>

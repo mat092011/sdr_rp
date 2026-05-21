@@ -52,7 +52,7 @@ beforeEach(() => {
   tenantGetMeMock.mockReset();
   useAuthMock.mockReset();
   useAuthMock.mockReturnValue({ session: { user: { id: 'u1' } } });
-  getMeMock.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'owner', tenantId: 't1', fullName: null, aboutMe: null, createdAt: null });
+  getMeMock.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'owner', tenantId: 't1', fullName: null, aboutMe: null, language: 'en', createdAt: null });
   tenantGetMeMock.mockResolvedValue({ id: 't1', name: 'Acme', plan: 'pro' });
 });
 

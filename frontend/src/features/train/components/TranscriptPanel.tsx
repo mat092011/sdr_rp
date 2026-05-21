@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TranscriptTurn } from '../../../types';
 
 export function TranscriptPanel({
@@ -10,6 +11,7 @@ export function TranscriptPanel({
   streamingContent?: string;
   interimTranscript?: string;
 }) {
+  const { t } = useTranslation('train');
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export function TranscriptPanel({
   if (transcript.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center text-sm text-[#4d78ff] py-8">
-        Connecting prospect...
+        {t('session.connecting')}
       </div>
     );
   }

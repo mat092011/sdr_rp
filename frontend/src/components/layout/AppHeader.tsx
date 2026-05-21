@@ -1,15 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
+import { LanguageSwitcher } from '../LanguageSwitcher';
 
 const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
 
 const PUBLIC_PATHS = ['/', '/landing', '/platform', '/pricing'];
-
-const NAV_LINKS = [
-  { label: 'Platform', href: '/platform' },
-  { label: 'Pricing', href: '/pricing' },
-];
 
 const LOGO_SVG = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -28,6 +25,7 @@ const dropdownItemStyle: React.CSSProperties = {
 };
 
 export function AppHeader() {
+  const { t } = useTranslation('common');
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,6 +35,11 @@ export function AppHeader() {
 
   const isPublicPage = PUBLIC_PATHS.includes(location.pathname);
   const isAuthenticated = !!user;
+
+  const navLinks = [
+    { label: t('header.navPlatform'), href: '/platform' },
+    { label: t('header.navPricing'), href: '/pricing' },
+  ];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -106,13 +109,13 @@ export function AppHeader() {
       </div>
 
       {/* Right side */}
-      <div style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center' }}>
         {/* Platform / Pricing links — public pages only */}
-        {showNavLinks && NAV_LINKS.map(({ label, href }) => {
+        {showNavLinks && navLinks.map(({ label, href }) => {
           const active = location.pathname === href;
           return (
             <a
-              key={label}
+              key={href}
               onClick={e => { e.preventDefault(); navigate(href); }}
               href={href}
               style={{
@@ -143,9 +146,12 @@ export function AppHeader() {
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.22)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
           >
-            Dashboard
+            {t('header.navDashboard')}
           </button>
         )}
+
+        {/* Language switcher — visible for unauthenticated users on public pages */}
+        {!isAuthenticated && <LanguageSwitcher label={t('header.languageLabel')} />}
 
         {isAuthenticated ? (
           <div ref={dropdownRef} style={{ position: 'relative' }}>
@@ -182,14 +188,13 @@ export function AppHeader() {
             {dropdownOpen && (
               <div style={{
                 position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-                minWidth: 180, borderRadius: 12,
+                minWidth: 200, borderRadius: 12,
                 background: 'rgba(8,18,40,0.97)',
                 border: '1px solid rgba(77,120,255,0.18)',
                 boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-                overflow: 'hidden',
               }}>
                 <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)' }}>
-                  <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>Signed in as</div>
+                  <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>{t('header.signedInAs')}</div>
                   <div style={{
                     fontSize: '0.8rem', color: '#c8d8ff', fontFamily: 'Outfit, sans-serif',
                     fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -197,13 +202,27 @@ export function AppHeader() {
                     {user?.email}
                   </div>
                 </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '0.55rem 1rem',
+                    borderBottom: '1px solid rgba(77,120,255,0.08)',
+                  }}
+                >
+                  <span style={{ fontSize: '0.8rem', color: '#85a8ff', fontFamily: 'Outfit, sans-serif' }}>
+                    {t('header.languageLabel')}
+                  </span>
+                  <LanguageSwitcher variant="inline" label={t('header.languageLabel')} />
+                </div>
                 <button
                   onClick={() => { setDropdownOpen(false); navigate('/profile'); }}
                   style={dropdownItemStyle}
                   onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.1)'}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
                 >
-                  Profile
+                  {t('header.profile')}
                 </button>
                 <button
                   onClick={handleSignOut}
@@ -211,7 +230,7 @@ export function AppHeader() {
                   onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,80,80,0.08)'}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
                 >
-                  Sign out
+                  {t('header.signOut')}
                 </button>
               </div>
             )}
@@ -235,7 +254,7 @@ export function AppHeader() {
               (e.currentTarget as HTMLElement).style.transform = 'none';
             }}
           >
-            Get Started
+            {t('actions.getStarted')}
           </button>
         )}
       </div>

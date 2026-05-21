@@ -1,0 +1,70 @@
+{
+  "title": "Генерація листів",
+  "subtitle": "Створюйте персоналізовані холодні листи за секунди.",
+  "demoUsage": "{{used}}/{{limit}} листів сьогодні",
+  "demoLimit": "Ліміт демо",
+  "campaignActive": "Активна кампанія — {{name}}",
+  "campaignDescription": "Листи будуть написані для {{product}}.",
+  "campaignDefaultProduct": "продукту вашої кампанії",
+  "signalPrefilled": "Сигнал передзаповнено",
+  "form": {
+    "prospectHeader": "Клієнт",
+    "fullName": "Повне ім'я",
+    "title": "Посада",
+    "company": "Компанія",
+    "required": "*",
+    "fullNamePlaceholder": "Sarah Chen",
+    "titlePlaceholder": "VP of Sales",
+    "companyPlaceholder": "Acme Corp",
+    "triggerSignal": "Тригерний сигнал",
+    "triggerSignalPlaceholder": "Що стало тригером? Наприклад: підняли Series B, відкрили вакансію SDR Manager...",
+    "socialProof": "Кейс / соц. доказ",
+    "socialProofPlaceholder": "Наприклад: HubSpot збільшив частку відповідей на 40%",
+    "optional": "(необов'язково)",
+    "framework": "Фреймворк листа",
+    "sender": "Відправник",
+    "senderName": "Ваше ім'я",
+    "senderTitle": "Ваша посада",
+    "senderNamePlaceholder": "Alex Johnson",
+    "senderTitlePlaceholder": "Account Executive",
+    "submit": "Згенерувати листи",
+    "submitting": "Генерація листів..."
+  },
+  "errors": {
+    "prospectName": "Ім'я клієнта обов'язкове",
+    "prospectTitle": "Посада клієнта обов'язкова",
+    "company": "Компанія обов'язкова"
+  },
+  "frameworks": {
+    "A": {
+      "name": "Фреймворк A",
+      "tagline": "Прямий інсайт",
+      "description": "Короткий лист з гострим спостереженням про бізнес клієнта."
+    },
+    "B": {
+      "name": "Фреймворк B",
+      "tagline": "Проблема-Підсилення-Рішення",
+      "description": "Структура від болю: називаємо проблему, підсилюємо її, пропонуємо рішення."
+    },
+    "C": {
+      "name": "Фреймворк C",
+      "tagline": "Соціальний доказ",
+      "description": "Спочатку релевантний результат, потім зв'язок із ситуацією клієнта."
+    },
+    "D": {
+      "name": "Фреймворк D",
+      "tagline": "Послідовність з 5 дотиків",
+      "description": "Повна серія з п'яти листів зі зростаючою терміновістю."
+    }
+  },
+  "preview": {
+    "crafting": "Створюємо ваші листи...",
+    "placeholder": "Згенерований лист з'явиться тут",
+    "header": "Згенерований лист",
+    "copy": "Копіювати",
+    "copied": "Скопійовано",
+    "openInGmail": "Відкрити в Gmail",
+    "sequenceHeader": "Послідовність з 5 дотиків ({{count}} листів)",
+    "touch": "Дотик {{index}}"
+  }
+}

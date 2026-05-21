@@ -1,0 +1,44 @@
+{
+  "title": "Исследование клиента",
+  "subtitle": "Находите сигналы покупки и углы для outreach по любой компании.",
+  "demoUsage": "{{used}}/{{limit}} исследований сегодня",
+  "demoLimit": "Лимит демо",
+  "campaignActive": "Активна кампания — {{name}}",
+  "campaignDescription": "Сигналы будут подобраны под {{product}}.",
+  "campaignDefaultProduct": "вашу кампанию",
+  "campaignSelling": "продажу {{product}}",
+  "form": {
+    "company": "Название компании",
+    "companyPlaceholder": "Acme Corp",
+    "prospectUrl": "LinkedIn клиента",
+    "prospectUrlPlaceholder": "https://linkedin.com/in/...",
+    "optional": "(необязательно)",
+    "required": "*",
+    "submit": "Исследовать компанию",
+    "submitting": "Исследую..."
+  },
+  "result": {
+    "recommendedAngle": "Рекомендуемый угол",
+    "signalsFound_one": "Найден {{count}} сигнал покупки",
+    "signalsFound_few": "Найдено {{count}} сигнала покупки",
+    "signalsFound_many": "Найдено {{count}} сигналов покупки",
+    "signalsFound_other": "Найдено {{count}} сигналов покупки",
+    "noSignals": "Сигналы покупки по этой компании не найдены."
+  },
+  "empty": "Введите название компании выше, чтобы найти сигналы покупки",
+  "signal": {
+    "useInGenerate": "Использовать в генерации",
+    "frameworkLabel": "Фреймворк {{letter}} — {{name}}",
+    "strength": {
+      "strong": "Сильный",
+      "medium": "Средний",
+      "weak": "Слабый"
+    },
+    "frameworks": {
+      "A": "Прямой инсайт",
+      "B": "Проблема-Усиление-Решение",
+      "C": "Социальное доказательство",
+      "D": "Последовательность из 5 касаний"
+    }
+  }
+}

@@ -1,9 +1,12 @@
+import { useTranslation } from 'react-i18next';
 import { Reveal } from './Reveal';
 import { NeuralCanvas } from './NeuralCanvas';
+import { BRAND } from '../../../i18n';
 
 const DARK_BG = '#030b1a';
 
 export function FinalCTASection({ onCtaClick }: { onCtaClick: () => void }) {
+  const { t } = useTranslation('landing');
   return (
     <section style={{ padding: '8rem 2rem', position: 'relative', overflow: 'hidden' }}>
       {/* Background neural canvas */}
@@ -20,17 +23,17 @@ export function FinalCTASection({ onCtaClick }: { onCtaClick: () => void }) {
             color: '#f0f4ff', letterSpacing: '-0.03em',
             lineHeight: 1.1, marginBottom: '1.25rem',
           }}>
-            Ready to outbound at<br />
+            {t('finalCta.headlineLine1')}<br />
             <span style={{
               background: 'linear-gradient(135deg, #4d78ff, #00d4ff)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
-              neural speed?
+              {t('finalCta.headlineLine2')}
             </span>
           </h2>
           <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: '#85a8ff', marginBottom: '2.5rem', lineHeight: 1.7 }}>
-            Join 847+ companies already using Neurobound to scale their outbound without scaling headcount.
+            {t('finalCta.subtitle', { brand: BRAND })}
           </p>
           <button
             onClick={onCtaClick}
@@ -46,10 +49,10 @@ export function FinalCTASection({ onCtaClick }: { onCtaClick: () => void }) {
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-3px) scale(1.02)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 70px rgba(0,51,230,0.65), 0 12px 40px rgba(0,0,0,0.5)'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 50px rgba(0,51,230,0.45), 0 8px 32px rgba(0,0,0,0.4)'; }}
           >
-            Request Demo Access
+            {t('finalCta.cta')}
           </button>
           <div style={{ marginTop: '1rem', fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgba(133,168,255,0.45)' }}>
-            No credit card required · 14-day free trial · Cancel anytime
+            {t('finalCta.footnote')}
           </div>
         </Reveal>
       </div>

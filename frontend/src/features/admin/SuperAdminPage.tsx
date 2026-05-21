@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TenantsTab } from './components/TenantsTab';
 import { UsersTab } from './components/UsersTab';
 import { UsageTab } from './components/UsageTab';
@@ -7,31 +8,32 @@ import { GlobalPromptsTab } from './components/GlobalPromptsTab';
 type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'prompts';
 
 export function SuperAdminPage() {
+  const { t } = useTranslation('admin');
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('tenants');
 
   const tabs: { id: SuperAdminTab; label: string }[] = [
-    { id: 'tenants', label: 'Tenants' },
-    { id: 'users', label: 'Users' },
-    { id: 'usage', label: 'Usage' },
-    { id: 'prompts', label: 'Prompts' },
+    { id: 'tenants', label: t('superAdmin.tabs.tenants') },
+    { id: 'users', label: t('superAdmin.tabs.users') },
+    { id: 'usage', label: t('superAdmin.tabs.usage') },
+    { id: 'prompts', label: t('superAdmin.tabs.prompts') },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Super Admin</h1>
-        <p className="text-sm text-gray-400 mt-1">Platform administration</p>
+        <h1 className="text-2xl font-bold text-white">{t('superAdmin.title')}</h1>
+        <p className="text-sm text-gray-400 mt-1">{t('superAdmin.subtitle')}</p>
       </div>
 
       <div className="border-b border-gray-700 mb-6">
         <nav className="flex gap-6">
-          {tabs.map((t) => (
+          {tabs.map((tab) => (
             <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
             >
-              {t.label}
+              {tab.label}
             </button>
           ))}
         </nav>

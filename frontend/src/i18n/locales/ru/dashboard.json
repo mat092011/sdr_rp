@@ -1,0 +1,71 @@
+{
+  "greeting": "Привет, {{name}}",
+  "greetingFallback": "коллега",
+  "subtitle": "Выберите тип звонка и начните тренироваться.",
+  "simulator": {
+    "title": "Симулятор звонков",
+    "aiPowered": "С помощью ИИ",
+    "callType": "Тип звонка",
+    "difficulty": "Сложность клиента",
+    "startCta": "Начать тренировку →"
+  },
+  "callTypes": {
+    "cold_call": "Холодный звонок",
+    "discovery": "Выявление",
+    "demo": "Демо продукта",
+    "closing": "Закрытие",
+    "negotiation": "Переговоры",
+    "objection_handling": "Возражения"
+  },
+  "difficulty": {
+    "warm": "Лёгкий",
+    "realistic": "Реалистичный",
+    "brutal": "Жёсткий"
+  },
+  "goals": {
+    "title": "Цели",
+    "edit": "Изменить",
+    "daily": "День",
+    "weekly": "Неделя",
+    "monthly": "Месяц",
+    "modalTitle": "Цели тренировки",
+    "modalSubtitle": "Укажите количество звонков, которые хотите выполнить.",
+    "save": "Сохранить",
+    "cancel": "Отмена"
+  },
+  "tools": {
+    "title": "Другие инструменты",
+    "generate": {
+      "label": "Генерация писем",
+      "desc": "Холодные письма от ИИ"
+    },
+    "campaigns": {
+      "label": "Кампании",
+      "desc": "Управление кампаниями"
+    },
+    "research": {
+      "label": "Исследование",
+      "desc": "Аналитика по клиентам"
+    }
+  },
+  "recentCalls": "Недавние звонки",
+  "history": {
+    "loading": "Загрузка…",
+    "failed": "Не удалось загрузить историю звонков",
+    "empty": "Звонков пока нет",
+    "emptyCta": "Начните звонок, чтобы получить коучинг →",
+    "practice": "Тренироваться",
+    "hide": "Скрыть",
+    "viewReport": "Открыть отчёт",
+    "warmth": "Теплота",
+    "turns_one": "{{count}} реплика",
+    "turns_few": "{{count}} реплики",
+    "turns_many": "{{count}} реплик",
+    "turns_other": "{{count}} реплик",
+    "pillarScores": "Оценки по столпам",
+    "bestMoment": "Лучший момент",
+    "worstMoment": "Худший момент",
+    "topImprovements": "Главное к улучшению",
+    "nextDrill": "Следующая тренировка"
+  }
+}

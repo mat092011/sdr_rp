@@ -1,0 +1,71 @@
+{
+  "greeting": "Hey, {{name}}",
+  "greetingFallback": "there",
+  "subtitle": "Pick a call type and start training.",
+  "simulator": {
+    "title": "Call Simulator",
+    "aiPowered": "AI-powered",
+    "callType": "Call type",
+    "difficulty": "Prospect difficulty",
+    "startCta": "Start Training →"
+  },
+  "callTypes": {
+    "cold_call": "Cold Call",
+    "discovery": "Discovery",
+    "demo": "Product Demo",
+    "closing": "Closing",
+    "negotiation": "Negotiation",
+    "objection_handling": "Objection Handling"
+  },
+  "difficulty": {
+    "warm": "Warm",
+    "realistic": "Realistic",
+    "brutal": "Brutal"
+  },
+  "goals": {
+    "title": "Goals",
+    "edit": "Edit",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "modalTitle": "Set training goals",
+    "modalSubtitle": "Set the number of calls you want to complete.",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "tools": {
+    "title": "Other tools",
+    "generate": {
+      "label": "Generate Email",
+      "desc": "AI-written cold emails"
+    },
+    "campaigns": {
+      "label": "Campaigns",
+      "desc": "Manage your campaigns"
+    },
+    "research": {
+      "label": "Research",
+      "desc": "Prospect intelligence"
+    }
+  },
+  "recentCalls": "Recent calls",
+  "history": {
+    "loading": "Loading…",
+    "failed": "Failed to load call history",
+    "empty": "No calls yet",
+    "emptyCta": "Start a call to get coaching feedback →",
+    "practice": "Practice",
+    "hide": "Hide",
+    "viewReport": "View report",
+    "warmth": "Warmth",
+    "turns_one": "{{count}} turn",
+    "turns_few": "{{count}} turns",
+    "turns_many": "{{count}} turns",
+    "turns_other": "{{count}} turns",
+    "pillarScores": "Pillar Scores",
+    "bestMoment": "Best Moment",
+    "worstMoment": "Worst Moment",
+    "topImprovements": "Top Improvements",
+    "nextDrill": "Next Drill"
+  }
+}

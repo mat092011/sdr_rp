@@ -134,7 +134,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
   fastify.get('/users/me', async (request, reply) => {
     const { data } = await supabaseAdmin
       .from('users')
-      .select('id, tenant_id, email, full_name, role, about_me, created_at')
+      .select('id, tenant_id, email, full_name, role, about_me, language, created_at')
       .eq('id', request.user.id)
       .single();
 
@@ -146,6 +146,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: request.user.tenantId,
       fullName: row?.full_name ?? null,
       aboutMe: row?.about_me ?? null,
+      language: row?.language ?? 'en',
       createdAt: row?.created_at ?? null,
     });
   });
@@ -155,18 +156,20 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
     const schema = z.object({
       fullName: z.string().min(1).max(100).optional(),
       aboutMe: z.string().max(2000).nullable().optional(),
+      language: z.enum(['en', 'ru', 'uk']).optional(),
     });
-    const { fullName, aboutMe } = schema.parse(request.body);
+    const { fullName, aboutMe, language } = schema.parse(request.body);
 
     const updates: Record<string, unknown> = {};
     if (fullName !== undefined) updates.full_name = fullName;
     if (aboutMe !== undefined) updates.about_me = aboutMe;
+    if (language !== undefined) updates.language = language;
 
     const { data, error } = await supabaseAdmin
       .from('users')
       .update(updates)
       .eq('id', request.user.id)
-      .select('id, tenant_id, email, full_name, role, about_me, created_at')
+      .select('id, tenant_id, email, full_name, role, about_me, language, created_at')
       .single();
 
     if (error) throw createAppError('DB_ERROR', 'Failed to update profile', 500);
@@ -179,6 +182,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: row.tenant_id,
       fullName: row.full_name,
       aboutMe: row.about_me,
+      language: row.language ?? 'en',
       createdAt: row.created_at,
     });
   });

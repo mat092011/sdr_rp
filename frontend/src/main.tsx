@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
+import './i18n';
 
 // Must run before React renders — the <Navigate to="/generate"> route strips the hash
 // before AuthContext.useEffect can read it, so we rewrite the path here first.
