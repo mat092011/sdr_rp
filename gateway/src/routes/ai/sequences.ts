@@ -4,7 +4,7 @@ import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
-import type { SequenceEmail } from '../../types/index.js';
+import type { SequenceEmail, TenantContext } from '../../types/index.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 
@@ -18,8 +18,11 @@ const schema = z.object({
   senderTitle: z.string().optional(),
 });
 
-function buildTenantContext(): string {
-  // TODO: inject tenant.valueProposition here once the DB migration adds the field.
+function buildTenantContext(tenant: TenantContext): string {
+  if (tenant.about && tenant.about.trim()) {
+    return `COMPANY CONTEXT:
+${tenant.about.trim()}`;
+  }
   return `COMPANY CONTEXT: Not yet configured by admin.
 Write emails that are structurally correct but note that personalisation
 will improve significantly once the admin configures their company context.`;
@@ -51,7 +54,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
 
     const prompts = await getAiPrompts();
     const systemPrompt = interpolate(prompts.sequences_system ?? '', {
-      tenantContext: buildTenantContext(),
+      tenantContext: buildTenantContext(tenant),
     });
     const userPrompt = interpolate(prompts.sequences_user_template ?? '', {
       context: buildProspectContext(body),
