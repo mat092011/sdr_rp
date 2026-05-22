@@ -1,0 +1,49 @@
+{
+  "title": "Цепочки писем",
+  "subtitle": "Сгенерируйте серию из 5 холодных писем за секунды.",
+  "demoUsage": "{{used}}/{{limit}} писем использовано сегодня",
+  "demoLimit": "Лимит демо",
+  "form": {
+    "prospectHeader": "Контакт",
+    "fullName": "Полное имя",
+    "title": "Должность",
+    "company": "Компания",
+    "required": "*",
+    "optional": "(необязательно)",
+    "fullNamePlaceholder": "Сара Чен",
+    "titlePlaceholder": "VP of Sales",
+    "companyPlaceholder": "Acme Corp",
+    "triggerSignal": "Триггер обращения",
+    "triggerSignalPlaceholder": "Что стало поводом для обращения? Напр.: подняли раунд B, ищут SDR-менеджера...",
+    "socialProof": "Социальное доказательство / кейс",
+    "socialProofPlaceholder": "Напр.: помогли HubSpot увеличить ответы на 40%",
+    "sender": "Отправитель",
+    "senderName": "Ваше имя",
+    "senderTitle": "Ваша должность",
+    "senderNamePlaceholder": "Алекс Джонсон",
+    "senderTitlePlaceholder": "Account Executive",
+    "submit": "Сгенерировать цепочку",
+    "submitting": "Генерация цепочки..."
+  },
+  "errors": {
+    "prospectName": "Укажите имя контакта",
+    "prospectTitle": "Укажите должность контакта",
+    "company": "Укажите компанию"
+  },
+  "preview": {
+    "header": "Цепочка из {{count}} писем",
+    "crafting": "Создаём вашу цепочку...",
+    "placeholder": "Сгенерированная цепочка из 5 писем появится здесь",
+    "emailLabel": "Письмо {{index}}",
+    "sendDay": "День {{day}}",
+    "copy": "Копировать",
+    "copied": "Скопировано"
+  },
+  "types": {
+    "problem": "Письмо-проблема",
+    "bubbleUp": "Напоминание",
+    "makeItReal": "Конкретика",
+    "secondProblem": "Вторая проблема",
+    "breakup": "Прощальное письмо"
+  }
+}
