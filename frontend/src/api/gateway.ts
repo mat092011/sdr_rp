@@ -477,6 +477,25 @@ export const trainPromptsApi = {
     gatewayFetch<void>(`/tenants/${tenantId}/train-prompt-defaults/${key}`, { method: 'DELETE' }),
 };
 
+// --- AI prompt endpoints (global, super-admin managed) ---
+export type AiPromptRow = {
+  promptKey: string;
+  promptText: string;
+  category: string;
+  description: string | null;
+  updatedAt: string;
+};
+
+export const aiPromptsApi = {
+  list: () => gatewayFetch<AiPromptRow[]>('/admin/ai-prompts'),
+
+  update: (key: string, promptText: string) =>
+    gatewayFetch<{ success: boolean }>(`/admin/ai-prompts/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ promptText }),
+    }),
+};
+
 // --- Campaign endpoints ---
 export const campaignApi = {
   list: () => gatewayFetch<Campaign[]>('/campaigns'),

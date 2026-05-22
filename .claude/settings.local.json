@@ -52,7 +52,8 @@
       "Bash(graphify path *)",
       "Bash(graphify explain *)",
       "Bash(python3 *)",
-      "Skill(update-config)"
+      "Skill(update-config)",
+      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")"
     ]
   },
   "enabledPlugins": {}

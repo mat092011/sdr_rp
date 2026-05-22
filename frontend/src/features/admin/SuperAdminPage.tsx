@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { TenantsTab } from './components/TenantsTab';
 import { UsersTab } from './components/UsersTab';
 import { UsageTab } from './components/UsageTab';
-import { GlobalPromptsTab } from './components/GlobalPromptsTab';
+import { PromptsTab } from './components/PromptsTab';
 
 type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'prompts';
 
@@ -42,7 +42,7 @@ export function SuperAdminPage() {
       {activeTab === 'tenants' && <TenantsTab />}
       {activeTab === 'users' && <UsersTab />}
       {activeTab === 'usage' && <UsageTab />}
-      {activeTab === 'prompts' && <GlobalPromptsTab />}
+      {activeTab === 'prompts' && <PromptsTab />}
     </div>
   );
 }

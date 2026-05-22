@@ -14,6 +14,8 @@ import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign } from '../../services/campaign.service.js';
+import { getAiPrompts } from '../../services/ai-prompts.service.js';
+import { interpolate } from '../../services/train-prompts.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -27,13 +29,6 @@ const schema = z.object({
   campaignId: z.string().uuid().optional(),
 });
 
-const FRAMEWORK_PROMPTS: Record<string, string> = {
-  A: 'Write a short, direct cold email (under 100 words) that leads with a relevant insight about the prospect\'s company. No fluff, no lengthy intro.',
-  B: 'Write a problem-agitate-solve cold email. Open by naming a pain the prospect likely faces, agitate it briefly, then position the solution.',
-  C: 'Write a social-proof-led cold email. Open with a specific result you achieved for a similar company, then connect to the prospect.',
-  D: 'Write a 5-touch email sequence (numbered 1-5). Each email should be distinct in angle: 1) insight, 2) pain, 3) social proof, 4) case study snippet, 5) breakup.',
-};
-
 export async function generateEmailsRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/generate-emails', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     await enforceDemoLimit('emails', request, reply);
@@ -45,22 +40,26 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
     const campaignCtx = campaign?.context;
 
-    const systemPrompt = `You are an expert B2B cold email copywriter. You write concise, personalized, conversion-focused cold emails. Never use generic openers like "I hope this finds you well." Always be specific.`;
+    const prompts = await getAiPrompts();
+    const frameworkKey = `generate_framework_${body.framework.toLowerCase()}`;
+    const frameworkInstruction = prompts[frameworkKey] ?? '';
 
-    const userPrompt = `
-Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}
-${body.signal ? `Trigger/Signal: ${body.signal}` : ''}
-${body.socialProof ? `Social proof to use: ${body.socialProof}` : ''}
-${body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : ''}
-${campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : ''}
-${campaignCtx?.productDescription ? `What it does: ${campaignCtx.productDescription}` : ''}
-${campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join('; ')}` : ''}
-${campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : ''}
+    const contextLines = [
+      `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
+      body.signal ? `Trigger/Signal: ${body.signal}` : '',
+      body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
+      body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : '',
+      campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : '',
+      campaignCtx?.productDescription ? `What it does: ${campaignCtx.productDescription}` : '',
+      campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join('; ')}` : '',
+      campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
+    ].filter(Boolean).join('\n');
 
-${FRAMEWORK_PROMPTS[body.framework]}
-
-Return ONLY the email(s) with no commentary. For Framework D, number each email clearly.
-`;
+    const systemPrompt = prompts.generate_system ?? '';
+    const userPrompt = interpolate(prompts.generate_user_template ?? '', {
+      context: contextLines,
+      frameworkInstruction,
+    });
 
     const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
       { role: 'system', content: systemPrompt },
