@@ -16,6 +16,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { AcceptInvitePage } from './features/auth/AcceptInvitePage';
 import { GeneratePage } from './features/generate/GeneratePage';
+import { SequencesPage } from './features/sequences/SequencesPage';
 import { ResearchPage } from './features/research/ResearchPage';
 import { TrainPage } from './features/train/TrainPage';
 import { ReportPage } from './features/report/ReportPage';
@@ -55,6 +56,7 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/campaigns/:id/chat', element: <CampaignChatPage /> },
   { path: '/campaigns/:id', element: <CampaignDetailPage /> },
   { path: '/generate', element: <GeneratePage /> },
+  { path: '/sequences', element: <SequencesPage /> },
   { path: '/research', element: <ResearchPage /> },
   { path: '/train', element: <TrainPage /> },
   { path: '/report', element: <ReportPage /> },

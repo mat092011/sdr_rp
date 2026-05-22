@@ -1,0 +1,49 @@
+{
+  "title": "Ланцюжки листів",
+  "subtitle": "Згенеруйте серію з 5 холодних листів за секунди.",
+  "demoUsage": "{{used}}/{{limit}} листів використано сьогодні",
+  "demoLimit": "Ліміт демо",
+  "form": {
+    "prospectHeader": "Контакт",
+    "fullName": "Повне ім'я",
+    "title": "Посада",
+    "company": "Компанія",
+    "required": "*",
+    "optional": "(необов'язково)",
+    "fullNamePlaceholder": "Сара Чен",
+    "titlePlaceholder": "VP of Sales",
+    "companyPlaceholder": "Acme Corp",
+    "triggerSignal": "Тригер звернення",
+    "triggerSignalPlaceholder": "Що стало приводом для звернення? Напр.: підняли раунд B, шукають SDR-менеджера...",
+    "socialProof": "Соціальний доказ / кейс",
+    "socialProofPlaceholder": "Напр.: допомогли HubSpot збільшити відповіді на 40%",
+    "sender": "Відправник",
+    "senderName": "Ваше ім'я",
+    "senderTitle": "Ваша посада",
+    "senderNamePlaceholder": "Алекс Джонсон",
+    "senderTitlePlaceholder": "Account Executive",
+    "submit": "Згенерувати ланцюжок",
+    "submitting": "Генерація ланцюжка..."
+  },
+  "errors": {
+    "prospectName": "Вкажіть ім'я контакту",
+    "prospectTitle": "Вкажіть посаду контакту",
+    "company": "Вкажіть компанію"
+  },
+  "preview": {
+    "header": "Ланцюжок з {{count}} листів",
+    "crafting": "Створюємо ваш ланцюжок...",
+    "placeholder": "Згенерований ланцюжок з 5 листів з'явиться тут",
+    "emailLabel": "Лист {{index}}",
+    "sendDay": "День {{day}}",
+    "copy": "Копіювати",
+    "copied": "Скопійовано"
+  },
+  "types": {
+    "problem": "Лист-проблема",
+    "bubbleUp": "Нагадування",
+    "makeItReal": "Конкретика",
+    "secondProblem": "Друга проблема",
+    "breakup": "Прощальний лист"
+  }
+}

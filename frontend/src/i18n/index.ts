@@ -13,6 +13,7 @@ import enAdmin from './locales/en/admin.json';
 import enProfile from './locales/en/profile.json';
 import enCampaigns from './locales/en/campaigns.json';
 import enDashboard from './locales/en/dashboard.json';
+import enSequences from './locales/en/sequences.json';
 
 import ruCommon from './locales/ru/common.json';
 import ruAuth from './locales/ru/auth.json';
@@ -25,6 +26,7 @@ import ruAdmin from './locales/ru/admin.json';
 import ruProfile from './locales/ru/profile.json';
 import ruCampaigns from './locales/ru/campaigns.json';
 import ruDashboard from './locales/ru/dashboard.json';
+import ruSequences from './locales/ru/sequences.json';
 
 import ukCommon from './locales/uk/common.json';
 import ukAuth from './locales/uk/auth.json';
@@ -37,6 +39,7 @@ import ukAdmin from './locales/uk/admin.json';
 import ukProfile from './locales/uk/profile.json';
 import ukCampaigns from './locales/uk/campaigns.json';
 import ukDashboard from './locales/uk/dashboard.json';
+import ukSequences from './locales/uk/sequences.json';
 
 export const SUPPORTED_LANGUAGES = ['en', 'ru', 'uk'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -70,6 +73,7 @@ export const NAMESPACES = [
   'profile',
   'campaigns',
   'dashboard',
+  'sequences',
 ] as const;
 
 const resources = {
@@ -85,6 +89,7 @@ const resources = {
     profile: enProfile,
     campaigns: enCampaigns,
     dashboard: enDashboard,
+    sequences: enSequences,
   },
   ru: {
     common: ruCommon,
@@ -98,6 +103,7 @@ const resources = {
     profile: ruProfile,
     campaigns: ruCampaigns,
     dashboard: ruDashboard,
+    sequences: ruSequences,
   },
   uk: {
     common: ukCommon,
@@ -111,6 +117,7 @@ const resources = {
     profile: ukProfile,
     campaigns: ukCampaigns,
     dashboard: ukDashboard,
+    sequences: ukSequences,
   },
 };
 

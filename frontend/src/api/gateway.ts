@@ -14,6 +14,7 @@ import type {
   CallReport,
   Campaign,
   CampaignContext,
+  SequenceEmail,
 } from '../types';
 
 const GATEWAY_URL = (import.meta.env.VITE_GATEWAY_URL as string) || 'http://localhost:3001';
@@ -242,6 +243,20 @@ export const aiApi = {
         body: JSON.stringify(data),
       },
     ),
+
+  sequences: (data: {
+    prospectName: string;
+    prospectTitle: string;
+    prospectCompany: string;
+    signal?: string;
+    socialProof?: string;
+    senderName?: string;
+    senderTitle?: string;
+  }) =>
+    gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
   research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string }) =>
     gatewayFetch<{ data: ResearchResult; model: string }>('/ai/research', {
