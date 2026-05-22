@@ -9,8 +9,8 @@ const configSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   PORT: z.coerce.number().default(3001),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
-  FRONTEND_URL: z.string().default('http://localhost:5173'),
+  CORS_ORIGIN: z.string().min(1),
+  FRONTEND_URL: z.string().min(1),
 });
 
 const parsed = configSchema.safeParse(process.env);

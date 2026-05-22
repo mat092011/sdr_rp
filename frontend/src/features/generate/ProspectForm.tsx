@@ -189,7 +189,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
                   {fw.tagline}
                 </span>
               </div>
-              <p className="text-xs text-[#4d78ff] leading-relaxed">{fw.description}</p>
+              <p className="text-xs text-[#85a8ff] leading-relaxed">{fw.description}</p>
             </button>
           ))}
         </div>

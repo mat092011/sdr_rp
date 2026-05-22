@@ -4,6 +4,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { decrypt } from './encryption.js';
 import { config } from '../config.js';
+import { logger } from '../lib/logger.js';
 import type { AiProvider, AiResponse } from '../types/index.js';
 
 interface TenantAiKeys {
@@ -20,7 +21,7 @@ async function resolveApiKey(tenantId: string, provider: AiProvider): Promise<st
     .maybeSingle<TenantAiKeys>();
 
   if (error) {
-    console.error(`[ai.service] tenant_ai_keys lookup failed for tenant=${tenantId}:`, error.message);
+    logger.error({ provider }, 'tenant_ai_keys lookup failed');
   }
 
   let tenantKey: string | null = null;
@@ -34,14 +35,14 @@ async function resolveApiKey(tenantId: string, provider: AiProvider): Promise<st
     if (enc) {
       try {
         tenantKey = decrypt(enc);
-      } catch (decryptErr) {
-        console.error(`[ai.service] Failed to decrypt ${provider} key for tenant=${tenantId}:`, decryptErr);
+      } catch {
+        logger.warn({ provider }, 'failed to decrypt tenant key, falling back to platform key');
       }
     } else {
-      console.warn(`[ai.service] Tenant ${tenantId} has no ${provider} key stored (row exists but column is null). Check tenant ai_provider matches configured key.`);
+      logger.warn({ provider }, 'tenant has no key for provider, falling back to platform key');
     }
   } else {
-    console.warn(`[ai.service] No tenant_ai_keys row for tenant=${tenantId}. Falling back to platform key.`);
+    logger.warn({ provider }, 'no tenant_ai_keys row, falling back to platform key');
   }
 
   if (tenantKey) return tenantKey;

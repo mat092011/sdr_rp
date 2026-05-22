@@ -7,10 +7,10 @@ export async function healthRoutes(fastify: FastifyInstance) {
     const { error } = await supabaseAdmin.from('tenants').select('id').limit(1);
 
     if (error) {
+      fastify.log.error({ err: error.message }, 'health check: db unreachable');
       return reply.status(503).send({
         status: 'unhealthy',
         db: 'disconnected',
-        error: error.message,
       });
     }
 

@@ -16,7 +16,8 @@ import type {
   CampaignContext,
 } from '../types';
 
-const GATEWAY_URL = (import.meta.env.VITE_GATEWAY_URL as string) || 'http://localhost:3001';
+const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL;
+if (!GATEWAY_URL) throw new Error('VITE_GATEWAY_URL is required');
 
 class GatewayError extends Error {
   constructor(

@@ -84,7 +84,7 @@ export function DashboardPage() {
 
   return (
     <div style={{ minHeight: '100vh' }}>
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <main className="max-w-[min(1200px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8 space-y-6">
 
         {/* Greeting */}
         <div>

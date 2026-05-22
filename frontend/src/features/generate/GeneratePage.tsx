@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +36,7 @@ export function GeneratePage() {
   });
 
   const [result, setResult] = useState<{ content: string; framework: EmailFramework } | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   const { data: usageSummary } = useQuery({
     queryKey: ['usage-summary'],
@@ -71,13 +72,19 @@ export function GeneratePage() {
     },
   });
 
+  useEffect(() => {
+    if (generateMutation.isPending) {
+      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [generateMutation.isPending]);
+
   const handleSubmit = (data: ProspectFormData) => {
     setResult(null);
     generateMutation.mutate(data);
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
+    <div className="max-w-[min(960px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('title')}</h1>
@@ -146,16 +153,16 @@ export function GeneratePage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="rounded-2xl p-6" style={CARD_STYLE}>
-          <ProspectForm
-            onSubmit={handleSubmit}
-            isLoading={generateMutation.isPending}
-            defaultValues={defaultValues}
-          />
-        </div>
+      <div className="rounded-2xl p-6" style={CARD_STYLE}>
+        <ProspectForm
+          onSubmit={handleSubmit}
+          isLoading={generateMutation.isPending}
+          defaultValues={defaultValues}
+        />
+      </div>
 
-        <div>
+      {(generateMutation.isPending || result) && (
+        <div ref={resultRef} className="mt-8">
           {generateMutation.isPending && (
             <div
               className="rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3"
@@ -172,23 +179,8 @@ export function GeneratePage() {
           {result && !generateMutation.isPending && (
             <EmailDraftPreview content={result.content} framework={result.framework} />
           )}
-
-          {!result && !generateMutation.isPending && (
-            <div
-              className="rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-2 h-full min-h-[200px]"
-              style={{
-                background: 'rgba(3, 11, 26, 0.4)',
-                border: '1px dashed rgba(77, 120, 255, 0.25)',
-              }}
-            >
-              <svg className="w-8 h-8 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-              <p className="text-sm text-[#4d78ff]">{t('preview.placeholder')}</p>
-            </div>
-          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

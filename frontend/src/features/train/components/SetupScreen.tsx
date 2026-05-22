@@ -77,7 +77,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   const currentDifficultyBorders = DIFFICULTY_BORDER[difficulty];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
+    <div className="max-w-[min(900px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('setup.title')}</h1>
         <p className="text-sm text-[#85a8ff] mt-1">{t('setup.subtitle')}</p>

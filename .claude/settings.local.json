@@ -52,7 +52,13 @@
       "Bash(graphify path *)",
       "Bash(graphify explain *)",
       "Bash(python3 *)",
-      "Skill(update-config)"
+      "Skill(update-config)",
+      "Bash(rtk grep *)",
+      "Bash(rtk ls *)",
+      "Bash(rtk read *)",
+      "Bash(rtk find *)",
+      "Bash(grep -E \"\\\\.ts$\")",
+      "Bash(rtk wc *)"
     ]
   },
   "enabledPlugins": {}

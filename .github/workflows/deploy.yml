@@ -36,6 +36,7 @@ jobs:
           echo "=== npm install ==="
           npm install --no-audit --no-fund
           echo "=== build ==="
+          export NODE_ENV=production
           npm run build
           echo "=== restart gateway ==="
           pm2 restart gateway --update-env
