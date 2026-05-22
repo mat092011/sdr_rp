@@ -1,6 +1,9 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { BRAND } from '../../../i18n';
 
 export function PublicFooter() {
+  const { t } = useTranslation('landing');
   const navigate = useNavigate();
   return (
     <footer style={{ borderTop: '1px solid rgba(77,120,255,0.08)', padding: '2.5rem 2rem', background: '#020710' }}>
@@ -19,7 +22,7 @@ export function PublicFooter() {
           </span>
         </div>
         <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgba(133,168,255,0.3)' }}>
-          © 2026 Neurobound. All rights reserved.
+          {t('footer.copyright', { brand: BRAND })}
         </span>
       </div>
     </footer>

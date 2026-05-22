@@ -1,0 +1,16 @@
+{
+  "title": "Campaigns",
+  "subtitle": "Build targeted outreach strategies with AI guidance.",
+  "newCampaign": "+ New Campaign",
+  "newPrompt": "What are you trying to achieve with this campaign?",
+  "goalPlaceholder": "e.g. We're expanding into LatAm and want to build our first targeted outbound campaign for the region.",
+  "start": "Start building",
+  "starting": "Creating…",
+  "cancel": "Cancel",
+  "loading": "Loading campaigns…",
+  "empty": {
+    "title": "No campaigns yet",
+    "body": "Start your first campaign and let AI help you build a targeted outreach strategy.",
+    "cta": "Build your first campaign"
+  }
+}

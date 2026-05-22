@@ -225,6 +225,15 @@ HTTP status codes: 400 validation, 401 unauthenticated, 403 forbidden/demo limit
 
 ## Frontend Conventions
 
+### Internationalisation (i18n)
+- Supported languages: `en` (default), `ru`, `uk` — single source of truth in `src/i18n/index.ts` (`SUPPORTED_LANGUAGES`)
+- 11 namespaces per language: `common, auth, landing, generate, research, train, report, admin, profile, campaigns, dashboard`
+- Locale files: `src/i18n/locales/<lang>/<namespace>.json`
+- `LocaleContext` (`src/contexts/LocaleContext.tsx`) manages language state + DB sync; `LanguageSwitcher` component reads `useLocale().supported`
+- Reconciliation rule on login: local language wins unless local=`'en'` (device default), in which case DB value is applied. On first login with a non-English local pref, it syncs local → DB silently.
+- Multi-namespace hooks: `useTranslation(['admin', 'train'])`; cross-namespace lookup: `t('key', { ns: 'train' })`
+- **Never put brand name `Neurobound` in translation strings** — use `{{brand}}` interpolation with `BRAND` constant from `src/i18n/index.ts`
+
 ### API Client
 All gateway calls go through `src/api/gateway.ts` — a typed fetch wrapper that:
 - Attaches Supabase session JWT automatically

@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TenantProvider } from './contexts/TenantContext';
+import { LocaleProvider } from './contexts/LocaleContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner } from './components/DemoBanner';
@@ -121,9 +122,11 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <TenantProvider>
-          <AppShell />
-        </TenantProvider>
+        <LocaleProvider>
+          <TenantProvider>
+            <AppShell />
+          </TenantProvider>
+        </LocaleProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

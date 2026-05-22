@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
 import { CampaignCard } from './components/CampaignCard';
 
 export function CampaignsPage() {
+  const { t } = useTranslation('campaigns');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [goal, setGoal] = useState('');
@@ -39,17 +41,15 @@ export function CampaignsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">Campaigns</h1>
-          <p className="text-sm text-[#85a8ff] mt-1">
-            Build targeted outreach strategies with AI guidance.
-          </p>
+          <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('title')}</h1>
+          <p className="text-sm text-[#85a8ff] mt-1">{t('subtitle')}</p>
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
           style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
           className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
         >
-          + New Campaign
+          {t('newCampaign')}
         </button>
       </div>
 
@@ -59,13 +59,11 @@ export function CampaignsPage() {
           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(77,120,255,0.2)' }}
           className="rounded-xl p-5 mb-6"
         >
-          <p className="text-sm font-medium text-[#f0f4ff] mb-3">
-            What are you trying to achieve with this campaign?
-          </p>
+          <p className="text-sm font-medium text-[#f0f4ff] mb-3">{t('newPrompt')}</p>
           <textarea
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
-            placeholder="e.g. We're expanding into LatAm and want to build our first targeted outbound campaign for the region."
+            placeholder={t('goalPlaceholder')}
             rows={3}
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(77,120,255,0.2)' }}
             className="w-full rounded-lg px-3 py-2 text-sm text-[#f0f4ff] placeholder-[#4a6080] resize-none outline-none focus:border-[rgba(77,120,255,0.5)] transition-colors"
@@ -77,13 +75,13 @@ export function CampaignsPage() {
               style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
               className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
             >
-              {createMutation.isPending ? 'Creating…' : 'Start building'}
+              {createMutation.isPending ? t('starting') : t('start')}
             </button>
             <button
               onClick={() => { setShowForm(false); setGoal(''); }}
               className="px-4 py-2 rounded-lg text-sm text-[#85a8ff] hover:text-[#f0f4ff] transition-colors"
             >
-              Cancel
+              {t('cancel')}
             </button>
           </div>
         </div>
@@ -91,7 +89,7 @@ export function CampaignsPage() {
 
       {/* List */}
       {isLoading ? (
-        <div className="text-center text-[#85a8ff] py-16 text-sm">Loading campaigns…</div>
+        <div className="text-center text-[#85a8ff] py-16 text-sm">{t('loading')}</div>
       ) : campaigns.length === 0 ? (
         <div className="text-center py-20">
           <div
@@ -102,16 +100,14 @@ export function CampaignsPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
           </div>
-          <h2 className="text-[#f0f4ff] font-semibold text-lg mb-2">No campaigns yet</h2>
-          <p className="text-sm text-[#85a8ff] mb-6 max-w-sm mx-auto">
-            Start your first campaign and let AI help you build a targeted outreach strategy.
-          </p>
+          <h2 className="text-[#f0f4ff] font-semibold text-lg mb-2">{t('empty.title')}</h2>
+          <p className="text-sm text-[#85a8ff] mb-6 max-w-sm mx-auto">{t('empty.body')}</p>
           <button
             onClick={() => setShowForm(true)}
             style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
             className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white"
           >
-            Build your first campaign
+            {t('empty.cta')}
           </button>
         </div>
       ) : (

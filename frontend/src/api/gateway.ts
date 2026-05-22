@@ -89,13 +89,14 @@ async function gatewayFetch<T>(
   return (text.trim() ? JSON.parse(text) : undefined) as T;
 }
 
-type UserProfile = { id: string; email: string; role: string; tenantId: string; fullName: string | null; aboutMe: string | null; createdAt: string | null };
+export type UserLanguage = 'en' | 'ru' | 'uk';
+type UserProfile = { id: string; email: string; role: string; tenantId: string; fullName: string | null; aboutMe: string | null; language: UserLanguage; createdAt: string | null };
 
 // --- User self endpoint ---
 export const userApi = {
   getMe: () => gatewayFetch<UserProfile>('/users/me'),
 
-  updateMe: (data: { fullName?: string; aboutMe?: string | null }) =>
+  updateMe: (data: { fullName?: string; aboutMe?: string | null; language?: UserLanguage }) =>
     gatewayFetch<UserProfile>('/users/me', {
       method: 'PATCH',
       body: JSON.stringify(data),

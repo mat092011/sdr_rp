@@ -1,1 +1,579 @@
-# sdr_rp
+# sdr_rp — AI Sales Platform
+
+Multi-tenant B2B sales enablement: cold email generation, prospect research, call simulator, AI coaching. See `CLAUDE.md` for full architecture and conventions.
+
+---
+
+## Quick links
+
+- **Production**: https://neurobound.tech
+- **Gateway API**: https://api.neurobound.tech
+- **Supabase project**: `lxpjkfjufpybvdixcwrg` (West EU, Ireland)
+- **Repo**: https://github.com/mat092011/sdr_rp
+
+---
+
+## Local development
+
+### Prerequisites
+- Node.js >= 22
+- Supabase CLI (`scoop install supabase`)
+- Docker (for local Supabase)
+
+### Setup
+```bash
+# Clone
+git clone git@github.com:mat092011/sdr_rp.git
+cd sdr_rp
+
+# Install workspaces
+npm install
+
+# Copy env templates
+cp gateway/.env.example gateway/.env
+cp frontend/.env.example frontend/.env
+# Fill in values (local Supabase URL is http://127.0.0.1:54321)
+
+# Start local Supabase + reset DB
+npm run supabase:start
+npm run supabase:reset
+
+# Run gateway + frontend together
+npm run init-setup-launch
+```
+
+### Day-to-day
+```bash
+npm run dev:gateway        # gateway on :3001, tsx watch
+npm run dev:frontend       # frontend on :5173, vite
+npm run lint
+npm run typecheck
+npm run build
+npm run supabase:status
+npm run supabase:reset     # wipe + reapply migrations + seed
+```
+
+---
+
+## Production deployment
+
+### Infrastructure
+
+| Component | Detail |
+|---|---|
+| Host | Hetzner Cloud CPX22 (2 vCPU, 4 GB RAM, 80 GB disk) |
+| Region | Helsinki (`hel1`) |
+| OS | Ubuntu 24.04 LTS |
+| Public IPv4 | `135.181.207.204` |
+| Public IPv6 | `2a01:4f9:c014:cc9e::/64` |
+| Domain | `neurobound.tech` (registered via Vercel) |
+| Reverse proxy | Caddy 2 (auto Let's Encrypt SSL) |
+| Process manager | PM2 (gateway daemon, boot-persistent) |
+| App user | `deploy` (sudo, passwordless) |
+| Database | Supabase Cloud (managed) |
+
+### DNS records (on Vercel)
+
+| Type | Name | Value |
+|------|------|-------|
+| A | `@` | `135.181.207.204` |
+| A | `api` | `135.181.207.204` |
+| A | `www` | `135.181.207.204` |
+| AAAA | `@` | `2a01:4f9:c014:cc9e::1` |
+| AAAA | `api` | `2a01:4f9:c014:cc9e::1` |
+
+### Server access
+
+```bash
+ssh deploy@135.181.207.204
+```
+
+SSH key auth only (no password). Root login disabled. Key generation:
+
+```bash
+ssh-keygen -t ed25519 -C "your-email"
+# Add ~/.ssh/id_ed25519.pub contents to /home/deploy/.ssh/authorized_keys on server
+```
+
+### Server file layout
+
+```
+/home/deploy/sdr_rp/             # cloned repo
+├── frontend/dist/               # built static assets (Caddy serves)
+├── gateway/dist/server.js       # built gateway (PM2 runs)
+├── gateway/.env                 # production secrets (chmod 600)
+└── frontend/.env                # frontend public vars
+
+/etc/caddy/Caddyfile             # reverse proxy config
+/home/deploy/.pm2/               # PM2 state, logs
+```
+
+### Caddyfile (`/etc/caddy/Caddyfile`)
+
+```caddy
+{
+    email powerfullwindlegacy@gmail.com
+}
+
+neurobound.tech {
+    root * /home/deploy/sdr_rp/frontend/dist
+    encode gzip zstd
+    try_files {path} /index.html
+    file_server
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+}
+
+www.neurobound.tech {
+    redir https://neurobound.tech{uri} permanent
+}
+
+api.neurobound.tech {
+    reverse_proxy 127.0.0.1:3001 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+    }
+}
+```
+
+---
+
+## Auto-deploy (GitHub Actions)
+
+Push to `main` → `.github/workflows/deploy.yml` runs → SSH to server → pull, install, build, restart.
+
+### Required GitHub secrets
+
+Set at https://github.com/mat092011/sdr_rp/settings/secrets/actions
+
+| Secret | Value |
+|--------|-------|
+| `SSH_HOST` | `135.181.207.204` |
+| `SSH_USER` | `deploy` |
+| `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 135.181.207.204` |
+| `SSH_PRIVATE_KEY` | OpenSSH ed25519 private key (public part in `/home/deploy/.ssh/authorized_keys`) |
+
+### Manual deploy fallback
+
+```bash
+ssh deploy@135.181.207.204
+cd ~/sdr_rp
+git pull
+npm install
+npm run build
+pm2 restart gateway
+curl http://localhost:3001/health
+```
+
+### Rollback
+
+```bash
+ssh deploy@135.181.207.204
+cd ~/sdr_rp
+git reset --hard <previous-commit-sha>
+npm install
+npm run build
+pm2 restart gateway
+```
+
+---
+
+## Common operations
+
+### Gateway
+
+```bash
+pm2 list                          # process state
+pm2 logs gateway                  # live logs (Ctrl+C to exit)
+pm2 logs gateway --lines 100 --nostream    # last 100 lines
+pm2 restart gateway               # restart
+pm2 stop gateway                  # stop
+pm2 start gateway                 # start
+pm2 monit                         # CPU/mem dashboard
+pm2 save                          # persist current state across reboots
+```
+
+### Caddy
+
+```bash
+sudo systemctl status caddy
+sudo systemctl reload caddy       # apply Caddyfile changes
+sudo journalctl -u caddy -f       # live logs
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo nano /etc/caddy/Caddyfile
+```
+
+### Firewall
+
+```bash
+sudo ufw status verbose
+sudo ufw allow <port>/tcp
+sudo ufw delete allow <port>/tcp
+sudo ufw reload
+```
+
+### Fail2ban
+
+```bash
+sudo fail2ban-client status
+sudo fail2ban-client status sshd  # banned IPs
+sudo fail2ban-client set sshd unbanip <ip>
+```
+
+### System
+
+```bash
+htop                              # live process viewer (q to quit)
+df -h                             # disk usage
+free -h                           # RAM
+sudo apt update && sudo apt upgrade -y
+sudo reboot
+```
+
+### Become root in SSH session
+
+```bash
+sudo -i
+```
+
+---
+
+## Supabase
+
+### Linking project (one-time per machine)
+
+```bash
+supabase login
+supabase link --project-ref lxpjkfjufpybvdixcwrg
+```
+
+### Migrations
+
+```bash
+# Check sync state
+supabase migration list
+
+# Create new migration
+supabase migration new <name>
+# Edit supabase/migrations/<timestamp>_<name>.sql
+
+# Apply to remote (production)
+supabase db push
+
+# Reset local + reapply all + seed
+npm run supabase:reset
+```
+
+### Dashboard
+https://supabase.com/dashboard/project/lxpjkfjufpybvdixcwrg
+
+### Direct SQL access
+```bash
+supabase db remote commit       # pull remote schema changes back
+```
+
+---
+
+## Environment variables
+
+### Gateway (`gateway/.env`)
+
+```
+SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service-role-jwt>
+ENCRYPTION_KEY=<64-char-hex>             # 32 bytes — hard crash if wrong length
+OPENAI_API_KEY=                          # platform fallback (empty = per-tenant only)
+GEMINI_API_KEY=
+ANTHROPIC_API_KEY=
+PORT=3001
+NODE_ENV=production
+CORS_ORIGIN=https://neurobound.tech
+FRONTEND_URL=https://neurobound.tech
+```
+
+### Frontend (`frontend/.env`)
+
+```
+VITE_SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon-jwt>        # safe to ship to browser
+VITE_GATEWAY_URL=https://api.neurobound.tech
+```
+
+### Update on server
+
+```bash
+ssh deploy@135.181.207.204
+nano ~/sdr_rp/gateway/.env
+pm2 restart gateway --update-env
+```
+
+---
+
+## Secrets rotation
+
+### Supabase service role key
+
+1. Supabase Dashboard → Settings → API → "Generate new" on service_role
+2. Update `gateway/.env` `SUPABASE_SERVICE_ROLE_KEY`
+3. `pm2 restart gateway --update-env`
+
+### Supabase anon key
+1. Same place, click "Generate new" on anon
+2. Update `frontend/.env` `VITE_SUPABASE_ANON_KEY`
+3. `npm run build && pm2 restart gateway` (frontend is rebuilt)
+
+### Gateway encryption key
+
+> Risky — re-encrypts all `tenant_ai_keys` rows. Only do if leaked.
+
+1. Generate new: `openssl rand -hex 32`
+2. Decrypt all rows with old key, re-encrypt with new (write migration script)
+3. Update `gateway/.env` `ENCRYPTION_KEY`
+4. `pm2 restart gateway`
+
+### Root password (Hetzner)
+Hetzner Console → server → Actions → Reset Root Password. Email-delivered.
+
+### GitHub deploy key
+Repo → Settings → Deploy Keys → delete + add new. Update `/home/deploy/.ssh/github_deploy` on server.
+
+### GitHub Actions SSH key
+1. Regenerate keypair: `ssh-keygen -t ed25519 -f /tmp/new_key -N ""`
+2. Add public key to `/home/deploy/.ssh/authorized_keys`
+3. Remove old line from `authorized_keys`
+4. Update `SSH_PRIVATE_KEY` GitHub secret
+
+---
+
+## Troubleshooting
+
+### Frontend returns 403
+Caddy can't traverse home dir. Fix:
+```bash
+sudo chmod o+x /home/deploy /home/deploy/sdr_rp /home/deploy/sdr_rp/frontend
+sudo chmod -R o+rX /home/deploy/sdr_rp/frontend/dist
+```
+
+### `Permission denied (publickey)` on SSH
+```bash
+# Clear stale host key if server was rebuilt
+ssh-keygen -R 135.181.207.204
+# Verify your public key is in /home/deploy/.ssh/authorized_keys on server
+```
+
+### Gateway crashes on start
+```bash
+pm2 logs gateway --lines 50 --nostream
+# Most common: ENCRYPTION_KEY length wrong (must be 64 hex chars = 32 bytes)
+# Or: SUPABASE_SERVICE_ROLE_KEY invalid
+```
+
+### Build fails — merge conflict markers in source
+```bash
+git grep '<<<<<<<'
+# Resolve, commit, push
+```
+
+### Build fails — stray `.js` files next to `.tsx`
+`frontend/tsconfig.json` should have `"noEmit": true`. If not, tsc emits JS during build:
+```bash
+cd ~/sdr_rp && git checkout -- . && git clean -fd
+```
+
+### `usage_events_event_type_check` constraint violation
+App emitting an event_type value not in CHECK constraint. Check `supabase/migrations/0005_usage_events.sql` allowed list vs `usageService.track()` callers. Add new value via new migration, don't modify existing one.
+
+### Health endpoint slow / 500
+```bash
+pm2 logs gateway          # see actual error
+# Often: Supabase connection issue. Verify SUPABASE_URL reachable from server.
+curl -I https://lxpjkfjufpybvdixcwrg.supabase.co
+```
+
+### Let's Encrypt rate limit
+Caddy caches certs. If hitting limit (5 certs per domain per week):
+```bash
+sudo ls -la /var/lib/caddy/.local/share/caddy/certificates/
+# Wait, or use --staging endpoint for testing
+```
+
+### Disk full
+```bash
+df -h
+sudo journalctl --vacuum-time=7d        # clean old systemd logs
+pm2 flush                                # clean PM2 logs
+docker system prune -af                  # only if Docker is installed
+sudo apt clean
+```
+
+---
+
+## Backups & recovery
+
+### Hetzner snapshots
+Server → Snapshots → Create Snapshot. Manual or via API. ~€0.0119/GB/month.
+
+### Hetzner backups (paid)
+Enable via server → Backups → ~20% of server price. Daily snapshots, 7-day retention.
+
+### Supabase backups
+Built-in daily backups (7 days retained on free, 30 on Pro). Dashboard → Database → Backups.
+
+### Code
+Repo on GitHub. Always pull from `origin/main`. Server is disposable.
+
+### Disaster recovery (full rebuild)
+1. New Hetzner server, Ubuntu 24.04, attach SSH key
+2. Follow "Server bootstrap" section below
+3. Restore Supabase from backup if needed
+4. Update DNS A records to new IP
+
+---
+
+## Server bootstrap (rebuild from scratch)
+
+```bash
+# As root (initial SSH from web console)
+adduser deploy
+usermod -aG sudo deploy
+echo "deploy ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/deploy
+chmod 440 /etc/sudoers.d/deploy
+mkdir -p /home/deploy/.ssh
+cp /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
+chown -R deploy:deploy /home/deploy/.ssh
+chmod 700 /home/deploy/.ssh
+chmod 600 /home/deploy/.ssh/authorized_keys
+
+# Harden SSH
+sed -i 's/^#*PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+systemctl restart ssh
+
+# Firewall
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw --force enable
+
+apt update && apt upgrade -y
+apt install -y curl git ufw fail2ban ca-certificates gnupg lsb-release build-essential
+systemctl enable fail2ban && systemctl start fail2ban
+
+# As deploy user
+su - deploy
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo npm install -g pm2
+
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update && sudo apt install -y caddy
+
+# GitHub deploy key
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N "" -C "deploy-key-neurobound-tech"
+# Add ~/.ssh/github_deploy.pub to https://github.com/mat092011/sdr_rp/settings/keys
+cat > ~/.ssh/config <<EOF
+Host github.com
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/github_deploy
+  IdentitiesOnly yes
+EOF
+chmod 600 ~/.ssh/config
+ssh-keyscan -H github.com >> ~/.ssh/known_hosts
+
+# Clone + build
+cd ~
+git clone git@github.com:mat092011/sdr_rp.git
+cd sdr_rp
+# Create gateway/.env and frontend/.env (see env section above)
+npm install
+npm run build
+
+# Start gateway
+cd gateway && pm2 start dist/server.js --name gateway --time
+pm2 save
+sudo env PATH=$PATH:/usr/bin pm2 startup systemd -u deploy --hp /home/deploy
+
+# Caddy
+sudo nano /etc/caddy/Caddyfile      # paste config from "Caddyfile" section above
+sudo systemctl reload caddy
+
+# Permissions for Caddy to serve frontend
+sudo chmod o+x /home/deploy /home/deploy/sdr_rp /home/deploy/sdr_rp/frontend
+sudo chmod -R o+rX /home/deploy/sdr_rp/frontend/dist
+```
+
+---
+
+## Monitoring
+
+### Logs
+- Gateway: `pm2 logs gateway`
+- Caddy: `sudo journalctl -u caddy -f`
+- System: `sudo journalctl -f`
+- Fail2ban: `sudo fail2ban-client status sshd`
+
+### Log rotation
+PM2 logs auto-grow without rotation. Install:
+```bash
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 10M
+pm2 set pm2-logrotate:retain 7
+```
+
+### Metrics
+- Hetzner Console → server → Graphs (CPU, RAM, disk, traffic)
+- `htop`, `iotop`, `nethogs`
+- Supabase Dashboard → Database → Reports
+
+### Uptime monitoring (recommended, not yet set up)
+Free external check: https://uptimerobot.com or https://www.betterstack.com — point at `https://api.neurobound.tech/health`.
+
+---
+
+## Scaling notes
+
+| Tier | Server | When |
+|------|--------|------|
+| CPX22 (current) | 2 vCPU / 4 GB | up to ~50 active users |
+| CPX32 | 4 vCPU / 8 GB | 50–200 active users |
+| CPX42 | 8 vCPU / 16 GB | 200+ active users |
+| Multi-server | Load balancer + 2× CPX32 | high availability |
+
+### Frontend bundle size
+Current ~1.35 MB. To shrink:
+- Code-split admin routes (`React.lazy()`)
+- Lazy-load train simulator audio code
+- Split vendor chunks via `vite.config.ts` `build.rollupOptions.output.manualChunks`
+
+---
+
+## Architecture & conventions
+
+See [`CLAUDE.md`](./CLAUDE.md) for:
+- Full schema
+- Multi-tenancy model (RLS, JWT tenant_id claim)
+- Gateway request lifecycle (auth → tenant → guards)
+- AI provider abstraction
+- Train prompts system
+- Error format and HTTP codes
+
+---
+
+## Useful URLs
+
+- Production app: https://neurobound.tech
+- API health: https://api.neurobound.tech/health
+- GitHub: https://github.com/mat092011/sdr_rp
+- GitHub Actions: https://github.com/mat092011/sdr_rp/actions
+- Repo secrets: https://github.com/mat092011/sdr_rp/settings/secrets/actions
+- Deploy keys: https://github.com/mat092011/sdr_rp/settings/keys
+- Supabase project: https://supabase.com/dashboard/project/lxpjkfjufpybvdixcwrg
+- Hetzner Console: https://console.hetzner.cloud
+- Vercel DNS: https://vercel.com/dashboard/domains

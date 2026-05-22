@@ -1,40 +1,27 @@
+import { useTranslation } from 'react-i18next';
 import { Reveal } from './Reveal';
+import { BRAND } from '../../../i18n';
 
 const DARKER_BG = '#020710';
 
 export function TestimonialsSection() {
+  const { t } = useTranslation('landing');
+  const itemsData = t('testimonials.items', { returnObjects: true, brand: BRAND }) as { quote: string; name: string; role: string }[];
+  const items = itemsData.map((item, idx) => ({ ...item, delay: idx * 100 }));
+
   return (
     <section style={{ padding: '5rem 2rem 7rem', background: DARKER_BG }}>
       <div style={{ maxWidth: 1000, margin: '0 auto' }}>
         <Reveal>
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
             <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: '#f0f4ff', letterSpacing: '-0.025em' }}>
-              What sales teams say
+              {t('testimonials.headline')}
             </h2>
           </div>
         </Reveal>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
-          {[
-            {
-              quote: "We went from 200 personalized emails a week to over 2,000 — without adding headcount. Neurobound completely changed what our SDR team thought was possible.",
-              name: 'Sarah Chen',
-              role: 'VP of Sales, Meridian AI',
-              delay: 0,
-            },
-            {
-              quote: "The call simulator is insane. My new reps are handling objections on day 5 that used to take months to learn. The coaching feedback after each call is surgical.",
-              name: 'Marcus Webb',
-              role: 'Head of Growth, Stackline',
-              delay: 100,
-            },
-            {
-              quote: "Research used to mean 30 minutes per account. Now it's 8 seconds and I actually know what to say. Our reply rates tripled in the first month.",
-              name: 'Priya Nair',
-              role: 'Senior SDR, Vaultex',
-              delay: 200,
-            },
-          ].map(({ quote, name, role, delay }) => (
+          {items.map(({ quote, name, role, delay }) => (
             <Reveal key={name} delay={delay}>
               <div style={{
                 padding: '2rem',

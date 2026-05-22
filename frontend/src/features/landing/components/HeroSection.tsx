@@ -1,8 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { NeuralCanvas } from './NeuralCanvas';
+import { BRAND } from '../../../i18n';
 
 const DARK_BG = '#030b1a';
 
 export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () => void; onSeeHowClick: () => void }) {
+  const { t } = useTranslation('landing');
   return (
     <section style={{ position: 'relative', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <NeuralCanvas />
@@ -24,7 +27,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
         }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00d4ff', display: 'inline-block', boxShadow: '0 0 8px #00d4ff', animation: 'pulse 2s infinite' }} />
           <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-            AI-Native Sales Intelligence
+            {t('hero.badge')}
           </span>
         </div>
 
@@ -38,7 +41,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
           marginBottom: '1.5rem',
           animation: 'fadeInUp 0.7s ease 0.1s both',
         }}>
-          Close Deals at the<br />
+          {t('hero.headlineLine1')}<br />
           <span style={{
             background: 'linear-gradient(135deg, #4d78ff 0%, #00d4ff 60%, #4d78ff 100%)',
             backgroundSize: '200% 100%',
@@ -46,7 +49,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
             WebkitTextFillColor: 'transparent',
             animation: 'shimmer 4s linear infinite',
           }}>
-            Speed of Thought
+            {t('hero.headlineLine2')}
           </span>
         </h1>
 
@@ -59,7 +62,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
           lineHeight: 1.7,
           animation: 'fadeInUp 0.7s ease 0.2s both',
         }}>
-          Neurobound binds neural intelligence to your outbound workflow — generating hyper-personalized emails, researching prospects in seconds, and training your reps with AI-simulated calls.
+          {t('hero.subtitle', { brand: BRAND })}
         </p>
 
         <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap', animation: 'fadeInUp 0.7s ease 0.3s both' }}>
@@ -76,7 +79,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 60px rgba(0,51,230,0.6), 0 8px 30px rgba(0,0,0,0.4)'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 40px rgba(0,51,230,0.4), 0 4px 20px rgba(0,0,0,0.3)'; }}
           >
-            Start for Free
+            {t('hero.primaryCta')}
           </button>
           <button
             onClick={onSeeHowClick}
@@ -90,7 +93,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(77,120,255,0.5)'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(77,120,255,0.25)'; }}
           >
-            See How It Works
+            {t('hero.secondaryCta')}
           </button>
         </div>
       </div>
@@ -101,7 +104,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
         animation: 'fadeIn 1s ease 1s both',
       }}>
-        <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.7rem', color: 'rgba(133,168,255,0.5)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>scroll</span>
+        <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.7rem', color: 'rgba(133,168,255,0.5)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>{t('hero.scroll')}</span>
         <div style={{ width: 1, height: 40, background: 'linear-gradient(to bottom, rgba(77,120,255,0.4), transparent)', animation: 'pulse 2s infinite' }} />
       </div>
     </section>
