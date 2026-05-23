@@ -45,9 +45,10 @@ interface SetupScreenProps {
   initialDifficulty?: Difficulty;
   campaignName?: string;
   campaignContext?: CallConfig['campaignContext'];
+  campaignId?: string;
 }
 
-export function SetupScreen({ onStart, initialPersona, initialCallType, initialDifficulty, campaignName, campaignContext }: SetupScreenProps) {
+export function SetupScreen({ onStart, initialPersona, initialCallType, initialDifficulty, campaignName, campaignContext, campaignId }: SetupScreenProps) {
   const { t } = useTranslation('train');
   const [callType, setCallType] = useState<CallType>(initialCallType ?? 'cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty ?? 2);
@@ -67,6 +68,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
       language,
       difficulty,
       campaignContext,
+      campaignId,
     });
   };
 

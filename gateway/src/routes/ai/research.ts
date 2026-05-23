@@ -4,7 +4,7 @@ import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
-import { getCampaign } from '../../services/campaign.service.js';
+import { getCampaign, saveCampaignResearch } from '../../services/campaign.service.js';
 
 const schema = z.object({
   company: z.string().min(1),
@@ -83,6 +83,23 @@ Include 3-6 signals. Be specific and actionable. Return only valid JSON, no mark
           : 0,
       },
     });
+
+    if (campaign) {
+      const parsedObj = (parsed ?? {}) as {
+        signals?: unknown[];
+        companyOverview?: string;
+      };
+      try {
+        await saveCampaignResearch(tenant.id, campaign.id, {
+          targetCompany: body.company,
+          prospectUrl: body.prospectUrl ?? null,
+          overview: parsedObj.companyOverview ?? null,
+          signals: Array.isArray(parsedObj.signals) ? parsedObj.signals : [],
+        });
+      } catch (err) {
+        request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign research');
+      }
+    }
 
     return reply.send({ data: parsed, model: aiResponse.model });
   });

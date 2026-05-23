@@ -1,7 +1,29 @@
 export type UserRole = 'owner' | 'admin' | 'user' | 'superadmin';
 export type TenantPlan = 'demo' | 'starter' | 'pro' | 'enterprise';
 export type AiProvider = 'openai' | 'gemini' | 'anthropic';
-export type CampaignStatus = 'draft' | 'confirmed' | 'active';
+export type CampaignStatus = 'draft' | 'confirmed' | 'active' | 'completed';
+
+export interface CampaignResearchEntry {
+  id: string;
+  campaignId: string;
+  targetCompany: string;
+  prospectUrl: string | null;
+  overview: string | null;
+  signals: unknown[];
+  isPrimary: boolean;
+  createdAt: string;
+}
+
+export interface CampaignEmail {
+  id: string;
+  campaignId: string;
+  prospectName: string | null;
+  prospectTitle: string | null;
+  prospectCompany: string | null;
+  framework: string | null;
+  content: string;
+  createdAt: string;
+}
 
 export interface UserContext {
   id: string;
@@ -60,6 +82,7 @@ export interface UsageEventMetadata {
   durationSeconds?: number;
   charCount?: number;
   voice?: string;
+  campaignId?: string;
 }
 
 export type EventType =

@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { Campaign } from '../../../types';
 import { StatusBadge } from './StatusBadge';
 
@@ -7,13 +8,15 @@ export function CampaignCard({
   onDelete,
 }: {
   campaign: Campaign;
-  onDelete: (id: string) => void;
+  onDelete?: (id: string) => void;
 }) {
   const navigate = useNavigate();
-  const isChat = !campaign.summary;
+  const { t } = useTranslation('campaigns');
+  const isChat = !campaign.summary && campaign.status === 'draft';
   const destination = isChat
     ? `/campaigns/${campaign.id}/chat`
     : `/campaigns/${campaign.id}`;
+  const ctaLabel = isChat ? t('card.continueBuilding') : t('card.viewCampaign');
 
   return (
     <div
@@ -41,14 +44,16 @@ export function CampaignCard({
           style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
           className="flex-1 py-1.5 rounded-lg text-sm font-medium text-white text-center"
         >
-          {isChat ? 'Continue building' : 'View campaign'}
+          {ctaLabel}
         </button>
-        <button
-          onClick={() => onDelete(campaign.id)}
-          className="px-3 py-1.5 rounded-lg text-sm text-[#85a8ff] hover:text-red-400 hover:bg-[rgba(255,60,60,0.08)] transition-colors"
-        >
-          Delete
-        </button>
+        {onDelete && (
+          <button
+            onClick={() => onDelete(campaign.id)}
+            className="px-3 py-1.5 rounded-lg text-sm text-[#85a8ff] hover:text-red-400 hover:bg-[rgba(255,60,60,0.08)] transition-colors"
+          >
+            {t('card.delete')}
+          </button>
+        )}
       </div>
     </div>
   );

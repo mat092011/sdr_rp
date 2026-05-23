@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { reportsApi } from '../../../api/gateway';
@@ -115,6 +115,15 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
             <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(77,120,255,0.12)', color: '#85a8ff', border: '1px solid rgba(77,120,255,0.2)' }}>
               {r.language?.toUpperCase() ?? 'EN'}
             </span>
+            {r.campaign && (
+              <Link
+                to={`/campaigns/${r.campaign.id}`}
+                className="text-xs px-2 py-0.5 rounded-full hover:opacity-80 transition-opacity"
+                style={{ background: 'rgba(167,139,250,0.15)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.3)' }}
+              >
+                {r.campaign.name}
+              </Link>
+            )}
           </div>
           <div className="flex items-center gap-3 mt-0.5 flex-wrap">
             <span className="text-xs" style={{ color: '#4d78ff' }}>{date} · {time}</span>

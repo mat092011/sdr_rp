@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '../lib/supabase.js';
-import type { CampaignStatus } from '../types/index.js';
+import type { CampaignEmail, CampaignResearchEntry, CampaignStatus } from '../types/index.js';
 
 export interface CampaignIcp {
   industries: string[];
@@ -34,8 +34,6 @@ export interface Campaign {
   chatHistory: { role: 'user' | 'assistant'; content: string }[];
   summary: string | null;
   confirmedAt: string | null;
-  researchData: unknown | null;
-  researchTriggeredAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -66,8 +64,6 @@ function mapRow(row: Record<string, unknown>): Campaign {
     chatHistory: (row.chat_history as Campaign['chatHistory']) ?? [],
     summary: (row.summary as string | null) ?? null,
     confirmedAt: (row.confirmed_at as string | null) ?? null,
-    researchData: row.research_data ?? null,
-    researchTriggeredAt: (row.research_triggered_at as string | null) ?? null,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };
@@ -131,8 +127,6 @@ export async function updateCampaign(
     chatHistory: Campaign['chatHistory'];
     summary: string;
     confirmedAt: string;
-    researchData: unknown;
-    researchTriggeredAt: string;
   }>,
 ): Promise<Campaign> {
   const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -143,8 +137,6 @@ export async function updateCampaign(
   if (updates.chatHistory !== undefined) row.chat_history = updates.chatHistory;
   if (updates.summary !== undefined) row.summary = updates.summary;
   if (updates.confirmedAt !== undefined) row.confirmed_at = updates.confirmedAt;
-  if (updates.researchData !== undefined) row.research_data = updates.researchData;
-  if (updates.researchTriggeredAt !== undefined) row.research_triggered_at = updates.researchTriggeredAt;
 
   const { data, error } = await supabaseAdmin
     .from('campaigns')
@@ -166,4 +158,170 @@ export async function deleteCampaign(id: string, tenantId: string): Promise<void
     .eq('tenant_id', tenantId);
 
   if (error) throw error;
+}
+
+// ─── Campaign Research ──────────────────────────────────────────────────────
+
+function mapResearchRow(row: Record<string, unknown>): CampaignResearchEntry {
+  return {
+    id: row.id as string,
+    campaignId: row.campaign_id as string,
+    targetCompany: row.target_company as string,
+    prospectUrl: (row.prospect_url as string | null) ?? null,
+    overview: (row.overview as string | null) ?? null,
+    signals: (row.signals as unknown[]) ?? [],
+    isPrimary: row.is_primary as boolean,
+    createdAt: row.created_at as string,
+  };
+}
+
+export async function saveCampaignResearch(
+  tenantId: string,
+  campaignId: string,
+  payload: {
+    targetCompany: string;
+    prospectUrl: string | null;
+    overview: string | null;
+    signals: unknown[];
+  },
+): Promise<CampaignResearchEntry> {
+  // Demote the existing primary, then insert the new one as primary.
+  // The partial unique index allows this since we set is_primary=false first.
+  await supabaseAdmin
+    .from('campaign_research')
+    .update({ is_primary: false })
+    .eq('campaign_id', campaignId)
+    .eq('is_primary', true);
+
+  const { data, error } = await supabaseAdmin
+    .from('campaign_research')
+    .insert({
+      tenant_id: tenantId,
+      campaign_id: campaignId,
+      target_company: payload.targetCompany,
+      prospect_url: payload.prospectUrl,
+      overview: payload.overview,
+      signals: payload.signals,
+      is_primary: true,
+    })
+    .select('*')
+    .single();
+
+  if (error) throw error;
+  return mapResearchRow(data as Record<string, unknown>);
+}
+
+export async function listCampaignResearch(
+  campaignId: string,
+  tenantId: string,
+): Promise<CampaignResearchEntry[]> {
+  const { data, error } = await supabaseAdmin
+    .from('campaign_research')
+    .select('*')
+    .eq('campaign_id', campaignId)
+    .eq('tenant_id', tenantId)
+    .order('is_primary', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return (data ?? []).map((r) => mapResearchRow(r as Record<string, unknown>));
+}
+
+// ─── Campaign Emails ────────────────────────────────────────────────────────
+
+function mapEmailRow(row: Record<string, unknown>): CampaignEmail {
+  return {
+    id: row.id as string,
+    campaignId: row.campaign_id as string,
+    prospectName: (row.prospect_name as string | null) ?? null,
+    prospectTitle: (row.prospect_title as string | null) ?? null,
+    prospectCompany: (row.prospect_company as string | null) ?? null,
+    framework: (row.framework as string | null) ?? null,
+    content: row.content as string,
+    createdAt: row.created_at as string,
+  };
+}
+
+export async function saveCampaignEmail(
+  tenantId: string,
+  campaignId: string,
+  payload: {
+    prospectName: string | null;
+    prospectTitle: string | null;
+    prospectCompany: string | null;
+    framework: string | null;
+    content: string;
+  },
+): Promise<CampaignEmail> {
+  const { data, error } = await supabaseAdmin
+    .from('campaign_emails')
+    .insert({
+      tenant_id: tenantId,
+      campaign_id: campaignId,
+      prospect_name: payload.prospectName,
+      prospect_title: payload.prospectTitle,
+      prospect_company: payload.prospectCompany,
+      framework: payload.framework,
+      content: payload.content,
+    })
+    .select('*')
+    .single();
+
+  if (error) throw error;
+  return mapEmailRow(data as Record<string, unknown>);
+}
+
+export async function listCampaignEmails(
+  campaignId: string,
+  tenantId: string,
+): Promise<CampaignEmail[]> {
+  const { data, error } = await supabaseAdmin
+    .from('campaign_emails')
+    .select('*')
+    .eq('campaign_id', campaignId)
+    .eq('tenant_id', tenantId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return (data ?? []).map((r) => mapEmailRow(r as Record<string, unknown>));
+}
+
+// ─── Campaign Reports (calls made within the campaign) ──────────────────────
+
+export async function listCampaignReports(
+  campaignId: string,
+  tenantId: string,
+  options: { page?: number; limit?: number } = {},
+): Promise<{ data: unknown[]; total: number; page: number; limit: number }> {
+  const page = Math.max(1, options.page ?? 1);
+  const limit = Math.min(100, Math.max(1, options.limit ?? 20));
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+
+  const { data, error, count } = await supabaseAdmin
+    .from('call_reports')
+    .select('*, campaign:campaigns(id, name)', { count: 'exact' })
+    .eq('tenant_id', tenantId)
+    .eq('campaign_id', campaignId)
+    .order('created_at', { ascending: false })
+    .range(from, to);
+
+  if (error) throw error;
+
+  const mapped = (data ?? []).map((r: Record<string, unknown>) => ({
+    id: r.id as string,
+    tenantId: r.tenant_id as string,
+    userId: r.user_id as string,
+    campaignId: (r.campaign_id as string | null) ?? null,
+    campaign: (r.campaign as { id: string; name: string } | null) ?? null,
+    callType: r.call_type as string,
+    language: r.language as string,
+    transcript: r.transcript,
+    warmthFinal: r.warmth_final as number,
+    grade: (r.grade as string | null) ?? null,
+    report: r.report,
+    createdAt: r.created_at as string,
+  }));
+
+  return { data: mapped, total: count ?? 0, page, limit };
 }

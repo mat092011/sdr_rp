@@ -3,13 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
-import { usageApi } from '../../api/gateway';
+import { usageApi, campaignApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
-import type { UsageDaily, CallType, Difficulty } from '../../types';
+import type { UsageDaily, CallType, Difficulty, CampaignStatus } from '../../types';
 import { CircleGoalMeter } from './components/CircleGoalMeter';
 import { GoalModal, useGoals } from './components/GoalModal';
 import { CallHistorySection } from './components/CallHistorySection';
+import { CampaignCard } from '../campaigns/components/CampaignCard';
+
+const ACTIVE_CAMPAIGN_STATUSES: CampaignStatus[] = ['draft', 'confirmed', 'active'];
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -69,6 +72,13 @@ export function DashboardPage() {
     ...USER_CONTENT_QUERY,
   });
 
+  const { data: campaigns = [] } = useQuery({
+    queryKey: ['campaigns'],
+    queryFn: () => campaignApi.list(),
+    enabled: !!user,
+  });
+  const activeCampaigns = campaigns.filter((c) => ACTIVE_CAMPAIGN_STATUSES.includes(c.status)).slice(0, 5);
+
   const today = summary?.today;
   const last30 = summary?.last30Days ?? [];
 
@@ -91,6 +101,38 @@ export function DashboardPage() {
           <h1 className="text-2xl font-bold" style={{ color: '#f0f4ff' }}>{t('greeting', { name: firstName })}</h1>
           <p className="text-sm mt-0.5" style={{ color: '#85a8ff' }}>{t('subtitle')}</p>
         </div>
+
+        {/* ── Active Campaigns ──────────────────────────────────────────── */}
+        <section className="rounded-2xl p-5 space-y-4" style={CARD_BG}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>{t('activeCampaigns.title')}</h2>
+            <div className="flex gap-2">
+              <button
+                onClick={() => navigate('/campaigns?tab=history')}
+                className="text-xs px-3 py-1.5 rounded-lg transition-colors"
+                style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
+              >
+                {t('activeCampaigns.historyButton')}
+              </button>
+              <button
+                onClick={() => navigate('/campaigns?new=1')}
+                style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+                className="text-xs px-3 py-1.5 rounded-lg font-semibold text-white"
+              >
+                {t('activeCampaigns.newButton')}
+              </button>
+            </div>
+          </div>
+          {activeCampaigns.length === 0 ? (
+            <p className="text-sm" style={{ color: '#85a8ff' }}>{t('activeCampaigns.empty')}</p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {activeCampaigns.map((c) => (
+                <CampaignCard key={c.id} campaign={c} onDelete={() => {}} />
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* ── Train Hero ─────────────────────────────────────────────────── */}
         <section className="rounded-2xl p-6 space-y-5" style={CARD_BG}>
@@ -189,7 +231,6 @@ export function DashboardPage() {
             <div className="space-y-2">
               {[
                 { to: '/generate', label: t('tools.generate.label'), desc: t('tools.generate.desc') },
-                { to: '/campaigns', label: t('tools.campaigns.label'), desc: t('tools.campaigns.desc') },
                 { to: '/research', label: t('tools.research.label'), desc: t('tools.research.desc') },
               ].map((item) => (
                 <button

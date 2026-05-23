@@ -63,6 +63,7 @@ const schema = z.object({
   transcript: z.array(turnSchema),
   finalWarmth: z.number().min(0).max(10),
   durationSeconds: z.number().int().min(0),
+  campaignId: z.string().uuid().optional(),
 });
 
 export async function coachRoutes(fastify: FastifyInstance) {
@@ -145,6 +146,7 @@ Return only valid JSON, no markdown.
       supabaseAdmin.from('call_reports').insert({
         tenant_id: tenant.id,
         user_id: user.id,
+        campaign_id: body.campaignId ?? null,
         call_type: body.callType,
         language: body.language,
         transcript: body.transcript,

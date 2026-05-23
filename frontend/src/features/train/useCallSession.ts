@@ -22,6 +22,7 @@ export interface CallConfig {
   language: string;
   difficulty: Difficulty;
   campaignContext?: CampaignContext;
+  campaignId?: string;
 }
 
 export interface CallSession {
@@ -35,6 +36,7 @@ export interface CallSession {
   state: CallState;
   startedAt: number | null;
   campaignContext?: CampaignContext;
+  campaignId?: string;
 }
 
 interface SubmitTurnResult {
@@ -89,6 +91,7 @@ export function useCallSession() {
       state: 'processing',
       startedAt: Date.now(),
       campaignContext: config.campaignContext,
+      campaignId: config.campaignId,
     });
 
     try {
@@ -101,6 +104,7 @@ export function useCallSession() {
         userMessage: '[CALL_CONNECTED]',
         turnIndex: 0,
         campaignContext: config.campaignContext,
+        campaignId: config.campaignId,
       });
 
       const newWarmth = Math.min(10, Math.max(0, 5 + chatResult.warmthDelta));
@@ -125,7 +129,7 @@ export function useCallSession() {
   const submitTurn = useCallback(
     async (audioBlob: Blob): Promise<SubmitTurnResult> => {
       // Read session snapshot synchronously before any async work
-      const { persona, callType, language, difficulty, transcript: prevTranscript, turnIndex, warmthScore, campaignContext } =
+      const { persona, callType, language, difficulty, transcript: prevTranscript, turnIndex, warmthScore, campaignContext, campaignId } =
         sessionRef.current;
 
       if (!persona) {
@@ -164,6 +168,7 @@ export function useCallSession() {
           userMessage: userText,
           turnIndex,
           campaignContext,
+          campaignId,
         });
 
         // 5. Add prospect turn and update warmth

@@ -126,6 +126,7 @@ export function TrainPage() {
           transcript: session.transcript,
           warmthFinal: session.warmthScore,
           startedAt: session.startedAt,
+          campaignId: session.campaignId ?? campaignId ?? undefined,
         },
       },
     });
@@ -159,6 +160,7 @@ export function TrainPage() {
           initialDifficulty={locationState?.difficulty}
           campaignName={campaign?.name}
           campaignContext={campaignContext}
+          campaignId={campaignId ?? undefined}
           onStart={async (config: CallConfig) => {
           setIsProcessing(true);
           try {

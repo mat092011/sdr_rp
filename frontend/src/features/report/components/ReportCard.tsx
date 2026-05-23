@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallReport, CallType } from '../../../types';
 import { GradeBadge } from './GradeBadge';
@@ -42,6 +42,15 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
             >
               {callReport.language?.toUpperCase() ?? 'EN'}
             </span>
+            {callReport.campaign && (
+              <Link
+                to={`/campaigns/${callReport.campaign.id}`}
+                className="text-xs px-2 py-0.5 rounded-full hover:opacity-80 transition-opacity"
+                style={{ background: 'rgba(167,139,250,0.15)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.3)' }}
+              >
+                {callReport.campaign.name}
+              </Link>
+            )}
           </div>
           <div className="flex items-center gap-3 mt-0.5 flex-wrap">
             <span className="text-xs text-[#4d78ff]">{date} · {time}</span>

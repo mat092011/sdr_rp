@@ -13,6 +13,7 @@ interface CallSessionData {
   transcript: TranscriptTurn[];
   warmthFinal: number;
   startedAt: number | null;
+  campaignId?: string;
 }
 
 interface LocationState {
@@ -46,6 +47,7 @@ export function ReportPage() {
         transcript: callSession.transcript,
         finalWarmth: callSession.warmthFinal,
         durationSeconds,
+        campaignId: callSession.campaignId,
       })
       .then((res) => {
         setReport(res.report);

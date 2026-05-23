@@ -14,6 +14,9 @@ import type {
   CallReport,
   Campaign,
   CampaignContext,
+  CampaignStatus,
+  CampaignResearchEntry,
+  CampaignEmail,
 } from '../types';
 
 const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL;
@@ -221,6 +224,7 @@ export interface ChatRequestBody {
     painPoints?: string[];
     icp?: { industries?: string[]; companySizes?: string[]; titles?: string[]; geographies?: string[] };
   };
+  campaignId?: string;
 }
 
 // --- AI endpoints ---
@@ -261,6 +265,8 @@ export const aiApi = {
     transcript: TranscriptTurn[];
     finalWarmth: number;
     durationSeconds: number;
+    language?: string;
+    campaignId?: string;
   }) =>
     gatewayFetch<{ report: CoachingReport; model: string }>('/ai/coach', {
       method: 'POST',
@@ -477,7 +483,7 @@ export const campaignApi = {
 
   update: (
     id: string,
-    data: Partial<{ name: string; status: string; goal: string; context: Partial<CampaignContext>; confirmedAt: string }>,
+    data: Partial<{ name: string; status: CampaignStatus; goal: string; context: Partial<CampaignContext>; confirmedAt: string }>,
   ) =>
     gatewayFetch<Campaign>(`/campaigns/${id}`, {
       method: 'PATCH',
@@ -492,6 +498,34 @@ export const campaignApi = {
       '/ai/campaign-chat',
       { method: 'POST', body: JSON.stringify(data) },
     ),
+
+  complete: (id: string) =>
+    gatewayFetch<Campaign>(`/campaigns/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'completed' }),
+    }),
+
+  reopen: (id: string) =>
+    gatewayFetch<Campaign>(`/campaigns/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'active' }),
+    }),
+
+  getResearch: (id: string) =>
+    gatewayFetch<CampaignResearchEntry[]>(`/campaigns/${id}/research`),
+
+  getEmails: (id: string) =>
+    gatewayFetch<CampaignEmail[]>(`/campaigns/${id}/emails`),
+
+  getReports: (id: string, params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{ data: CallReport[]; total: number; page: number; limit: number }>(
+      `/campaigns/${id}/reports${qs ? `?${qs}` : ''}`,
+    );
+  },
 };
 
 export type ChatStreamEvent =

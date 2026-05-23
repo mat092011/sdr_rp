@@ -1,13 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
 import type { Campaign, CampaignContext } from '../../types';
 import { SummaryView } from './components/SummaryView';
 import { ContextField } from './components/ContextField';
 import { TagsField } from './components/TagsField';
+import { StatusBadge } from './components/StatusBadge';
+import { HistoryCard } from '../dashboard/components/CallHistorySection';
 
 export function CampaignDetailPage() {
+  const { t } = useTranslation('campaigns');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -20,28 +24,66 @@ export function CampaignDetailPage() {
     enabled: !!id,
   });
 
+  const { data: research = [] } = useQuery({
+    queryKey: ['campaign-research', id],
+    queryFn: () => campaignApi.getResearch(id!),
+    enabled: !!id,
+  });
+
+  const { data: reportsPage } = useQuery({
+    queryKey: ['campaign-reports', id],
+    queryFn: () => campaignApi.getReports(id!, { limit: 20 }),
+    enabled: !!id,
+  });
+
+  const { data: emails = [] } = useQuery({
+    queryKey: ['campaign-emails', id],
+    queryFn: () => campaignApi.getEmails(id!),
+    enabled: !!id,
+  });
+
   useEffect(() => {
     if (campaign && !localCtx) setLocalCtx(campaign.context);
-  }, [campaign]);
+  }, [campaign, localCtx]);
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      campaignApi.update(id!, { context: localCtx ?? undefined }),
+    mutationFn: () => campaignApi.update(id!, { context: localCtx ?? undefined }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
       setEditMode(false);
     },
   });
 
+  const completeMutation = useMutation({
+    mutationFn: () => campaignApi.complete(id!),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
+      void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+    },
+  });
+
+  const reopenMutation = useMutation({
+    mutationFn: () => campaignApi.reopen(id!),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
+      void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+    },
+  });
+
   if (isLoading || !campaign) {
     return (
       <div className="flex items-center justify-center min-h-screen text-[#85a8ff] text-sm">
-        Loading campaign…
+        {t('loading')}
       </div>
     );
   }
 
   const ctx = localCtx ?? campaign.context;
+  const reports = reportsPage?.data ?? [];
+
+  const callsCount = reportsPage?.total ?? 0;
+  const emailsCount = emails.length;
+  const latestGrade = reports[0]?.grade ?? null;
 
   const updateCtx = (patch: Partial<CampaignContext>) =>
     setLocalCtx((prev) => ({ ...(prev ?? campaign.context), ...patch }));
@@ -52,6 +94,9 @@ export function CampaignDetailPage() {
       icp: { ...(prev ?? campaign.context).icp, ...patch },
     }));
 
+  const isCompleted = campaign.status === 'completed';
+  const primaryResearch = research.find((r) => r.isPrimary) ?? research[0];
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       {/* Back */}
@@ -59,92 +104,216 @@ export function CampaignDetailPage() {
         onClick={() => navigate('/campaigns')}
         className="text-sm text-[#85a8ff] hover:text-[#f0f4ff] mb-6 flex items-center gap-1 transition-colors"
       >
-        ← All campaigns
+        ← {t('detail.backToCampaigns')}
       </button>
 
       {/* Title */}
-      <div className="flex items-start justify-between gap-4 mb-6">
-        <div>
+      <div className="flex items-start justify-between gap-4 mb-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 mb-1">
+            <StatusBadge status={campaign.status} />
+          </div>
           <h1 className="text-xl font-bold text-[#f0f4ff]">{campaign.name}</h1>
           {campaign.goal && (
             <p className="text-sm text-[#85a8ff] mt-1">{campaign.goal}</p>
           )}
         </div>
         <div className="flex gap-2 flex-shrink-0">
+          {!isCompleted ? (
+            <button
+              onClick={() => completeMutation.mutate()}
+              disabled={completeMutation.isPending}
+              className="px-3 py-1.5 text-xs text-[#c4b5fd] border border-[rgba(167,139,250,0.3)] rounded-lg hover:bg-[rgba(167,139,250,0.1)] transition-colors disabled:opacity-50"
+            >
+              {completeMutation.isPending ? t('detail.marking') : t('detail.markComplete')}
+            </button>
+          ) : (
+            <button
+              onClick={() => reopenMutation.mutate()}
+              disabled={reopenMutation.isPending}
+              className="px-3 py-1.5 text-xs text-[#00b4ff] border border-[rgba(0,180,255,0.3)] rounded-lg hover:bg-[rgba(0,180,255,0.1)] transition-colors disabled:opacity-50"
+            >
+              {reopenMutation.isPending ? t('detail.reopening') : t('detail.reopen')}
+            </button>
+          )}
           <button
             onClick={() => navigate(`/campaigns/${id}/chat`)}
             className="px-3 py-1.5 text-xs text-[#85a8ff] border border-[rgba(77,120,255,0.2)] rounded-lg hover:text-[#f0f4ff] transition-colors"
           >
-            View chat
+            {t('detail.viewChat')}
           </button>
         </div>
       </div>
 
-      {/* Action buttons */}
-      <div className="grid grid-cols-2 gap-3 mb-8">
+      {/* Refine with AI banner */}
+      {!campaign.summary && (
         <Link
-          to={`/research?campaignId=${id}`}
-          style={{ background: 'rgba(77,120,255,0.12)', border: '1px solid rgba(77,120,255,0.25)' }}
-          className="rounded-xl p-4 flex items-center gap-3 hover:bg-[rgba(77,120,255,0.2)] transition-colors group"
+          to={`/campaigns/${id}/chat`}
+          className="block mb-6 rounded-xl p-3 hover:opacity-90 transition-opacity"
+          style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)' }}
         >
-          <div
-            style={{ background: 'rgba(77,120,255,0.2)' }}
-            className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-          >
-            <svg className="w-4 h-4 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-[#f0f4ff]">Find prospects</p>
-            <p className="text-xs text-[#85a8ff]">Research companies & signals</p>
-          </div>
+          <p className="text-sm font-medium text-[#f0f4ff]">{t('detail.refineWithAI')} →</p>
+          <p className="text-xs text-[#85a8ff] mt-0.5">{t('detail.refineWithAISubtitle')}</p>
         </Link>
+      )}
 
-        <Link
-          to={`/train?campaignId=${id}`}
-          style={{ background: 'rgba(0,180,100,0.08)', border: '1px solid rgba(0,180,100,0.2)' }}
-          className="rounded-xl p-4 flex items-center gap-3 hover:bg-[rgba(0,180,100,0.14)] transition-colors group"
-        >
-          <div
-            style={{ background: 'rgba(0,180,100,0.15)' }}
-            className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-          >
-            <svg className="w-4 h-4 text-[#00c875]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-            </svg>
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-[#f0f4ff]">Practice this campaign</p>
-            <p className="text-xs text-[#85a8ff]">Train with ICP-matched prospect</p>
-          </div>
-        </Link>
+      {/* Mini-dashboard */}
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        <MiniTile label={t('detail.miniDashboard.calls')} value={String(callsCount)} />
+        <MiniTile label={t('detail.miniDashboard.emails')} value={String(emailsCount)} />
+        <MiniTile label={t('detail.miniDashboard.latestGrade')} value={latestGrade ?? t('detail.miniDashboard.none')} />
       </div>
+
+      {/* Action buttons */}
+      <div className="grid grid-cols-3 gap-3 mb-8">
+        <ActionTile
+          to={`/research?campaignId=${id}`}
+          color="rgba(77,120,255,0.12)"
+          iconColor="#4d78ff"
+          iconBg="rgba(77,120,255,0.2)"
+          label={t('detail.findProspects')}
+          subtitle={t('detail.findProspectsSubtitle')}
+          icon={
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          }
+        />
+        <ActionTile
+          to={`/train?campaignId=${id}`}
+          color="rgba(0,180,100,0.08)"
+          iconColor="#00c875"
+          iconBg="rgba(0,180,100,0.15)"
+          label={t('detail.practice')}
+          subtitle={t('detail.practiceSubtitle')}
+          icon={
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+          }
+        />
+        <ActionTile
+          to={`/generate?campaignId=${id}`}
+          color="rgba(255,180,0,0.08)"
+          iconColor="#fbbf24"
+          iconBg="rgba(255,180,0,0.15)"
+          label={t('detail.generateEmail')}
+          subtitle={t('detail.generateEmailSubtitle')}
+          icon={
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          }
+        />
+      </div>
+
+      {/* Research panel */}
+      <Section title={t('detail.research.title')}>
+        {primaryResearch ? (
+          <div className="space-y-3">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-[rgba(0,180,255,0.15)] text-[#00b4ff]">
+                  {t('detail.research.primary')}
+                </span>
+                <span className="text-xs text-[#85a8ff]">{primaryResearch.targetCompany}</span>
+                <span className="text-xs text-[#4d78ff] ml-auto">
+                  {new Date(primaryResearch.createdAt).toLocaleDateString()}
+                </span>
+              </div>
+              {primaryResearch.overview && (
+                <p className="text-sm text-[#d0dcff] mt-2">{primaryResearch.overview}</p>
+              )}
+              {primaryResearch.signals.length > 0 && (
+                <ul className="text-xs text-[#85a8ff] mt-2 space-y-1">
+                  {primaryResearch.signals.slice(0, 5).map((s, i) => (
+                    <li key={i} className="line-clamp-1">• {(s as { summary?: string }).summary ?? JSON.stringify(s)}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {research.length > 1 && (
+              <details className="text-xs text-[#85a8ff]">
+                <summary className="cursor-pointer hover:text-[#f0f4ff]">
+                  {t('detail.research.history')} ({research.length - 1})
+                </summary>
+                <ul className="mt-2 space-y-1 pl-3">
+                  {research.filter((r) => !r.isPrimary).map((r) => (
+                    <li key={r.id}>
+                      {r.targetCompany} — {new Date(r.createdAt).toLocaleDateString()}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <Link
+              to={`/research?campaignId=${id}`}
+              className="inline-block text-xs text-[#4d78ff] hover:text-[#85a8ff] transition-colors"
+            >
+              {t('detail.research.refresh')} →
+            </Link>
+          </div>
+        ) : (
+          <p className="text-sm text-[#85a8ff]">{t('detail.research.noEntries')}</p>
+        )}
+      </Section>
+
+      {/* Calls list */}
+      <Section title={t('detail.calls.title')}>
+        {reports.length === 0 ? (
+          <p className="text-sm text-[#85a8ff]">{t('detail.calls.empty')}</p>
+        ) : (
+          <div className="space-y-3">
+            {reports.map((r) => (
+              <HistoryCard key={r.id} report={r} />
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* Emails list */}
+      <Section title={t('detail.emails.title')}>
+        {emails.length === 0 ? (
+          <p className="text-sm text-[#85a8ff]">{t('detail.emails.empty')}</p>
+        ) : (
+          <div className="space-y-3">
+            {emails.map((e) => (
+              <div
+                key={e.id}
+                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
+                className="rounded-xl p-4"
+              >
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#f0f4ff] truncate">
+                      {[e.prospectName, e.prospectCompany].filter(Boolean).join(' · ') || e.prospectCompany || '—'}
+                    </p>
+                    <p className="text-xs text-[#85a8ff]">
+                      {t('detail.emails.framework')} {e.framework ?? '—'} · {new Date(e.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+                <pre className="text-xs text-[#d0dcff] whitespace-pre-wrap font-sans">{e.content}</pre>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
 
       {/* Campaign brief */}
       {campaign.summary && (
-        <div
-          style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
-          className="rounded-xl p-5 mb-6"
-        >
-          <h2 className="text-sm font-semibold text-[#f0f4ff] mb-3">Campaign brief</h2>
+        <Section title={t('detail.campaignBrief')}>
           <SummaryView summary={campaign.summary} />
-        </div>
+        </Section>
       )}
 
       {/* Context editor */}
       <div
         style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
-        className="rounded-xl p-5"
+        className="rounded-xl p-5 mb-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-[#f0f4ff]">Campaign context</h2>
+          <h2 className="text-sm font-semibold text-[#f0f4ff]">{t('detail.campaignContext')}</h2>
           {!editMode ? (
             <button
               onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}
               className="text-xs text-[#85a8ff] hover:text-[#f0f4ff] px-3 py-1 border border-[rgba(77,120,255,0.2)] rounded-lg transition-colors"
             >
-              Edit
+              {t('detail.edit')}
             </button>
           ) : (
             <div className="flex gap-2">
@@ -152,7 +321,7 @@ export function CampaignDetailPage() {
                 onClick={() => { setLocalCtx(null); setEditMode(false); }}
                 className="text-xs text-[#85a8ff] hover:text-[#f0f4ff] px-3 py-1 transition-colors"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 onClick={() => saveMutation.mutate()}
@@ -160,7 +329,7 @@ export function CampaignDetailPage() {
                 style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
                 className="text-xs text-white px-3 py-1 rounded-lg disabled:opacity-50"
               >
-                {saveMutation.isPending ? 'Saving…' : 'Save'}
+                {saveMutation.isPending ? t('detail.saving') : t('detail.save')}
               </button>
             </div>
           )}
@@ -168,76 +337,20 @@ export function CampaignDetailPage() {
 
         {editMode ? (
           <div className="space-y-4">
-            <ContextField
-              label="Product name"
-              value={ctx.productName ?? ''}
-              onChange={(v) => updateCtx({ productName: v })}
-            />
-            <ContextField
-              label="What it does"
-              value={ctx.productDescription ?? ''}
-              onChange={(v) => updateCtx({ productDescription: v })}
-            />
-            <TagsField
-              label="Key capabilities"
-              tags={ctx.productCapabilities}
-              onChange={(v) => updateCtx({ productCapabilities: v })}
-            />
-            <TagsField
-              label="Pain points solved"
-              tags={ctx.painPoints}
-              onChange={(v) => updateCtx({ painPoints: v })}
-            />
-            <ContextField
-              label="Average contract value"
-              value={ctx.averageContractValue ?? ''}
-              onChange={(v) => updateCtx({ averageContractValue: v })}
-            />
-            <ContextField
-              label="Deal cycle length"
-              value={ctx.dealCycleLength ?? ''}
-              onChange={(v) => updateCtx({ dealCycleLength: v })}
-            />
-            <TagsField
-              label="ICP — industries"
-              tags={ctx.icp.industries}
-              onChange={(v) => updateIcp({ industries: v })}
-            />
-            <TagsField
-              label="ICP — company sizes"
-              tags={ctx.icp.companySizes}
-              onChange={(v) => updateIcp({ companySizes: v })}
-            />
-            <TagsField
-              label="ICP — buyer titles"
-              tags={ctx.icp.titles}
-              onChange={(v) => updateIcp({ titles: v })}
-            />
-            <TagsField
-              label="ICP — geographies"
-              tags={ctx.icp.geographies}
-              onChange={(v) => updateIcp({ geographies: v })}
-            />
-            <ContextField
-              label="What has previously worked"
-              value={ctx.bestPractices ?? ''}
-              onChange={(v) => updateCtx({ bestPractices: v })}
-            />
-            <TagsField
-              label="Common objections"
-              tags={ctx.commonObjections}
-              onChange={(v) => updateCtx({ commonObjections: v })}
-            />
-            <ContextField
-              label="Competitive landscape"
-              value={ctx.competitiveLandscape ?? ''}
-              onChange={(v) => updateCtx({ competitiveLandscape: v })}
-            />
-            <ContextField
-              label="Preferred outreach tone"
-              value={ctx.toneStyle ?? ''}
-              onChange={(v) => updateCtx({ toneStyle: v })}
-            />
+            <ContextField label="Product name" value={ctx.productName ?? ''} onChange={(v) => updateCtx({ productName: v })} />
+            <ContextField label="What it does" value={ctx.productDescription ?? ''} onChange={(v) => updateCtx({ productDescription: v })} />
+            <TagsField label="Key capabilities" tags={ctx.productCapabilities} onChange={(v) => updateCtx({ productCapabilities: v })} />
+            <TagsField label="Pain points solved" tags={ctx.painPoints} onChange={(v) => updateCtx({ painPoints: v })} />
+            <ContextField label="Average contract value" value={ctx.averageContractValue ?? ''} onChange={(v) => updateCtx({ averageContractValue: v })} />
+            <ContextField label="Deal cycle length" value={ctx.dealCycleLength ?? ''} onChange={(v) => updateCtx({ dealCycleLength: v })} />
+            <TagsField label="ICP — industries" tags={ctx.icp.industries} onChange={(v) => updateIcp({ industries: v })} />
+            <TagsField label="ICP — company sizes" tags={ctx.icp.companySizes} onChange={(v) => updateIcp({ companySizes: v })} />
+            <TagsField label="ICP — buyer titles" tags={ctx.icp.titles} onChange={(v) => updateIcp({ titles: v })} />
+            <TagsField label="ICP — geographies" tags={ctx.icp.geographies} onChange={(v) => updateIcp({ geographies: v })} />
+            <ContextField label="What has previously worked" value={ctx.bestPractices ?? ''} onChange={(v) => updateCtx({ bestPractices: v })} />
+            <TagsField label="Common objections" tags={ctx.commonObjections} onChange={(v) => updateCtx({ commonObjections: v })} />
+            <ContextField label="Competitive landscape" value={ctx.competitiveLandscape ?? ''} onChange={(v) => updateCtx({ competitiveLandscape: v })} />
+            <ContextField label="Preferred outreach tone" value={ctx.toneStyle ?? ''} onChange={(v) => updateCtx({ toneStyle: v })} />
           </div>
         ) : (
           <div className="space-y-3 text-sm">
@@ -268,5 +381,65 @@ export function CampaignDetailPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function MiniTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div
+      style={{ background: 'rgba(8,16,48,0.6)', border: '1px solid rgba(77,120,255,0.15)' }}
+      className="rounded-xl p-3"
+    >
+      <p className="text-xs text-[#85a8ff]">{label}</p>
+      <p className="text-lg font-semibold text-[#f0f4ff] mt-1">{value}</p>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div
+      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
+      className="rounded-xl p-5 mb-6"
+    >
+      <h2 className="text-sm font-semibold text-[#f0f4ff] mb-3">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function ActionTile({
+  to,
+  color,
+  iconColor,
+  iconBg,
+  label,
+  subtitle,
+  icon,
+}: {
+  to: string;
+  color: string;
+  iconColor: string;
+  iconBg: string;
+  label: string;
+  subtitle: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      style={{ background: color, border: `1px solid ${iconBg}` }}
+      className="rounded-xl p-4 flex items-start gap-3 hover:opacity-90 transition-opacity"
+    >
+      <div style={{ background: iconBg }} className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0">
+        <svg className="w-4 h-4" style={{ color: iconColor }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {icon}
+        </svg>
+      </div>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-[#f0f4ff]">{label}</p>
+        <p className="text-xs text-[#85a8ff]">{subtitle}</p>
+      </div>
+    </Link>
   );
 }

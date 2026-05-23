@@ -4,7 +4,7 @@ import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
-import { getCampaign } from '../../services/campaign.service.js';
+import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -71,8 +71,23 @@ Return ONLY the email(s) with no commentary. For Framework D, number each email 
         framework: body.framework,
         prospectCompany: body.prospectCompany,
         emailCount: body.framework === 'D' ? 5 : 1,
+        campaignId: body.campaignId,
       },
     });
+
+    if (campaign) {
+      try {
+        await saveCampaignEmail(tenant.id, campaign.id, {
+          prospectName: body.prospectName,
+          prospectTitle: body.prospectTitle,
+          prospectCompany: body.prospectCompany,
+          framework: body.framework,
+          content: aiResponse.content,
+        });
+      } catch (err) {
+        request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign email');
+      }
+    }
 
     return reply.send({
       content: aiResponse.content,

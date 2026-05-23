@@ -60,6 +60,7 @@ export function useStreamingTurn(
         transcript: prevTranscript,
         turnIndex,
         campaignContext,
+        campaignId,
       } = sessionRef.current;
 
       if (!persona) throw new Error('Call not configured');
@@ -94,6 +95,7 @@ export function useStreamingTurn(
             userMessage: userText,
             turnIndex,
             campaignContext,
+            campaignId,
           },
           abortCtrlRef.current.signal,
         );

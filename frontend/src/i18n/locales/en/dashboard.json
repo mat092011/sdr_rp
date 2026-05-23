@@ -39,14 +39,16 @@
       "label": "Generate Email",
       "desc": "AI-written cold emails"
     },
-    "campaigns": {
-      "label": "Campaigns",
-      "desc": "Manage your campaigns"
-    },
     "research": {
       "label": "Research",
       "desc": "Prospect intelligence"
     }
+  },
+  "activeCampaigns": {
+    "title": "Active campaigns",
+    "empty": "No active campaigns. Start one to organise your outreach.",
+    "newButton": "+ New campaign",
+    "historyButton": "Campaign history"
   },
   "recentCalls": "Recent calls",
   "history": {

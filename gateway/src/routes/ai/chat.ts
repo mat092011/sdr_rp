@@ -39,6 +39,7 @@ const schema = z.object({
   userMessage: z.string().min(1),
   turnIndex: z.number().int().min(0),
   campaignContext: campaignContextSchema,
+  campaignId: z.string().uuid().optional(),
 });
 
 function buildChatPromptParts(body: ReturnType<typeof schema.parse>, prompts: Awaited<ReturnType<typeof getTrainPrompts>>) {
@@ -103,7 +104,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
       tokensOut: aiResponse.tokensOut,
       aiProvider: tenant.aiProvider,
       aiModel: aiResponse.model,
-      metadata: { turnIndex: body.turnIndex, callType: body.callType },
+      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId },
     });
 
     return reply.send({ prospectResponse, warmthDelta, model: aiResponse.model });
@@ -163,7 +164,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         tokensOut,
         aiProvider: tenant.aiProvider,
         aiModel: model,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType },
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId },
       });
     } catch (err) {
       if (!clientGone) {

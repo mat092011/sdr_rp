@@ -1,7 +1,7 @@
 export type UserRole = 'owner' | 'admin' | 'user' | 'superadmin';
 export type TenantPlan = 'demo' | 'starter' | 'pro' | 'enterprise';
 export type AiProvider = 'openai' | 'gemini' | 'anthropic';
-export type CampaignStatus = 'draft' | 'confirmed' | 'active';
+export type CampaignStatus = 'draft' | 'confirmed' | 'active' | 'completed';
 export type EmailFramework = 'A' | 'B' | 'C' | 'D';
 export type CallType = 'cold_call' | 'discovery' | 'demo' | 'objection_handling' | 'closing' | 'negotiation';
 export type Difficulty = 1 | 2 | 3;
@@ -130,16 +130,38 @@ export interface Campaign {
   chatHistory: { role: 'user' | 'assistant'; content: string }[];
   summary: string | null;
   confirmedAt: string | null;
-  researchData: unknown | null;
-  researchTriggeredAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CampaignResearchEntry {
+  id: string;
+  campaignId: string;
+  targetCompany: string;
+  prospectUrl: string | null;
+  overview: string | null;
+  signals: Signal[];
+  isPrimary: boolean;
+  createdAt: string;
+}
+
+export interface CampaignEmail {
+  id: string;
+  campaignId: string;
+  prospectName: string | null;
+  prospectTitle: string | null;
+  prospectCompany: string | null;
+  framework: EmailFramework | null;
+  content: string;
+  createdAt: string;
 }
 
 export interface CallReport {
   id: string;
   tenantId: string;
   userId: string;
+  campaignId?: string | null;
+  campaign?: { id: string; name: string } | null;
   callType: CallType;
   language: string;
   transcript: TranscriptTurn[];
