@@ -107,7 +107,7 @@ export function CampaignChatPage() {
         className="px-4 py-3 flex items-center gap-3"
       >
         <button
-          onClick={() => navigate('/campaigns')}
+          onClick={() => navigate(id ? `/campaigns/${id}` : '/campaigns')}
           className="text-[#85a8ff] hover:text-[#f0f4ff] transition-colors"
         >
           ←

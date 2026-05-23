@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../../types';
 import type { CallConfig } from '../useCallSession';
@@ -81,6 +82,14 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   return (
     <div className="max-w-[min(900px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6">
+        {campaignId && (
+          <Link
+            to={`/campaigns/${campaignId}`}
+            className="inline-flex items-center gap-1 text-sm text-[#85a8ff] hover:text-[#f0f4ff] mb-3 transition-colors"
+          >
+            ← {t('setup.backToCampaign', { defaultValue: 'Back to campaign' })}
+          </Link>
+        )}
         <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('setup.title')}</h1>
         <p className="text-sm text-[#85a8ff] mt-1">{t('setup.subtitle')}</p>
         {campaignName && (
