@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -12,25 +13,32 @@ import { UpgradeModal } from './components/UpgradeModal';
 import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
 import { SidebarProvider, useSidebar } from './contexts/SidebarContext';
-import { LoginPage } from './features/auth/LoginPage';
-import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
-import { AcceptInvitePage } from './features/auth/AcceptInvitePage';
-import { GeneratePage } from './features/generate/GeneratePage';
-import { SequencesPage } from './features/sequences/SequencesPage';
-import { ResearchPage } from './features/research/ResearchPage';
-import { TrainPage } from './features/train/TrainPage';
-import { ReportPage } from './features/report/ReportPage';
-import { CallHistoryPage } from './features/report/CallHistoryPage';
-import { TenantAdminPage } from './features/admin/TenantAdminPage';
-import { SuperAdminPage } from './features/admin/SuperAdminPage';
-import { LandingPage } from './features/landing/LandingPage';
-import { PricingPage } from './features/landing/PricingPage';
-import { PlatformPage } from './features/landing/PlatformPage';
-import { ProfilePage } from './features/profile/ProfilePage';
-import { CampaignsPage } from './features/campaigns/CampaignsPage';
-import { CampaignChatPage } from './features/campaigns/CampaignChatPage';
-import { CampaignDetailPage } from './features/campaigns/CampaignDetailPage';
-import { DashboardPage } from './features/dashboard/DashboardPage';
+
+const LoginPage = lazy(() => import('./features/auth/LoginPage').then(m => ({ default: m.LoginPage })));
+const ResetPasswordPage = lazy(() => import('./features/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
+const AcceptInvitePage = lazy(() => import('./features/auth/AcceptInvitePage').then(m => ({ default: m.AcceptInvitePage })));
+const GeneratePage = lazy(() => import('./features/generate/GeneratePage').then(m => ({ default: m.GeneratePage })));
+const SequencesPage = lazy(() => import('./features/sequences/SequencesPage').then(m => ({ default: m.SequencesPage })));
+const ResearchPage = lazy(() => import('./features/research/ResearchPage').then(m => ({ default: m.ResearchPage })));
+const TrainPage = lazy(() => import('./features/train/TrainPage').then(m => ({ default: m.TrainPage })));
+const ReportPage = lazy(() => import('./features/report/ReportPage').then(m => ({ default: m.ReportPage })));
+const CallHistoryPage = lazy(() => import('./features/report/CallHistoryPage').then(m => ({ default: m.CallHistoryPage })));
+const TenantAdminPage = lazy(() => import('./features/admin/TenantAdminPage').then(m => ({ default: m.TenantAdminPage })));
+const SuperAdminPage = lazy(() => import('./features/admin/SuperAdminPage').then(m => ({ default: m.SuperAdminPage })));
+const LandingPage = lazy(() => import('./features/landing/LandingPage').then(m => ({ default: m.LandingPage })));
+const PricingPage = lazy(() => import('./features/landing/PricingPage').then(m => ({ default: m.PricingPage })));
+const PlatformPage = lazy(() => import('./features/landing/PlatformPage').then(m => ({ default: m.PlatformPage })));
+const ProfilePage = lazy(() => import('./features/profile/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const CampaignsPage = lazy(() => import('./features/campaigns/CampaignsPage').then(m => ({ default: m.CampaignsPage })));
+const CampaignChatPage = lazy(() => import('./features/campaigns/CampaignChatPage').then(m => ({ default: m.CampaignChatPage })));
+const CampaignDetailPage = lazy(() => import('./features/campaigns/CampaignDetailPage').then(m => ({ default: m.CampaignDetailPage })));
+const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
+
+const RouteFallback = () => (
+  <div className="flex items-center justify-center min-h-screen">
+    <div className="w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
+  </div>
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -83,29 +91,31 @@ function AppShellInner() {
       <AppHeader />
       <AppSidebar />
       <main style={{ paddingLeft: sidebarWidth, paddingTop: hideHeader ? undefined : 64, transition: 'padding-left 0.2s' }}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/accept-invite" element={<AcceptInvitePage />} />
-          <Route path="/" element={session ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
-          <Route path="/landing" element={<LandingPage />} />
-          <Route path="/platform" element={<PlatformPage />} />
-          <Route path="/pricing" element={<PricingPage />} />
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/accept-invite" element={<AcceptInvitePage />} />
+            <Route path="/" element={session ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
+            <Route path="/landing" element={<LandingPage />} />
+            <Route path="/platform" element={<PlatformPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
 
-          {PROTECTED_ROUTES.map(({ path, element, minRole }) => (
-            <Route
-              key={path}
-              path={path}
-              element={
-                <ProtectedRoute>
-                  {minRole ? <RoleRoute minRole={minRole}>{element}</RoleRoute> : element}
-                </ProtectedRoute>
-              }
-            />
-          ))}
+            {PROTECTED_ROUTES.map(({ path, element, minRole }) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <ProtectedRoute>
+                    {minRole ? <RoleRoute minRole={minRole}>{element}</RoleRoute> : element}
+                  </ProtectedRoute>
+                }
+              />
+            ))}
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </main>
       <UpgradeModal />
     </div>
