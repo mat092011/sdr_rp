@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
 import type { Campaign, CampaignContext } from '../../types';
-import { SummaryView } from './components/SummaryView';
 import { ContextField } from './components/ContextField';
 import { TagsField } from './components/TagsField';
 import { StatusBadge } from './components/StatusBadge';
@@ -294,20 +293,13 @@ export function CampaignDetailPage() {
         )}
       </Section>
 
-      {/* Campaign brief */}
-      {campaign.summary && (
-        <Section title={t('detail.campaignBrief')}>
-          <SummaryView summary={campaign.summary} />
-        </Section>
-      )}
-
-      {/* Context editor */}
+      {/* Campaign brief — single source of truth (read = grouped sections, edit = form) */}
       <div
         style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
         className="rounded-xl p-5 mb-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-[#f0f4ff]">{t('detail.campaignContext')}</h2>
+          <h2 className="text-sm font-semibold text-[#f0f4ff]">{t('detail.campaignBrief')}</h2>
           {!editMode ? (
             <button
               onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}
@@ -353,33 +345,78 @@ export function CampaignDetailPage() {
             <ContextField label="Preferred outreach tone" value={ctx.toneStyle ?? ''} onChange={(v) => updateCtx({ toneStyle: v })} />
           </div>
         ) : (
-          <div className="space-y-3 text-sm">
-            {[
-              { label: 'Product', value: ctx.productName },
-              { label: 'Description', value: ctx.productDescription },
-              { label: 'Capabilities', value: ctx.productCapabilities.join(', ') },
-              { label: 'Pain points', value: ctx.painPoints.join(', ') },
-              { label: 'ACV', value: ctx.averageContractValue },
-              { label: 'Deal cycle', value: ctx.dealCycleLength },
-              { label: 'Industries', value: ctx.icp.industries.join(', ') },
-              { label: 'Company sizes', value: ctx.icp.companySizes.join(', ') },
-              { label: 'Buyer titles', value: ctx.icp.titles.join(', ') },
-              { label: 'Geographies', value: ctx.icp.geographies.join(', ') },
-              { label: 'Best practices', value: ctx.bestPractices },
-              { label: 'Objections', value: ctx.commonObjections.join(', ') },
-              { label: 'Competition', value: ctx.competitiveLandscape },
-              { label: 'Tone', value: ctx.toneStyle },
-            ]
-              .filter((row) => row.value)
-              .map((row) => (
-                <div key={row.label} className="flex gap-3">
-                  <span className="text-[#85a8ff] w-28 flex-shrink-0">{row.label}</span>
-                  <span className="text-[#d0dcff]">{row.value}</span>
-                </div>
-              ))}
-          </div>
+          <BriefView campaign={campaign} ctx={ctx} />
         )}
       </div>
+    </div>
+  );
+}
+
+function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext }) {
+  const groups: { title: string; rows: { label: string; value: string }[] }[] = [
+    {
+      title: 'Goal',
+      rows: [{ label: 'Campaign goal', value: campaign.goal ?? '' }],
+    },
+    {
+      title: 'Product',
+      rows: [
+        { label: 'Name', value: ctx.productName ?? '' },
+        { label: 'What it does', value: ctx.productDescription ?? '' },
+        { label: 'Capabilities', value: ctx.productCapabilities.join(', ') },
+        { label: 'Pain points', value: ctx.painPoints.join(', ') },
+      ],
+    },
+    {
+      title: 'Commercial',
+      rows: [
+        { label: 'ACV', value: ctx.averageContractValue ?? '' },
+        { label: 'Deal cycle', value: ctx.dealCycleLength ?? '' },
+      ],
+    },
+    {
+      title: 'ICP',
+      rows: [
+        { label: 'Industries', value: ctx.icp.industries.join(', ') },
+        { label: 'Company sizes', value: ctx.icp.companySizes.join(', ') },
+        { label: 'Buyer titles', value: ctx.icp.titles.join(', ') },
+        { label: 'Geographies', value: ctx.icp.geographies.join(', ') },
+      ],
+    },
+    {
+      title: 'Outreach',
+      rows: [
+        { label: 'Best practices', value: ctx.bestPractices ?? '' },
+        { label: 'Objections', value: ctx.commonObjections.join(', ') },
+        { label: 'Competition', value: ctx.competitiveLandscape ?? '' },
+        { label: 'Tone', value: ctx.toneStyle ?? '' },
+      ],
+    },
+  ];
+
+  const populated = groups
+    .map((g) => ({ ...g, rows: g.rows.filter((r) => r.value) }))
+    .filter((g) => g.rows.length > 0);
+
+  if (populated.length === 0) {
+    return <p className="text-sm text-[#85a8ff]">No context yet. Open the AI chat to build the brief.</p>;
+  }
+
+  return (
+    <div className="space-y-5 text-sm">
+      {populated.map((group) => (
+        <div key={group.title}>
+          <p className="text-xs uppercase tracking-wide text-[#4d78ff] font-semibold mb-2">{group.title}</p>
+          <div className="space-y-2">
+            {group.rows.map((row) => (
+              <div key={row.label} className="flex gap-3">
+                <span className="text-[#85a8ff] w-32 flex-shrink-0">{row.label}</span>
+                <span className="text-[#d0dcff] flex-1">{row.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
