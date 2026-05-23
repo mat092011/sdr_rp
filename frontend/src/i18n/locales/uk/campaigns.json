@@ -1,4 +1,17 @@
 {
+  "chat": {
+    "choice": {
+      "selectMulti": "Виберіть усе, що підходить",
+      "selectSingle": "Виберіть один",
+      "customPlaceholder": "Свій варіант…",
+      "addCustom": "Додати",
+      "send": "Надіслати"
+    },
+    "composer": {
+      "placeholderDefault": "Введіть відповідь… (Enter — надіслати, Shift+Enter — новий рядок)",
+      "placeholderWithQuestion": "Або введіть свою відповідь…"
+    }
+  },
   "title": "Кампанії",
   "subtitle": "Кожна кампанія — це проєкт: досліджуйте ціль, тренуйте дзвінки і пишіть листи в єдиному контексті.",
   "newCampaign": "+ Нова кампанія",

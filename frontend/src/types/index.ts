@@ -119,6 +119,15 @@ export interface CampaignContext {
   toneStyle: string | null;
 }
 
+export type CampaignQuestionKind = 'single' | 'multi';
+
+export interface CampaignQuestion {
+  field: string;
+  kind: CampaignQuestionKind;
+  choices: string[];
+  allowCustom: boolean;
+}
+
 export interface Campaign {
   id: string;
   tenantId: string;

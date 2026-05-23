@@ -4,7 +4,10 @@ import { chatComplete } from '../../services/ai.service.js';
 import {
   getCampaign,
   updateCampaign,
+  MULTI_FIELDS,
+  SINGLE_FIELDS,
   type CampaignContext,
+  type CampaignQuestion,
 } from '../../services/campaign.service.js';
 import { track } from '../../services/usage.service.js';
 import { createAppError } from '../../types/index.js';
@@ -15,6 +18,24 @@ const bodySchema = z.object({
   campaignId: z.string().uuid(),
   message: z.string().min(1).max(4000),
 });
+
+function validateQuestion(raw: unknown): CampaignQuestion | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const q = raw as Record<string, unknown>;
+  const field = typeof q.field === 'string' ? q.field : null;
+  const kind = q.kind === 'single' || q.kind === 'multi' ? q.kind : null;
+  const choices = Array.isArray(q.choices) ? q.choices : null;
+  if (!field || !kind || !choices) return undefined;
+  if (kind === 'multi' && !MULTI_FIELDS.has(field)) return undefined;
+  if (kind === 'single' && !SINGLE_FIELDS.has(field)) return undefined;
+  const cleaned = choices
+    .filter((c): c is string => typeof c === 'string')
+    .map((c) => c.trim())
+    .filter((c) => c.length > 0 && c.length <= 200);
+  if (cleaned.length < 2 || cleaned.length > 5) return undefined;
+  const allowCustom = typeof q.allowCustom === 'boolean' ? q.allowCustom : true;
+  return { field, kind, choices: cleaned, allowCustom };
+}
 
 function buildCollectedBlock(context: CampaignContext): string {
   const collected: Record<string, unknown> = {};
@@ -91,7 +112,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       raw = raw.substring(jsonStart, jsonEnd + 1);
     }
 
-    let parsed: { reply: string; context: CampaignContext; isComplete: boolean };
+    let parsed: { reply: string; context: CampaignContext; isComplete: boolean; question?: unknown };
     try {
       parsed = JSON.parse(raw) as typeof parsed;
     } catch {
@@ -102,6 +123,8 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
         : "Sorry, I lost my train of thought. Can you repeat your last answer?";
       parsed = { reply: extractedReply, context: campaign.context, isComplete: false };
     }
+
+    const validatedQuestion = validateQuestion(parsed.question);
 
     // Enforce isComplete based on collected context, not solely AI judgment
     const ctx = parsed.context;
@@ -154,6 +177,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       isComplete: parsed.isComplete,
       context: parsed.context,
       campaignName,
+      question: parsed.isComplete ? undefined : validatedQuestion,
     });
   });
 }

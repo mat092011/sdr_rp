@@ -17,6 +17,7 @@ import type {
   CampaignStatus,
   CampaignResearchEntry,
   CampaignEmail,
+  CampaignQuestion,
   SequenceEmail,
 } from '../types';
 
@@ -528,7 +529,7 @@ export const campaignApi = {
     gatewayFetch<void>(`/campaigns/${id}`, { method: 'DELETE' }),
 
   chat: (data: { campaignId: string; message: string }) =>
-    gatewayFetch<{ reply: string; isComplete: boolean; context: CampaignContext; campaignName?: string }>(
+    gatewayFetch<{ reply: string; isComplete: boolean; context: CampaignContext; campaignName?: string; question?: CampaignQuestion }>(
       '/ai/campaign-chat',
       { method: 'POST', body: JSON.stringify(data) },
     ),

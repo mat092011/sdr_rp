@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { campaignApi } from '../../api/gateway';
+import type { CampaignQuestion } from '../../types';
 import { AssistantMessage } from './components/AssistantMessage';
 import { UserMessage } from './components/UserMessage';
+import { ChoiceQuestion } from './components/ChoiceQuestion';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -11,6 +14,7 @@ interface ChatMessage {
 }
 
 export function CampaignChatPage() {
+  const { t } = useTranslation('campaigns');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -18,6 +22,7 @@ export function CampaignChatPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isComplete, setIsComplete] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [pendingQuestion, setPendingQuestion] = useState<CampaignQuestion | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -54,6 +59,7 @@ export function CampaignChatPage() {
     onSuccess: (res) => {
       setMessages((prev) => [...prev, { role: 'assistant', content: res.reply }]);
       setIsComplete(res.isComplete);
+      setPendingQuestion(res.isComplete ? null : res.question ?? null);
       if (res.isComplete) {
         void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
         void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
@@ -76,10 +82,11 @@ export function CampaignChatPage() {
     },
   });
 
-  const handleSend = () => {
-    const text = input.trim();
+  const handleSend = (textArg?: string) => {
+    const text = (textArg ?? input).trim();
     if (!text || chatMutation.isPending) return;
-    setInput('');
+    if (textArg === undefined) setInput('');
+    setPendingQuestion(null);
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
     chatMutation.mutate(text);
   };
@@ -151,6 +158,13 @@ export function CampaignChatPage() {
           </div>
         )}
 
+        {pendingQuestion && !isComplete && !chatMutation.isPending && (
+          <ChoiceQuestion
+            question={pendingQuestion}
+            onSubmit={(msg) => handleSend(msg)}
+          />
+        )}
+
         <div ref={bottomRef} />
       </div>
 
@@ -186,13 +200,13 @@ export function CampaignChatPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Type your answer… (Enter to send, Shift+Enter for new line)"
+              placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
               rows={2}
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(77,120,255,0.2)' }}
               className="flex-1 rounded-xl px-4 py-3 text-sm text-[#f0f4ff] placeholder-[#4a6080] resize-none outline-none focus:border-[rgba(77,120,255,0.5)] transition-colors"
             />
             <button
-              onClick={handleSend}
+              onClick={() => handleSend()}
               disabled={!input.trim() || chatMutation.isPending}
               aria-label="Send message"
               title="Send message"
