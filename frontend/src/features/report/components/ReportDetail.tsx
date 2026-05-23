@@ -4,13 +4,11 @@ import { PillarBar } from './PillarBar';
 
 export function ReportDetail({ report }: { report: CoachingReport }) {
   const { t } = useTranslation('report');
-  const pillars = [
-    { label: t('pillars.opening'), score: report.pillars.opening.score, feedback: report.pillars.opening.feedback },
-    { label: t('pillars.discovery'), score: report.pillars.discovery.score, feedback: report.pillars.discovery.feedback },
-    { label: t('pillars.valueProposition'), score: report.pillars.valueProposition.score, feedback: report.pillars.valueProposition.feedback },
-    { label: t('pillars.objectionHandling'), score: report.pillars.objectionHandling.score, feedback: report.pillars.objectionHandling.feedback },
-    { label: t('pillars.closing'), score: report.pillars.closing.score, feedback: report.pillars.closing.feedback },
-  ];
+  const pillars = Object.entries(report.pillars).map(([key, data]) => ({
+    label: t(`pillars.${key}`, { defaultValue: key }),
+    score: data.score,
+    feedback: data.feedback,
+  }));
 
   return (
     <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
