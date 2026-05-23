@@ -8,13 +8,15 @@ import {
 } from '../../services/campaign.service.js';
 import { track } from '../../services/usage.service.js';
 import { createAppError } from '../../types/index.js';
+import { getAiPrompts } from '../../services/ai-prompts.service.js';
+import { interpolate } from '../../services/train-prompts.service.js';
 
 const bodySchema = z.object({
   campaignId: z.string().uuid(),
   message: z.string().min(1).max(4000),
 });
 
-function buildSystemPrompt(goal: string | null, context: CampaignContext, tenantAbout: string | null): string {
+function buildCollectedBlock(context: CampaignContext): string {
   const collected: Record<string, unknown> = {};
   if (context.productName) collected.productName = context.productName;
   if (context.productDescription) collected.productDescription = context.productDescription;
@@ -34,69 +36,7 @@ function buildSystemPrompt(goal: string | null, context: CampaignContext, tenant
   if (context.competitiveLandscape) collected.competitiveLandscape = context.competitiveLandscape;
   if (context.toneStyle) collected.toneStyle = context.toneStyle;
 
-  return `You are a senior B2B sales strategist helping a sales team build a targeted outreach campaign. Gather context through a natural, consultative conversation, then produce a campaign brief.
-
-## Campaign goal
-${goal ?? 'Not yet specified — ask the user to describe what they are trying to achieve.'}
-${tenantAbout ? `\n## Company background (already known — use this, don't re-ask)\n${tenantAbout}` : ''}
-## Already collected
-${Object.keys(collected).length ? JSON.stringify(collected, null, 2) : 'Nothing yet.'}
-
-## Required information (collect all before generating summary)
-
-1. **Product** — name, what it does, and 3–5 specific capabilities or features
-2. **Value proposition** — concrete problems and pain points it solves
-3. **Commercial** — average contract value / deal size range; deal cycle length if known
-4. **ICP** — target industries, company size ranges, buyer/champion titles, geographies
-5. **Track record** — outreach tactics, messaging angles, or channels that have previously worked
-
-Optional but valuable:
-- Common objections and how they handle them
-- Main competitors and key differentiators
-- Preferred outreach tone (consultative, challenger, direct, etc.)
-
-## Conversation rules
-
-- Ask **1–2 focused questions** per message. Never ask everything at once.
-- If an answer is vague, follow up with one clarifying question.
-- Build naturally on what the user said — strategic conversation, not a form.
-- If the user doesn't know something optional, move on gracefully.
-- Do NOT generate a summary until ALL 5 required areas have substantive content in the collected context above.
-- When asking about ICP, cover all four dimensions: industries, company sizes, buyer titles, geographies — but spread across turns if needed.
-
-## Output format
-
-Respond ONLY with valid JSON — no markdown wrappers, no extra text outside the JSON:
-
-{
-  "reply": "Your conversational message here",
-  "context": {
-    "productName": null,
-    "productDescription": null,
-    "productCapabilities": [],
-    "painPoints": [],
-    "averageContractValue": null,
-    "dealCycleLength": null,
-    "icp": {
-      "industries": [],
-      "companySizes": [],
-      "titles": [],
-      "geographies": [],
-      "other": null
-    },
-    "bestPractices": null,
-    "commonObjections": [],
-    "competitiveLandscape": null,
-    "toneStyle": null
-  },
-  "isComplete": false
-}
-
-Rules for the context object:
-- Include ALL fields every time — carry forward what is already collected, update with new information.
-- Only add values you are confident about from the conversation so far. Do not hallucinate.
-- Set "isComplete": true only when all 5 required areas have substantive content.
-- When isComplete is true, write the "reply" as a well-formatted campaign brief (use markdown headers and bullet points) that summarises everything collected, ending with: "Does this accurately capture your campaign? Click **Confirm** to lock this in and kick off research."`;
+  return Object.keys(collected).length ? JSON.stringify(collected, null, 2) : 'Nothing yet.';
 }
 
 export async function campaignChatRoutes(fastify: FastifyInstance) {
@@ -116,7 +56,15 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       { role: 'user' as const, content: message },
     ];
 
-    const systemPrompt = buildSystemPrompt(campaign.goal, campaign.context, request.tenant.about ?? null);
+    const prompts = await getAiPrompts();
+    const tenantAbout = request.tenant.about ?? null;
+    const systemPrompt = interpolate(prompts.campaign_chat_system ?? '', {
+      goal: campaign.goal ?? 'Not yet specified — ask the user to describe what they are trying to achieve.',
+      companyBackground: tenantAbout
+        ? `\n## Company background (already known — use this, don't re-ask)\n${tenantAbout}\n`
+        : '',
+      collected: buildCollectedBlock(campaign.context),
+    });
 
     const messages = [
       { role: 'system' as const, content: systemPrompt },

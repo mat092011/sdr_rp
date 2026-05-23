@@ -70,6 +70,8 @@ export interface UsageEventMetadata {
   framework?: string;
   prospectCompany?: string;
   emailCount?: number;
+  hasSignal?: boolean;
+  hasSocialProof?: boolean;
   signalCount?: number;
   strongSignals?: number;
   callType?: string;
@@ -87,6 +89,7 @@ export interface UsageEventMetadata {
 
 export type EventType =
   | 'email_generated'
+  | 'sequence_generated'
   | 'signal_researched'
   | 'call_started'
   | 'call_turn'
@@ -95,7 +98,20 @@ export type EventType =
   | 'tts_generated'
   | 'campaign_chat';
 
-export type FeatureType = 'generate' | 'research' | 'train' | 'campaign';
+export type FeatureType = 'generate' | 'sequences' | 'research' | 'train' | 'campaign';
+
+export interface SequenceEmail {
+  email: number;
+  sendDay: number;
+  type: 'Problem Email' | 'Bubble Up' | 'Make It Real' | 'Second Problem' | 'Breakup';
+  subject: string;
+  body: string;
+}
+
+export interface SequenceResponse {
+  sequence: SequenceEmail[];
+  model: string;
+}
 
 export interface AppError extends Error {
   code: string;

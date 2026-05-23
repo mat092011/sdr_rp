@@ -156,6 +156,16 @@ export interface CampaignEmail {
   createdAt: string;
 }
 
+export type SequenceEmailType = 'Problem Email' | 'Bubble Up' | 'Make It Real' | 'Second Problem' | 'Breakup';
+
+export interface SequenceEmail {
+  email: number;
+  sendDay: number;
+  type: SequenceEmailType;
+  subject: string;
+  body: string;
+}
+
 export interface CallReport {
   id: string;
   tenantId: string;

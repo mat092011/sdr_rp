@@ -17,6 +17,7 @@ import type {
   CampaignStatus,
   CampaignResearchEntry,
   CampaignEmail,
+  SequenceEmail,
 } from '../types';
 
 const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL;
@@ -248,6 +249,20 @@ export const aiApi = {
       },
     ),
 
+  sequences: (data: {
+    prospectName: string;
+    prospectTitle: string;
+    prospectCompany: string;
+    signal?: string;
+    socialProof?: string;
+    senderName?: string;
+    senderTitle?: string;
+  }) =>
+    gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
   research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string }) =>
     gatewayFetch<{ data: ResearchResult; model: string }>('/ai/research', {
       method: 'POST',
@@ -467,6 +482,25 @@ export const trainPromptsApi = {
 
   deleteTenantDefault: (tenantId: string, key: string) =>
     gatewayFetch<void>(`/tenants/${tenantId}/train-prompt-defaults/${key}`, { method: 'DELETE' }),
+};
+
+// --- AI prompt endpoints (global, super-admin managed) ---
+export type AiPromptRow = {
+  promptKey: string;
+  promptText: string;
+  category: string;
+  description: string | null;
+  updatedAt: string;
+};
+
+export const aiPromptsApi = {
+  list: () => gatewayFetch<AiPromptRow[]>('/admin/ai-prompts'),
+
+  update: (key: string, promptText: string) =>
+    gatewayFetch<{ success: boolean }>(`/admin/ai-prompts/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ promptText }),
+    }),
 };
 
 // --- Campaign endpoints ---
