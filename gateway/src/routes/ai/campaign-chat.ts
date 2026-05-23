@@ -13,6 +13,7 @@ import { track } from '../../services/usage.service.js';
 import { createAppError } from '../../types/index.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
+import { logger } from '../../lib/logger.js';
 
 const bodySchema = z.object({
   campaignId: z.string().uuid(),
@@ -96,7 +97,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       request.tenant.id,
       request.tenant.aiProvider,
       messages,
-      { temperature: 0.4, maxTokens: 2048 },
+      { temperature: 0.4, maxTokens: 2048, expectJson: true },
     );
 
     // Strip markdown code fences if the AI wraps its JSON
@@ -113,14 +114,26 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     }
 
     let parsed: { reply: string; context: CampaignContext; isComplete: boolean; question?: unknown };
+    let parseFailed = false;
     try {
       parsed = JSON.parse(raw) as typeof parsed;
     } catch {
+      logger.warn(
+        {
+          tenantId: request.tenant.id,
+          campaignId,
+          provider: request.tenant.aiProvider,
+          model: aiResponse.model,
+          rawContent: raw.slice(0, 500),
+        },
+        'campaign-chat JSON parse failed',
+      );
       const replyMatch = raw.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
       const matched = replyMatch?.[1];
       const extractedReply = matched
         ? matched.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\t/g, '\t')
         : "Sorry, I lost my train of thought. Can you repeat your last answer?";
+      parseFailed = !matched;
       parsed = { reply: extractedReply, context: campaign.context, isComplete: false };
     }
 
@@ -141,10 +154,12 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       !!ctx.bestPractices;
     if (hasAll) parsed.isComplete = true;
 
-    const finalHistory = [
-      ...updatedHistory,
-      { role: 'assistant' as const, content: parsed.reply },
-    ];
+    const finalHistory = parseFailed
+      ? updatedHistory
+      : [
+          ...updatedHistory,
+          { role: 'assistant' as const, content: parsed.reply },
+        ];
 
     // Auto-name the campaign once we know the product
     let campaignName = campaign.name;
