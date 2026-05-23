@@ -6,14 +6,14 @@ import type { CallConfig } from '../useCallSession';
 
 export const CARD_STYLE = {
   background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgba(77, 120, 255, 0.15)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
 };
 
 export const INPUT_STYLE = {
   background: 'rgba(3, 11, 26, 0.7)',
-  border: '1px solid rgba(77, 120, 255, 0.3)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.3)',
   color: '#f0f4ff',
 };
 
@@ -85,13 +85,13 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
         {campaignId && (
           <Link
             to={`/campaigns/${campaignId}`}
-            className="inline-flex items-center gap-1 text-sm text-[#85a8ff] hover:text-[#f0f4ff] mb-3 transition-colors"
+            className="inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-50 mb-3 transition-colors"
           >
             ← {t('setup.backToCampaign', { defaultValue: 'Back to campaign' })}
           </Link>
         )}
-        <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('setup.title')}</h1>
-        <p className="text-sm text-[#85a8ff] mt-1">{t('setup.subtitle')}</p>
+        <h1 className="text-2xl font-bold text-brand-50">{t('setup.title')}</h1>
+        <p className="text-sm text-brand-300 mt-1">{t('setup.subtitle')}</p>
         {campaignName && (
           <div
             style={{ background: 'rgba(0,180,100,0.08)', border: '1px solid rgba(0,180,100,0.2)' }}
@@ -108,7 +108,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
       <div className="rounded-2xl p-6 space-y-6" style={CARD_STYLE}>
         {/* Call type */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">{t('setup.callType')}</label>
+          <label className="block text-sm font-semibold text-brand-50 mb-2">{t('setup.callType')}</label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {ALL_CALL_TYPES.map((ct) => (
               <button
@@ -120,7 +120,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
                   background: callType === ct ? 'rgba(0, 51, 230, 0.2)' : 'rgba(3, 11, 26, 0.5)',
                   border: callType === ct
                     ? '2px solid rgba(0, 120, 255, 0.5)'
-                    : '2px solid rgba(77, 120, 255, 0.15)',
+                    : '2px solid rgb(var(--brand-rgb) / 0.15)',
                   color: callType === ct ? '#f0f4ff' : '#85a8ff',
                 }}
               >
@@ -131,15 +131,15 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           {/* Call type info */}
           <div
             className="mt-3 rounded-xl px-4 py-3 space-y-2"
-            style={{ background: 'rgba(0, 51, 230, 0.08)', border: '1px solid rgba(77, 120, 255, 0.15)' }}
+            style={{ background: 'rgba(0, 51, 230, 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
           >
-            <p className="text-xs text-[#85a8ff]">{currentCallInfo.description}</p>
+            <p className="text-xs text-brand-300">{currentCallInfo.description}</p>
             <div className="flex flex-wrap gap-1.5">
               {currentCallInfo.pillars.map((pillar) => (
                 <span
                   key={pillar}
                   className="text-xs px-2 py-0.5 rounded-md font-medium"
-                  style={{ background: 'rgba(77, 120, 255, 0.15)', color: '#a5b8ff' }}
+                  style={{ background: 'rgb(var(--brand-rgb) / 0.15)', color: '#a5b8ff' }}
                 >
                   {pillar}
                 </span>
@@ -150,7 +150,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
 
         {/* Difficulty */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">{t('setup.difficulty')}</label>
+          <label className="block text-sm font-semibold text-brand-50 mb-2">{t('setup.difficulty')}</label>
           <div className="grid grid-cols-3 gap-2">
             {([1, 2, 3] as Difficulty[]).map((id) => {
               const borders = DIFFICULTY_BORDER[id];
@@ -197,7 +197,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
 
         {/* Prospect details */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">
+          <label className="block text-sm font-semibold text-brand-50 mb-2">
             {t('setup.prospectDetails')} <span className="text-[#3a5299] font-normal">{t('setup.optional')}</span>
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -230,7 +230,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
 
         {/* Language */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">{t('setup.language')}</label>
+          <label className="block text-sm font-semibold text-brand-50 mb-2">{t('setup.language')}</label>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}

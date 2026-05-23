@@ -1,3 +1,15 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --brand-rgb: 77 120 255;
+  --brand: #4d78ff;
+}
+
+/* Global scrollbar styling — matches platform page accent */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(var(--brand-rgb) / 0.25); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--brand-rgb) / 0.45); }
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--brand-rgb) / 0.25) transparent; }

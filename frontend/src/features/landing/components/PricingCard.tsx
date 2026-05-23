@@ -33,7 +33,7 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
           : 'rgba(8,16,48,0.55)',
         border: plan.highlight
           ? '1px solid rgba(0,100,255,0.5)'
-          : '1px solid rgba(77,120,255,0.12)',
+          : '1px solid rgb(var(--brand-rgb) / 0.12)',
         padding: '2rem',
         position: 'relative',
         boxShadow: plan.highlight ? '0 0 60px rgba(0,51,230,0.18)' : 'none',
@@ -78,22 +78,22 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
             border: 'none', transition: 'all 0.2s ease',
             background: plan.highlight
               ? 'linear-gradient(135deg, #0033e6, #0066ff)'
-              : 'rgba(77,120,255,0.1)',
+              : 'rgb(var(--brand-rgb) / 0.1)',
             color: plan.highlight ? 'white' : '#85a8ff',
             boxShadow: plan.highlight ? '0 0 30px rgba(0,51,230,0.35)' : 'none',
-            outline: plan.highlight ? 'none' : '1px solid rgba(77,120,255,0.2)',
+            outline: plan.highlight ? 'none' : '1px solid rgb(var(--brand-rgb) / 0.2)',
           }}
           onMouseEnter={e => {
             const el = e.currentTarget as HTMLElement;
             el.style.transform = 'translateY(-2px)';
             if (plan.highlight) el.style.boxShadow = '0 0 50px rgba(0,51,230,0.5)';
-            else { el.style.background = 'rgba(77,120,255,0.18)'; el.style.color = '#f0f4ff'; }
+            else { el.style.background = 'rgb(var(--brand-rgb) / 0.18)'; el.style.color = '#f0f4ff'; }
           }}
           onMouseLeave={e => {
             const el = e.currentTarget as HTMLElement;
             el.style.transform = 'none';
             if (plan.highlight) el.style.boxShadow = '0 0 30px rgba(0,51,230,0.35)';
-            else { el.style.background = 'rgba(77,120,255,0.1)'; el.style.color = '#85a8ff'; }
+            else { el.style.background = 'rgb(var(--brand-rgb) / 0.1)'; el.style.color = '#85a8ff'; }
           }}
         >
           {plan.cta}

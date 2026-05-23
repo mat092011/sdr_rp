@@ -7,7 +7,7 @@ const GRADE_STYLES: Record<string, { bg: string; text: string; border: string }>
 };
 
 export function GradeBadge({ grade }: { grade: string }) {
-  const s = GRADE_STYLES[grade] ?? { bg: 'rgba(77,120,255,0.1)', text: '#85a8ff', border: 'rgba(77,120,255,0.3)' };
+  const s = GRADE_STYLES[grade] ?? { bg: 'rgb(var(--brand-rgb) / 0.1)', text: '#85a8ff', border: 'rgb(var(--brand-rgb) / 0.3)' };
   return (
     <div
       className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold flex-shrink-0"

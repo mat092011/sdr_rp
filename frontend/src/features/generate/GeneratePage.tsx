@@ -16,7 +16,7 @@ interface LocationState {
 
 const CARD_STYLE = {
   background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgba(77, 120, 255, 0.15)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
 };
@@ -87,8 +87,8 @@ export function GeneratePage() {
     <div className="max-w-[min(960px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('title')}</h1>
-          <p className="text-sm text-[#85a8ff] mt-1">{t('subtitle')}</p>
+          <h1 className="text-2xl font-bold text-brand-50">{t('title')}</h1>
+          <p className="text-sm text-brand-300 mt-1">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
@@ -110,7 +110,7 @@ export function GeneratePage() {
             >
               {t('demoUsage', { used: emailsUsedToday, limit: demoEmailLimit })}
             </div>
-            <p className="text-xs text-[#4d78ff] mt-1">{t('demoLimit')}</p>
+            <p className="text-xs text-brand-400 mt-1">{t('demoLimit')}</p>
           </div>
         )}
       </div>
@@ -120,7 +120,7 @@ export function GeneratePage() {
           className="mb-4 rounded-xl px-4 py-3"
           style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.3)' }}
         >
-          <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
+          <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
             {t('campaignActive', { name: campaign.name })}
           </p>
           <p className="text-sm text-[#b9cdff]">
@@ -137,7 +137,7 @@ export function GeneratePage() {
             border: '1px solid rgba(0, 51, 230, 0.3)',
           }}
         >
-          <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
+          <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
             {t('signalPrefilled')}
           </p>
           <p className="text-sm text-[#b9cdff]">{locationState.signal.summary}</p>
@@ -170,9 +170,9 @@ export function GeneratePage() {
             >
               <div
                 className="w-8 h-8 rounded-full animate-spin"
-                style={{ border: '3px solid rgba(77, 120, 255, 0.2)', borderTopColor: '#00b4ff' }}
+                style={{ border: '3px solid rgb(var(--brand-rgb) / 0.2)', borderTopColor: '#00b4ff' }}
               />
-              <p className="text-sm text-[#85a8ff]">{t('preview.crafting')}</p>
+              <p className="text-sm text-brand-300">{t('preview.crafting')}</p>
             </div>
           )}
 

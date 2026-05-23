@@ -188,15 +188,15 @@ export function TrainPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="text-xl font-bold text-[#f0f4ff] mb-2">{t('completed.title')}</h2>
-        <p className="text-sm text-[#85a8ff] mb-6">
+        <h2 className="text-xl font-bold text-brand-50 mb-2">{t('completed.title')}</h2>
+        <p className="text-sm text-brand-300 mb-6">
           {t('completed.summary', { count: session.transcript.length, score: session.warmthScore.toFixed(1) })}
         </p>
         <div className="flex gap-3 justify-center">
           <button
             onClick={reset}
-            className="px-4 py-2 text-sm font-medium text-[#85a8ff] rounded-lg transition-all"
-            style={{ background: 'rgba(77, 120, 255, 0.1)', border: '1px solid rgba(77, 120, 255, 0.2)' }}
+            className="px-4 py-2 text-sm font-medium text-brand-300 rounded-lg transition-all"
+            style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
           >
             {t('completed.newCall')}
           </button>
@@ -226,10 +226,10 @@ export function TrainPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-sm font-semibold text-[#f0f4ff]">
+          <h2 className="text-sm font-semibold text-brand-50">
             {session.persona?.name} — {session.persona?.title}, {session.persona?.company}
           </h2>
-          <p className="text-xs text-[#85a8ff]">{callTypeLabel}</p>
+          <p className="text-xs text-brand-300">{callTypeLabel}</p>
         </div>
         <button
           onClick={handleEndCall}
@@ -262,9 +262,9 @@ export function TrainPage() {
       >
         <div
           className="px-4 py-3"
-          style={{ borderBottom: '1px solid rgba(77, 120, 255, 0.12)', background: 'rgba(3, 11, 26, 0.4)' }}
+          style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgba(3, 11, 26, 0.4)' }}
         >
-          <span className="text-xs font-medium text-[#85a8ff]">{t('session.transcript')}</span>
+          <span className="text-xs font-medium text-brand-300">{t('session.transcript')}</span>
         </div>
         <TranscriptPanel
           transcript={session.transcript}
@@ -307,7 +307,7 @@ export function TrainPage() {
           isProcessing={isProcessingState}
           disabled={isProcessingState}
         />
-        <p className="text-xs text-[#4d78ff]">
+        <p className="text-xs text-brand-400">
           {isProcessingState
             ? session.transcript.length === 0
               ? t('session.prospectAnswering')

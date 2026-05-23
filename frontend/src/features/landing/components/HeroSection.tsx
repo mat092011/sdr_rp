@@ -43,7 +43,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
         }}>
           {t('hero.headlineLine1')}<br />
           <span style={{
-            background: 'linear-gradient(135deg, #4d78ff 0%, #00d4ff 60%, #4d78ff 100%)',
+            background: 'linear-gradient(135deg, var(--brand) 0%, #00d4ff 60%, var(--brand) 100%)',
             backgroundSize: '200% 100%',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
@@ -86,12 +86,12 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
             style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1rem',
               padding: '0.85rem 2.25rem', borderRadius: 12,
-              background: 'rgba(77,120,255,0.08)',
-              color: '#85a8ff', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
+              background: 'rgb(var(--brand-rgb) / 0.08)',
+              color: '#85a8ff', border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer',
               transition: 'all 0.25s ease',
             }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(77,120,255,0.5)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(77,120,255,0.25)'; }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; (e.currentTarget as HTMLElement).style.borderColor = 'rgb(var(--brand-rgb) / 0.5)'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; (e.currentTarget as HTMLElement).style.borderColor = 'rgb(var(--brand-rgb) / 0.25)'; }}
           >
             {t('hero.secondaryCta')}
           </button>
@@ -105,7 +105,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
         animation: 'fadeIn 1s ease 1s both',
       }}>
         <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.7rem', color: 'rgba(133,168,255,0.5)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>{t('hero.scroll')}</span>
-        <div style={{ width: 1, height: 40, background: 'linear-gradient(to bottom, rgba(77,120,255,0.4), transparent)', animation: 'pulse 2s infinite' }} />
+        <div style={{ width: 1, height: 40, background: 'linear-gradient(to bottom, rgb(var(--brand-rgb) / 0.4), transparent)', animation: 'pulse 2s infinite' }} />
       </div>
     </section>
   );

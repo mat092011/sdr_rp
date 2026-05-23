@@ -9,7 +9,7 @@ import type { SequenceEmail } from '../../types';
 
 const CARD_STYLE = {
   background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgba(77, 120, 255, 0.15)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
 };
@@ -51,8 +51,8 @@ export function SequencesPage() {
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('title')}</h1>
-          <p className="text-sm text-[#85a8ff] mt-1">{t('subtitle')}</p>
+          <h1 className="text-2xl font-bold text-brand-50">{t('title')}</h1>
+          <p className="text-sm text-brand-300 mt-1">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
@@ -72,7 +72,7 @@ export function SequencesPage() {
             >
               {t('demoUsage', { used: emailsUsedToday, limit: demoEmailLimit })}
             </div>
-            <p className="text-xs text-[#4d78ff] mt-1">{t('demoLimit')}</p>
+            <p className="text-xs text-brand-400 mt-1">{t('demoLimit')}</p>
           </div>
         )}
       </div>
@@ -99,9 +99,9 @@ export function SequencesPage() {
             >
               <div
                 className="w-8 h-8 rounded-full animate-spin"
-                style={{ border: '3px solid rgba(77, 120, 255, 0.2)', borderTopColor: '#00b4ff' }}
+                style={{ border: '3px solid rgb(var(--brand-rgb) / 0.2)', borderTopColor: '#00b4ff' }}
               />
-              <p className="text-sm text-[#85a8ff]">{t('preview.crafting')}</p>
+              <p className="text-sm text-brand-300">{t('preview.crafting')}</p>
             </div>
           )}
 
@@ -112,13 +112,13 @@ export function SequencesPage() {
               className="rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-2 h-full min-h-[200px]"
               style={{
                 background: 'rgba(3, 11, 26, 0.4)',
-                border: '1px dashed rgba(77, 120, 255, 0.25)',
+                border: '1px dashed rgb(var(--brand-rgb) / 0.25)',
               }}
             >
-              <svg className="w-8 h-8 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-8 h-8 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
-              <p className="text-sm text-[#4d78ff]">{t('preview.placeholder')}</p>
+              <p className="text-sm text-brand-400">{t('preview.placeholder')}</p>
             </div>
           )}
         </div>

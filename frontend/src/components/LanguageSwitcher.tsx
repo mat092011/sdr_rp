@@ -72,9 +72,9 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
           fontSize: isInline ? '0.75rem' : '0.85rem',
           padding: isInline ? '0.35rem 0.65rem' : '0.4rem 0.75rem',
           borderRadius: 10,
-          background: open ? 'rgba(77,120,255,0.18)' : 'rgba(255,255,255,0.06)',
+          background: open ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgba(255,255,255,0.06)',
           color: '#f0f4ff',
-          border: '1px solid rgba(77,120,255,0.2)',
+          border: '1px solid rgb(var(--brand-rgb) / 0.2)',
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
@@ -102,7 +102,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
             minWidth: 150,
             borderRadius: 10,
             background: 'rgba(8,18,40,0.97)',
-            border: '1px solid rgba(77,120,255,0.18)',
+            border: '1px solid rgb(var(--brand-rgb) / 0.18)',
             boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
             overflow: 'hidden',
             zIndex: 200,
@@ -120,15 +120,15 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
                 }}
                 style={{
                   ...dropdownItemStyle,
-                  background: active ? 'rgba(77,120,255,0.16)' : 'transparent',
+                  background: active ? 'rgb(var(--brand-rgb) / 0.16)' : 'transparent',
                   color: active ? '#f0f4ff' : dropdownItemStyle.color,
                 }}
                 onMouseEnter={(e) =>
-                  ((e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)')
+                  ((e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)')
                 }
                 onMouseLeave={(e) =>
                   ((e.currentTarget as HTMLElement).style.background = active
-                    ? 'rgba(77,120,255,0.16)'
+                    ? 'rgb(var(--brand-rgb) / 0.16)'
                     : 'transparent')
                 }
               >

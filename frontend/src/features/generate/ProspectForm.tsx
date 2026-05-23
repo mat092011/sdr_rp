@@ -12,7 +12,7 @@ interface Props {
 
 const INPUT_STYLE = {
   background: 'rgba(3, 11, 26, 0.7)',
-  border: '1px solid rgba(77, 120, 255, 0.3)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.3)',
   color: '#f0f4ff',
 };
 
@@ -82,10 +82,10 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
       {/* Prospect info */}
       <div>
-        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">{t('form.prospectHeader')}</h3>
+        <h3 className="text-sm font-semibold text-brand-50 mb-3">{t('form.prospectHeader')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+            <label className="block text-xs font-medium text-brand-300 mb-1">
               {t('form.fullName')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
@@ -99,7 +99,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+            <label className="block text-xs font-medium text-brand-300 mb-1">
               {t('form.title')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
@@ -113,7 +113,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+            <label className="block text-xs font-medium text-brand-300 mb-1">
               {t('form.company')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
@@ -131,7 +131,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
 
       {/* Signal */}
       <div>
-        <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+        <label className="block text-xs font-medium text-brand-300 mb-1">
           {t('form.triggerSignal')} <span className="text-[#3a5299] font-normal">{t('form.optional')}</span>
         </label>
         <textarea
@@ -145,7 +145,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
 
       {/* Social Proof */}
       <div>
-        <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+        <label className="block text-xs font-medium text-brand-300 mb-1">
           {t('form.socialProof')} <span className="text-[#3a5299] font-normal">{t('form.optional')}</span>
         </label>
         <input
@@ -158,7 +158,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
 
       {/* Framework */}
       <div>
-        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">{t('form.framework')}</h3>
+        <h3 className="text-sm font-semibold text-brand-50 mb-3">{t('form.framework')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {FRAMEWORKS.map((fw) => (
             <button
@@ -172,24 +172,24 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
                   : 'rgba(3, 11, 26, 0.5)',
                 border: selectedFramework === fw.id
                   ? '1px solid rgba(0, 120, 255, 0.5)'
-                  : '1px solid rgba(77, 120, 255, 0.15)',
+                  : '1px solid rgb(var(--brand-rgb) / 0.15)',
               }}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-semibold text-[#f0f4ff]">{fw.name}</span>
+                <span className="text-sm font-semibold text-brand-50">{fw.name}</span>
                 <span
                   className="text-xs font-medium px-2 py-0.5 rounded-full"
                   style={{
                     background: selectedFramework === fw.id
                       ? 'rgba(0, 51, 230, 0.3)'
-                      : 'rgba(77, 120, 255, 0.1)',
-                    color: selectedFramework === fw.id ? '#85a8ff' : '#4d78ff',
+                      : 'rgb(var(--brand-rgb) / 0.1)',
+                    color: selectedFramework === fw.id ? '#85a8ff' : 'var(--brand)',
                   }}
                 >
                   {fw.tagline}
                 </span>
               </div>
-              <p className="text-xs text-[#85a8ff] leading-relaxed">{fw.description}</p>
+              <p className="text-xs text-brand-300 leading-relaxed">{fw.description}</p>
             </button>
           ))}
         </div>
@@ -198,12 +198,12 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
 
       {/* Sender info */}
       <div>
-        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">
+        <h3 className="text-sm font-semibold text-brand-50 mb-3">
           {t('form.sender')} <span className="text-[#3a5299] font-normal text-xs">{t('form.optional')}</span>
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">{t('form.senderName')}</label>
+            <label className="block text-xs font-medium text-brand-300 mb-1">{t('form.senderName')}</label>
             <input
               {...register('senderName')}
               placeholder={t('form.senderNamePlaceholder')}
@@ -212,7 +212,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">{t('form.senderTitle')}</label>
+            <label className="block text-xs font-medium text-brand-300 mb-1">{t('form.senderTitle')}</label>
             <input
               {...register('senderTitle')}
               placeholder={t('form.senderTitlePlaceholder')}

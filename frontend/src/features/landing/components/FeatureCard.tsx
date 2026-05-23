@@ -21,7 +21,7 @@ export function FeatureCard({
           background: hovered
             ? 'linear-gradient(135deg, rgba(0,51,230,0.18) 0%, rgba(0,180,255,0.08) 100%)'
             : 'rgba(8, 16, 48, 0.6)',
-          border: hovered ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgba(77,120,255,0.15)',
+          border: hovered ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgb(var(--brand-rgb) / 0.15)',
           backdropFilter: 'blur(16px)',
           borderRadius: '20px',
           padding: '2rem',

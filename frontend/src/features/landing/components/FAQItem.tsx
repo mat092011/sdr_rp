@@ -15,7 +15,7 @@ export function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', gap: 16 }}>
           <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.95rem', color: '#f0f4ff' }}>{q}</span>
-          <span style={{ color: '#4d78ff', fontSize: '1.25rem', flexShrink: 0, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform 0.2s', lineHeight: 1 }}>+</span>
+          <span style={{ color: 'var(--brand)', fontSize: '1.25rem', flexShrink: 0, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform 0.2s', lineHeight: 1 }}>+</span>
         </div>
         {open && (
           <div style={{ padding: '0 1.5rem 1.25rem' }}>

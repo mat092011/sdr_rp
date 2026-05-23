@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { Campaign } from '../../../types';
 
 const STYLES: Record<Campaign['status'], string> = {
-  draft: 'bg-[rgba(77,120,255,0.15)] text-[#85a8ff]',
+  draft: 'bg-brand-400/[15%] text-brand-300',
   confirmed: 'bg-[rgba(0,180,100,0.15)] text-[#00c875]',
   active: 'bg-[rgba(0,180,255,0.15)] text-[#00b4ff]',
   completed: 'bg-[rgba(167,139,250,0.18)] text-[#c4b5fd]',

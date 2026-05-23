@@ -12,14 +12,14 @@ const CHIP_BASE =
   'text-xs px-3 py-1.5 rounded-full border transition-colors flex items-center gap-1 cursor-pointer select-none';
 
 const CHIP_UNSELECTED = {
-  background: 'rgba(77,120,255,0.10)',
-  border: '1px solid rgba(77,120,255,0.20)',
+  background: 'rgb(var(--brand-rgb) / 0.10)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.20)',
   color: '#85a8ff',
 };
 
 const CHIP_SELECTED = {
-  background: 'rgba(77,120,255,0.35)',
-  border: '1px solid rgba(77,120,255,0.55)',
+  background: 'rgb(var(--brand-rgb) / 0.35)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.55)',
   color: '#f0f4ff',
 };
 
@@ -70,10 +70,10 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
 
   return (
     <div
-      style={{ background: 'rgba(77,120,255,0.05)', border: '1px solid rgba(77,120,255,0.15)' }}
+      style={{ background: 'rgb(var(--brand-rgb) / 0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
       className="rounded-xl p-3 ml-10"
     >
-      <p className="text-xs text-[#85a8ff] uppercase tracking-wide mb-2">
+      <p className="text-xs text-brand-300 uppercase tracking-wide mb-2">
         {isMulti ? t('chat.choice.selectMulti') : t('chat.choice.selectSingle')}
       </p>
 
@@ -127,14 +127,14 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
             }}
             disabled={disabled}
             placeholder={t('chat.choice.customPlaceholder')}
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(77,120,255,0.18)' }}
-            className="flex-1 rounded-lg px-3 py-1.5 text-sm text-[#f0f4ff] placeholder-[#4a6080] outline-none focus:border-[rgba(77,120,255,0.45)] transition-colors"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
+            className="flex-1 rounded-lg px-3 py-1.5 text-sm text-brand-50 placeholder-[#4a6080] outline-none focus:border-brand-400/[45%] transition-colors"
           />
           <button
             type="button"
             onClick={addCustom}
             disabled={disabled || !draft.trim()}
-            className="px-3 py-1.5 text-xs text-[#85a8ff] hover:text-[#f0f4ff] border border-[rgba(77,120,255,0.2)] rounded-lg transition-colors disabled:opacity-40"
+            className="px-3 py-1.5 text-xs text-brand-300 hover:text-brand-50 border border-brand-400/20 rounded-lg transition-colors disabled:opacity-40"
           >
             {t('chat.choice.addCustom')}
           </button>
