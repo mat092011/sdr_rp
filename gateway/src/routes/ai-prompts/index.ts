@@ -8,11 +8,12 @@ import {
   listAiPrompts,
   updateAiPrompt,
 } from '../../services/ai-prompts.service.js';
+import { MAX_AI_PROMPT, promptTextSchema } from '../../lib/prompt-validation.js';
 
 const promptKeySchema = z.enum(AI_PROMPT_KEYS);
 
 const upsertBodySchema = z.object({
-  promptText: z.string().min(1).max(20000),
+  promptText: promptTextSchema(MAX_AI_PROMPT),
 });
 
 export async function aiPromptRoutes(fastify: FastifyInstance) {

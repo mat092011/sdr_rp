@@ -264,7 +264,7 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string }) =>
+  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string; language?: string }) =>
     gatewayFetch<{ data: ResearchResult; model: string }>('/ai/research', {
       method: 'POST',
       body: JSON.stringify(data),

@@ -13,7 +13,10 @@ const schema = z.object({
   prospectName: z.string().optional(),
   prospectUrl: z.string().url().optional(),
   campaignId: z.string().uuid().optional(),
+  language: z.string().default('en'),
 });
+
+const languageDisplay = new Intl.DisplayNames(['en'], { type: 'language' });
 
 export async function researchRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/research', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
@@ -39,7 +42,9 @@ export async function researchRoutes(fastify: FastifyInstance) {
 
     const prompts = await getAiPrompts();
     const systemPrompt = prompts.research_system ?? '';
-    const userPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines });
+    const languageName = languageDisplay.of(body.language) ?? 'English';
+    const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs like hiring, funding, expansion, new_product, leadership_change) in English.`;
+    const userPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines }) + languageInstruction;
 
     const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
       { role: 'system', content: systemPrompt },

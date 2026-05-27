@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { trainPromptsApi } from '../../../api/gateway';
 import { SYSTEM_PROMPT_META } from './PromptEditor';
 import { MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './MatrixCellEditor';
+import { MAX_TRAIN_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
 
 type GlobalTab = 'system' | 'matrix';
 
@@ -19,12 +21,15 @@ function GlobalPromptEditor({
   description: string;
   globalMap: Record<string, string>;
 }) {
+  const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
   const [editValue, setEditValue] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   const currentValue = globalMap[promptKey] ?? '';
   const isEditing = editValue !== null;
+  const validation = validatePromptText(editValue ?? '', MAX_TRAIN_PROMPT);
+  const validationMsg = validationMessage(validation, t);
 
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setGlobalDefault(promptKey, text),
@@ -55,10 +60,16 @@ function GlobalPromptEditor({
             onChange={(e) => setEditValue(e.target.value)}
             className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
           />
+          <div className="flex items-center justify-between text-xs">
+            <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-gray-500'}>
+              {t('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_TRAIN_PROMPT })}
+            </span>
+            {validationMsg && <span className="text-red-400">{validationMsg}</span>}
+          </div>
           <div className="flex gap-2">
             <button
               onClick={() => saveMutation.mutate(editValue)}
-              disabled={saveMutation.isPending || editValue.trim() === ''}
+              disabled={saveMutation.isPending || !validation.ok}
               className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
             >
               {saveMutation.isPending ? 'Saving…' : 'Save global default'}
@@ -70,6 +81,9 @@ function GlobalPromptEditor({
               Cancel
             </button>
           </div>
+          {saveMutation.isError && (
+            <p className="text-xs text-red-400">{(saveMutation.error as Error).message}</p>
+          )}
         </div>
       ) : (
         <div className="space-y-2">
@@ -104,12 +118,15 @@ function GlobalMatrixCellEditor({
   difficultyStyle: { color: string; textColor: string };
   globalMap: Record<string, string>;
 }) {
+  const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [editValue, setEditValue] = useState('');
 
   const promptKey = `chat_matrix_${callTypeId}_${difficultyId}`;
   const currentValue = globalMap[promptKey] ?? '';
+  const validation = validatePromptText(editValue, MAX_TRAIN_PROMPT);
+  const validationMsg = validationMessage(validation, t);
 
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setGlobalDefault(promptKey, text),
@@ -177,6 +194,15 @@ function GlobalMatrixCellEditor({
                 onChange={(e) => setEditValue(e.target.value)}
                 className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
               />
+              <div className="flex items-center justify-between text-xs mt-2">
+                <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-gray-500'}>
+                  {t('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_TRAIN_PROMPT })}
+                </span>
+                {validationMsg && <span className="text-red-400">{validationMsg}</span>}
+              </div>
+              {saveMutation.isError && (
+                <p className="text-xs text-red-400 mt-2">{(saveMutation.error as Error).message}</p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-700">
@@ -185,7 +211,7 @@ function GlobalMatrixCellEditor({
               </button>
               <button
                 onClick={() => saveMutation.mutate(editValue)}
-                disabled={saveMutation.isPending || editValue.trim() === ''}
+                disabled={saveMutation.isPending || !validation.ok}
                 className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
               >
                 {saveMutation.isPending ? 'Saving…' : 'Save global default'}

@@ -7,10 +7,11 @@ export const errorHandler = fp(async (fastify: FastifyInstance) => {
     fastify.log.error(error);
 
     if (error instanceof ZodError) {
+      const first = error.issues[0];
       return reply.status(400).send({
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Request validation failed',
+          message: first?.message ?? 'Request validation failed',
           details: error.flatten().fieldErrors,
         },
       });

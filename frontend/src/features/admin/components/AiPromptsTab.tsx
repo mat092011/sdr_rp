@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { aiPromptsApi, type AiPromptRow } from '../../../api/gateway';
+import { MAX_AI_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
 
 type Props = {
   category: 'generate' | 'research' | 'sequences' | 'coach' | 'campaign_chat';
@@ -59,6 +60,8 @@ function AiPromptCard({
   const [saved, setSaved] = useState(false);
 
   const isEditing = editValue !== null;
+  const validation = validatePromptText(editValue ?? '', MAX_AI_PROMPT);
+  const validationMsg = validationMessage(validation, t);
 
   const saveMutation = useMutation({
     mutationFn: (text: string) => aiPromptsApi.update(prompt.promptKey, text),
@@ -92,10 +95,16 @@ function AiPromptCard({
             onChange={(e) => setEditValue(e.target.value)}
             className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
           />
+          <div className="flex items-center justify-between text-xs">
+            <span className={editValue.length > MAX_AI_PROMPT ? 'text-red-400' : 'text-gray-500'}>
+              {t('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_AI_PROMPT })}
+            </span>
+            {validationMsg && <span className="text-red-400">{validationMsg}</span>}
+          </div>
           <div className="flex gap-2">
             <button
               onClick={() => saveMutation.mutate(editValue)}
-              disabled={saveMutation.isPending || editValue.trim() === ''}
+              disabled={saveMutation.isPending || !validation.ok}
               className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
             >
               {saveMutation.isPending ? t('superAdmin.aiPrompts.saving') : t('superAdmin.aiPrompts.save')}

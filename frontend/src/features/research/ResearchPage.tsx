@@ -21,7 +21,7 @@ const INPUT_STYLE = {
 };
 
 export function ResearchPage() {
-  const { t } = useTranslation('research');
+  const { t, i18n } = useTranslation('research');
   const { tenant, isDemo } = useTenant();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -51,6 +51,7 @@ export function ResearchPage() {
         company,
         prospectUrl: prospectUrl || undefined,
         campaignId,
+        language: i18n.language,
       }),
     onSuccess: (data) => {
       setResult(data.data);

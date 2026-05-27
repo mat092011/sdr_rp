@@ -76,7 +76,13 @@
       "save": "Save",
       "saving": "Saving…",
       "cancel": "Cancel",
-      "saved": "Saved."
+      "saved": "Saved.",
+      "validation": {
+        "empty": "Prompt cannot be empty",
+        "tooLong": "Prompt too long — max {{max}} characters, got {{actual}}",
+        "invalidChars": "Prompt contains an invalid control character at position {{position}}",
+        "charCount": "{{count}} / {{max}}"
+      }
     }
   }
 }
