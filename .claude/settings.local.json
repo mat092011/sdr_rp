@@ -59,7 +59,8 @@
       "Bash(rtk find *)",
       "Bash(grep -E \"\\\\.ts$\")",
       "Bash(rtk wc *)",
-      "Bash(rtk npm *)"
+      "Bash(rtk npm *)",
+      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")"
     ]
   },
   "enabledPlugins": {}

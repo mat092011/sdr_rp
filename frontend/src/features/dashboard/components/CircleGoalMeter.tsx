@@ -14,7 +14,7 @@ export function CircleGoalMeter({
 }) {
   const pct = target > 0 ? Math.min(current / target, 1) : 0;
   const offset = CIRCUMFERENCE * (1 - pct);
-  const color = pct >= 1 ? '#4ade80' : pct >= 0.6 ? '#fbbf24' : '#4d78ff';
+  const color = pct >= 1 ? '#4ade80' : pct >= 0.6 ? '#fbbf24' : 'var(--brand)';
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -26,7 +26,7 @@ export function CircleGoalMeter({
             cy="50"
             r={RADIUS}
             fill="none"
-            stroke="rgba(77,120,255,0.15)"
+            stroke="rgb(var(--brand-rgb) / 0.15)"
             strokeWidth="7"
           />
           {/* Progress arc */}
@@ -49,7 +49,7 @@ export function CircleGoalMeter({
           <span className="text-sm font-bold" style={{ color: '#f0f4ff', lineHeight: 1 }}>
             {current}
           </span>
-          <span className="text-xs" style={{ color: '#4d78ff', lineHeight: 1 }}>
+          <span className="text-xs" style={{ color: 'var(--brand)', lineHeight: 1 }}>
             / {target}
           </span>
         </div>

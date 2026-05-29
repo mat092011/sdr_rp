@@ -114,7 +114,7 @@ export function PricingPage() {
             marginBottom: '1rem',
           }}>
             {t('pricing.headlineLine1')}<br />
-            <span style={{ background: 'linear-gradient(135deg, #4d78ff, #00d4ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span style={{ background: 'linear-gradient(135deg, var(--brand), #00d4ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               {t('pricing.headlineLine2')}
             </span>
           </h1>
@@ -152,7 +152,7 @@ export function PricingPage() {
             </h2>
           </Reveal>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'rgba(77,120,255,0.08)', borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(77,120,255,0.1)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'rgb(var(--brand-rgb) / 0.08)', borderRadius: 16, overflow: 'hidden', border: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
             {FAQS.map((faq, i) => (
               <FAQItem key={i} q={faq.q} a={faq.a} delay={i * 60} />
             ))}

@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
 import type { Campaign, CampaignContext } from '../../types';
-import { SummaryView } from './components/SummaryView';
 import { ContextField } from './components/ContextField';
 import { TagsField } from './components/TagsField';
 import { StatusBadge } from './components/StatusBadge';
@@ -72,7 +71,7 @@ export function CampaignDetailPage() {
 
   if (isLoading || !campaign) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-[#85a8ff] text-sm">
+      <div className="flex items-center justify-center min-h-screen text-brand-300 text-sm">
         {t('loading')}
       </div>
     );
@@ -102,7 +101,7 @@ export function CampaignDetailPage() {
       {/* Back */}
       <button
         onClick={() => navigate('/campaigns')}
-        className="text-sm text-[#85a8ff] hover:text-[#f0f4ff] mb-6 flex items-center gap-1 transition-colors"
+        className="text-sm text-brand-300 hover:text-brand-50 mb-6 flex items-center gap-1 transition-colors"
       >
         ← {t('detail.backToCampaigns')}
       </button>
@@ -115,7 +114,7 @@ export function CampaignDetailPage() {
           </div>
           <h1 className="text-xl font-bold text-[#f0f4ff] break-words">{campaign.name}</h1>
           {campaign.goal && (
-            <p className="text-sm text-[#85a8ff] mt-1">{campaign.goal}</p>
+            <p className="text-sm text-brand-300 mt-1">{campaign.goal}</p>
           )}
         </div>
         <div className="flex gap-2 flex-wrap sm:flex-nowrap sm:flex-shrink-0">
@@ -138,7 +137,7 @@ export function CampaignDetailPage() {
           )}
           <button
             onClick={() => navigate(`/campaigns/${id}/chat`)}
-            className="px-3 py-1.5 text-xs text-[#85a8ff] border border-[rgba(77,120,255,0.2)] rounded-lg hover:text-[#f0f4ff] transition-colors"
+            className="px-3 py-1.5 text-xs text-brand-300 border border-brand-400/20 rounded-lg hover:text-brand-50 transition-colors"
           >
             {t('detail.viewChat')}
           </button>
@@ -150,10 +149,10 @@ export function CampaignDetailPage() {
         <Link
           to={`/campaigns/${id}/chat`}
           className="block mb-6 rounded-xl p-3 hover:opacity-90 transition-opacity"
-          style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)' }}
+          style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
         >
-          <p className="text-sm font-medium text-[#f0f4ff]">{t('detail.refineWithAI')} →</p>
-          <p className="text-xs text-[#85a8ff] mt-0.5">{t('detail.refineWithAISubtitle')}</p>
+          <p className="text-sm font-medium text-brand-50">{t('detail.refineWithAI')} →</p>
+          <p className="text-xs text-brand-300 mt-0.5">{t('detail.refineWithAISubtitle')}</p>
         </Link>
       )}
 
@@ -168,9 +167,9 @@ export function CampaignDetailPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
         <ActionTile
           to={`/research?campaignId=${id}`}
-          color="rgba(77,120,255,0.12)"
-          iconColor="#4d78ff"
-          iconBg="rgba(77,120,255,0.2)"
+          color="rgb(var(--brand-rgb) / 0.12)"
+          iconColor="var(--brand)"
+          iconBg="rgb(var(--brand-rgb) / 0.2)"
           label={t('detail.findProspects')}
           subtitle={t('detail.findProspectsSubtitle')}
           icon={
@@ -210,8 +209,8 @@ export function CampaignDetailPage() {
                 <span className="text-xs px-2 py-0.5 rounded-full bg-[rgba(0,180,255,0.15)] text-[#00b4ff]">
                   {t('detail.research.primary')}
                 </span>
-                <span className="text-xs text-[#85a8ff]">{primaryResearch.targetCompany}</span>
-                <span className="text-xs text-[#4d78ff] ml-auto">
+                <span className="text-xs text-brand-300">{primaryResearch.targetCompany}</span>
+                <span className="text-xs text-brand-400 ml-auto">
                   {new Date(primaryResearch.createdAt).toLocaleDateString()}
                 </span>
               </div>
@@ -219,7 +218,7 @@ export function CampaignDetailPage() {
                 <p className="text-sm text-[#d0dcff] mt-2">{primaryResearch.overview}</p>
               )}
               {primaryResearch.signals.length > 0 && (
-                <ul className="text-xs text-[#85a8ff] mt-2 space-y-1">
+                <ul className="text-xs text-brand-300 mt-2 space-y-1">
                   {primaryResearch.signals.slice(0, 5).map((s, i) => (
                     <li key={i} className="line-clamp-1">• {(s as { summary?: string }).summary ?? JSON.stringify(s)}</li>
                   ))}
@@ -227,8 +226,8 @@ export function CampaignDetailPage() {
               )}
             </div>
             {research.length > 1 && (
-              <details className="text-xs text-[#85a8ff]">
-                <summary className="cursor-pointer hover:text-[#f0f4ff]">
+              <details className="text-xs text-brand-300">
+                <summary className="cursor-pointer hover:text-brand-50">
                   {t('detail.research.history')} ({research.length - 1})
                 </summary>
                 <ul className="mt-2 space-y-1 pl-3">
@@ -242,20 +241,20 @@ export function CampaignDetailPage() {
             )}
             <Link
               to={`/research?campaignId=${id}`}
-              className="inline-block text-xs text-[#4d78ff] hover:text-[#85a8ff] transition-colors"
+              className="inline-block text-xs text-brand-400 hover:text-brand-300 transition-colors"
             >
               {t('detail.research.refresh')} →
             </Link>
           </div>
         ) : (
-          <p className="text-sm text-[#85a8ff]">{t('detail.research.noEntries')}</p>
+          <p className="text-sm text-brand-300">{t('detail.research.noEntries')}</p>
         )}
       </Section>
 
       {/* Calls list */}
       <Section title={t('detail.calls.title')}>
         {reports.length === 0 ? (
-          <p className="text-sm text-[#85a8ff]">{t('detail.calls.empty')}</p>
+          <p className="text-sm text-brand-300">{t('detail.calls.empty')}</p>
         ) : (
           <div className="space-y-3">
             {reports.map((r) => (
@@ -268,21 +267,21 @@ export function CampaignDetailPage() {
       {/* Emails list */}
       <Section title={t('detail.emails.title')}>
         {emails.length === 0 ? (
-          <p className="text-sm text-[#85a8ff]">{t('detail.emails.empty')}</p>
+          <p className="text-sm text-brand-300">{t('detail.emails.empty')}</p>
         ) : (
           <div className="space-y-3">
             {emails.map((e) => (
               <div
                 key={e.id}
-                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
+                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
                 className="rounded-xl p-4"
               >
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#f0f4ff] truncate">
+                    <p className="text-sm font-medium text-brand-50 truncate">
                       {[e.prospectName, e.prospectCompany].filter(Boolean).join(' · ') || e.prospectCompany || '—'}
                     </p>
-                    <p className="text-xs text-[#85a8ff]">
+                    <p className="text-xs text-brand-300">
                       {t('detail.emails.framework')} {e.framework ?? '—'} · {new Date(e.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -294,24 +293,17 @@ export function CampaignDetailPage() {
         )}
       </Section>
 
-      {/* Campaign brief */}
-      {campaign.summary && (
-        <Section title={t('detail.campaignBrief')}>
-          <SummaryView summary={campaign.summary} />
-        </Section>
-      )}
-
-      {/* Context editor */}
+      {/* Campaign brief — single source of truth (read = grouped sections, edit = form) */}
       <div
-        style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
+        style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
         className="rounded-xl p-5 mb-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-[#f0f4ff]">{t('detail.campaignContext')}</h2>
+          <h2 className="text-sm font-semibold text-brand-50">{t('detail.campaignBrief')}</h2>
           {!editMode ? (
             <button
               onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}
-              className="text-xs text-[#85a8ff] hover:text-[#f0f4ff] px-3 py-1 border border-[rgba(77,120,255,0.2)] rounded-lg transition-colors"
+              className="text-xs text-brand-300 hover:text-brand-50 px-3 py-1 border border-brand-400/20 rounded-lg transition-colors"
             >
               {t('detail.edit')}
             </button>
@@ -319,7 +311,7 @@ export function CampaignDetailPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => { setLocalCtx(null); setEditMode(false); }}
-                className="text-xs text-[#85a8ff] hover:text-[#f0f4ff] px-3 py-1 transition-colors"
+                className="text-xs text-brand-300 hover:text-brand-50 px-3 py-1 transition-colors"
               >
                 {t('cancel')}
               </button>
@@ -353,33 +345,78 @@ export function CampaignDetailPage() {
             <ContextField label="Preferred outreach tone" value={ctx.toneStyle ?? ''} onChange={(v) => updateCtx({ toneStyle: v })} />
           </div>
         ) : (
-          <div className="space-y-3 text-sm">
-            {[
-              { label: 'Product', value: ctx.productName },
-              { label: 'Description', value: ctx.productDescription },
-              { label: 'Capabilities', value: ctx.productCapabilities.join(', ') },
-              { label: 'Pain points', value: ctx.painPoints.join(', ') },
-              { label: 'ACV', value: ctx.averageContractValue },
-              { label: 'Deal cycle', value: ctx.dealCycleLength },
-              { label: 'Industries', value: ctx.icp.industries.join(', ') },
-              { label: 'Company sizes', value: ctx.icp.companySizes.join(', ') },
-              { label: 'Buyer titles', value: ctx.icp.titles.join(', ') },
-              { label: 'Geographies', value: ctx.icp.geographies.join(', ') },
-              { label: 'Best practices', value: ctx.bestPractices },
-              { label: 'Objections', value: ctx.commonObjections.join(', ') },
-              { label: 'Competition', value: ctx.competitiveLandscape },
-              { label: 'Tone', value: ctx.toneStyle },
-            ]
-              .filter((row) => row.value)
-              .map((row) => (
-                <div key={row.label} className="flex gap-3">
-                  <span className="text-[#85a8ff] w-28 flex-shrink-0">{row.label}</span>
-                  <span className="text-[#d0dcff]">{row.value}</span>
-                </div>
-              ))}
-          </div>
+          <BriefView campaign={campaign} ctx={ctx} />
         )}
       </div>
+    </div>
+  );
+}
+
+function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext }) {
+  const groups: { title: string; rows: { label: string; value: string }[] }[] = [
+    {
+      title: 'Goal',
+      rows: [{ label: 'Campaign goal', value: campaign.goal ?? '' }],
+    },
+    {
+      title: 'Product',
+      rows: [
+        { label: 'Name', value: ctx.productName ?? '' },
+        { label: 'What it does', value: ctx.productDescription ?? '' },
+        { label: 'Capabilities', value: ctx.productCapabilities.join(', ') },
+        { label: 'Pain points', value: ctx.painPoints.join(', ') },
+      ],
+    },
+    {
+      title: 'Commercial',
+      rows: [
+        { label: 'ACV', value: ctx.averageContractValue ?? '' },
+        { label: 'Deal cycle', value: ctx.dealCycleLength ?? '' },
+      ],
+    },
+    {
+      title: 'ICP',
+      rows: [
+        { label: 'Industries', value: ctx.icp.industries.join(', ') },
+        { label: 'Company sizes', value: ctx.icp.companySizes.join(', ') },
+        { label: 'Buyer titles', value: ctx.icp.titles.join(', ') },
+        { label: 'Geographies', value: ctx.icp.geographies.join(', ') },
+      ],
+    },
+    {
+      title: 'Outreach',
+      rows: [
+        { label: 'Best practices', value: ctx.bestPractices ?? '' },
+        { label: 'Objections', value: ctx.commonObjections.join(', ') },
+        { label: 'Competition', value: ctx.competitiveLandscape ?? '' },
+        { label: 'Tone', value: ctx.toneStyle ?? '' },
+      ],
+    },
+  ];
+
+  const populated = groups
+    .map((g) => ({ ...g, rows: g.rows.filter((r) => r.value) }))
+    .filter((g) => g.rows.length > 0);
+
+  if (populated.length === 0) {
+    return <p className="text-sm text-brand-300">No context yet. Open the AI chat to build the brief.</p>;
+  }
+
+  return (
+    <div className="space-y-5 text-sm">
+      {populated.map((group) => (
+        <div key={group.title}>
+          <p className="text-xs uppercase tracking-wide text-brand-400 font-semibold mb-2">{group.title}</p>
+          <div className="space-y-2">
+            {group.rows.map((row) => (
+              <div key={row.label} className="flex gap-3">
+                <span className="text-brand-300 w-32 flex-shrink-0">{row.label}</span>
+                <span className="text-[#d0dcff] flex-1">{row.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -387,11 +424,11 @@ export function CampaignDetailPage() {
 function MiniTile({ label, value }: { label: string; value: string }) {
   return (
     <div
-      style={{ background: 'rgba(8,16,48,0.6)', border: '1px solid rgba(77,120,255,0.15)' }}
+      style={{ background: 'rgba(8,16,48,0.6)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
       className="rounded-xl p-3"
     >
-      <p className="text-xs text-[#85a8ff]">{label}</p>
-      <p className="text-lg font-semibold text-[#f0f4ff] mt-1">{value}</p>
+      <p className="text-xs text-brand-300">{label}</p>
+      <p className="text-lg font-semibold text-brand-50 mt-1">{value}</p>
     </div>
   );
 }
@@ -399,10 +436,10 @@ function MiniTile({ label, value }: { label: string; value: string }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div
-      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
+      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
       className="rounded-xl p-5 mb-6"
     >
-      <h2 className="text-sm font-semibold text-[#f0f4ff] mb-3">{title}</h2>
+      <h2 className="text-sm font-semibold text-brand-50 mb-3">{title}</h2>
       {children}
     </div>
   );
@@ -437,8 +474,8 @@ function ActionTile({
         </svg>
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-[#f0f4ff]">{label}</p>
-        <p className="text-xs text-[#85a8ff]">{subtitle}</p>
+        <p className="text-sm font-semibold text-brand-50">{label}</p>
+        <p className="text-xs text-brand-300">{subtitle}</p>
       </div>
     </Link>
   );

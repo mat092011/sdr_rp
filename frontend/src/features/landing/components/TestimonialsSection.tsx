@@ -27,7 +27,7 @@ export function TestimonialsSection() {
                 padding: '2rem',
                 borderRadius: 20,
                 background: 'rgba(8,16,48,0.5)',
-                border: '1px solid rgba(77,120,255,0.12)',
+                border: '1px solid rgb(var(--brand-rgb) / 0.12)',
                 backdropFilter: 'blur(12px)',
                 height: '100%',
                 display: 'flex',
@@ -40,7 +40,7 @@ export function TestimonialsSection() {
                 </p>
                 <div>
                   <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: '#f0f4ff' }}>{name}</div>
-                  <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#4d78ff' }}>{role}</div>
+                  <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'var(--brand)' }}>{role}</div>
                 </div>
               </div>
             </Reveal>

@@ -46,7 +46,7 @@ export function PlatformPage() {
             marginBottom: '1.25rem',
           }}>
             {t('platform.headlineLine1')}<br />
-            <span style={{ background: 'linear-gradient(135deg, #4d78ff, #00d4ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span style={{ background: 'linear-gradient(135deg, var(--brand), #00d4ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               {t('platform.headlineLine2')}
             </span>
           </h1>
@@ -60,7 +60,7 @@ export function PlatformPage() {
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '2.5rem' }}>
             {pills.map(({ val, label }) => (
               <div key={label} style={{ padding: '0.5rem 1.25rem', borderRadius: 999, background: 'rgba(0,51,230,0.08)', border: '1px solid rgba(0,51,230,0.2)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.9rem', color: '#4d78ff' }}>{val}</span>
+                <span style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.9rem', color: 'var(--brand)' }}>{val}</span>
                 <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff' }}>{label}</span>
               </div>
             ))}
@@ -162,11 +162,11 @@ export function PlatformPage() {
               style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1rem',
                 padding: '0.9rem 2.25rem', borderRadius: 12,
-                background: 'rgba(77,120,255,0.08)', color: '#85a8ff',
-                border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer', transition: 'all 0.25s ease',
+                background: 'rgb(var(--brand-rgb) / 0.08)', color: '#85a8ff',
+                border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer', transition: 'all 0.25s ease',
               }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
             >
               {t('platform.ctaPricing')}
             </button>
@@ -179,11 +179,6 @@ export function PlatformPage() {
       <style>{`
         * { box-sizing: border-box; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-        .train-mock-scroll::-webkit-scrollbar { width: 4px; }
-        .train-mock-scroll::-webkit-scrollbar-track { background: transparent; }
-        .train-mock-scroll::-webkit-scrollbar-thumb { background: rgba(77,120,255,0.25); border-radius: 999px; }
-        .train-mock-scroll::-webkit-scrollbar-thumb:hover { background: rgba(77,120,255,0.45); }
-        .train-mock-scroll { scrollbar-width: thin; scrollbar-color: rgba(77,120,255,0.25) transparent; }
       `}</style>
     </div>
   );

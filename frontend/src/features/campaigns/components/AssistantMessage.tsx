@@ -12,14 +12,14 @@ export function AssistantMessage({ content }: { content: string }) {
         </svg>
       </div>
       <div
-        style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.15)' }}
+        style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
         className="flex-1 rounded-xl px-4 py-3 text-sm text-[#d0dcff] leading-relaxed"
       >
         {lines.map((line, i) => {
-          if (line.startsWith('## ')) return <p key={i} className="font-bold text-[#f0f4ff] mt-3 mb-1 first:mt-0">{line.slice(3)}</p>;
-          if (line.startsWith('# ')) return <p key={i} className="font-bold text-[#f0f4ff] text-base mt-3 mb-1 first:mt-0">{line.slice(2)}</p>;
-          if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-[#4d78ff]">{line.slice(2)}</p>;
-          if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-semibold text-[#f0f4ff]">{line.slice(2, -2)}</p>;
+          if (line.startsWith('## ')) return <p key={i} className="font-bold text-brand-50 mt-3 mb-1 first:mt-0">{line.slice(3)}</p>;
+          if (line.startsWith('# ')) return <p key={i} className="font-bold text-brand-50 text-base mt-3 mb-1 first:mt-0">{line.slice(2)}</p>;
+          if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-brand-400">{line.slice(2)}</p>;
+          if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-semibold text-brand-50">{line.slice(2, -2)}</p>;
           if (line === '') return <div key={i} className="h-2" />;
           return <p key={i}>{line}</p>;
         })}

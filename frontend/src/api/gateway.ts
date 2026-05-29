@@ -17,6 +17,8 @@ import type {
   CampaignStatus,
   CampaignResearchEntry,
   CampaignEmail,
+  CampaignQuestion,
+  SequenceEmail,
 } from '../types';
 
 const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL;
@@ -248,7 +250,21 @@ export const aiApi = {
       },
     ),
 
-  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string }) =>
+  sequences: (data: {
+    prospectName: string;
+    prospectTitle: string;
+    prospectCompany: string;
+    signal?: string;
+    socialProof?: string;
+    senderName?: string;
+    senderTitle?: string;
+  }) =>
+    gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string; language?: string }) =>
     gatewayFetch<{ data: ResearchResult; model: string }>('/ai/research', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -469,6 +485,25 @@ export const trainPromptsApi = {
     gatewayFetch<void>(`/tenants/${tenantId}/train-prompt-defaults/${key}`, { method: 'DELETE' }),
 };
 
+// --- AI prompt endpoints (global, super-admin managed) ---
+export type AiPromptRow = {
+  promptKey: string;
+  promptText: string;
+  category: string;
+  description: string | null;
+  updatedAt: string;
+};
+
+export const aiPromptsApi = {
+  list: () => gatewayFetch<AiPromptRow[]>('/admin/ai-prompts'),
+
+  update: (key: string, promptText: string) =>
+    gatewayFetch<{ success: boolean }>(`/admin/ai-prompts/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ promptText }),
+    }),
+};
+
 // --- Campaign endpoints ---
 export const campaignApi = {
   list: () => gatewayFetch<Campaign[]>('/campaigns'),
@@ -494,7 +529,7 @@ export const campaignApi = {
     gatewayFetch<void>(`/campaigns/${id}`, { method: 'DELETE' }),
 
   chat: (data: { campaignId: string; message: string }) =>
-    gatewayFetch<{ reply: string; isComplete: boolean; context: CampaignContext; campaignName?: string }>(
+    gatewayFetch<{ reply: string; isComplete: boolean; context: CampaignContext; campaignName?: string; question?: CampaignQuestion }>(
       '/ai/campaign-chat',
       { method: 'POST', body: JSON.stringify(data) },
     ),

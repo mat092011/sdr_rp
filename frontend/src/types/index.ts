@@ -119,6 +119,15 @@ export interface CampaignContext {
   toneStyle: string | null;
 }
 
+export type CampaignQuestionKind = 'single' | 'multi';
+
+export interface CampaignQuestion {
+  field: string;
+  kind: CampaignQuestionKind;
+  choices: string[];
+  allowCustom: boolean;
+}
+
 export interface Campaign {
   id: string;
   tenantId: string;
@@ -154,6 +163,16 @@ export interface CampaignEmail {
   framework: EmailFramework | null;
   content: string;
   createdAt: string;
+}
+
+export type SequenceEmailType = 'Problem Email' | 'Bubble Up' | 'Make It Real' | 'Second Problem' | 'Breakup';
+
+export interface SequenceEmail {
+  email: number;
+  sendDay: number;
+  type: SequenceEmailType;
+  subject: string;
+  body: string;
 }
 
 export interface CallReport {

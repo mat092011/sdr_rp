@@ -9,19 +9,19 @@ interface Props {
 
 const CARD_STYLE = {
   background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgba(77, 120, 255, 0.15)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
 };
 
 const HEADER_STYLE = {
   background: 'rgba(3, 11, 26, 0.5)',
-  borderBottom: '1px solid rgba(77, 120, 255, 0.12)',
+  borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)',
 };
 
 const BTN_STYLE = {
-  background: 'rgba(77, 120, 255, 0.08)',
-  border: '1px solid rgba(77, 120, 255, 0.2)',
+  background: 'rgb(var(--brand-rgb) / 0.08)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.2)',
   color: '#85a8ff',
 };
 
@@ -42,7 +42,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-[#f0f4ff]"
+      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-brand-50"
       style={BTN_STYLE}
     >
       {copied ? (
@@ -72,7 +72,7 @@ function GmailButton({ text }: { text: string }) {
       href={gmailUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-[#f0f4ff]"
+      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-brand-50"
       style={BTN_STYLE}
     >
       <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
@@ -129,7 +129,7 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
       <button
         type="button"
         onClick={() => setIsExpanded((v) => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[rgba(77,120,255,0.05)]"
+        className="w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[rgb(var(--brand-rgb) / 0.05)]"
         style={HEADER_STYLE}
       >
         <div className="flex items-center gap-3">
@@ -142,7 +142,7 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
           <span className="text-sm font-medium text-[#b9cdff]">{t('preview.touch', { index: index + 1 })}</span>
         </div>
         <svg
-          className={`w-4 h-4 text-[#4d78ff] transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-brand-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -155,7 +155,7 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
         <>
           <div
             className="flex items-center justify-end gap-2 px-4 py-2"
-            style={{ borderBottom: '1px solid rgba(77, 120, 255, 0.1)' }}
+            style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}
           >
             <CopyButton text={content} />
             <GmailButton text={content} />
@@ -178,7 +178,7 @@ export function EmailDraftPreview({ content, framework }: Props) {
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-semibold text-[#f0f4ff]">
+          <h3 className="text-sm font-semibold text-brand-50">
             {t('preview.sequenceHeader', { count: emails.length })}
           </h3>
           <CopyButton text={content} />

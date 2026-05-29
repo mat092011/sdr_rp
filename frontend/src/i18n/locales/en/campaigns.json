@@ -1,4 +1,17 @@
 {
+  "chat": {
+    "choice": {
+      "selectMulti": "Select all that apply",
+      "selectSingle": "Pick one",
+      "customPlaceholder": "Add your own…",
+      "addCustom": "Add",
+      "send": "Send"
+    },
+    "composer": {
+      "placeholderDefault": "Type your answer… (Enter to send, Shift+Enter for new line)",
+      "placeholderWithQuestion": "Or type a different answer…"
+    }
+  },
   "title": "Campaigns",
   "subtitle": "Each campaign is a project: research a target, train calls, and write emails — all in one context.",
   "newCampaign": "+ New Campaign",

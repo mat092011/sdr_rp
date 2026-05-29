@@ -1,9 +1,9 @@
 export function GenerateMock() {
   return (
-    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden', fontSize: '0.8rem' }}>
-      <div style={{ borderBottom: '1px solid rgba(77,120,255,0.1)', padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+    <div style={{ borderRadius: 16, border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden', fontSize: '0.8rem' }}>
+      <div style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)', padding: '0.75rem 1rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
         {['SPIN', 'AIDA', 'PAS', 'STAR'].map((f, i) => (
-          <span key={f} style={{ padding: '0.2rem 0.6rem', borderRadius: 6, background: i === 0 ? 'rgba(0,51,230,0.3)' : 'rgba(77,120,255,0.07)', color: i === 0 ? '#85a8ff' : 'rgba(133,168,255,0.4)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem' }}>
+          <span key={f} style={{ padding: '0.2rem 0.6rem', borderRadius: 6, background: i === 0 ? 'rgba(0,51,230,0.3)' : 'rgb(var(--brand-rgb) / 0.07)', color: i === 0 ? '#85a8ff' : 'rgba(133,168,255,0.4)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem' }}>
             {f}
           </span>
         ))}
@@ -16,9 +16,9 @@ export function GenerateMock() {
           <p style={{ marginBottom: '0.5rem' }}>We help sales teams like yours scale that volume without scaling headcount. Meridian AI went from 200 to 2,000 personalized emails/week in their first month.</p>
           <p>Worth a 15-minute conversation?</p>
         </div>
-        <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(77,120,255,0.1)', display: 'flex', gap: 8 }}>
+        <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid rgb(var(--brand-rgb) / 0.1)', display: 'flex', gap: 8 }}>
           <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'linear-gradient(135deg, #0033e6, #0066ff)', color: 'white', border: 'none', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>Copy</button>
-          <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'rgba(77,120,255,0.08)', color: '#85a8ff', border: '1px solid rgba(77,120,255,0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', cursor: 'pointer' }}>Regenerate</button>
+          <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'rgb(var(--brand-rgb) / 0.08)', color: '#85a8ff', border: '1px solid rgb(var(--brand-rgb) / 0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', cursor: 'pointer' }}>Regenerate</button>
         </div>
       </div>
     </div>

@@ -38,7 +38,7 @@ export function SignalCard({ signal, onUse }: Props) {
       className="rounded-xl p-4 transition-all"
       style={{
         background: 'rgba(8, 16, 48, 0.6)',
-        border: '1px solid rgba(77, 120, 255, 0.15)',
+        border: '1px solid rgb(var(--brand-rgb) / 0.15)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
       }}
@@ -47,8 +47,8 @@ export function SignalCard({ signal, onUse }: Props) {
         <div className="flex items-center gap-2 flex-wrap">
           {/* Signal type tag */}
           <span
-            className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-[#85a8ff]"
-            style={{ background: 'rgba(77, 120, 255, 0.1)', border: '1px solid rgba(77, 120, 255, 0.2)' }}
+            className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-brand-300"
+            style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
           >
             {signal.type.replace(/_/g, ' ')}
           </span>
@@ -80,8 +80,8 @@ export function SignalCard({ signal, onUse }: Props) {
       <p className="text-sm text-[#b9cdff] leading-relaxed mb-3">{signal.summary}</p>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[#4d78ff] italic">{signal.relevance}</p>
-        <span className="text-xs text-[#85a8ff] font-medium">
+        <p className="text-xs text-brand-400 italic">{signal.relevance}</p>
+        <span className="text-xs text-brand-300 font-medium">
           {t('signal.frameworkLabel', { letter: signal.suggestedFramework, name: frameworkName })}
         </span>
       </div>

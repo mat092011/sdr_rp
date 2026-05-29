@@ -4,6 +4,7 @@
     "title": "Call Simulator",
     "subtitle": "Practice your sales calls with an AI prospect and get instant coaching.",
     "practising": "Practising: {{name}}",
+    "backToCampaign": "Back to campaign",
     "callType": "Call type",
     "difficulty": "Prospect difficulty",
     "prospectDetails": "Prospect details",

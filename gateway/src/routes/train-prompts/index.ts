@@ -14,11 +14,12 @@ import {
   upsertTenantPromptDefault,
   deleteTenantPromptDefault,
 } from '../../services/train-prompts.service.js';
+import { MAX_TRAIN_PROMPT, promptTextSchema } from '../../lib/prompt-validation.js';
 
 const promptKeySchema = z.enum(PROMPT_KEYS);
 
 const upsertBodySchema = z.object({
-  promptText: z.string().min(1).max(10000),
+  promptText: promptTextSchema(MAX_TRAIN_PROMPT),
 });
 
 export async function trainPromptRoutes(fastify: FastifyInstance) {

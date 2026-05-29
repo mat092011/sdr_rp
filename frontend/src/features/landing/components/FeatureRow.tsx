@@ -32,7 +32,7 @@ export function FeatureRow({
           }}>
             {icon}
           </div>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: '#4d78ff', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: 'var(--brand)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
             {label}
           </div>
           <h3 style={{

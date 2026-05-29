@@ -159,7 +159,7 @@ export function AppHeader() {
                 fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
                 color: active ? '#f0f4ff' : '#85a8ff',
                 textDecoration: 'none', transition: 'color 0.2s', cursor: 'pointer',
-                borderBottom: active ? '1px solid rgba(77,120,255,0.5)' : '1px solid transparent',
+                borderBottom: active ? '1px solid rgb(var(--brand-rgb) / 0.5)' : '1px solid transparent',
                 paddingBottom: 2,
               }}
               onMouseEnter={e => (e.currentTarget.style.color = '#f0f4ff')}
@@ -180,8 +180,8 @@ export function AppHeader() {
               color: '#85a8ff', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
               transition: 'all 0.2s ease', whiteSpace: 'nowrap',
             }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.22)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.22)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
           >
             {t('header.navDashboard')}
           </button>
@@ -202,7 +202,7 @@ export function AppHeader() {
                 color: '#f0f4ff', border: '1px solid rgba(77,120,255,0.2)', cursor: 'pointer',
                 transition: 'all 0.2s ease',
               }}
-              onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; }}
+              onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; }}
               onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.06)'; }}
             >
               <div style={{
@@ -233,10 +233,10 @@ export function AppHeader() {
                 position: 'absolute', top: 'calc(100% + 8px)', right: 0,
                 minWidth: 200, maxWidth: 'calc(100vw - 1.5rem)', borderRadius: 12,
                 background: 'rgba(8,18,40,0.97)',
-                border: '1px solid rgba(77,120,255,0.18)',
+                border: '1px solid rgb(var(--brand-rgb) / 0.18)',
                 boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
               }}>
-                <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)' }}>
+                <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
                   <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>{t('header.signedInAs')}</div>
                   <div style={{
                     fontSize: '0.8rem', color: '#c8d8ff', fontFamily: 'Outfit, sans-serif',
@@ -251,7 +251,7 @@ export function AppHeader() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '0.55rem 1rem',
-                    borderBottom: '1px solid rgba(77,120,255,0.08)',
+                    borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
                   }}
                 >
                   <span style={{ fontSize: '0.8rem', color: '#85a8ff', fontFamily: 'Outfit, sans-serif' }}>
@@ -262,7 +262,7 @@ export function AppHeader() {
                 <button
                   onClick={() => { setDropdownOpen(false); navigate('/profile'); }}
                   style={dropdownItemStyle}
-                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.1)'}
+                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.1)'}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
                 >
                   {t('header.profile')}

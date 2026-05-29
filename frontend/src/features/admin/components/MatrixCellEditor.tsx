@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { trainPromptsApi } from '../../../api/gateway';
+import { MAX_TRAIN_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
 
 export const MATRIX_CALL_TYPES: { id: string; label: string }[] = [
   { id: 'cold_call', label: 'Cold Call' },
@@ -38,7 +39,9 @@ export function MatrixCellEditor({
   tenantId: string;
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
-  const { t } = useTranslation('train');
+  const { t } = useTranslation(['train', 'admin']);
+  const tAdmin: (key: string, vars?: Record<string, unknown>) => string = (key, vars) =>
+    t(key, { ns: 'admin', ...vars }) as string;
   const [open, setOpen] = useState(false);
   const [editValue, setEditValue] = useState('');
   const [showGlobal, setShowGlobal] = useState(false);
@@ -51,6 +54,8 @@ export function MatrixCellEditor({
   const tenantDefault = tenantDefaultMap[promptKey] ?? '';
   const hasTenantDefault = promptKey in tenantDefaultMap;
   const displayText = isOverridden ? overrideMap[promptKey] : globalDefault;
+  const validation = validatePromptText(editValue, MAX_TRAIN_PROMPT);
+  const validationMsg = validationMessage(validation, tAdmin);
 
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
@@ -164,6 +169,17 @@ export function MatrixCellEditor({
                   onChange={(e) => setEditValue(e.target.value)}
                   className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
                 />
+                <div className="flex items-center justify-between text-xs mt-2">
+                  <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-gray-500'}>
+                    {tAdmin('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_TRAIN_PROMPT })}
+                  </span>
+                  {validationMsg && <span className="text-red-400">{validationMsg}</span>}
+                </div>
+                {(saveMutation.isError || saveDefaultMutation.isError) && (
+                  <p className="text-xs text-red-400 mt-2">
+                    {((saveMutation.error ?? saveDefaultMutation.error) as Error).message}
+                  </p>
+                )}
               </div>
 
               {tenantDefault && (
@@ -260,14 +276,14 @@ export function MatrixCellEditor({
                 </button>
                 <button
                   onClick={() => saveDefaultMutation.mutate(editValue)}
-                  disabled={saveDefaultMutation.isPending}
+                  disabled={saveDefaultMutation.isPending || !validation.ok}
                   className="px-4 py-2 bg-purple-700 text-white text-sm font-medium rounded-lg hover:bg-purple-600 disabled:opacity-50"
                 >
                   {saveDefaultMutation.isPending ? 'Saving…' : 'Save as baseline'}
                 </button>
                 <button
                   onClick={() => saveMutation.mutate(editValue)}
-                  disabled={saveMutation.isPending}
+                  disabled={saveMutation.isPending || !validation.ok}
                   className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
                 >
                   {saveMutation.isPending ? 'Saving…' : 'Save Override'}

@@ -1,4 +1,17 @@
 {
+  "chat": {
+    "choice": {
+      "selectMulti": "Выберите все подходящее",
+      "selectSingle": "Выберите один",
+      "customPlaceholder": "Свой вариант…",
+      "addCustom": "Добавить",
+      "send": "Отправить"
+    },
+    "composer": {
+      "placeholderDefault": "Введите ответ… (Enter — отправить, Shift+Enter — новая строка)",
+      "placeholderWithQuestion": "Или введите свой ответ…"
+    }
+  },
   "title": "Кампании",
   "subtitle": "Каждая кампания — это проект: исследуйте цель, тренируйте звонки и пишите письма в едином контексте.",
   "newCampaign": "+ Новая кампания",

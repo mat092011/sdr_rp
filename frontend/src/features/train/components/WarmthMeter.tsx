@@ -9,10 +9,10 @@ export function WarmthMeter({ score }: { score: number }) {
 
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs font-medium text-[#85a8ff] w-12 flex-shrink-0">{t('session.warmth')}</span>
+      <span className="text-xs font-medium text-brand-300 w-12 flex-shrink-0">{t('session.warmth')}</span>
       <div
         className="flex-1 h-2 rounded-full overflow-hidden"
-        style={{ background: 'rgba(77, 120, 255, 0.15)' }}
+        style={{ background: 'rgb(var(--brand-rgb) / 0.15)' }}
       >
         <div
           className="h-full rounded-full transition-all duration-500"

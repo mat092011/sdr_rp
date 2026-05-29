@@ -8,11 +8,11 @@ export function ResearchMock() {
   ];
   const colors: Record<string, string> = { high: '#00d4ff', med: '#f59e0b', low: '#6b7280' };
   return (
-    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
-      <div style={{ padding: '0.875rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div style={{ borderRadius: 16, border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
+      <div style={{ padding: '0.875rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.95rem', color: '#f0f4ff' }}>Stackline</div>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: '#4d78ff' }}>stackline.com · 340 employees · SaaS</div>
+          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: 'var(--brand)' }}>stackline.com · 340 employees · SaaS</div>
         </div>
         <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.7rem', color: '#00d4ff', background: 'rgba(0,212,255,0.08)', border: '1px solid rgba(0,212,255,0.2)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
           HIGH SIGNAL
@@ -20,7 +20,7 @@ export function ResearchMock() {
       </div>
       <div style={{ padding: '0.75rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         {signals.map(s => (
-          <div key={s.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.4rem 0', borderBottom: '1px solid rgba(77,120,255,0.06)' }}>
+          <div key={s.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.4rem 0', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.06)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: colors[s.strength], flexShrink: 0, boxShadow: `0 0 6px ${colors[s.strength]}` }} />
               <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#b9cdff' }}>{s.label}</span>

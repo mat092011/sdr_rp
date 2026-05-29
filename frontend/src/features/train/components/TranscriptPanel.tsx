@@ -20,7 +20,7 @@ export function TranscriptPanel({
 
   if (transcript.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center text-sm text-[#4d78ff] py-8">
+      <div className="flex-1 flex items-center justify-center text-sm text-brand-400 py-8">
         {t('session.connecting')}
       </div>
     );
@@ -43,8 +43,8 @@ export function TranscriptPanel({
                     borderTopRightRadius: 4,
                   }
                 : {
-                    background: 'rgba(77, 120, 255, 0.12)',
-                    border: '1px solid rgba(77, 120, 255, 0.2)',
+                    background: 'rgb(var(--brand-rgb) / 0.12)',
+                    border: '1px solid rgb(var(--brand-rgb) / 0.2)',
                     color: '#b9cdff',
                     borderTopLeftRadius: 4,
                   }
@@ -59,8 +59,8 @@ export function TranscriptPanel({
           <div
             className="max-w-[80%] px-3 py-2 rounded-xl text-sm leading-relaxed"
             style={{
-              background: 'rgba(77, 120, 255, 0.12)',
-              border: '1px solid rgba(77, 120, 255, 0.2)',
+              background: 'rgb(var(--brand-rgb) / 0.12)',
+              border: '1px solid rgb(var(--brand-rgb) / 0.2)',
               color: '#b9cdff',
               borderTopLeftRadius: 4,
             }}

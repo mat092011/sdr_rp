@@ -9,6 +9,20 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'supabase': ['@supabase/supabase-js'],
+          'i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
+          'query': ['@tanstack/react-query'],
+          'charts': ['recharts'],
+          'forms': ['react-hook-form', 'zod'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

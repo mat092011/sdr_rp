@@ -60,6 +60,29 @@
       "users": "Users",
       "usage": "Usage",
       "prompts": "Prompts"
+    },
+    "promptCategories": {
+      "train": "Train",
+      "generate": "Generate",
+      "research": "Research",
+      "sequences": "Sequences",
+      "coach": "Coach",
+      "campaignChat": "Campaign Chat"
+    },
+    "aiPrompts": {
+      "intro": "Edit globally-applied prompts for this feature. Changes take effect on the next request — no restart needed.",
+      "empty": "No prompts defined for this category.",
+      "clickToEdit": "Empty — click to add",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saved": "Saved.",
+      "validation": {
+        "empty": "Prompt cannot be empty",
+        "tooLong": "Prompt too long — max {{max}} characters, got {{actual}}",
+        "invalidChars": "Prompt contains an invalid control character at position {{position}}",
+        "charCount": "{{count}} / {{max}}"
+      }
     }
   }
 }

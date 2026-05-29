@@ -73,10 +73,10 @@ export async function chatComplete(
   tenantId: string,
   provider: AiProvider,
   messages: ChatMessage[],
-  options: { temperature?: number; maxTokens?: number } = {},
+  options: { temperature?: number; maxTokens?: number; expectJson?: boolean } = {},
 ): Promise<AiResponse> {
   const apiKey = await resolveApiKey(tenantId, provider);
-  const { temperature = 0.7, maxTokens = 2048 } = options;
+  const { temperature = 0.7, maxTokens = 2048, expectJson = false } = options;
 
   if (provider === 'openai') {
     const client = new OpenAI({ apiKey });
@@ -85,6 +85,7 @@ export async function chatComplete(
       messages: messages.map((m) => ({ role: m.role, content: m.content })),
       temperature,
       max_tokens: maxTokens,
+      ...(expectJson ? { response_format: { type: 'json_object' as const } } : {}),
     });
     const choice = response.choices[0];
     return {
@@ -100,19 +101,25 @@ export async function chatComplete(
     const systemMsg = messages.find((m) => m.role === 'system');
     const chatMessages = messages.filter((m) => m.role !== 'system');
 
+    const anthropicMessages = chatMessages.map((m) => ({
+      role: m.role as 'user' | 'assistant',
+      content: m.content,
+    }));
+    if (expectJson) {
+      anthropicMessages.push({ role: 'assistant', content: '{' });
+    }
+
     const response = await client.messages.create({
       model: 'claude-sonnet-4-6',
       max_tokens: maxTokens,
       system: systemMsg?.content,
-      messages: chatMessages.map((m) => ({
-        role: m.role as 'user' | 'assistant',
-        content: m.content,
-      })),
+      messages: anthropicMessages,
     });
 
     const textBlock = response.content.find((b) => b.type === 'text');
+    const rawText = textBlock?.type === 'text' ? textBlock.text : '';
     return {
-      content: textBlock?.type === 'text' ? textBlock.text : '',
+      content: expectJson ? `{${rawText}` : rawText,
       tokensIn: response.usage.input_tokens,
       tokensOut: response.usage.output_tokens,
       model: response.model,
@@ -121,7 +128,12 @@ export async function chatComplete(
 
   if (provider === 'gemini') {
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({
+      model: 'gemini-1.5-flash',
+      ...(expectJson
+        ? { generationConfig: { responseMimeType: 'application/json' } }
+        : {}),
+    });
 
     const systemMsg = messages.find((m) => m.role === 'system');
     const chatMessages = messages.filter((m) => m.role !== 'system');

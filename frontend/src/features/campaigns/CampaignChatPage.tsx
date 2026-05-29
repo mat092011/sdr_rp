@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { campaignApi } from '../../api/gateway';
+import type { CampaignQuestion } from '../../types';
 import { AssistantMessage } from './components/AssistantMessage';
 import { UserMessage } from './components/UserMessage';
+import { ChoiceQuestion } from './components/ChoiceQuestion';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -11,6 +14,7 @@ interface ChatMessage {
 }
 
 export function CampaignChatPage() {
+  const { t } = useTranslation('campaigns');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -18,6 +22,7 @@ export function CampaignChatPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isComplete, setIsComplete] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [pendingQuestion, setPendingQuestion] = useState<CampaignQuestion | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -54,6 +59,7 @@ export function CampaignChatPage() {
     onSuccess: (res) => {
       setMessages((prev) => [...prev, { role: 'assistant', content: res.reply }]);
       setIsComplete(res.isComplete);
+      setPendingQuestion(res.isComplete ? null : res.question ?? null);
       if (res.isComplete) {
         void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
         void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
@@ -76,10 +82,11 @@ export function CampaignChatPage() {
     },
   });
 
-  const handleSend = () => {
-    const text = input.trim();
+  const handleSend = (textArg?: string) => {
+    const text = (textArg ?? input).trim();
     if (!text || chatMutation.isPending) return;
-    setInput('');
+    if (textArg === undefined) setInput('');
+    setPendingQuestion(null);
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
     chatMutation.mutate(text);
   };
@@ -93,7 +100,7 @@ export function CampaignChatPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-[#85a8ff] text-sm">
+      <div className="flex items-center justify-center min-h-screen text-brand-300 text-sm">
         Loading campaign…
       </div>
     );
@@ -103,16 +110,16 @@ export function CampaignChatPage() {
     <div className="flex flex-col h-[calc(100vh-64px)]">
       {/* Top bar */}
       <div
-        style={{ borderBottom: '1px solid rgba(77,120,255,0.12)', background: 'rgba(3,11,26,0.8)' }}
+        style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgba(3,11,26,0.8)' }}
         className="px-4 py-3 flex items-center gap-3"
       >
         <button
-          onClick={() => navigate('/campaigns')}
-          className="text-[#85a8ff] hover:text-[#f0f4ff] transition-colors"
+          onClick={() => navigate(id ? `/campaigns/${id}` : '/campaigns')}
+          className="text-brand-300 hover:text-brand-50 transition-colors"
         >
           ←
         </button>
-        <span className="text-sm font-medium text-[#f0f4ff] truncate">
+        <span className="text-sm font-medium text-brand-50 truncate">
           {campaign?.name ?? 'Campaign'}
         </span>
         {isComplete && (
@@ -143,12 +150,19 @@ export function CampaignChatPage() {
               </svg>
             </div>
             <div
-              style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.15)' }}
-              className="rounded-xl px-4 py-3 text-sm text-[#85a8ff]"
+              style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+              className="rounded-xl px-4 py-3 text-sm text-brand-300"
             >
               <span className="animate-pulse">Thinking…</span>
             </div>
           </div>
+        )}
+
+        {pendingQuestion && !isComplete && !chatMutation.isPending && (
+          <ChoiceQuestion
+            question={pendingQuestion}
+            onSubmit={(msg) => handleSend(msg)}
+          />
         )}
 
         <div ref={bottomRef} />
@@ -177,7 +191,7 @@ export function CampaignChatPage() {
       {/* Input */}
       {!isComplete && (
         <div
-          style={{ borderTop: '1px solid rgba(77,120,255,0.12)', background: 'rgba(3,11,26,0.9)' }}
+          style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgba(3,11,26,0.9)' }}
           className="px-4 py-3"
         >
           <div className="max-w-3xl mx-auto flex gap-3 items-end">
@@ -186,13 +200,13 @@ export function CampaignChatPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Type your answer… (Enter to send, Shift+Enter for new line)"
+              placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
               rows={2}
-              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(77,120,255,0.2)' }}
-              className="flex-1 rounded-xl px-4 py-3 text-sm text-[#f0f4ff] placeholder-[#4a6080] resize-none outline-none focus:border-[rgba(77,120,255,0.5)] transition-colors"
+              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+              className="flex-1 rounded-xl px-4 py-3 text-sm text-brand-50 placeholder-[#4a6080] resize-none outline-none focus:border-brand-400/50 transition-colors"
             />
             <button
-              onClick={handleSend}
+              onClick={() => handleSend()}
               disabled={!input.trim() || chatMutation.isPending}
               aria-label="Send message"
               title="Send message"

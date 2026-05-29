@@ -18,7 +18,7 @@ const ACTIVE_CAMPAIGN_STATUSES: CampaignStatus[] = ['draft', 'confirmed', 'activ
 
 const CARD_BG = {
   background: 'rgba(8,16,48,0.6)',
-  border: '1px solid rgba(77,120,255,0.15)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
 };
@@ -110,7 +110,7 @@ export function DashboardPage() {
               <button
                 onClick={() => navigate('/campaigns?tab=history')}
                 className="text-xs px-3 py-1.5 rounded-lg transition-colors"
-                style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
+                style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: '#85a8ff' }}
               >
                 {t('activeCampaigns.historyButton')}
               </button>
@@ -158,7 +158,7 @@ export function DashboardPage() {
                   className="py-2 px-2 rounded-lg text-xs font-medium transition-all text-center"
                   style={{
                     background: callType === ct.id ? 'rgba(0,51,230,0.22)' : 'rgba(3,11,26,0.5)',
-                    border: callType === ct.id ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgba(77,120,255,0.15)',
+                    border: callType === ct.id ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgb(var(--brand-rgb) / 0.15)',
                     color: callType === ct.id ? '#f0f4ff' : '#85a8ff',
                   }}
                 >
@@ -213,7 +213,7 @@ export function DashboardPage() {
               <button
                 onClick={() => setGoalModalOpen(true)}
                 className="text-xs px-2.5 py-1 rounded-lg transition-colors"
-                style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
+                style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: '#85a8ff' }}
               >
                 {t('goals.edit')}
               </button>
@@ -237,13 +237,13 @@ export function DashboardPage() {
                   key={item.to}
                   onClick={() => navigate(item.to)}
                   className="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all hover:opacity-80"
-                  style={{ background: 'rgba(3,11,26,0.5)', border: '1px solid rgba(77,120,255,0.12)' }}
+                  style={{ background: 'rgba(3,11,26,0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
                 >
                   <div className="text-left">
                     <p className="text-sm font-medium" style={{ color: '#f0f4ff' }}>{item.label}</p>
                     <p className="text-xs" style={{ color: '#85a8ff' }}>{item.desc}</p>
                   </div>
-                  <span style={{ color: '#4d78ff' }}>›</span>
+                  <span style={{ color: 'var(--brand)' }}>›</span>
                 </button>
               ))}
             </div>

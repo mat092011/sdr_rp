@@ -23,6 +23,36 @@ export interface CampaignContext {
   toneStyle: string | null;
 }
 
+export type CampaignQuestionKind = 'single' | 'multi';
+
+export interface CampaignQuestion {
+  field: string;
+  kind: CampaignQuestionKind;
+  choices: string[];
+  allowCustom: boolean;
+}
+
+export const MULTI_FIELDS = new Set([
+  'productCapabilities',
+  'painPoints',
+  'commonObjections',
+  'icp.industries',
+  'icp.companySizes',
+  'icp.titles',
+  'icp.geographies',
+]);
+
+export const SINGLE_FIELDS = new Set([
+  'productName',
+  'productDescription',
+  'averageContractValue',
+  'dealCycleLength',
+  'bestPractices',
+  'competitiveLandscape',
+  'toneStyle',
+  'icp.other',
+]);
+
 export interface Campaign {
   id: string;
   tenantId: string;

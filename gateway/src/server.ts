@@ -11,6 +11,7 @@ import { tenantPlugin } from './plugins/tenant.plugin.js';
 import { healthRoutes } from './routes/health.js';
 import { tenantRoutes, tenantUserRoutes, aiKeyRoutes, adminUserRoutes, userSelfRoutes } from './routes/tenants/index.js';
 import { generateEmailsRoutes } from './routes/ai/generate-emails.js';
+import { sequencesRoutes } from './routes/ai/sequences.js';
 import { researchRoutes } from './routes/ai/research.js';
 import { chatRoutes } from './routes/ai/chat.js';
 import { coachRoutes } from './routes/ai/coach.js';
@@ -19,6 +20,7 @@ import { ttsRoutes } from './routes/ai/tts.js';
 import { usageRoutes } from './routes/usage/index.js';
 import { reportsRoutes } from './routes/reports/index.js';
 import { trainPromptRoutes } from './routes/train-prompts/index.js';
+import { aiPromptRoutes } from './routes/ai-prompts/index.js';
 import { campaignRoutes } from './routes/campaigns/index.js';
 import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
 
@@ -66,6 +68,7 @@ async function buildApp() {
   await fastify.register(userSelfRoutes);
   await fastify.register(adminUserRoutes);
   await fastify.register(generateEmailsRoutes);
+  await fastify.register(sequencesRoutes);
   await fastify.register(researchRoutes);
   await fastify.register(chatRoutes);
   await fastify.register(coachRoutes);
@@ -74,6 +77,7 @@ async function buildApp() {
   await fastify.register(usageRoutes);
   await fastify.register(reportsRoutes);
   await fastify.register(trainPromptRoutes);
+  await fastify.register(aiPromptRoutes);
   await fastify.register(campaignRoutes);
   await fastify.register(campaignChatRoutes);
 

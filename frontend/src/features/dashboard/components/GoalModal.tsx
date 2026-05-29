@@ -63,7 +63,7 @@ export function GoalModal({
         className="w-full max-w-sm rounded-2xl p-6 space-y-5"
         style={{
           background: 'rgba(8,16,48,0.95)',
-          border: '1px solid rgba(77,120,255,0.25)',
+          border: '1px solid rgb(var(--brand-rgb) / 0.25)',
           backdropFilter: 'blur(20px)',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -89,10 +89,10 @@ export function GoalModal({
               min="1"
               value={value}
               onChange={(e) => set(e.target.value)}
-              className="w-full rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#4d78ff]"
+              className="w-full rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-400"
               style={{
-                background: 'rgba(77,120,255,0.08)',
-                border: '1px solid rgba(77,120,255,0.2)',
+                background: 'rgb(var(--brand-rgb) / 0.08)',
+                border: '1px solid rgb(var(--brand-rgb) / 0.2)',
                 color: '#f0f4ff',
               }}
             />
@@ -104,8 +104,8 @@ export function GoalModal({
             onClick={onClose}
             className="flex-1 py-2 rounded-xl text-sm font-medium transition-colors"
             style={{
-              background: 'rgba(77,120,255,0.08)',
-              border: '1px solid rgba(77,120,255,0.15)',
+              background: 'rgb(var(--brand-rgb) / 0.08)',
+              border: '1px solid rgb(var(--brand-rgb) / 0.15)',
               color: '#85a8ff',
             }}
           >

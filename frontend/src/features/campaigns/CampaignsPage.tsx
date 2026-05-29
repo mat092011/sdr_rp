@@ -60,8 +60,8 @@ export function CampaignsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('title')}</h1>
-          <p className="text-sm text-[#85a8ff] mt-1">{t('subtitle')}</p>
+          <h1 className="text-2xl font-bold text-brand-50">{t('title')}</h1>
+          <p className="text-sm text-brand-300 mt-1">{t('subtitle')}</p>
         </div>
         <button
           onClick={() => setWizardOpen(true)}
@@ -81,7 +81,7 @@ export function CampaignsPage() {
             className="px-4 py-1.5 rounded-lg text-sm font-medium transition-all"
             style={{
               background: tab === id ? 'rgba(0,51,230,0.22)' : 'rgba(3,11,26,0.5)',
-              border: tab === id ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgba(77,120,255,0.15)',
+              border: tab === id ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgb(var(--brand-rgb) / 0.15)',
               color: tab === id ? '#f0f4ff' : '#85a8ff',
             }}
           >
@@ -94,12 +94,12 @@ export function CampaignsPage() {
 
       {/* List */}
       {isLoading ? (
-        <div className="text-center text-[#85a8ff] py-16 text-sm">{t('loading')}</div>
+        <div className="text-center text-brand-300 py-16 text-sm">{t('loading')}</div>
       ) : filtered.length === 0 ? (
         tab === 'active' ? (
           <EmptyState onCreate={() => setWizardOpen(true)} />
         ) : (
-          <div className="text-center text-[#85a8ff] py-16 text-sm">{t('historyEmpty')}</div>
+          <div className="text-center text-brand-300 py-16 text-sm">{t('historyEmpty')}</div>
         )
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -128,8 +128,8 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
         </svg>
       </div>
-      <h2 className="text-[#f0f4ff] font-semibold text-lg mb-2">{t('empty.title')}</h2>
-      <p className="text-sm text-[#85a8ff] mb-6 max-w-sm mx-auto">{t('empty.body')}</p>
+      <h2 className="text-brand-50 font-semibold text-lg mb-2">{t('empty.title')}</h2>
+      <p className="text-sm text-brand-300 mb-6 max-w-sm mx-auto">{t('empty.body')}</p>
       <button
         onClick={onCreate}
         style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
@@ -196,14 +196,14 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(77,120,255,0.2)' }}
+      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
       className="rounded-xl p-5 mb-6 space-y-4"
     >
       {step === 'inputs' && (
         <>
           <div>
-            <h2 className="text-base font-semibold text-[#f0f4ff]">{t('wizard.step1Title')}</h2>
-            <p className="text-sm text-[#85a8ff] mt-1">{t('wizard.step1Subtitle')}</p>
+            <h2 className="text-base font-semibold text-brand-50">{t('wizard.step1Title')}</h2>
+            <p className="text-sm text-brand-300 mt-1">{t('wizard.step1Subtitle')}</p>
           </div>
 
           <Field
@@ -232,7 +232,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
             placeholder={t('wizard.campaignNamePlaceholder')}
           />
 
-          <label className="flex items-center gap-2 text-xs text-[#85a8ff] cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs text-brand-300 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={skipResearch}
@@ -253,7 +253,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
             </button>
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-sm text-[#85a8ff] hover:text-[#f0f4ff] transition-colors"
+              className="px-4 py-2 rounded-lg text-sm text-brand-300 hover:text-brand-50 transition-colors"
             >
               {t('cancel')}
             </button>
@@ -263,9 +263,9 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
 
       {step === 'creating' && (
         <div className="py-6 text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-[#4d78ff] border-t-transparent rounded-full animate-spin mx-auto" />
-          <h2 className="text-base font-semibold text-[#f0f4ff]">{t('wizard.step2Title')}</h2>
-          <p className="text-sm text-[#85a8ff]">
+          <div className="w-8 h-8 border-2 border-brand-400 border-t-transparent rounded-full animate-spin mx-auto" />
+          <h2 className="text-base font-semibold text-brand-50">{t('wizard.step2Title')}</h2>
+          <p className="text-sm text-brand-300">
             {t('wizard.step2Subtitle', { company: targetCompany })}
           </p>
         </div>
@@ -273,8 +273,8 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
 
       {step === 'done' && createdCampaign && (
         <div className="py-4 text-center space-y-3">
-          <h2 className="text-base font-semibold text-[#f0f4ff]">{createdCampaign.name}</h2>
-          <p className="text-sm text-[#85a8ff]">{t('wizard.step3Subtitle')}</p>
+          <h2 className="text-base font-semibold text-brand-50">{createdCampaign.name}</h2>
+          <p className="text-sm text-brand-300">{t('wizard.step3Subtitle')}</p>
           <button
             onClick={openCampaign}
             style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
@@ -298,7 +298,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
             </button>
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-sm text-[#85a8ff] hover:text-[#f0f4ff] transition-colors"
+              className="px-4 py-2 rounded-lg text-sm text-brand-300 hover:text-brand-50 transition-colors"
             >
               {t('cancel')}
             </button>
@@ -323,11 +323,11 @@ function Field({
   multiline?: boolean;
 }) {
   const sharedClass =
-    'w-full rounded-lg px-3 py-2 text-sm text-[#f0f4ff] placeholder-[#4a6080] outline-none focus:border-[rgba(77,120,255,0.5)] transition-colors';
-  const sharedStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(77,120,255,0.2)' };
+    'w-full rounded-lg px-3 py-2 text-sm text-brand-50 placeholder-[#4a6080] outline-none focus:border-brand-400/50 transition-colors';
+  const sharedStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' };
   return (
     <div className="space-y-1">
-      <label className="text-xs font-medium text-[#85a8ff]">{label}</label>
+      <label className="text-xs font-medium text-brand-300">{label}</label>
       {multiline ? (
         <textarea
           value={value}

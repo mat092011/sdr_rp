@@ -6,18 +6,18 @@ export function TrainMock() {
     { role: 'user', text: "That makes sense. What if that time dropped to 20 minutes and volume tripled — would that change how you think about headcount?" },
   ];
   return (
-    <div style={{ borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
-      <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)', display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div style={{ borderRadius: 16, border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
+      <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)', display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#00d4ff', boxShadow: '0 0 8px #00d4ff', animation: 'pulse 2s infinite' }} />
         <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff' }}>Live call simulation — AI Buyer: Sarah, VP Ops</span>
       </div>
-      <div className="train-mock-scroll" style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: 220, overflowY: 'auto' }}>
+      <div style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: 220, overflowY: 'auto' }}>
         {messages.map((m, i) => (
           <div key={i} style={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
             <div style={{
               maxWidth: '80%', padding: '0.5rem 0.75rem', borderRadius: 10,
-              background: m.role === 'user' ? 'rgba(0,51,230,0.25)' : 'rgba(77,120,255,0.08)',
-              border: m.role === 'user' ? '1px solid rgba(0,51,230,0.3)' : '1px solid rgba(77,120,255,0.12)',
+              background: m.role === 'user' ? 'rgba(0,51,230,0.25)' : 'rgb(var(--brand-rgb) / 0.08)',
+              border: m.role === 'user' ? '1px solid rgba(0,51,230,0.3)' : '1px solid rgb(var(--brand-rgb) / 0.12)',
               fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: '#b9cdff', lineHeight: 1.5,
             }}>
               {m.text}
@@ -26,7 +26,7 @@ export function TrainMock() {
         ))}
       </div>
       <div style={{ padding: '0.5rem 1rem 0.75rem', display: 'flex', gap: 6 }}>
-        <div style={{ flex: 1, padding: '0.4rem 0.75rem', borderRadius: 8, background: 'rgba(77,120,255,0.06)', border: '1px solid rgba(77,120,255,0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: 'rgba(133,168,255,0.4)' }}>
+        <div style={{ flex: 1, padding: '0.4rem 0.75rem', borderRadius: 8, background: 'rgb(var(--brand-rgb) / 0.06)', border: '1px solid rgb(var(--brand-rgb) / 0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: 'rgba(133,168,255,0.4)' }}>
           Your response...
         </div>
         <button style={{ padding: '0.4rem 0.7rem', borderRadius: 8, background: 'linear-gradient(135deg, #0033e6, #0066ff)', border: 'none', cursor: 'pointer' }}>

@@ -31,7 +31,7 @@ export function HowItWorksSection() {
           <Reveal key={num} delay={i * 120}>
             <div style={{
               display: 'grid', gridTemplateColumns: '80px 1fr', gap: '2rem', alignItems: 'start',
-              padding: '2rem', borderRadius: 16, background: 'rgba(8,16,48,0.3)', border: '1px solid rgba(77,120,255,0.1)',
+              padding: '2rem', borderRadius: 16, background: 'rgba(8,16,48,0.3)', border: '1px solid rgb(var(--brand-rgb) / 0.1)',
             }}>
               <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '2.5rem', color: 'rgba(0,51,230,0.35)', lineHeight: 1 }}>
                 {num}

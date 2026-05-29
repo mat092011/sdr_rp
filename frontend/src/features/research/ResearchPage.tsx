@@ -9,19 +9,19 @@ import type { ResearchResult, Signal } from '../../types';
 
 const CARD_STYLE = {
   background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgba(77, 120, 255, 0.15)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
 };
 
 const INPUT_STYLE = {
   background: 'rgba(3, 11, 26, 0.7)',
-  border: '1px solid rgba(77, 120, 255, 0.3)',
+  border: '1px solid rgb(var(--brand-rgb) / 0.3)',
   color: '#f0f4ff',
 };
 
 export function ResearchPage() {
-  const { t } = useTranslation('research');
+  const { t, i18n } = useTranslation('research');
   const { tenant, isDemo } = useTenant();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -51,6 +51,7 @@ export function ResearchPage() {
         company,
         prospectUrl: prospectUrl || undefined,
         campaignId,
+        language: i18n.language,
       }),
     onSuccess: (data) => {
       setResult(data.data);
@@ -75,8 +76,8 @@ export function ResearchPage() {
     <div className="max-w-[min(1200px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('title')}</h1>
-          <p className="text-sm text-[#85a8ff] mt-1">{t('subtitle')}</p>
+          <h1 className="text-2xl font-bold text-brand-50">{t('title')}</h1>
+          <p className="text-sm text-brand-300 mt-1">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
@@ -96,7 +97,7 @@ export function ResearchPage() {
             >
               {t('demoUsage', { used: researchesUsedToday, limit: demoResearchLimit })}
             </div>
-            <p className="text-xs text-[#4d78ff] mt-1">{t('demoLimit')}</p>
+            <p className="text-xs text-brand-400 mt-1">{t('demoLimit')}</p>
           </div>
         )}
       </div>
@@ -106,7 +107,7 @@ export function ResearchPage() {
           className="mb-6 rounded-xl px-4 py-3"
           style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.3)' }}
         >
-          <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
+          <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
             {t('campaignActive', { name: campaign.name })}
           </p>
           <p className="text-sm text-[#b9cdff]">
@@ -120,7 +121,7 @@ export function ResearchPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+              <label className="block text-xs font-medium text-brand-300 mb-1">
                 {t('form.company')} <span className="text-red-400">{t('form.required')}</span>
               </label>
               <input
@@ -134,7 +135,7 @@ export function ResearchPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#85a8ff] mb-1">
+              <label className="block text-xs font-medium text-brand-300 mb-1">
                 {t('form.prospectUrl')} <span className="text-[#3a5299] font-normal">{t('form.optional')}</span>
               </label>
               <input
@@ -187,15 +188,15 @@ export function ResearchPage() {
       {researchMutation.isPending && (
         <div className="space-y-4 animate-pulse">
           <div className="rounded-2xl p-6" style={CARD_STYLE}>
-            <div className="h-4 rounded w-1/3 mb-3" style={{ background: 'rgba(77, 120, 255, 0.1)' }} />
-            <div className="h-3 rounded w-full mb-2" style={{ background: 'rgba(77, 120, 255, 0.08)' }} />
-            <div className="h-3 rounded w-4/5" style={{ background: 'rgba(77, 120, 255, 0.08)' }} />
+            <div className="h-4 rounded w-1/3 mb-3" style={{ background: 'rgb(var(--brand-rgb) / 0.1)' }} />
+            <div className="h-3 rounded w-full mb-2" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
+            <div className="h-3 rounded w-4/5" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
           </div>
           {[1, 2, 3].map((i) => (
             <div key={i} className="rounded-xl p-4" style={CARD_STYLE}>
-              <div className="h-3 rounded w-1/4 mb-3" style={{ background: 'rgba(77, 120, 255, 0.1)' }} />
-              <div className="h-3 rounded w-full mb-2" style={{ background: 'rgba(77, 120, 255, 0.08)' }} />
-              <div className="h-3 rounded w-3/4" style={{ background: 'rgba(77, 120, 255, 0.08)' }} />
+              <div className="h-3 rounded w-1/4 mb-3" style={{ background: 'rgb(var(--brand-rgb) / 0.1)' }} />
+              <div className="h-3 rounded w-full mb-2" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
+              <div className="h-3 rounded w-3/4" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
             </div>
           ))}
         </div>
@@ -207,7 +208,7 @@ export function ResearchPage() {
           {/* Company overview */}
           <div className="rounded-2xl p-6" style={CARD_STYLE}>
             <div className="flex items-center gap-2 mb-3">
-              <h2 className="text-lg font-semibold text-[#f0f4ff]">{result.company}</h2>
+              <h2 className="text-lg font-semibold text-brand-50">{result.company}</h2>
             </div>
             <p className="text-sm text-[#b9cdff] leading-relaxed mb-3">{result.companyOverview}</p>
             {result.outreachAngle && (
@@ -215,7 +216,7 @@ export function ResearchPage() {
                 className="rounded-lg px-3 py-2"
                 style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.25)' }}
               >
-                <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
+                <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
                   {t('result.recommendedAngle')}
                 </p>
                 <p className="text-sm text-[#b9cdff]">{result.outreachAngle}</p>
@@ -227,7 +228,7 @@ export function ResearchPage() {
           {result.signals.length > 0 ? (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-[#f0f4ff]">
+                <h3 className="text-sm font-semibold text-brand-50">
                   {t('result.signalsFound', { count: result.signals.length })}
                 </h3>
               </div>
@@ -239,7 +240,7 @@ export function ResearchPage() {
             </div>
           ) : (
             <div
-              className="text-center py-8 text-sm text-[#4d78ff] rounded-xl"
+              className="text-center py-8 text-sm text-brand-400 rounded-xl"
               style={CARD_STYLE}
             >
               {t('result.noSignals')}
@@ -253,13 +254,13 @@ export function ResearchPage() {
           className="rounded-2xl p-12 flex flex-col items-center justify-center text-center gap-2"
           style={{
             background: 'rgba(3, 11, 26, 0.4)',
-            border: '1px dashed rgba(77, 120, 255, 0.25)',
+            border: '1px dashed rgb(var(--brand-rgb) / 0.25)',
           }}
         >
-          <svg className="w-8 h-8 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-8 h-8 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <p className="text-sm text-[#4d78ff]">{t('empty')}</p>
+          <p className="text-sm text-brand-400">{t('empty')}</p>
         </div>
       )}
     </div>

@@ -1,0 +1,49 @@
+{
+  "title": "Email Sequences",
+  "subtitle": "Generate a 5-touch cold outreach sequence in seconds.",
+  "demoUsage": "{{used}}/{{limit}} emails used today",
+  "demoLimit": "Demo limit",
+  "form": {
+    "prospectHeader": "Prospect",
+    "fullName": "Full name",
+    "title": "Title",
+    "company": "Company",
+    "required": "*",
+    "optional": "(optional)",
+    "fullNamePlaceholder": "Sarah Chen",
+    "titlePlaceholder": "VP of Sales",
+    "companyPlaceholder": "Acme Corp",
+    "triggerSignal": "Trigger signal",
+    "triggerSignalPlaceholder": "What triggered this outreach? e.g. They just raised a Series B, posted a job for SDR Manager...",
+    "socialProof": "Social proof / case study",
+    "socialProofPlaceholder": "e.g. We helped HubSpot increase reply rate by 40%",
+    "sender": "Sender",
+    "senderName": "Your name",
+    "senderTitle": "Your title",
+    "senderNamePlaceholder": "Alex Johnson",
+    "senderTitlePlaceholder": "Account Executive",
+    "submit": "Generate Sequence",
+    "submitting": "Generating sequence..."
+  },
+  "errors": {
+    "prospectName": "Prospect name is required",
+    "prospectTitle": "Prospect title is required",
+    "company": "Company is required"
+  },
+  "preview": {
+    "header": "{{count}}-Email Sequence",
+    "crafting": "Crafting your sequence...",
+    "placeholder": "Your generated 5-email sequence will appear here",
+    "emailLabel": "Email {{index}}",
+    "sendDay": "Day {{day}}",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "types": {
+    "problem": "Problem Email",
+    "bubbleUp": "Bubble Up",
+    "makeItReal": "Make It Real",
+    "secondProblem": "Second Problem",
+    "breakup": "Breakup"
+  }
+}
