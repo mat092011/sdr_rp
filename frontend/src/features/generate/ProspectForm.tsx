@@ -201,7 +201,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
         <h3 className="text-sm font-semibold text-brand-50 mb-3">
           {t('form.sender')} <span className="text-[#3a5299] font-normal text-xs">{t('form.optional')}</span>
         </h3>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-medium text-brand-300 mb-1">{t('form.senderName')}</label>
             <input

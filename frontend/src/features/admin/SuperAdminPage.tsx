@@ -25,13 +25,13 @@ export function SuperAdminPage() {
         <p className="text-sm text-gray-400 mt-1">{t('superAdmin.subtitle')}</p>
       </div>
 
-      <div className="border-b border-gray-700 mb-6">
-        <nav className="flex gap-6">
+      <div className="border-b border-gray-700 mb-6 -mx-4 px-4 overflow-x-auto">
+        <nav className="flex gap-6 min-w-max">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
             >
               {tab.label}
             </button>

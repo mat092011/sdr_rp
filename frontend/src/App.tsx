@@ -82,24 +82,29 @@ function AppShellInner() {
   const location = useLocation();
   const { collapsed } = useSidebar();
   const hasSidebar = !!user && !HIDE_CHROME_PATHS.includes(location.pathname);
-  const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : undefined;
+  const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : '0px';
   const hideHeader = ['/login', '/reset-password', '/accept-invite'].includes(location.pathname);
+
+  const mainStyle = {
+    '--sidebar-w': sidebarWidth,
+    paddingTop: hideHeader ? undefined : 64,
+    transition: 'padding-left 0.2s',
+  } as React.CSSProperties;
 
   return (
     <div style={{ background: '#030b1a', minHeight: '100vh' }}>
       <DemoBanner />
       <AppHeader />
       <AppSidebar />
-      <main style={{ paddingLeft: sidebarWidth, paddingTop: hideHeader ? undefined : 64, transition: 'padding-left 0.2s' }}>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/accept-invite" element={<AcceptInvitePage />} />
-            <Route path="/" element={session ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
-            <Route path="/landing" element={<LandingPage />} />
-            <Route path="/platform" element={<PlatformPage />} />
-            <Route path="/pricing" element={<PricingPage />} />
+      <main className="md:pl-[var(--sidebar-w)]" style={mainStyle}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/accept-invite" element={<AcceptInvitePage />} />
+          <Route path="/" element={session ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
+          <Route path="/landing" element={<LandingPage />} />
+          <Route path="/platform" element={<PlatformPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
 
             {PROTECTED_ROUTES.map(({ path, element, minRole }) => (
               <Route

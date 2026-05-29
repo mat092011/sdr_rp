@@ -9,7 +9,8 @@ export function AdminMock() {
       <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
         <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: '#f0f4ff' }}>All Workspaces</div>
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', background: 'transparent' }}>
+      <div style={{ overflowX: 'auto' }}>
+      <table style={{ width: '100%', minWidth: 420, borderCollapse: 'collapse', background: 'transparent' }}>
         <thead style={{ background: 'transparent' }}>
           <tr style={{ background: 'rgb(var(--brand-rgb) / 0.04)' }}>
             {['Tenant', 'Users', 'Emails', 'Plan', 'Status'].map(h => (
@@ -34,6 +35,7 @@ export function AdminMock() {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../contexts/TenantContext';
 import { useSidebar } from '../../contexts/SidebarContext';
+import { useMediaQuery, MD_BREAKPOINT } from '../../hooks/useMediaQuery';
 import { hasRole, ROLES } from '../../lib/roles';
 
 const HIDE_CHROME_PATHS = ['/', '/landing', '/platform', '/pricing', '/login', '/reset-password', '/accept-invite'];
@@ -18,10 +20,11 @@ const SIDEBAR_ITEMS: { to: string; key: string; icon: React.ReactNode }[] = [
   { to: '/profile', key: 'sidebar.profile', icon: <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg> },
 ];
 
-function SidebarNavLink({ to, label, icon, collapsed }: { to: string; label: string; icon: React.ReactNode; collapsed: boolean }) {
+function SidebarNavLink({ to, label, icon, collapsed, onNavigate }: { to: string; label: string; icon: React.ReactNode; collapsed: boolean; onNavigate?: () => void }) {
   return (
     <NavLink
       to={to}
+      onClick={onNavigate}
       title={collapsed ? label : undefined}
       className={({ isActive }) =>
         `flex items-center gap-3 rounded-xl text-sm font-medium transition-all ${
@@ -45,7 +48,42 @@ export function AppSidebar() {
   const { user } = useAuth();
   const { role } = useTenant();
   const location = useLocation();
-  const { collapsed, toggle } = useSidebar();
+  const { collapsed, toggle, mobileOpen, closeMobile } = useSidebar();
+  const isDesktop = useMediaQuery(MD_BREAKPOINT);
+
+  // On mobile the drawer shows the full sidebar (never collapsed visually)
+  const effectiveCollapsed = isDesktop ? collapsed : false;
+
+  // Close drawer when navigating
+  useEffect(() => {
+    if (mobileOpen) closeMobile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  // Close drawer when crossing into desktop
+  useEffect(() => {
+    if (isDesktop && mobileOpen) closeMobile();
+  }, [isDesktop, mobileOpen, closeMobile]);
+
+  // Lock body scroll while drawer is open
+  useEffect(() => {
+    if (!mobileOpen || isDesktop) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen, isDesktop]);
+
+  // Close on Escape
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeMobile();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen, closeMobile]);
 
   if (!user || HIDE_CHROME_PATHS.includes(location.pathname)) return null;
 
@@ -53,77 +91,108 @@ export function AppSidebar() {
   const isSuperAdmin = hasRole(role, ROLES.SUPERADMIN);
   const onDashboard = location.pathname === '/dashboard';
 
+  const desktopWidth = collapsed ? '3.5rem' : '13rem';
+  const mobileWidth = '17rem';
+
   return (
-    <aside
-      className="fixed left-0 bottom-0 flex flex-col py-4 overflow-y-auto z-30 transition-all duration-200"
-      style={{ top: 64, width: collapsed ? '3.5rem' : '13rem', background: 'rgba(3,11,26,0.95)', borderRight: '1px solid rgb(var(--brand-rgb) / 0.12)', backdropFilter: 'blur(16px)' }}
-    >
-      <div className={`flex flex-col flex-1 ${collapsed ? 'px-1' : 'px-3'}`}>
-        {!onDashboard && !collapsed && (
-          <>
+    <>
+      {/* Backdrop — mobile only */}
+      <div
+        onClick={closeMobile}
+        aria-hidden="true"
+        className="fixed inset-0 z-30 md:hidden transition-opacity duration-200"
+        style={{
+          background: 'rgba(0,0,0,0.55)',
+          opacity: mobileOpen ? 1 : 0,
+          pointerEvents: mobileOpen ? 'auto' : 'none',
+        }}
+      />
+
+      <aside
+        role={isDesktop ? undefined : 'dialog'}
+        aria-modal={isDesktop ? undefined : mobileOpen}
+        aria-label="Navigation"
+        aria-hidden={isDesktop ? undefined : !mobileOpen}
+        className="fixed left-0 bottom-0 flex flex-col py-4 overflow-y-auto z-40 transition-all duration-200"
+        style={{
+          top: 64,
+          width: isDesktop ? desktopWidth : mobileWidth,
+          background: 'rgba(3,11,26,0.95)',
+          borderRight: '1px solid rgba(77,120,255,0.12)',
+          backdropFilter: 'blur(16px)',
+          transform: isDesktop ? undefined : `translateX(${mobileOpen ? '0' : '-100%'})`,
+        }}
+      >
+        <div className={`flex flex-col flex-1 ${effectiveCollapsed ? 'px-1' : 'px-3'}`}>
+          {!onDashboard && !effectiveCollapsed && (
+            <>
+              <NavLink
+                to="/dashboard"
+                onClick={closeMobile}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium mb-2 transition-colors"
+                style={{ color: '#85a8ff', border: '1px solid rgba(77,120,255,0.15)', background: 'rgba(77,120,255,0.06)' }}
+              >
+                <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                {t('sidebar.backToDashboard')}
+              </NavLink>
+              <div className="mb-2 mx-1" style={{ borderTop: '1px solid rgba(77,120,255,0.10)' }} />
+            </>
+          )}
+          {!onDashboard && effectiveCollapsed && (
             <NavLink
               to="/dashboard"
-              className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium mb-2 transition-colors"
-              style={{ color: '#85a8ff', border: '1px solid rgb(var(--brand-rgb) / 0.15)', background: 'rgb(var(--brand-rgb) / 0.06)' }}
+              title={t('sidebar.backToDashboard')}
+              className="flex items-center justify-center py-2 rounded-xl mb-2 transition-colors"
+              style={{ color: '#85a8ff', border: '1px solid rgba(77,120,255,0.15)', background: 'rgba(77,120,255,0.06)' }}
             >
-              <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-              {t('sidebar.backToDashboard')}
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
             </NavLink>
-            <div className="mb-2 mx-1" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.10)' }} />
-          </>
-        )}
-        {!onDashboard && collapsed && (
-          <NavLink
-            to="/dashboard"
-            title={t('sidebar.backToDashboard')}
-            className="flex items-center justify-center py-2 rounded-xl mb-2 transition-colors"
-            style={{ color: '#85a8ff', border: '1px solid rgb(var(--brand-rgb) / 0.15)', background: 'rgb(var(--brand-rgb) / 0.06)' }}
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-          </NavLink>
-        )}
+          )}
 
-        <nav className="flex flex-col gap-1">
-          {SIDEBAR_ITEMS.map((item) => (
-            <SidebarNavLink key={item.to} to={item.to} label={t(item.key)} icon={item.icon} collapsed={collapsed} />
-          ))}
-        </nav>
+          <nav className="flex flex-col gap-1">
+            {SIDEBAR_ITEMS.map((item) => (
+              <SidebarNavLink key={item.to} to={item.to} label={t(item.key)} icon={item.icon} collapsed={effectiveCollapsed} onNavigate={closeMobile} />
+            ))}
+          </nav>
 
-        {isAdmin && (
-          <>
-            <div className="my-3 mx-1" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }} />
-            {!collapsed && <p className="text-[10px] font-semibold uppercase tracking-widest px-3 mb-1" style={{ color: 'var(--brand)' }}>{t('sidebar.adminSectionLabel')}</p>}
-            <nav className="flex flex-col gap-1">
-              <SidebarNavLink collapsed={collapsed} to="/admin" label={t('sidebar.teamAdmin')} icon={<svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>} />
-            </nav>
-          </>
+          {isAdmin && (
+            <>
+              <div className="my-3 mx-1" style={{ borderTop: '1px solid rgba(77,120,255,0.12)' }} />
+              {!effectiveCollapsed && <p className="text-[10px] font-semibold uppercase tracking-widest px-3 mb-1" style={{ color: '#4d78ff' }}>{t('sidebar.adminSectionLabel')}</p>}
+              <nav className="flex flex-col gap-1">
+                <SidebarNavLink collapsed={effectiveCollapsed} onNavigate={closeMobile} to="/admin" label={t('sidebar.teamAdmin')} icon={<svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>} />
+              </nav>
+            </>
+          )}
+
+          {isSuperAdmin && (
+            <>
+              <div className="my-3 mx-1" style={{ borderTop: '1px solid rgba(77,120,255,0.12)' }} />
+              {!effectiveCollapsed && <p className="text-[10px] font-semibold uppercase tracking-widest px-3 mb-1" style={{ color: '#a78bfa' }}>{t('sidebar.superAdminSectionLabel')}</p>}
+              <nav className="flex flex-col gap-1">
+                <SidebarNavLink collapsed={effectiveCollapsed} onNavigate={closeMobile} to="/superadmin" label={t('sidebar.superAdmin')} icon={<svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>} />
+              </nav>
+            </>
+          )}
+        </div>
+
+        {/* Collapse toggle — desktop only */}
+        {isDesktop && (
+          <div className={`mt-auto pt-3 ${effectiveCollapsed ? 'px-1' : 'px-3'}`} style={{ borderTop: '1px solid rgba(77,120,255,0.10)' }}>
+            <button
+              onClick={toggle}
+              title={collapsed ? t('sidebar.expand') : t('sidebar.collapseHint')}
+              className={`w-full flex items-center rounded-xl py-2 text-sm transition-colors hover:bg-[rgba(77,120,255,0.08)] ${effectiveCollapsed ? 'justify-center px-2' : 'gap-3 px-3'}`}
+              style={{ color: '#85a8ff', border: '1px solid transparent' }}
+            >
+              <svg className="w-4 h-4 flex-shrink-0 transition-transform duration-200" style={{ transform: collapsed ? 'rotate(180deg)' : undefined }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+              </svg>
+              {!effectiveCollapsed && <span>{t('sidebar.collapse')}</span>}
+            </button>
+          </div>
         )}
-
-        {isSuperAdmin && (
-          <>
-            <div className="my-3 mx-1" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }} />
-            {!collapsed && <p className="text-[10px] font-semibold uppercase tracking-widest px-3 mb-1" style={{ color: '#a78bfa' }}>{t('sidebar.superAdminSectionLabel')}</p>}
-            <nav className="flex flex-col gap-1">
-              <SidebarNavLink collapsed={collapsed} to="/superadmin" label={t('sidebar.superAdmin')} icon={<svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>} />
-            </nav>
-          </>
-        )}
-      </div>
-
-      {/* Collapse toggle */}
-      <div className={`mt-auto pt-3 ${collapsed ? 'px-1' : 'px-3'}`} style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.10)' }}>
-        <button
-          onClick={toggle}
-          title={collapsed ? t('sidebar.expand') : t('sidebar.collapseHint')}
-          className={`w-full flex items-center rounded-xl py-2 text-sm transition-colors hover:bg-brand-400/[8%] ${collapsed ? 'justify-center px-2' : 'gap-3 px-3'}`}
-          style={{ color: '#85a8ff', border: '1px solid transparent' }}
-        >
-          <svg className="w-4 h-4 flex-shrink-0 transition-transform duration-200" style={{ transform: collapsed ? 'rotate(180deg)' : undefined }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-          </svg>
-          {!collapsed && <span>{t('sidebar.collapse')}</span>}
-        </button>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }

@@ -58,7 +58,7 @@ export function CampaignsPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-brand-50">{t('title')}</h1>
           <p className="text-sm text-brand-300 mt-1">{t('subtitle')}</p>
@@ -66,7 +66,7 @@ export function CampaignsPage() {
         <button
           onClick={() => setWizardOpen(true)}
           style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
-          className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+          className="px-4 py-2 rounded-lg text-sm font-semibold text-white whitespace-nowrap"
         >
           {t('newCampaign')}
         </button>

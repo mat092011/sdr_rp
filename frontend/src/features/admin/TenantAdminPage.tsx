@@ -100,13 +100,13 @@ export function TenantAdminPage() {
         <p className="text-sm text-gray-400 mt-1">{tenant?.name}</p>
       </div>
 
-      <div className="border-b border-gray-700 mb-6">
-        <nav className="flex gap-6">
+      <div className="border-b border-gray-700 mb-6 -mx-4 px-4 overflow-x-auto">
+        <nav className="flex gap-6 min-w-max">
           {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
             >
               {t.label}
             </button>
@@ -116,11 +116,11 @@ export function TenantAdminPage() {
 
       {activeTab === 'users' && (
         <div>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <p className="text-sm text-gray-400">{t('tenantAdmin.users.seats', { used: users.length, max: tenant?.maxUsers ?? '?' })}</p>
             <button
               onClick={() => setShowInviteModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 whitespace-nowrap"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -134,8 +134,8 @@ export function TenantAdminPage() {
           ) : users.length === 0 ? (
             <div className="text-center py-12 text-sm text-gray-500">{t('tenantAdmin.users.empty')}</div>
           ) : (
-            <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
-              <table className="w-full text-sm">
+            <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-x-auto">
+              <table className="w-full min-w-[700px] text-sm">
                 <thead className="bg-gray-800 border-b border-gray-700">
                   <tr>
                     <th className="text-left px-4 py-3 font-medium text-gray-400">{t('tenantAdmin.users.columns.name')}</th>
