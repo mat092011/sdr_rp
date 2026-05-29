@@ -97,14 +97,15 @@ function AppShellInner() {
       <AppHeader />
       <AppSidebar />
       <main className="md:pl-[var(--sidebar-w)]" style={mainStyle}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/accept-invite" element={<AcceptInvitePage />} />
-          <Route path="/" element={session ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
-          <Route path="/landing" element={<LandingPage />} />
-          <Route path="/platform" element={<PlatformPage />} />
-          <Route path="/pricing" element={<PricingPage />} />
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/accept-invite" element={<AcceptInvitePage />} />
+            <Route path="/" element={session ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
+            <Route path="/landing" element={<LandingPage />} />
+            <Route path="/platform" element={<PlatformPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
 
             {PROTECTED_ROUTES.map(({ path, element, minRole }) => (
               <Route
