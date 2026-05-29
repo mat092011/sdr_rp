@@ -105,13 +105,13 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
             </div>
           </div>
 
-          <div className="overflow-y-auto flex-1">
+          <div className="overflow-auto flex-1">
             {isLoading ? (
               <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
             ) : users.length === 0 ? (
               <div className="text-center py-12 text-sm text-gray-500">No users. Invite the first one.</div>
             ) : (
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-gray-50 border-b border-gray-200 sticky top-0">
                   <tr>
                     <th className="text-left px-4 py-3 font-medium text-gray-500">Name</th>

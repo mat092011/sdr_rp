@@ -72,15 +72,21 @@ function AppShellInner() {
   const location = useLocation();
   const { collapsed } = useSidebar();
   const hasSidebar = !!user && !HIDE_CHROME_PATHS.includes(location.pathname);
-  const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : undefined;
+  const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : '0px';
   const hideHeader = ['/login', '/reset-password', '/accept-invite'].includes(location.pathname);
+
+  const mainStyle = {
+    '--sidebar-w': sidebarWidth,
+    paddingTop: hideHeader ? undefined : 64,
+    transition: 'padding-left 0.2s',
+  } as React.CSSProperties;
 
   return (
     <div style={{ background: '#030b1a', minHeight: '100vh' }}>
       <DemoBanner />
       <AppHeader />
       <AppSidebar />
-      <main style={{ paddingLeft: sidebarWidth, paddingTop: hideHeader ? undefined : 64, transition: 'padding-left 0.2s' }}>
+      <main className="md:pl-[var(--sidebar-w)]" style={mainStyle}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />

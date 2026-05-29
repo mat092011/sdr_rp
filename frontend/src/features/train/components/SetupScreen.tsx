@@ -142,7 +142,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
         {/* Difficulty */}
         <div>
           <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">{t('setup.difficulty')}</label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {([1, 2, 3] as Difficulty[]).map((id) => {
               const borders = DIFFICULTY_BORDER[id];
               const colors = DIFFICULTY_COLORS[id];

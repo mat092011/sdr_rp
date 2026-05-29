@@ -108,17 +108,17 @@ export function CampaignDetailPage() {
       </button>
 
       {/* Title */}
-      <div className="flex items-start justify-between gap-4 mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <StatusBadge status={campaign.status} />
           </div>
-          <h1 className="text-xl font-bold text-[#f0f4ff]">{campaign.name}</h1>
+          <h1 className="text-xl font-bold text-[#f0f4ff] break-words">{campaign.name}</h1>
           {campaign.goal && (
             <p className="text-sm text-[#85a8ff] mt-1">{campaign.goal}</p>
           )}
         </div>
-        <div className="flex gap-2 flex-shrink-0">
+        <div className="flex gap-2 flex-wrap sm:flex-nowrap sm:flex-shrink-0">
           {!isCompleted ? (
             <button
               onClick={() => completeMutation.mutate()}
@@ -158,14 +158,14 @@ export function CampaignDetailPage() {
       )}
 
       {/* Mini-dashboard */}
-      <div className="grid grid-cols-3 gap-3 mb-6">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
         <MiniTile label={t('detail.miniDashboard.calls')} value={String(callsCount)} />
         <MiniTile label={t('detail.miniDashboard.emails')} value={String(emailsCount)} />
         <MiniTile label={t('detail.miniDashboard.latestGrade')} value={latestGrade ?? t('detail.miniDashboard.none')} />
       </div>
 
       {/* Action buttons */}
-      <div className="grid grid-cols-3 gap-3 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
         <ActionTile
           to={`/research?campaignId=${id}`}
           color="rgba(77,120,255,0.12)"

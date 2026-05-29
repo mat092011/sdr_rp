@@ -85,14 +85,14 @@ export function GeneratePage() {
 
   return (
     <div className="max-w-[min(960px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
-      <div className="mb-6 flex items-start justify-between">
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('title')}</h1>
           <p className="text-sm text-[#85a8ff] mt-1">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
-          <div className="flex-shrink-0 ml-4 text-right">
+          <div className="flex-shrink-0 sm:ml-4 sm:text-right">
             <div
               className={`text-sm font-medium px-3 py-1.5 rounded-lg ${
                 emailsUsedToday >= demoEmailLimit

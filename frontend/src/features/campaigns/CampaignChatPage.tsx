@@ -100,7 +100,7 @@ export function CampaignChatPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-56px)]">
+    <div className="flex flex-col h-[calc(100vh-64px)]">
       {/* Top bar */}
       <div
         style={{ borderBottom: '1px solid rgba(77,120,255,0.12)', background: 'rgba(3,11,26,0.8)' }}
@@ -158,7 +158,7 @@ export function CampaignChatPage() {
       {isComplete && (
         <div
           style={{ borderTop: '1px solid rgba(0,200,117,0.2)', background: 'rgba(0,200,117,0.06)' }}
-          className="px-4 py-3 flex items-center justify-between max-w-3xl w-full mx-auto"
+          className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 max-w-3xl w-full mx-auto"
         >
           <p className="text-sm text-[#00c875]">
             Campaign context complete — confirm to lock it in.
@@ -167,7 +167,7 @@ export function CampaignChatPage() {
             onClick={() => { setConfirming(true); confirmMutation.mutate(); }}
             disabled={confirming}
             style={{ background: 'linear-gradient(135deg, #00a060, #00c875)' }}
-            className="px-4 py-1.5 rounded-lg text-sm font-semibold text-white disabled:opacity-60"
+            className="px-4 py-1.5 rounded-lg text-sm font-semibold text-white disabled:opacity-60 whitespace-nowrap self-start sm:self-auto"
           >
             {confirming ? 'Confirming…' : 'Confirm campaign'}
           </button>

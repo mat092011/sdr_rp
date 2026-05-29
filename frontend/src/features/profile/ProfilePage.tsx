@@ -136,7 +136,7 @@ export function ProfilePage() {
       {/* Info */}
       <Section title={t('profileSection')}>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label={t('fields.email')} value={user?.email ?? ''} />
             <Field label={t('fields.role')} value={role ?? '—'} />
             <Field label={t('fields.workspace')} value={tenant?.name ?? '—'} />

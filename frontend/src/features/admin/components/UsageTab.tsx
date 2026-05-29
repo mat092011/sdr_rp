@@ -76,14 +76,14 @@ export function UsageTab() {
 
   return (
     <div>
-      <div className="flex gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
         {[
           { label: 'Emails generated', value: totals.emails },
           { label: 'Researches', value: totals.researches },
           { label: 'Calls completed', value: totals.calls },
           { label: 'Total tokens', value: totals.tokens.toLocaleString() },
         ].map(({ label, value }) => (
-          <div key={label} className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3 flex-1">
+          <div key={label} className="bg-gray-900 border border-gray-700 rounded-xl px-3 sm:px-5 py-3">
             <p className="text-xs text-gray-400">{label} (30d)</p>
             <p className="text-2xl font-bold text-white">{value}</p>
           </div>
@@ -95,8 +95,8 @@ export function UsageTab() {
       ) : summaries.length === 0 ? (
         <div className="text-center py-16 text-sm text-gray-500">No usage data in the last 30 days.</div>
       ) : (
-        <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-gray-800 border-b border-gray-700">
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-gray-400">Tenant</th>

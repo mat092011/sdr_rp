@@ -2,9 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSidebar } from '../../contexts/SidebarContext';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 
 const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
+
+const HIDE_CHROME_PATHS = ['/', '/landing', '/platform', '/pricing', '/login', '/reset-password', '/accept-invite'];
 
 const PUBLIC_PATHS = ['/', '/landing', '/platform', '/pricing'];
 
@@ -29,12 +32,14 @@ export function AppHeader() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { mobileOpen, toggleMobile } = useSidebar();
   const [scrolled, setScrolled] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const isPublicPage = PUBLIC_PATHS.includes(location.pathname);
   const isAuthenticated = !!user;
+  const hasSidebar = isAuthenticated && !HIDE_CHROME_PATHS.includes(location.pathname);
 
   const navLinks = [
     { label: t('header.navPlatform'), href: '/platform' },
@@ -74,43 +79,74 @@ export function AppHeader() {
         position: 'fixed',
         top: 0, left: 0, right: 0,
         zIndex: 100,
-        padding: '0 2rem',
+        paddingLeft: 'clamp(0.75rem, 4vw, 2rem)',
+        paddingRight: 'clamp(0.75rem, 4vw, 2rem)',
         height: 64,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: '0.75rem',
         background: scrolled || !isPublicPage ? 'rgba(3,11,26,0.92)' : 'transparent',
         backdropFilter: scrolled || !isPublicPage ? 'blur(18px)' : 'none',
         borderBottom: scrolled || !isPublicPage ? '1px solid rgba(77,120,255,0.12)' : '1px solid transparent',
-        transition: 'all 0.3s ease',
+        transition: 'background 0.3s ease, backdrop-filter 0.3s ease, border-color 0.3s ease',
       }}
     >
-      {/* Logo */}
-      <div
-        onClick={() => navigate(isAuthenticated ? '/landing' : '/')}
-        style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}
-      >
-        <div style={{
-          width: 34, height: 34, borderRadius: 10,
-          background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '0 0 16px rgba(0,51,230,0.5)',
-          flexShrink: 0,
-        }}>
-          {LOGO_SVG}
+      {/* Left: hamburger (mobile, authed only) + logo */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        {hasSidebar && (
+          <button
+            onClick={toggleMobile}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileOpen}
+            className="md:hidden flex items-center justify-center rounded-lg flex-shrink-0"
+            style={{
+              width: 40, height: 40,
+              background: mobileOpen ? 'rgba(77,120,255,0.18)' : 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(77,120,255,0.18)',
+              color: '#c8d8ff', cursor: 'pointer',
+              transition: 'background 0.15s',
+            }}
+          >
+            {mobileOpen ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            )}
+          </button>
+        )}
+
+        <div
+          onClick={() => navigate(isAuthenticated ? '/landing' : '/')}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', minWidth: 0 }}
+        >
+          <div style={{
+            width: 34, height: 34, borderRadius: 10,
+            background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            boxShadow: '0 0 16px rgba(0,51,230,0.5)',
+            flexShrink: 0,
+          }}>
+            {LOGO_SVG}
+          </div>
+          <span style={{
+            fontFamily: 'Outfit, sans-serif',
+            fontWeight: 700, fontSize: '1rem',
+            color: '#f0f4ff', letterSpacing: '0.01em',
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          }}>
+            neurobound
+          </span>
         </div>
-        <span style={{
-          fontFamily: 'Outfit, sans-serif',
-          fontWeight: 700, fontSize: '1rem',
-          color: '#f0f4ff', letterSpacing: '0.01em',
-        }}>
-          neurobound
-        </span>
       </div>
 
       {/* Right side */}
-      <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center' }}>
-        {/* Platform / Pricing links — public pages only */}
+      <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', minWidth: 0 }}>
+        {/* Platform / Pricing links — public pages only, hidden below sm */}
         {showNavLinks && navLinks.map(({ label, href }) => {
           const active = location.pathname === href;
           return (
@@ -118,6 +154,7 @@ export function AppHeader() {
               key={href}
               onClick={e => { e.preventDefault(); navigate(href); }}
               href={href}
+              className="hidden sm:inline"
               style={{
                 fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
                 color: active ? '#f0f4ff' : '#85a8ff',
@@ -141,7 +178,7 @@ export function AppHeader() {
               padding: '0.5rem 1rem', borderRadius: 10,
               background: 'rgba(77,120,255,0.12)',
               color: '#85a8ff', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
-              transition: 'all 0.2s ease',
+              transition: 'all 0.2s ease', whiteSpace: 'nowrap',
             }}
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.22)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
@@ -160,10 +197,10 @@ export function AppHeader() {
               style={{
                 display: 'flex', alignItems: 'center', gap: 8,
                 fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
-                padding: '0.4rem 0.75rem', borderRadius: 10,
+                padding: '0.4rem 0.6rem', borderRadius: 10,
                 background: dropdownOpen ? 'rgba(77,120,255,0.18)' : 'rgba(255,255,255,0.06)',
                 color: '#f0f4ff', border: '1px solid rgba(77,120,255,0.2)', cursor: 'pointer',
-                transition: 'all 0.2s ease', maxWidth: 180,
+                transition: 'all 0.2s ease',
               }}
               onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; }}
               onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.06)'; }}
@@ -176,7 +213,13 @@ export function AppHeader() {
               }}>
                 {displayName.charAt(0).toUpperCase()}
               </div>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span
+                className="hidden sm:inline"
+                style={{
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  maxWidth: 140,
+                }}
+              >
                 {displayName}
               </span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
@@ -188,7 +231,7 @@ export function AppHeader() {
             {dropdownOpen && (
               <div style={{
                 position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-                minWidth: 200, borderRadius: 12,
+                minWidth: 200, maxWidth: 'calc(100vw - 1.5rem)', borderRadius: 12,
                 background: 'rgba(8,18,40,0.97)',
                 border: '1px solid rgba(77,120,255,0.18)',
                 boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
@@ -240,10 +283,11 @@ export function AppHeader() {
             onClick={() => navigate('/login')}
             style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
-              padding: '0.5rem 1.25rem', borderRadius: 10,
+              padding: '0.5rem 1rem', borderRadius: 10,
               background: 'linear-gradient(135deg, #0033e6, #0055ff)',
               color: 'white', border: 'none', cursor: 'pointer',
               boxShadow: '0 0 20px rgba(0,51,230,0.35)', transition: 'all 0.2s ease',
+              whiteSpace: 'nowrap',
             }}
             onMouseEnter={e => {
               (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(0,51,230,0.6)';
