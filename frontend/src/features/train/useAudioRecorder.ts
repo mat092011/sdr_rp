@@ -46,8 +46,9 @@ interface AudioRecorderActions {
 }
 
 export function useAudioRecorder(
-  options: { silenceTimeoutMs?: number; lang?: string } = {},
+  options: { silenceTimeoutMs?: number | null; lang?: string } = {},
 ): AudioRecorderState & AudioRecorderActions {
+  // silenceTimeoutMs null/0/undefined → no silence auto-stop (walkie/hold modes).
   const { silenceTimeoutMs = 1200, lang = 'en-US' } = options;
 
   const [isRecording, setIsRecording] = useState(false);
@@ -189,39 +190,42 @@ export function useAudioRecorder(
         speechRecRef.current = rec;
       }
 
-      // Silence detection via AnalyserNode
-      const silenceCtx = new AudioContext();
-      silenceCtxRef.current = silenceCtx;
-      const source = silenceCtx.createMediaStreamSource(stream);
-      const analyser = silenceCtx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyserRef.current = analyser;
+      // Silence detection via AnalyserNode — only in auto mode (positive timeout).
+      // walkie/hold modes pass null so the user controls stop; skip this consumer.
+      if (silenceTimeoutMs && silenceTimeoutMs > 0) {
+        const silenceCtx = new AudioContext();
+        silenceCtxRef.current = silenceCtx;
+        const source = silenceCtx.createMediaStreamSource(stream);
+        const analyser = silenceCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        analyserRef.current = analyser;
 
-      const data = new Float32Array(analyser.fftSize);
-      recordingStartedAtRef.current = Date.now();
-      lastSpeechAtRef.current = Date.now();
+        const data = new Float32Array(analyser.fftSize);
+        recordingStartedAtRef.current = Date.now();
+        lastSpeechAtRef.current = Date.now();
 
-      silenceIntervalRef.current = setInterval(() => {
-        const an = analyserRef.current;
-        if (!an) return;
+        silenceIntervalRef.current = setInterval(() => {
+          const an = analyserRef.current;
+          if (!an) return;
 
-        an.getFloatTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
-        const rms = Math.sqrt(sum / data.length);
+          an.getFloatTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+          const rms = Math.sqrt(sum / data.length);
 
-        if (rms > SILENCE_RMS_THRESHOLD) {
-          lastSpeechAtRef.current = Date.now();
-        }
+          if (rms > SILENCE_RMS_THRESHOLD) {
+            lastSpeechAtRef.current = Date.now();
+          }
 
-        const elapsed = Date.now() - recordingStartedAtRef.current;
-        const silenceDuration = Date.now() - lastSpeechAtRef.current;
+          const elapsed = Date.now() - recordingStartedAtRef.current;
+          const silenceDuration = Date.now() - lastSpeechAtRef.current;
 
-        if (elapsed > MIN_RECORDING_BEFORE_SILENCE_MS && silenceDuration >= silenceTimeoutMs) {
-          stopRecording();
-        }
-      }, SILENCE_CHECK_INTERVAL_MS);
+          if (elapsed > MIN_RECORDING_BEFORE_SILENCE_MS && silenceDuration >= silenceTimeoutMs) {
+            stopRecording();
+          }
+        }, SILENCE_CHECK_INTERVAL_MS);
+      }
     } catch (err) {
       if (err instanceof DOMException) {
         if (err.name === 'NotAllowedError') {

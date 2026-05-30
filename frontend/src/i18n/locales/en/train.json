@@ -86,6 +86,16 @@
   "session": {
     "endCall": "End Call",
     "transcript": "Transcript",
+    "modes": {
+      "auto": "Auto",
+      "walkie": "Walkie-talkie",
+      "hold": "Hold to talk"
+    },
+    "modeHint": {
+      "auto": "Hands-free — just talk",
+      "walkie": "Tap to talk, tap to stop",
+      "hold": "Hold the button to talk"
+    },
     "connecting": "Connecting prospect...",
     "prospectAnswering": "Prospect is answering...",
     "processing": "Processing your response...",

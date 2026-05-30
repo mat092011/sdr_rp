@@ -24,6 +24,9 @@ const SPEECH_LANG: Record<string, string> = {
   uk: 'uk-UA',
 };
 
+type InputMode = 'auto' | 'walkie' | 'hold';
+const INPUT_MODES: InputMode[] = ['auto', 'walkie', 'hold'];
+
 // --- Main Train Page ---
 export function TrainPage() {
   const { t } = useTranslation('train');
@@ -69,13 +72,18 @@ export function TrainPage() {
     setActive,
     setSessionError,
   } = useCallSession();
+  // Input mode: 'auto' = hands-free (barge-in + silence auto-stop, button disabled),
+  // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
+  const [inputMode, setInputMode] = useState<InputMode>('auto');
+  const inputModeRef = useRef<InputMode>('auto');
+  inputModeRef.current = inputMode;
+
   const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
+    silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isHoldModeRef = useRef(false);
 
   const ttsQueue = useTtsQueue(audioRef);
 
@@ -87,9 +95,12 @@ export function TrainPage() {
   );
 
   const handleBargeIn = useCallback(() => {
+    // Ignore if user is already recording — re-triggering would reset the in-progress
+    // transcription and discard partials.
+    if (isRecording) return;
     abortCurrentTurn();
     void startRecording();
-  }, [abortCurrentTurn, startRecording]);
+  }, [isRecording, abortCurrentTurn, startRecording]);
 
   const bargeIn = useBargeIn(handleBargeIn);
 
@@ -108,6 +119,19 @@ export function TrainPage() {
     }
   }, [audioBlob]);
 
+  // Barge-in (auto-start) runs only in auto mode while the call is idle-active.
+  // Switching to walkie/hold releases the monitor; switching back re-arms it.
+  useEffect(() => {
+    if (inputMode === 'auto') {
+      if (session.state === 'active' && !isRecording && !isProcessing) {
+        void bargeIn.startMonitoring();
+      }
+    } else {
+      bargeIn.stopMonitoring();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputMode, session.state, isRecording, isProcessing]);
+
   const handleSubmitTurn = async (blob: Blob, preTranscript?: string | null) => {
     bargeIn.stopMonitoring();
     setIsProcessing(true);
@@ -118,8 +142,8 @@ export function TrainPage() {
     } finally {
       setIsProcessing(false);
     }
-    // Start barge-in monitoring once state returns to active (TTS queue may still be playing)
-    void bargeIn.startMonitoring();
+    // Re-arm barge-in only in auto mode (TTS queue may still be playing)
+    if (inputModeRef.current === 'auto') void bargeIn.startMonitoring();
   };
 
   const handleEndCall = () => {
@@ -174,7 +198,7 @@ export function TrainPage() {
           try {
             configureSession(config);
             await streamOpener(config);
-            void bargeIn.startMonitoring();
+            if (inputModeRef.current === 'auto') void bargeIn.startMonitoring();
           } catch {
             // error shown via sessionError
           } finally {
@@ -283,37 +307,53 @@ export function TrainPage() {
 
       {/* Controls */}
       <div className="flex flex-col items-center gap-3">
+        {/* Input mode selector */}
+        <div
+          className="inline-flex rounded-lg p-1 gap-1"
+          style={{ background: 'rgba(3, 11, 26, 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+        >
+          {INPUT_MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setInputMode(m)}
+              disabled={isRecording || isProcessingState}
+              className="px-3 py-1.5 rounded-md text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              style={{
+                background: inputMode === m ? 'rgba(0, 51, 230, 0.25)' : 'transparent',
+                border: inputMode === m ? '1px solid rgba(0, 120, 255, 0.5)' : '1px solid transparent',
+                color: inputMode === m ? '#f0f4ff' : '#85a8ff',
+              }}
+            >
+              {t(`session.modes.${m}`)}
+            </button>
+          ))}
+        </div>
+
         <HoldToRecordButton
           onPointerDown={() => {
-            if (isRecording) {
-              // tap-to-stop (toggle mode)
-              if (holdTimerRef.current) {
-                clearTimeout(holdTimerRef.current);
-                holdTimerRef.current = null;
+            if (inputMode === 'auto') return;
+            if (inputMode === 'walkie') {
+              if (isRecording) {
+                stopRecording();
+              } else {
+                // Release barge-in mic so SpeechRecognition captures cleanly.
+                bargeIn.stopMonitoring();
+                void startRecording();
               }
-              stopRecording();
               return;
             }
-            isHoldModeRef.current = false;
+            // hold (push-to-talk)
+            bargeIn.stopMonitoring();
             void startRecording();
-            holdTimerRef.current = setTimeout(() => {
-              isHoldModeRef.current = true;
-            }, 300);
           }}
           onPointerUp={() => {
-            if (holdTimerRef.current) {
-              clearTimeout(holdTimerRef.current);
-              holdTimerRef.current = null;
-            }
-            if (isHoldModeRef.current) {
-              // held long enough → stop on release
-              stopRecording();
-            }
-            // else: tap mode, keep recording until next tap
+            // Release stops only in hold mode; walkie waits for next tap.
+            if (inputMode === 'hold' && isRecording) stopRecording();
           }}
           isRecording={isRecording}
           isProcessing={isProcessingState}
-          disabled={isProcessingState}
+          disabled={inputMode === 'auto' || isProcessingState}
         />
         <p className="text-xs text-brand-400">
           {isProcessingState
@@ -322,7 +362,7 @@ export function TrainPage() {
               : t('session.processing')
             : isRecording
             ? t('session.recording')
-            : t('session.hint')}
+            : t(`session.modeHint.${inputMode}`)}
         </p>
       </div>
 

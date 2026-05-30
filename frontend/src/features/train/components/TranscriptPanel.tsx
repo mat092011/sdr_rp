@@ -15,7 +15,7 @@ export function TranscriptPanel({
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current?.scrollIntoView({ behavior: 'auto' });
   }, [transcript.length, streamingContent, interimTranscript]);
 
   if (transcript.length === 0) {
