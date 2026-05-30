@@ -17,12 +17,16 @@ interface SpeechRecognitionEventLike extends Event {
   resultIndex: number;
   results: SpeechRecognitionResultList;
 }
+interface SpeechRecognitionErrorEventLike extends Event {
+  error: string;
+  message?: string;
+}
 interface SpeechRecognitionLike extends EventTarget {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
   onresult: ((ev: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((ev: Event) => void) | null;
+  onerror: ((ev: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start(): void;
   stop(): void;
@@ -38,6 +42,7 @@ interface AudioRecorderState {
   transcriptionResult: string | null;
   interimTranscript: string;
   error: string | null;
+  speechStatus: string | null;
 }
 
 interface AudioRecorderActions {
@@ -57,6 +62,8 @@ export function useAudioRecorder(
   const [transcriptionResult, setTranscriptionResult] = useState<string | null>(null);
   const [interimTranscript, setInterimTranscript] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  // Diagnostic: last Web Speech recognition state/error (null = working or idle).
+  const [speechStatus, setSpeechStatus] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -105,6 +112,7 @@ export function useAudioRecorder(
     setAudioBlob(null);
     setTranscriptionResult(null);
     setInterimTranscript('');
+    setSpeechStatus(null);
     speechTranscriptRef.current = '';
     chunksRef.current = [];
 
@@ -164,6 +172,7 @@ export function useAudioRecorder(
         rec.continuous = true;
         rec.interimResults = true;
         rec.onresult = (event: SpeechRecognitionEventLike) => {
+          setSpeechStatus(null); // got results → Web Speech working
           let interim = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const result = event.results[i];
@@ -179,15 +188,26 @@ export function useAudioRecorder(
             (speechTranscriptRef.current ? speechTranscriptRef.current + ' ' : '') + interim,
           );
         };
-        rec.onerror = () => { /* silent — Whisper will handle */ };
+        rec.onerror = (ev: SpeechRecognitionErrorEventLike) => {
+          // Surface the reason so we know why live transcription falls back to Whisper.
+          console.warn('[SpeechRecognition] error:', ev.error, ev.message ?? '');
+          setSpeechStatus(`speech error: ${ev.error}`);
+        };
         rec.onend = () => {
           // Restart if still recording (browser stops recognition on silence)
           if (mediaRecorderRef.current?.state === 'recording') {
             try { rec.start(); } catch { /* ignore */ }
           }
         };
-        try { rec.start(); } catch { /* ignore */ }
+        try {
+          rec.start();
+        } catch (e) {
+          console.warn('[SpeechRecognition] start threw:', e);
+          setSpeechStatus(`speech start failed: ${e instanceof Error ? e.name : 'unknown'}`);
+        }
         speechRecRef.current = rec;
+      } else {
+        setSpeechStatus('speech unsupported in this browser');
       }
 
       // Silence detection via AnalyserNode — only in auto mode (positive timeout).
@@ -241,5 +261,5 @@ export function useAudioRecorder(
     }
   }, [silenceTimeoutMs, lang, stopRecording]);
 
-  return { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error, startRecording, stopRecording };
+  return { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error, speechStatus, startRecording, stopRecording };
 }

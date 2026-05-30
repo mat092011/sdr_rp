@@ -76,7 +76,7 @@ export function TrainPage() {
   // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
   const [inputMode, setInputMode] = useState<InputMode>('auto');
 
-  const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
+  const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, speechStatus, startRecording, stopRecording } = useAudioRecorder({
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
     silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
   });
@@ -373,6 +373,9 @@ export function TrainPage() {
             ? t('session.recording')
             : t(`session.modeHint.${inputMode}`)}
         </p>
+        {speechStatus && (
+          <p className="text-[11px] text-amber-400/80 font-mono">{speechStatus}</p>
+        )}
       </div>
 
       <audio ref={audioRef} className="hidden" />
