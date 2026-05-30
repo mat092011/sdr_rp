@@ -48,7 +48,7 @@ interface AudioRecorderActions {
 export function useAudioRecorder(
   options: { silenceTimeoutMs?: number; lang?: string } = {},
 ): AudioRecorderState & AudioRecorderActions {
-  const { silenceTimeoutMs = 2000, lang = 'en-US' } = options;
+  const { silenceTimeoutMs = 1200, lang = 'en-US' } = options;
 
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessingAudio, setIsProcessingAudio] = useState(false);
@@ -132,6 +132,14 @@ export function useAudioRecorder(
         const capturedTranscript = speechTranscriptRef.current.trim() || null;
         setInterimTranscript('');
         setTranscriptionResult(capturedTranscript);
+
+        // Web Speech already produced a transcript → Whisper is skipped downstream, so
+        // skip silence trimming (audio decode) entirely and submit immediately. The raw
+        // blob is unused since preTranscript wins in submitStreamingTurn.
+        if (capturedTranscript) {
+          setAudioBlob(rawBlob);
+          return;
+        }
 
         setIsProcessingAudio(true);
         const timeout = new Promise<Blob>((resolve) =>

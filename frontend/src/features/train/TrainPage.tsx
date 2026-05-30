@@ -16,6 +16,14 @@ import { TranscriptPanel } from './components/TranscriptPanel';
 import { WarmthMeter } from './components/WarmthMeter';
 import { HoldToRecordButton } from './components/HoldToRecordButton';
 
+// Map platform language codes → BCP-47 tags for the Web Speech API (rec.lang).
+// Bare 2-letter codes are unreliable for non-English recognition.
+const SPEECH_LANG: Record<string, string> = {
+  en: 'en-US',
+  ru: 'ru-RU',
+  uk: 'uk-UA',
+};
+
 // --- Main Train Page ---
 export function TrainPage() {
   const { t } = useTranslation('train');
@@ -52,7 +60,7 @@ export function TrainPage() {
     session,
     sessionRef,
     error: sessionError,
-    initiateCall,
+    configureSession,
     endCall,
     reset,
     appendUserTurn,
@@ -62,7 +70,7 @@ export function TrainPage() {
     setSessionError,
   } = useCallSession();
   const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
-    lang: session.language ?? 'en-US',
+    lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -72,7 +80,7 @@ export function TrainPage() {
   const ttsQueue = useTtsQueue(audioRef);
 
   const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
-  const { submitStreamingTurn, streamingContent, abortCurrentTurn } = useStreamingTurn(
+  const { submitStreamingTurn, streamOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
     sessionRef,
     mutations,
     ttsQueue,
@@ -164,8 +172,8 @@ export function TrainPage() {
           onStart={async (config: CallConfig) => {
           setIsProcessing(true);
           try {
-            const result = await initiateCall(config);
-            ttsQueue.enqueue(result.prospectResponse);
+            configureSession(config);
+            await streamOpener(config);
             void bargeIn.startMonitoring();
           } catch {
             // error shown via sessionError

@@ -238,10 +238,8 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
             style={INPUT_STYLE}
           >
             <option value="en" style={{ background: '#030b1a' }}>{t('setup.languages.en')}</option>
-            <option value="fr" style={{ background: '#030b1a' }}>{t('setup.languages.fr')}</option>
-            <option value="es" style={{ background: '#030b1a' }}>{t('setup.languages.es')}</option>
-            <option value="de" style={{ background: '#030b1a' }}>{t('setup.languages.de')}</option>
-            <option value="pt" style={{ background: '#030b1a' }}>{t('setup.languages.pt')}</option>
+            <option value="ru" style={{ background: '#030b1a' }}>{t('setup.languages.ru')}</option>
+            <option value="uk" style={{ background: '#030b1a' }}>{t('setup.languages.uk')}</option>
           </select>
         </div>
 

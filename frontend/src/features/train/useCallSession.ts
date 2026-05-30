@@ -78,7 +78,9 @@ export function useCallSession() {
     });
   }, []);
 
-  const initiateCall = useCallback(async (config: CallConfig): Promise<{ prospectResponse: string }> => {
+  // Populate the session from config before streaming the opener. State is set to
+  // 'processing'; the opener prospect turn is appended later via appendProspectTurn.
+  const configureSession = useCallback((config: CallConfig) => {
     setError(null);
     setSession({
       callType: config.callType,
@@ -93,37 +95,6 @@ export function useCallSession() {
       campaignContext: config.campaignContext,
       campaignId: config.campaignId,
     });
-
-    try {
-      const chatResult = await aiApi.chat({
-        callType: config.callType,
-        persona: config.persona,
-        language: config.language,
-        difficulty: config.difficulty,
-        history: [],
-        userMessage: '[CALL_CONNECTED]',
-        turnIndex: 0,
-        campaignContext: config.campaignContext,
-        campaignId: config.campaignId,
-      });
-
-      const newWarmth = Math.min(10, Math.max(0, 5 + chatResult.warmthDelta));
-
-      setSession((prev) => ({
-        ...prev,
-        transcript: [{ role: 'prospect', content: chatResult.prospectResponse, timestamp: Date.now() }],
-        warmthScore: newWarmth,
-        turnIndex: 1,
-        state: 'active',
-      }));
-
-      return { prospectResponse: chatResult.prospectResponse };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'An error occurred';
-      setError(message);
-      setSession((prev) => ({ ...prev, state: 'active' }));
-      throw err;
-    }
   }, []);
 
   const submitTurn = useCallback(
@@ -245,7 +216,7 @@ export function useCallSession() {
     sessionRef,
     error,
     startCall,
-    initiateCall,
+    configureSession,
     submitTurn,
     endCall,
     reset,

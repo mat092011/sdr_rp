@@ -15,10 +15,8 @@
     "language": "Language",
     "languages": {
       "en": "English",
-      "fr": "French",
-      "es": "Spanish",
-      "de": "German",
-      "pt": "Portuguese"
+      "ru": "Russian",
+      "uk": "Ukrainian"
     },
     "start": "Start Call"
   },
