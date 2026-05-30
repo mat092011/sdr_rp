@@ -16,23 +16,37 @@ interface SessionMutations {
   setSessionError: (msg: string | null) => void;
 }
 
+const MIN_SENTENCE_LEN = 2;
+const SOFT_LEN_CAP = 140;
+
+// Flush completed utterances to TTS as eagerly as possible for low latency.
+// A sentence ends at terminal punctuation [.!?…] followed by whitespace OR end of
+// the current buffer (so the final/only sentence of a short opener flushes immediately).
+// Language-agnostic — no uppercase lookahead, so Cyrillic streams too.
 function splitIntoSentences(buffer: string): { sentences: string[]; remainder: string } {
   const sentences: string[] = [];
-  // Split on sentence-ending punctuation followed by whitespace + uppercase
-  const re = /[.!?]+(?=\s+[A-Z])/g;
-  let lastIndex = 0;
-  let match;
+  let remainder = buffer;
 
-  while ((match = re.exec(buffer)) !== null) {
-    const end = match.index + match[0].length;
-    const sentence = buffer.slice(lastIndex, end).trim();
-    if (sentence.length >= 10) {
-      sentences.push(sentence);
-      lastIndex = end;
+  // 1. Pull off any sentence terminated by punctuation.
+  const re = /^([\s\S]*?[.!?…]+)(\s+|$)/;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(remainder)) !== null) {
+    const sentence = match[1].trim();
+    if (sentence.length >= MIN_SENTENCE_LEN) sentences.push(sentence);
+    remainder = remainder.slice(match[0].length);
+  }
+
+  // 2. Soft cap: if a run-on (no terminator) grows too long, flush at the last space.
+  if (remainder.length > SOFT_LEN_CAP) {
+    const cut = remainder.lastIndexOf(' ', SOFT_LEN_CAP);
+    if (cut >= MIN_SENTENCE_LEN) {
+      const chunk = remainder.slice(0, cut).trim();
+      if (chunk.length >= MIN_SENTENCE_LEN) sentences.push(chunk);
+      remainder = remainder.slice(cut + 1);
     }
   }
 
-  return { sentences, remainder: buffer.slice(lastIndex) };
+  return { sentences, remainder };
 }
 
 export function useStreamingTurn(

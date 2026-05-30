@@ -83,8 +83,11 @@ export function useBargeIn(
           consecutiveRef.current++;
           if (consecutiveRef.current >= opts.consecutiveFrames) {
             firedRef.current = true;
-            onBargeInRef.current();
+            // Release this monitor's mic/AudioContext BEFORE the callback starts
+            // recording, so SpeechRecognition gets a clean, uncontended capture
+            // (otherwise interim transcription is starved).
             stopMonitoring();
+            onBargeInRef.current();
             return;
           }
         } else {

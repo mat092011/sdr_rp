@@ -122,11 +122,10 @@ export function TrainPage() {
   // Barge-in (auto-start) runs only in auto mode while the call is idle-active.
   // Switching to walkie/hold releases the monitor; switching back re-arms it.
   useEffect(() => {
-    if (inputMode === 'auto') {
-      if (session.state === 'active' && !isRecording && !isProcessing) {
-        void bargeIn.startMonitoring();
-      }
+    if (inputMode === 'auto' && session.state === 'active' && !isRecording && !isProcessing) {
+      void bargeIn.startMonitoring();
     } else {
+      // Any other state (walkie/hold, recording, processing, completed/ended) → disarm.
       bargeIn.stopMonitoring();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -147,6 +146,11 @@ export function TrainPage() {
   };
 
   const handleEndCall = () => {
+    // Tear down all live audio so the user can't be pulled back into the call.
+    bargeIn.stopMonitoring();
+    abortCurrentTurn();
+    if (isRecording) stopRecording();
+    ttsQueue.reset();
     endCall();
   };
 
