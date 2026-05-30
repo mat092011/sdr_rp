@@ -6,8 +6,10 @@ interface BargeInOptions {
 }
 
 const DEFAULTS: BargeInOptions = {
-  thresholdRms: 0.02,
-  consecutiveFrames: 3,
+  // Higher bar so background noise doesn't trigger: louder (RMS) + sustained longer
+  // (~6 frames ≈ 100ms of continuous sound above threshold).
+  thresholdRms: 0.06,
+  consecutiveFrames: 6,
 };
 
 export function useBargeIn(
