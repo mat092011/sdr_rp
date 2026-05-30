@@ -51,10 +51,17 @@ interface AudioRecorderActions {
 }
 
 export function useAudioRecorder(
-  options: { silenceTimeoutMs?: number | null; lang?: string } = {},
+  options: {
+    silenceTimeoutMs?: number | null;
+    lang?: string;
+    // Fallback live transcription: when Web Speech yields nothing (e.g. network-blocked),
+    // the growing audio is sent here every ~interimMs to show live-ish interim text.
+    transcribeChunk?: (blob: Blob) => Promise<string>;
+    interimMs?: number;
+  } = {},
 ): AudioRecorderState & AudioRecorderActions {
   // silenceTimeoutMs null/0/undefined → no silence auto-stop (walkie/hold modes).
-  const { silenceTimeoutMs = 1200, lang = 'en-US' } = options;
+  const { silenceTimeoutMs = 1200, lang = 'en-US', transcribeChunk, interimMs = 1200 } = options;
 
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessingAudio, setIsProcessingAudio] = useState(false);
@@ -77,6 +84,14 @@ export function useAudioRecorder(
 
   const speechRecRef = useRef<SpeechRecognitionLike | null>(null);
   const speechTranscriptRef = useRef<string>('');
+  // Set when a fatal recognition error occurs (network/permission/etc.) so we stop
+  // the onend→restart loop instead of hammering and freezing the page.
+  const speechFatalRef = useRef<boolean>(false);
+  // Web Speech is actively producing results → don't run the Whisper interim fallback.
+  const speechWorkingRef = useRef<boolean>(false);
+  // Chunked-Whisper interim fallback state.
+  const interimIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const interimBusyRef = useRef<boolean>(false);
 
   const cleanupSilenceDetection = useCallback(() => {
     if (silenceIntervalRef.current !== null) {
@@ -98,14 +113,23 @@ export function useAudioRecorder(
     }
   }, []);
 
+  const stopInterimTranscription = useCallback(() => {
+    if (interimIntervalRef.current !== null) {
+      clearInterval(interimIntervalRef.current);
+      interimIntervalRef.current = null;
+    }
+    interimBusyRef.current = false;
+  }, []);
+
   const stopRecording = useCallback(() => {
     cleanupSilenceDetection();
     stopSpeechRecognition();
+    stopInterimTranscription();
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
-  }, [cleanupSilenceDetection, stopSpeechRecognition]);
+  }, [cleanupSilenceDetection, stopSpeechRecognition, stopInterimTranscription]);
 
   const startRecording = useCallback(async () => {
     setError(null);
@@ -114,6 +138,8 @@ export function useAudioRecorder(
     setInterimTranscript('');
     setSpeechStatus(null);
     speechTranscriptRef.current = '';
+    speechFatalRef.current = false;
+    speechWorkingRef.current = false;
     chunksRef.current = [];
 
     try {
@@ -134,6 +160,7 @@ export function useAudioRecorder(
       };
 
       recorder.onstop = () => {
+        stopInterimTranscription();
         const rawBlob = new Blob(chunksRef.current, { type: mimeType || 'audio/webm' });
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
@@ -173,6 +200,7 @@ export function useAudioRecorder(
         rec.interimResults = true;
         rec.onresult = (event: SpeechRecognitionEventLike) => {
           setSpeechStatus(null); // got results → Web Speech working
+          speechWorkingRef.current = true; // suppress Whisper interim fallback
           let interim = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const result = event.results[i];
@@ -192,10 +220,13 @@ export function useAudioRecorder(
           // Surface the reason so we know why live transcription falls back to Whisper.
           console.warn('[SpeechRecognition] error:', ev.error, ev.message ?? '');
           setSpeechStatus(`speech error: ${ev.error}`);
+          // Fatal errors won't recover by restarting — flag so onend stops looping.
+          const FATAL = ['network', 'not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'];
+          if (FATAL.includes(ev.error)) speechFatalRef.current = true;
         };
         rec.onend = () => {
-          // Restart if still recording (browser stops recognition on silence)
-          if (mediaRecorderRef.current?.state === 'recording') {
+          // Restart only if still recording AND no fatal error (avoid crash loop).
+          if (!speechFatalRef.current && mediaRecorderRef.current?.state === 'recording') {
             try { rec.start(); } catch { /* ignore */ }
           }
         };
@@ -208,6 +239,31 @@ export function useAudioRecorder(
         speechRecRef.current = rec;
       } else {
         setSpeechStatus('speech unsupported in this browser');
+      }
+
+      // Chunked-Whisper interim fallback — live-ish text when Web Speech yields nothing
+      // (network-blocked / unsupported). Transcribes the growing audio every interimMs.
+      // Display only; the accurate final transcript is produced on submit.
+      if (transcribeChunk) {
+        interimIntervalRef.current = setInterval(() => {
+          if (speechWorkingRef.current || interimBusyRef.current) return;
+          if (chunksRef.current.length === 0) return;
+          if (mediaRecorderRef.current?.state !== 'recording') return;
+          interimBusyRef.current = true;
+          const blob = new Blob(chunksRef.current.slice(), { type: mimeType || 'audio/webm' });
+          void transcribeChunk(blob)
+            .then((text) => {
+              if (
+                text &&
+                !speechWorkingRef.current &&
+                mediaRecorderRef.current?.state === 'recording'
+              ) {
+                setInterimTranscript(text);
+              }
+            })
+            .catch(() => { /* drop this tick */ })
+            .finally(() => { interimBusyRef.current = false; });
+        }, interimMs);
       }
 
       // Silence detection via AnalyserNode — only in auto mode (positive timeout).
@@ -259,7 +315,7 @@ export function useAudioRecorder(
         setError('An unexpected error occurred while accessing the microphone.');
       }
     }
-  }, [silenceTimeoutMs, lang, stopRecording]);
+  }, [silenceTimeoutMs, lang, stopRecording, stopInterimTranscription, transcribeChunk, interimMs]);
 
   return { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error, speechStatus, startRecording, stopRecording };
 }

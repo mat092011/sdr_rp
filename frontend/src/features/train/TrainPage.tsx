@@ -10,7 +10,7 @@ import { useTtsQueue } from './useTtsQueue';
 import { useStreamingTurn } from './useStreamingTurn';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery } from '@tanstack/react-query';
-import { usageApi, campaignApi } from '../../api/gateway';
+import { usageApi, campaignApi, aiApi } from '../../api/gateway';
 import { SetupScreen, CARD_STYLE } from './components/SetupScreen';
 import { TranscriptPanel } from './components/TranscriptPanel';
 import { WarmthMeter } from './components/WarmthMeter';
@@ -76,9 +76,16 @@ export function TrainPage() {
   // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
   const [inputMode, setInputMode] = useState<InputMode>('auto');
 
-  const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, speechStatus, startRecording, stopRecording } = useAudioRecorder({
+  // Fallback live transcription source (used when browser Web Speech is unavailable).
+  const transcribeChunk = useCallback(
+    (blob: Blob) => aiApi.transcribe(blob).then((r) => r.text),
+    [],
+  );
+
+  const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
     silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
+    transcribeChunk,
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -373,9 +380,6 @@ export function TrainPage() {
             ? t('session.recording')
             : t(`session.modeHint.${inputMode}`)}
         </p>
-        {speechStatus && (
-          <p className="text-[11px] text-amber-400/80 font-mono">{speechStatus}</p>
-        )}
       </div>
 
       <audio ref={audioRef} className="hidden" />
