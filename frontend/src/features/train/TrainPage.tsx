@@ -75,8 +75,6 @@ export function TrainPage() {
   // Input mode: 'auto' = hands-free (barge-in + silence auto-stop, button disabled),
   // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
   const [inputMode, setInputMode] = useState<InputMode>('auto');
-  const inputModeRef = useRef<InputMode>('auto');
-  inputModeRef.current = inputMode;
 
   const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
@@ -122,14 +120,22 @@ export function TrainPage() {
   // Barge-in (auto-start) runs only in auto mode while the call is idle-active.
   // Switching to walkie/hold releases the monitor; switching back re-arms it.
   useEffect(() => {
-    if (inputMode === 'auto' && session.state === 'active' && !isRecording && !isProcessing) {
+    // Only arm barge-in when the prospect's TTS has finished — otherwise the mic
+    // hears the speaker output and the AI transcribes itself.
+    if (
+      inputMode === 'auto' &&
+      session.state === 'active' &&
+      !isRecording &&
+      !isProcessing &&
+      !ttsQueue.isPlaying
+    ) {
       void bargeIn.startMonitoring();
     } else {
-      // Any other state (walkie/hold, recording, processing, completed/ended) → disarm.
+      // Any other state (walkie/hold, recording, processing, TTS playing, ended) → disarm.
       bargeIn.stopMonitoring();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inputMode, session.state, isRecording, isProcessing]);
+  }, [inputMode, session.state, isRecording, isProcessing, ttsQueue.isPlaying]);
 
   const handleSubmitTurn = async (blob: Blob, preTranscript?: string | null) => {
     bargeIn.stopMonitoring();
@@ -141,8 +147,7 @@ export function TrainPage() {
     } finally {
       setIsProcessing(false);
     }
-    // Re-arm barge-in only in auto mode (TTS queue may still be playing)
-    if (inputModeRef.current === 'auto') void bargeIn.startMonitoring();
+    // Barge-in re-arms via the mode-sync effect once the prospect's TTS finishes.
   };
 
   const handleEndCall = () => {
@@ -202,7 +207,7 @@ export function TrainPage() {
           try {
             configureSession(config);
             await streamOpener(config);
-            if (inputModeRef.current === 'auto') void bargeIn.startMonitoring();
+            // Barge-in is armed by the mode-sync effect once the opener TTS finishes.
           } catch {
             // error shown via sessionError
           } finally {
