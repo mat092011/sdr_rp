@@ -282,7 +282,23 @@ export async function* chatCompleteStream(
   throw new Error(`Unsupported provider: ${provider}`);
 }
 
-export async function transcribe(tenantId: string, audioBuffer: Buffer, filename: string): Promise<{ text: string }> {
+// Below this, the clip is almost certainly silence/an empty container — Whisper would
+// "hallucinate" a stock phrase from its training data (e.g. the Korean MBC News sign-off).
+const MIN_AUDIO_BYTES = 1200;
+// CJK / Hangul range — if the call language is Latin/Cyrillic but Whisper returns these,
+// it's a hallucination, not speech.
+const CJK_RE = /[぀-ヿ㐀-䶿一-鿿가-힯]/;
+const CJK_LANGS = new Set(['ja', 'ko', 'zh']);
+
+export async function transcribe(
+  tenantId: string,
+  audioBuffer: Buffer,
+  filename: string,
+  language?: string,
+): Promise<{ text: string }> {
+  // Don't even call Whisper on near-empty audio — it returns garbage on silence.
+  if (audioBuffer.length < MIN_AUDIO_BYTES) return { text: '' };
+
   const apiKey = await resolveApiKey(tenantId, 'openai');
   const client = new OpenAI({ apiKey });
 
@@ -290,9 +306,16 @@ export async function transcribe(tenantId: string, audioBuffer: Buffer, filename
   const response = await client.audio.transcriptions.create({
     model: 'whisper-1',
     file,
+    // Language hint stops Whisper drifting into another language on quiet input.
+    ...(language ? { language } : {}),
+    temperature: 0,
   });
 
-  return { text: response.text };
+  const text = response.text ?? '';
+  // Safety net: non-CJK call but CJK output → hallucination, drop it.
+  if (language && !CJK_LANGS.has(language) && CJK_RE.test(text)) return { text: '' };
+
+  return { text };
 }
 
 export async function textToSpeech(

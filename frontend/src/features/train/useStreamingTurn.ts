@@ -148,7 +148,7 @@ export function useStreamingTurn(
       try {
         const userText = preTranscript?.trim()
           ? preTranscript.trim()
-          : (await aiApi.transcribe(audioBlob)).text;
+          : (await aiApi.transcribe(audioBlob, language)).text;
         mutations.appendUserTurn(userText);
 
         const history = prevTranscript.map((turn) => ({

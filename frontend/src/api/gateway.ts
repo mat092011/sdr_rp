@@ -290,9 +290,12 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  transcribe: async (audioBlob: Blob): Promise<{ text: string }> => {
+  transcribe: async (audioBlob: Blob, language?: string): Promise<{ text: string }> => {
     const token = await getToken();
     const formData = new FormData();
+    // Append language BEFORE the file so the gateway has it in data.fields while streaming
+    // the file part. Biases Whisper to the call language → no cross-language hallucinations.
+    if (language) formData.append('language', language);
     formData.append('file', audioBlob, 'audio.webm');
 
     const res = await fetch(`${GATEWAY_URL}/ai/transcribe`, {

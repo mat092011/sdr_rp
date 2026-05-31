@@ -21,7 +21,15 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
     const audioBuffer = Buffer.concat(chunks);
     const filename = data.filename || 'audio.webm';
 
-    const result = await transcribe(tenant.id, audioBuffer, filename);
+    // Optional language hint (sent before the file in the multipart body) — biases Whisper
+    // to the call language so it doesn't hallucinate stock phrases in other languages.
+    const langField = data.fields?.language;
+    const language =
+      langField && !Array.isArray(langField) && langField.type === 'field'
+        ? String(langField.value)
+        : undefined;
+
+    const result = await transcribe(tenant.id, audioBuffer, filename, language);
     const durationSeconds = Math.round(audioBuffer.length / 16000); // rough estimate
 
     await track({

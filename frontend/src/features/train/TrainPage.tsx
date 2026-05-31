@@ -78,8 +78,8 @@ export function TrainPage() {
 
   // Fallback live transcription source (used when browser Web Speech is unavailable).
   const transcribeChunk = useCallback(
-    (blob: Blob) => aiApi.transcribe(blob).then((r) => r.text),
-    [],
+    (blob: Blob) => aiApi.transcribe(blob, sessionRef.current.language).then((r) => r.text),
+    [sessionRef],
   );
 
   const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
@@ -289,6 +289,9 @@ export function TrainPage() {
   // opener text finishing and its TTS audio actually playing.
   const isProcessingState =
     session.state === 'processing' || isProcessing || isProcessingAudio || (openerLoading && !ttsQueue.isPlaying);
+  // The opener text streams in well before its audio. Keep it hidden (loader only) until the
+  // voice actually starts, so text and audio reveal together. Only ever true during the opener.
+  const hideOpenerText = openerLoading && !ttsQueue.isPlaying;
   const callTypeLabel = session.callType
     ? t(`callTypes.${session.callType}`, { defaultValue: session.callType.replace(/_/g, ' ') })
     : '';
@@ -339,8 +342,8 @@ export function TrainPage() {
           <span className="text-xs font-medium text-brand-300">{t('session.transcript')}</span>
         </div>
         <TranscriptPanel
-          transcript={session.transcript}
-          streamingContent={streamingContent || undefined}
+          transcript={hideOpenerText ? [] : session.transcript}
+          streamingContent={hideOpenerText ? undefined : streamingContent || undefined}
           interimTranscript={isRecording ? interimTranscript : undefined}
         />
       </div>
