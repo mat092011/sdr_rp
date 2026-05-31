@@ -27,8 +27,7 @@ export function PlatformPage() {
     { val: 'SOC 2', label: t('platform.pills.soc2') },
   ];
 
-  const rowKeys = ['generate', 'research', 'train', 'admin'] as const;
-  type RowKey = (typeof rowKeys)[number];
+  type RowKey = 'generate' | 'research' | 'train' | 'admin';
   const getCaps = (key: RowKey) =>
     t(`platform.rows.${key}.caps`, { returnObjects: true }) as string[];
 
