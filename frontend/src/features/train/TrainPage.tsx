@@ -93,10 +93,29 @@ export function TrainPage() {
   const ttsQueue = useTtsQueue(audioRef);
 
   const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
-  const { submitStreamingTurn, streamOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
+  const { submitStreamingTurn, streamOpener, prefetchOpener, commitOpener, discardPrefetch, streamingContent, abortCurrentTurn } = useStreamingTurn(
     sessionRef,
     mutations,
     ttsQueue,
+  );
+
+  // Fingerprint the bits of config that determine the opener; used to match a speculative
+  // prefetch against the config the user actually starts with.
+  const configKey = useCallback(
+    (c: CallConfig) =>
+      JSON.stringify([c.callType, c.persona, c.language, c.difficulty, c.campaignId ?? null]),
+    [],
+  );
+
+  // Speculative opener prefetch from the setup screen. Skipped in demo mode: demo tenants
+  // have a tiny daily call quota, and a speculative call could exhaust it (or 429 the real
+  // Start). Each prefetch is a real, tracked AI + TTS call for paid tenants.
+  const handlePrefetch = useCallback(
+    (config: CallConfig) => {
+      if (isDemo) return;
+      prefetchOpener(config, configKey(config));
+    },
+    [isDemo, prefetchOpener, configKey],
   );
 
   const handleBargeIn = useCallback(() => {
@@ -123,6 +142,9 @@ export function TrainPage() {
       void handleSubmitTurn(audioBlob, transcriptionResult);
     }
   }, [audioBlob]);
+
+  // Abort any pending opener prefetch if the user leaves before starting.
+  useEffect(() => () => discardPrefetch(), [discardPrefetch]);
 
   // Barge-in (auto-start) runs only in auto mode while the call is idle-active.
   // Switching to walkie/hold releases the monitor; switching back re-arms it.
@@ -209,11 +231,20 @@ export function TrainPage() {
           campaignName={campaign?.name}
           campaignContext={campaignContext}
           campaignId={campaignId ?? undefined}
+          onConfigPrefetch={handlePrefetch}
           onStart={async (config: CallConfig) => {
           setIsProcessing(true);
           try {
             configureSession(config);
-            await streamOpener(config);
+            // If a matching prefetch is ready, commit it (releases buffered opener audio)
+            // and seed the session from it. Otherwise generate the opener live.
+            const cached = await commitOpener(configKey(config));
+            if (cached) {
+              appendProspectTurn(cached.text, cached.warmthDelta);
+              setActive();
+            } else {
+              await streamOpener(config);
+            }
             // Barge-in is armed by the mode-sync effect once the opener TTS finishes.
           } catch {
             // error shown via sessionError

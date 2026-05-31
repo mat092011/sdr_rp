@@ -276,6 +276,21 @@ https://supabase.com/dashboard/project/lxpjkfjufpybvdixcwrg
 supabase db remote commit       # pull remote schema changes back
 ```
 
+### Train prompts (live `train_prompts` table)
+
+The call-simulator prompts are edited at runtime (admin UI) and live in the DB, not the
+repo migrations. Helper scripts (run from `gateway/`, use `gateway/.env`):
+
+```bash
+npm run dump-prompts            # export live rows -> train_prompts.dump.{json,md} (git-ignored)
+npm run update-prompts          # DRY RUN — preview edits from scripts/prompt-edits.ts
+npm run update-prompts -- --apply   # write edits to live DB
+```
+
+`update-prompts` is idempotent (targeted replacements + full-text overwrites from
+`scripts/fixtures/*.txt`, also git-ignored). Always `dump-prompts` first — that file is your
+backup/rollback.
+
 ---
 
 ## Environment variables
@@ -346,6 +361,20 @@ Repo → Settings → Deploy Keys → delete + add new. Update `/home/deploy/.ss
 2. Add public key to `/home/deploy/.ssh/authorized_keys`
 3. Remove old line from `authorized_keys`
 4. Update `SSH_PRIVATE_KEY` GitHub secret
+
+---
+
+## Knowledge graph (graphify)
+
+The repo has a code knowledge graph in `graphify-out/` (git-ignored). Refresh it after
+code changes — AST-only, no API cost:
+
+```bash
+python -m graphify update .      # the `graphify` bin is not on PATH here
+```
+
+Rebuilds `graph.json`, `graph.html`, and `GRAPH_REPORT.md`. For doc/paper/image changes use
+`/graphify --update` in the AI assistant instead.
 
 ---
 
