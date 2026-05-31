@@ -77,14 +77,11 @@ export function useTtsQueue(audioRef: RefObject<HTMLAudioElement | null>, voice:
   const nextPlayIndex = useRef(0);
   const isPlayingRef = useRef(false);
   const resetRequestedRef = useRef(false);
-  // When primed, enqueue still fetches/buffers audio but playback is held back until
-  // release() — used to speculatively prefetch the opener during the setup screen.
-  const primedRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
 
   const tryPlayOrdered = useCallback(() => {
-    if (!audioRef.current || isPlayingRef.current || resetRequestedRef.current || primedRef.current) return;
+    if (!audioRef.current || isPlayingRef.current || resetRequestedRef.current) return;
 
     const idx = nextPlayIndex.current;
     if (idx >= nextEnqueueIndex.current) return;
@@ -178,20 +175,8 @@ export function useTtsQueue(audioRef: RefObject<HTMLAudioElement | null>, voice:
     isPlayingRef.current = false;
     setIsPlaying(false);
 
-    primedRef.current = false;
     resetRequestedRef.current = false;
   }, [audioRef]);
 
-  // Hold playback while still fetching/buffering enqueued audio (speculative prefetch).
-  const prime = useCallback(() => {
-    primedRef.current = true;
-  }, []);
-
-  // Release the hold and start playing whatever has buffered, in order.
-  const release = useCallback(() => {
-    primedRef.current = false;
-    tryPlayOrdered();
-  }, [tryPlayOrdered]);
-
-  return { enqueue, reset, prime, release, isPlaying };
+  return { enqueue, reset, isPlaying };
 }

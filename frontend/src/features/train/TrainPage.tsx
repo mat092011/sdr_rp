@@ -88,34 +88,19 @@ export function TrainPage() {
     transcribeChunk,
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  // True from Start click until the opener's TTS audio actually begins playing — the LLM
+  // text can finish well before the audio arrives, so this keeps a loader up in that gap.
+  const [openerLoading, setOpenerLoading] = useState(false);
+  const openerWatchdog = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   const ttsQueue = useTtsQueue(audioRef);
 
   const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
-  const { submitStreamingTurn, streamOpener, prefetchOpener, commitOpener, discardPrefetch, streamingContent, abortCurrentTurn } = useStreamingTurn(
+  const { submitStreamingTurn, streamOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
     sessionRef,
     mutations,
     ttsQueue,
-  );
-
-  // Fingerprint the bits of config that determine the opener; used to match a speculative
-  // prefetch against the config the user actually starts with.
-  const configKey = useCallback(
-    (c: CallConfig) =>
-      JSON.stringify([c.callType, c.persona, c.language, c.difficulty, c.campaignId ?? null]),
-    [],
-  );
-
-  // Speculative opener prefetch from the setup screen. Skipped in demo mode: demo tenants
-  // have a tiny daily call quota, and a speculative call could exhaust it (or 429 the real
-  // Start). Each prefetch is a real, tracked AI + TTS call for paid tenants.
-  const handlePrefetch = useCallback(
-    (config: CallConfig) => {
-      if (isDemo) return;
-      prefetchOpener(config, configKey(config));
-    },
-    [isDemo, prefetchOpener, configKey],
   );
 
   const handleBargeIn = useCallback(() => {
@@ -143,8 +128,16 @@ export function TrainPage() {
     }
   }, [audioBlob]);
 
-  // Abort any pending opener prefetch if the user leaves before starting.
-  useEffect(() => () => discardPrefetch(), [discardPrefetch]);
+  // Opener audio started → drop the loader and cancel the safety watchdog.
+  useEffect(() => {
+    if (ttsQueue.isPlaying) {
+      setOpenerLoading(false);
+      if (openerWatchdog.current) {
+        clearTimeout(openerWatchdog.current);
+        openerWatchdog.current = null;
+      }
+    }
+  }, [ttsQueue.isPlaying]);
 
   // Barge-in (auto-start) runs only in auto mode while the call is idle-active.
   // Switching to walkie/hold releases the monitor; switching back re-arms it.
@@ -185,6 +178,8 @@ export function TrainPage() {
     abortCurrentTurn();
     if (isRecording) stopRecording();
     ttsQueue.reset();
+    setOpenerLoading(false);
+    if (openerWatchdog.current) { clearTimeout(openerWatchdog.current); openerWatchdog.current = null; }
     endCall();
   };
 
@@ -231,25 +226,21 @@ export function TrainPage() {
           campaignName={campaign?.name}
           campaignContext={campaignContext}
           campaignId={campaignId ?? undefined}
-          onConfigPrefetch={handlePrefetch}
           onStart={async (config: CallConfig) => {
           setIsProcessing(true);
+          setOpenerLoading(true);
           try {
             configureSession(config);
-            // If a matching prefetch is ready, commit it (releases buffered opener audio)
-            // and seed the session from it. Otherwise generate the opener live.
-            const cached = await commitOpener(configKey(config));
-            if (cached) {
-              appendProspectTurn(cached.text, cached.warmthDelta);
-              setActive();
-            } else {
-              await streamOpener(config);
-            }
+            await streamOpener(config);
             // Barge-in is armed by the mode-sync effect once the opener TTS finishes.
           } catch {
             // error shown via sessionError
+            setOpenerLoading(false);
           } finally {
             setIsProcessing(false);
+            // Safety net: if TTS never yields audio, don't leave the loader spinning.
+            if (openerWatchdog.current) clearTimeout(openerWatchdog.current);
+            openerWatchdog.current = window.setTimeout(() => setOpenerLoading(false), 8000);
           }
         }} />
       </>
@@ -294,8 +285,10 @@ export function TrainPage() {
     );
   }
 
-  // Active / processing call
-  const isProcessingState = session.state === 'processing' || isProcessing || isProcessingAudio;
+  // Active / processing call. openerLoading keeps the loader up through the gap between the
+  // opener text finishing and its TTS audio actually playing.
+  const isProcessingState =
+    session.state === 'processing' || isProcessing || isProcessingAudio || (openerLoading && !ttsQueue.isPlaying);
   const callTypeLabel = session.callType
     ? t(`callTypes.${session.callType}`, { defaultValue: session.callType.replace(/_/g, ' ') })
     : '';
@@ -404,7 +397,7 @@ export function TrainPage() {
         />
         <p className="text-xs text-brand-400">
           {isProcessingState
-            ? session.transcript.length === 0
+            ? session.transcript.length === 0 || (openerLoading && !ttsQueue.isPlaying)
               ? t('session.prospectAnswering')
               : t('session.processing')
             : isRecording

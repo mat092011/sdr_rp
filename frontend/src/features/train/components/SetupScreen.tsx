@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../../types';
@@ -41,9 +41,6 @@ const DIFFICULTY_KEY: Record<Difficulty, 'warm' | 'realistic' | 'brutal'> = {
 
 interface SetupScreenProps {
   onStart: (config: CallConfig) => void;
-  // Called (debounced) whenever the config settles, so the opener can be prefetched
-  // speculatively before the user clicks Start. Optional — no-op when omitted.
-  onConfigPrefetch?: (config: CallConfig) => void;
   initialPersona?: { name: string; title: string; company: string };
   initialCallType?: CallType;
   initialDifficulty?: Difficulty;
@@ -52,7 +49,7 @@ interface SetupScreenProps {
   campaignId?: string;
 }
 
-export function SetupScreen({ onStart, onConfigPrefetch, initialPersona, initialCallType, initialDifficulty, campaignName, campaignContext, campaignId }: SetupScreenProps) {
+export function SetupScreen({ onStart, initialPersona, initialCallType, initialDifficulty, campaignName, campaignContext, campaignId }: SetupScreenProps) {
   const { t } = useTranslation('train');
   const [callType, setCallType] = useState<CallType>(initialCallType ?? 'cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty ?? 2);
@@ -61,30 +58,20 @@ export function SetupScreen({ onStart, onConfigPrefetch, initialPersona, initial
   const [personaTitle, setPersonaTitle] = useState(initialPersona?.title ?? '');
   const [personaCompany, setPersonaCompany] = useState(initialPersona?.company ?? '');
 
-  const buildConfig = useCallback((): CallConfig => ({
-    callType,
-    persona: {
-      name: personaName || 'Alex Morgan',
-      title: personaTitle || 'VP of Sales',
-      company: personaCompany || 'Prospect Corp',
-    },
-    language,
-    difficulty,
-    campaignContext,
-    campaignId,
-  }), [callType, personaName, personaTitle, personaCompany, language, difficulty, campaignContext, campaignId]);
-
   const handleStart = () => {
-    onStart(buildConfig());
+    onStart({
+      callType,
+      persona: {
+        name: personaName || 'Alex Morgan',
+        title: personaTitle || 'VP of Sales',
+        company: personaCompany || 'Prospect Corp',
+      },
+      language,
+      difficulty,
+      campaignContext,
+      campaignId,
+    });
   };
-
-  // Debounced speculative prefetch: once the config has been stable for a moment, warm the
-  // opener so it plays near-instantly on Start. Re-fires (cancelling the prior) on any change.
-  useEffect(() => {
-    if (!onConfigPrefetch) return;
-    const id = setTimeout(() => onConfigPrefetch(buildConfig()), 1200);
-    return () => clearTimeout(id);
-  }, [onConfigPrefetch, buildConfig]);
 
   const currentCallInfo = t(`callTypeInfo.${callType}`, { returnObjects: true }) as { description: string; pillars: string[] };
   const currentDifficultyTips = t(`difficulty.${DIFFICULTY_KEY[difficulty]}.tips`, { returnObjects: true }) as string[];

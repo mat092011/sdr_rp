@@ -73,15 +73,6 @@ export function useStreamingTurn(
   const [streamingContent, setStreamingContent] = useState('');
   const abortCtrlRef = useRef<AbortController | null>(null);
 
-  // Speculative opener prefetch: holds the in-flight LLM result (text + warmthDelta) keyed
-  // by a config fingerprint, plus its own abort controller so a config change can cancel it.
-  // The TTS audio is buffered in the (primed) ttsQueue and released on commit.
-  const prefetchRef = useRef<{
-    key: string;
-    promise: Promise<{ text: string; warmthDelta: number } | null>;
-    abort: AbortController;
-  } | null>(null);
-
   const abortCurrentTurn = useCallback(() => {
     abortCtrlRef.current?.abort();
     ttsQueue.reset();
@@ -93,13 +84,7 @@ export function useStreamingTurn(
   // Shared stream consumer: accumulates tokens, streams each completed sentence
   // to TTS, and invokes onProspectTurn once the stream signals 'done'.
   const consumeChatStream = useCallback(
-    async (
-      stream: ChatStream,
-      onProspectTurn: (text: string, warmthDelta: number) => void,
-      // When false, skip live transcript display updates — used by the silent opener
-      // prefetch, which buffers TTS without rendering anything on the setup screen.
-      updateContent = true,
-    ) => {
+    async (stream: ChatStream, onProspectTurn: (text: string, warmthDelta: number) => void) => {
       let accumulatedText = '';
       let sentenceBuffer = '';
 
@@ -110,12 +95,10 @@ export function useStreamingTurn(
 
           // Strip WARMTH_DELTA annotation + stage directions from display (gateway strips
           // WARMTH_DELTA in the done event, but raw tokens include it)
-          if (updateContent) {
-            const displayText = stripStageDirections(
-              accumulatedText.replace(/\s*WARMTH_DELTA:[\s\S]*$/, ''),
-            ).trimEnd();
-            setStreamingContent(displayText);
-          }
+          const displayText = stripStageDirections(
+            accumulatedText.replace(/\s*WARMTH_DELTA:[\s\S]*$/, ''),
+          ).trimEnd();
+          setStreamingContent(displayText);
 
           // Also strip from sentence buffer before sending to TTS
           const cleanBuffer = stripStageDirections(
@@ -257,95 +240,5 @@ export function useStreamingTurn(
     [mutations, ttsQueue, consumeChatStream],
   );
 
-  // Cancel an in-flight opener prefetch and drop its buffered audio.
-  const discardPrefetch = useCallback(() => {
-    prefetchRef.current?.abort.abort();
-    prefetchRef.current = null;
-    ttsQueue.reset();
-  }, [ttsQueue]);
-
-  // Speculatively generate the opener (LLM + TTS) while the user is still on the setup
-  // screen, buffering audio in the primed ttsQueue. `key` is a config fingerprint; calling
-  // again with the same key is a no-op, a different key discards the stale prefetch first.
-  // Does NOT touch the live call session — commitOpener() does that on Start.
-  const prefetchOpener = useCallback(
-    (config: CallConfig, key: string) => {
-      if (prefetchRef.current?.key === key) return;
-      discardPrefetch();
-
-      ttsQueue.reset();
-      ttsQueue.prime();
-
-      const abort = new AbortController();
-      const promise = (async (): Promise<{ text: string; warmthDelta: number } | null> => {
-        try {
-          const stream = aiApi.chatStream(
-            {
-              callType: config.callType,
-              persona: config.persona,
-              language: config.language,
-              difficulty: config.difficulty,
-              currentWarmth: 5,
-              history: [],
-              userMessage: '[CALL_CONNECTED]',
-              turnIndex: 0,
-              campaignContext: config.campaignContext,
-              campaignId: config.campaignId,
-            },
-            abort.signal,
-          );
-
-          let captured: { text: string; warmthDelta: number } | null = null;
-          await consumeChatStream(
-            stream,
-            (text, warmthDelta) => {
-              captured = { text, warmthDelta };
-            },
-            false,
-          );
-          return captured;
-        } catch {
-          // Aborted (config changed) or network error — fall back to a live opener.
-          return null;
-        }
-      })();
-
-      prefetchRef.current = { key, promise, abort };
-    },
-    [ttsQueue, consumeChatStream, discardPrefetch],
-  );
-
-  // If a prefetch matching `key` exists, await it, release the buffered audio, and return
-  // the opener text + warmthDelta for the caller to seed the session. Returns null when
-  // there is no usable prefetch (caller should then run streamOpener live).
-  const commitOpener = useCallback(
-    async (key: string): Promise<{ text: string; warmthDelta: number } | null> => {
-      const pf = prefetchRef.current;
-      if (!pf || pf.key !== key) {
-        discardPrefetch();
-        return null;
-      }
-      prefetchRef.current = null;
-
-      const result = await pf.promise;
-      if (!result) {
-        ttsQueue.reset();
-        return null;
-      }
-      ttsQueue.release();
-      return result;
-    },
-    [ttsQueue, discardPrefetch],
-  );
-
-  return {
-    submitStreamingTurn,
-    streamOpener,
-    prefetchOpener,
-    commitOpener,
-    discardPrefetch,
-    isStreaming,
-    streamingContent,
-    abortCurrentTurn,
-  };
+  return { submitStreamingTurn, streamOpener, isStreaming, streamingContent, abortCurrentTurn };
 }
