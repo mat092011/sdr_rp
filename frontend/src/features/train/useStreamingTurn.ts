@@ -19,6 +19,21 @@ interface SessionMutations {
 const MIN_SENTENCE_LEN = 2;
 const SOFT_LEN_CAP = 140;
 
+// Voice safety net: prompts emit paraverbal stage directions as parentheticals
+// — "(flat)", "(without looking up)", "(long pause)" — which TTS would otherwise read
+// aloud ("Noted. Flat."). Strip only COMPLETE (...) groups so a mid-stream unclosed "("
+// waits for its close on the next token rather than being over-trimmed. Does NOT trim the
+// ends — the running TTS buffer relies on trailing whitespace as a word separator between
+// streamed tokens; callers trim where they need a final string.
+function stripStageDirections(s: string): string {
+  return s.replace(/\([^)]*\)/g, '').replace(/[ \t]{2,}/g, ' ');
+}
+
+// A fragment with no letters/digits (e.g. a bare "…" silence) is not speakable — skip it.
+function hasSpeakableContent(s: string): boolean {
+  return /[\p{L}\p{N}]/u.test(s);
+}
+
 // Flush completed utterances to TTS as eagerly as possible for low latency.
 // A sentence ends at terminal punctuation [.!?…] followed by whitespace OR end of
 // the current buffer (so the final/only sentence of a short opener flushes immediately).
@@ -78,19 +93,23 @@ export function useStreamingTurn(
           accumulatedText += event.text;
           sentenceBuffer += event.text;
 
-          // Strip WARMTH_DELTA annotation from display (gateway strips it in done event,
-          // but raw tokens include it)
-          const displayText = accumulatedText.replace(/\s*WARMTH_DELTA:[\s\S]*$/, '').trimEnd();
+          // Strip WARMTH_DELTA annotation + stage directions from display (gateway strips
+          // WARMTH_DELTA in the done event, but raw tokens include it)
+          const displayText = stripStageDirections(
+            accumulatedText.replace(/\s*WARMTH_DELTA:[\s\S]*$/, ''),
+          ).trimEnd();
           setStreamingContent(displayText);
 
           // Also strip from sentence buffer before sending to TTS
-          const cleanBuffer = sentenceBuffer.replace(/\s*WARMTH_DELTA:[\s\S]*$/, '');
+          const cleanBuffer = stripStageDirections(
+            sentenceBuffer.replace(/\s*WARMTH_DELTA:[\s\S]*$/, ''),
+          );
           const { sentences, remainder } = splitIntoSentences(cleanBuffer);
           sentenceBuffer = remainder;
-          for (const s of sentences) ttsQueue.enqueue(s);
+          for (const s of sentences) if (hasSpeakableContent(s)) ttsQueue.enqueue(s);
         } else if (event.type === 'done') {
-          const remaining = sentenceBuffer.trim();
-          if (remaining.length >= 3) ttsQueue.enqueue(remaining);
+          const remaining = stripStageDirections(sentenceBuffer).trim();
+          if (remaining.length >= 3 && hasSpeakableContent(remaining)) ttsQueue.enqueue(remaining);
           onProspectTurn(event.prospectResponse, event.warmthDelta);
           return;
         } else if (event.type === 'error') {
@@ -110,6 +129,7 @@ export function useStreamingTurn(
         difficulty,
         transcript: prevTranscript,
         turnIndex,
+        warmthScore,
         campaignContext,
         campaignId,
       } = sessionRef.current;
@@ -142,6 +162,7 @@ export function useStreamingTurn(
             persona,
             language,
             difficulty,
+            currentWarmth: warmthScore,
             history,
             userMessage: userText,
             turnIndex,
@@ -188,6 +209,7 @@ export function useStreamingTurn(
             persona: config.persona,
             language: config.language,
             difficulty: config.difficulty,
+            currentWarmth: 5,
             history: [],
             userMessage: '[CALL_CONNECTED]',
             turnIndex: 0,

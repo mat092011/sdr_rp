@@ -217,6 +217,7 @@ export interface ChatRequestBody {
   };
   language: string;
   difficulty?: number;
+  currentWarmth?: number;
   history: { role: 'user' | 'assistant'; content: string }[];
   userMessage: string;
   turnIndex: number;
