@@ -17,3 +17,6 @@ coverage/
 # graphify
 graphify-out/
 .graphify_*
+
+# live prompt dumps (scripts/dump-prompts.ts)
+train_prompts.dump.*
