@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 export function HoldToRecordButton({
   onPointerDown,
   onPointerUp,
@@ -11,11 +13,15 @@ export function HoldToRecordButton({
   isProcessing: boolean;
   disabled: boolean;
 }) {
-  const btnStyle = isProcessing
-    ? { background: 'rgb(var(--brand-rgb) / 0.2)', border: '2px solid rgb(var(--brand-rgb) / 0.3)', cursor: 'wait' }
-    : isRecording
-    ? { background: 'rgba(239, 68, 68, 0.9)', border: '2px solid rgba(239, 68, 68, 0.5)', boxShadow: '0 0 30px rgba(239, 68, 68, 0.4)' }
-    : { background: 'linear-gradient(135deg, #0033e6, #00b4ff)', border: '2px solid rgba(0, 120, 255, 0.4)', boxShadow: '0 4px 20px rgba(0, 51, 230, 0.4)' };
+  const btnStyle = useMemo(
+    () =>
+      isProcessing
+        ? { background: 'rgb(var(--brand-rgb) / 0.2)', border: '2px solid rgb(var(--brand-rgb) / 0.3)', cursor: 'wait' }
+        : isRecording
+        ? { background: 'rgba(239, 68, 68, 0.9)', border: '2px solid rgba(239, 68, 68, 0.5)', boxShadow: '0 0 30px rgba(239, 68, 68, 0.4)' }
+        : { background: 'linear-gradient(135deg, #0033e6, #00b4ff)', border: '2px solid rgba(0, 120, 255, 0.4)', boxShadow: '0 4px 20px rgba(0, 51, 230, 0.4)' },
+    [isProcessing, isRecording],
+  );
 
   return (
     <button

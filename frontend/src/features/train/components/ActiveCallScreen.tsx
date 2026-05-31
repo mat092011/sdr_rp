@@ -1,0 +1,154 @@
+import type { RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TranscriptTurn } from '../../../types';
+import type { CallSession } from '../useCallSession';
+import { CARD_STYLE } from './SetupScreen';
+import { TranscriptPanel } from './TranscriptPanel';
+import { WarmthMeter } from './WarmthMeter';
+import { HoldToRecordButton } from './HoldToRecordButton';
+
+export type InputMode = 'auto' | 'walkie' | 'hold';
+export const INPUT_MODES: InputMode[] = ['auto', 'walkie', 'hold'];
+
+interface ActiveCallScreenProps {
+  persona: CallSession['persona'];
+  callTypeLabel: string;
+  warmthScore: number;
+  transcript: TranscriptTurn[];
+  streamingContent: string;
+  interimTranscript: string;
+  isRecording: boolean;
+  // Opener text streams in before its audio — keep it hidden (loader only) until voice starts.
+  hideOpenerText: boolean;
+  isProcessingState: boolean;
+  inputMode: InputMode;
+  setInputMode: (mode: InputMode) => void;
+  onPointerDown: () => void;
+  onPointerUp: () => void;
+  errorMessage: string | null;
+  onEndCall: () => void;
+  audioRef: RefObject<HTMLAudioElement | null>;
+}
+
+export function ActiveCallScreen({
+  persona,
+  callTypeLabel,
+  warmthScore,
+  transcript,
+  streamingContent,
+  interimTranscript,
+  isRecording,
+  hideOpenerText,
+  isProcessingState,
+  inputMode,
+  setInputMode,
+  onPointerDown,
+  onPointerUp,
+  errorMessage,
+  onEndCall,
+  audioRef,
+}: ActiveCallScreenProps) {
+  const { t } = useTranslation('train');
+
+  // Before any prospect turn (or during the opener gap), show "prospect answering" rather than
+  // the generic "processing" hint.
+  const awaitingFirstReply = transcript.length === 0 || hideOpenerText;
+  const hint = isProcessingState
+    ? awaitingFirstReply
+      ? t('session.prospectAnswering')
+      : t('session.processing')
+    : isRecording
+    ? t('session.recording')
+    : t(`session.modeHint.${inputMode}`);
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-6">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h2 className="text-sm font-semibold text-brand-50">
+            {persona?.name} — {persona?.title}, {persona?.company}
+          </h2>
+          <p className="text-xs text-brand-300">{callTypeLabel}</p>
+        </div>
+        <button
+          onClick={onEndCall}
+          className="px-3 py-1.5 text-xs font-medium text-red-400 rounded-lg transition-colors hover:text-red-300"
+          style={{ border: '1px solid rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.08)' }}
+        >
+          {t('session.endCall')}
+        </button>
+      </div>
+
+      {/* Warmth meter */}
+      <div className="mb-4">
+        <WarmthMeter score={warmthScore} />
+      </div>
+
+      {/* Error */}
+      {errorMessage && (
+        <div
+          className="mb-4 rounded-lg px-3 py-2 text-sm text-red-300"
+          style={{ background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)' }}
+        >
+          {errorMessage}
+        </div>
+      )}
+
+      {/* Transcript */}
+      <div
+        className="rounded-2xl flex flex-col min-h-[400px] max-h-[500px] mb-6 overflow-hidden"
+        style={CARD_STYLE}
+      >
+        <div
+          className="px-4 py-3"
+          style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgba(3, 11, 26, 0.4)' }}
+        >
+          <span className="text-xs font-medium text-brand-300">{t('session.transcript')}</span>
+        </div>
+        <TranscriptPanel
+          transcript={hideOpenerText ? [] : transcript}
+          streamingContent={hideOpenerText ? undefined : streamingContent || undefined}
+          interimTranscript={isRecording ? interimTranscript : undefined}
+        />
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-col items-center gap-3">
+        {/* Input mode selector */}
+        <div
+          className="inline-flex rounded-lg p-1 gap-1"
+          style={{ background: 'rgba(3, 11, 26, 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+        >
+          {INPUT_MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setInputMode(m)}
+              disabled={isRecording || isProcessingState}
+              className="px-3 py-1.5 rounded-md text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              style={{
+                background: inputMode === m ? 'rgba(0, 51, 230, 0.25)' : 'transparent',
+                border: inputMode === m ? '1px solid rgba(0, 120, 255, 0.5)' : '1px solid transparent',
+                color: inputMode === m ? '#f0f4ff' : '#85a8ff',
+              }}
+            >
+              {t(`session.modes.${m}`)}
+            </button>
+          ))}
+        </div>
+
+        <HoldToRecordButton
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          isRecording={isRecording}
+          isProcessing={isProcessingState}
+          disabled={inputMode === 'auto' || isProcessingState}
+        />
+        <p className="text-xs text-brand-400">{hint}</p>
+      </div>
+
+      <audio ref={audioRef} className="hidden" />
+    </div>
+  );
+}

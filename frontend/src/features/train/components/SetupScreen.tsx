@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../../types';
@@ -59,23 +59,32 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   const [personaCompany, setPersonaCompany] = useState(initialPersona?.company ?? '');
 
   const handleStart = () => {
+    // Defensive: state is already constrained by the pickers, but guard before sending upstream.
+    const safeCallType = ALL_CALL_TYPES.includes(callType) ? callType : 'cold_call';
+    const safeDifficulty = ([1, 2, 3] as Difficulty[]).includes(difficulty) ? difficulty : 2;
     onStart({
-      callType,
+      callType: safeCallType,
       persona: {
         name: personaName || 'Alex Morgan',
         title: personaTitle || 'VP of Sales',
         company: personaCompany || 'Prospect Corp',
       },
       language,
-      difficulty,
+      difficulty: safeDifficulty,
       campaignContext,
       campaignId,
     });
   };
 
-  const currentCallInfo = t(`callTypeInfo.${callType}`, { returnObjects: true }) as { description: string; pillars: string[] };
-  const currentDifficultyTips = t(`difficulty.${DIFFICULTY_KEY[difficulty]}.tips`, { returnObjects: true }) as string[];
-  const currentDifficultyDesc = t(`difficulty.${DIFFICULTY_KEY[difficulty]}.desc`);
+  const currentCallInfo = useMemo(
+    () => t(`callTypeInfo.${callType}`, { returnObjects: true }) as { description: string; pillars: string[] },
+    [t, callType],
+  );
+  const currentDifficultyTips = useMemo(
+    () => t(`difficulty.${DIFFICULTY_KEY[difficulty]}.tips`, { returnObjects: true }) as string[],
+    [t, difficulty],
+  );
+  const currentDifficultyDesc = useMemo(() => t(`difficulty.${DIFFICULTY_KEY[difficulty]}.desc`), [t, difficulty]);
   const currentDifficultyColors = DIFFICULTY_COLORS[difficulty];
   const currentDifficultyBorders = DIFFICULTY_BORDER[difficulty];
 

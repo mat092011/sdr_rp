@@ -31,7 +31,7 @@ export function TranscriptPanel({
     <div className="flex-1 overflow-y-auto space-y-3 p-4">
       {transcript.map((turn, i) => (
         <div
-          key={i}
+          key={`${turn.timestamp}-${turn.role}-${i}`}
           className={`flex gap-2 ${turn.role === 'rep' ? 'flex-row-reverse' : 'flex-row'}`}
         >
           <div

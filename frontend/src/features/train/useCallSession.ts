@@ -1,5 +1,4 @@
 import { useState, useRef, useCallback } from 'react';
-import { aiApi } from '../../api/gateway';
 import type { CallType, Difficulty, Personality, TranscriptTurn } from '../../types';
 
 export type CallState = 'idle' | 'setup' | 'active' | 'processing' | 'completed';
@@ -39,11 +38,6 @@ export interface CallSession {
   campaignId?: string;
 }
 
-interface SubmitTurnResult {
-  audioBlob: Blob;
-  prospectResponse: string;
-}
-
 const INITIAL_SESSION: CallSession = {
   callType: null,
   persona: null,
@@ -63,21 +57,6 @@ export function useCallSession() {
   sessionRef.current = session;
   const [error, setError] = useState<string | null>(null);
 
-  const startCall = useCallback((config: CallConfig) => {
-    setError(null);
-    setSession({
-      callType: config.callType,
-      persona: config.persona,
-      language: config.language,
-      difficulty: config.difficulty,
-      transcript: [],
-      warmthScore: 5,
-      turnIndex: 0,
-      state: 'active',
-      startedAt: Date.now(),
-    });
-  }, []);
-
   // Populate the session from config before streaming the opener. State is set to
   // 'processing'; the opener prospect turn is appended later via appendProspectTurn.
   const configureSession = useCallback((config: CallConfig) => {
@@ -96,83 +75,6 @@ export function useCallSession() {
       campaignId: config.campaignId,
     });
   }, []);
-
-  const submitTurn = useCallback(
-    async (audioBlob: Blob): Promise<SubmitTurnResult> => {
-      // Read session snapshot synchronously before any async work
-      const { persona, callType, language, difficulty, transcript: prevTranscript, turnIndex, warmthScore, campaignContext, campaignId } =
-        sessionRef.current;
-
-      if (!persona) {
-        throw new Error('Call not configured');
-      }
-
-      setError(null);
-      setSession((prev) => ({ ...prev, state: 'processing' }));
-
-      try {
-        // 1. Transcribe user audio
-        const { text: userText } = await aiApi.transcribe(audioBlob);
-
-        // 2. Add user turn to transcript
-        const userTurn: TranscriptTurn = {
-          role: 'rep',
-          content: userText,
-          timestamp: Date.now(),
-        };
-
-        setSession((prev) => ({ ...prev, transcript: [...prev.transcript, userTurn] }));
-
-        // 3. Build history for AI chat (all turns before this one)
-        const history = prevTranscript.map((turn) => ({
-          role: turn.role === 'rep' ? ('user' as const) : ('assistant' as const),
-          content: turn.content,
-        }));
-
-        // 4. Call AI chat
-        const chatResult = await aiApi.chat({
-          callType: callType ?? 'cold_call',
-          persona,
-          language,
-          difficulty,
-          history,
-          userMessage: userText,
-          turnIndex,
-          campaignContext,
-          campaignId,
-        });
-
-        // 5. Add prospect turn and update warmth
-        const prospectTurn: TranscriptTurn = {
-          role: 'prospect',
-          content: chatResult.prospectResponse,
-          timestamp: Date.now(),
-        };
-
-        const newWarmth = Math.min(10, Math.max(0, warmthScore + chatResult.warmthDelta));
-
-        setSession((prev) => ({
-          ...prev,
-          transcript: [...prev.transcript, prospectTurn],
-          warmthScore: newWarmth,
-          turnIndex: prev.turnIndex + 1,
-        }));
-
-        // 6. TTS for prospect response
-        const ttsBlob = await aiApi.tts(chatResult.prospectResponse);
-
-        setSession((prev) => ({ ...prev, state: 'active' }));
-
-        return { audioBlob: ttsBlob, prospectResponse: chatResult.prospectResponse };
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'An error occurred';
-        setError(message);
-        setSession((prev) => ({ ...prev, state: 'active' }));
-        throw err;
-      }
-    },
-    [],
-  );
 
   const endCall = useCallback(() => {
     setSession((prev) => ({ ...prev, state: 'completed' }));
@@ -215,9 +117,7 @@ export function useCallSession() {
     session,
     sessionRef,
     error,
-    startCall,
     configureSession,
-    submitTurn,
     endCall,
     reset,
     appendUserTurn,
