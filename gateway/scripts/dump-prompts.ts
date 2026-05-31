@@ -10,9 +10,21 @@
  */
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { supabaseAdmin } from '../src/lib/supabase.js';
+import { createClient } from '@supabase/supabase-js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
+
+// Self-contained client — only needs SUPABASE creds, not the full gateway config
+// (so a partial .env without FRONTEND_URL/CORS_ORIGIN still works).
+const url = process.env.SUPABASE_URL;
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !key) {
+  console.error('❌ Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in env');
+  process.exit(1);
+}
+const supabaseAdmin = createClient(url, key, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
 
 interface PromptRow {
   prompt_key: string;
