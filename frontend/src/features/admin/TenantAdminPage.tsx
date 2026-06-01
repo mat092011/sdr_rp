@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { tenantApi } from '../../api/gateway';
+import { tenantApi, userApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import type { User } from '../../types';
 import { qk } from '../../api/queryKeys';
-import { ADMIN_LIVE_QUERY } from '../../api/queryDefaults';
+import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../api/queryDefaults';
 import { assignableRoles, canEditUser, hasRole, ROLES } from '../../lib/roles';
 import { InviteModal } from './components/InviteModal';
 import { RoleBadge } from './components/RoleBadge';
@@ -31,8 +32,16 @@ export function TenantAdminPage() {
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [keysSaved, setKeysSaved] = useState(false);
   const [keysError, setKeysError] = useState<string | null>(null);
+  const [usersError, setUsersError] = useState<string | null>(null);
 
   const tenantId = tenant?.id ?? '';
+
+  const { data: me } = useQuery({
+    queryKey: qk.me,
+    queryFn: () => userApi.getMe(),
+    ...STATIC_QUERY,
+  });
+  const currentUserId = me?.id ?? null;
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
     queryKey: qk.tenantUsers(tenantId),
@@ -44,13 +53,21 @@ export function TenantAdminPage() {
   const toggleUserMutation = useMutation({
     mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
       tenantApi.updateUser(tenantId, userId, { isActive }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.tenantUsers(tenantId) }),
+    onSuccess: () => {
+      setUsersError(null);
+      void queryClient.invalidateQueries({ queryKey: qk.tenantUsers(tenantId) });
+    },
+    onError: (err: Error) => setUsersError(err.message),
   });
 
   const roleMutation = useMutation({
     mutationFn: ({ userId, newRole }: { userId: string; newRole: string }) =>
       tenantApi.updateUser(tenantId, userId, { role: newRole }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.tenantUsers(tenantId) }),
+    onSuccess: () => {
+      setUsersError(null);
+      void queryClient.invalidateQueries({ queryKey: qk.tenantUsers(tenantId) });
+    },
+    onError: (err: Error) => setUsersError(err.message),
   });
 
   const saveAboutOrg = async () => {
@@ -83,6 +100,10 @@ export function TenantAdminPage() {
   });
 
   const roleOptions = assignableRoles(role);
+
+  if (role && !hasRole(role, ROLES.ADMIN)) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'users', label: t('tenantAdmin.tabs.users') },
@@ -129,6 +150,8 @@ export function TenantAdminPage() {
             </button>
           </div>
 
+          {usersError && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{usersError}</div>}
+
           {usersLoading ? (
             <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
           ) : users.length === 0 ? (
@@ -148,13 +171,16 @@ export function TenantAdminPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-700/50">
                   {users.map((user: User) => {
-                    const editable = canEditUser(role, user.role);
+                    const isSelf = user.id === currentUserId;
+                    const isOwner = user.role === ROLES.OWNER;
+                    const roleEditable = canEditUser(role, user.role) && !isSelf && !isOwner;
+                    const statusEditable = canEditUser(role, user.role) && !isSelf && !isOwner;
                     return (
-                      <tr key={user.id} className={`hover:bg-gray-800/40 ${!editable ? 'opacity-60' : ''}`}>
+                      <tr key={user.id} className={`hover:bg-gray-800/40 ${!roleEditable && !statusEditable ? 'opacity-60' : ''}`}>
                         <td className="px-4 py-3 font-medium text-white">{user.fullName ?? '—'}</td>
                         <td className="px-4 py-3 text-gray-300 text-xs">{user.email}</td>
                         <td className="px-4 py-3">
-                          {editable && roleOptions.length > 0 ? (
+                          {roleEditable && roleOptions.length > 0 ? (
                             <select
                               value={user.role}
                               onChange={(e) => roleMutation.mutate({ userId: user.id, newRole: e.target.value })}
@@ -177,7 +203,7 @@ export function TenantAdminPage() {
                           {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : t('tenantAdmin.users.never')}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          {editable ? (
+                          {statusEditable ? (
                             <button
                               onClick={() => toggleUserMutation.mutate({ userId: user.id, isActive: !user.isActive })}
                               className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
