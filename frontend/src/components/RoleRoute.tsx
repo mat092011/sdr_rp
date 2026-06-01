@@ -10,7 +10,7 @@ interface Props {
   redirectTo?: string;
 }
 
-export function RoleRoute({ children, minRole, redirectTo = '/generate' }: Props) {
+export function RoleRoute({ children, minRole, redirectTo = '/dashboard' }: Props) {
   const { role, isLoading } = useTenant();
 
   if (isLoading) return null;
