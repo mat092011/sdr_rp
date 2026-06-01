@@ -17,9 +17,9 @@ export function CircleGoalMeter({
   const color = pct >= 1 ? '#4ade80' : pct >= 0.6 ? '#fbbf24' : 'var(--brand)';
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="relative">
-        <svg width="100" height="100" viewBox="0 0 100 100">
+    <div className="flex flex-col items-center gap-2 min-w-0 flex-1">
+      <div className="relative w-full max-w-[100px] min-w-[60px] aspect-square">
+        <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
           {/* Background ring */}
           <circle
             cx="50"
