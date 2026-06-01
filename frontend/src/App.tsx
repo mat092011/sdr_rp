@@ -11,6 +11,7 @@ import { useTenant } from './contexts/TenantContext';
 import { ROLES } from './lib/roles';
 import type { UserRole } from './types';
 import { UpgradeModal } from './components/UpgradeModal';
+import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
 import { SidebarProvider, useSidebar } from './contexts/SidebarContext';
@@ -127,6 +128,7 @@ function AppShellInner() {
         </Suspense>
       </main>
       <UpgradeModal />
+      <TenantInactiveScreen />
     </div>
   );
 }

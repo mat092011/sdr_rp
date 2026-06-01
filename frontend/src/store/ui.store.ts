@@ -5,6 +5,8 @@ interface UiState {
   upgradeModalMessage: string | null;
   openUpgradeModal: (message?: string) => void;
   closeUpgradeModal: () => void;
+  tenantInactive: boolean;
+  setTenantInactive: (value: boolean) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -13,4 +15,6 @@ export const useUiStore = create<UiState>((set) => ({
   openUpgradeModal: (message) =>
     set({ isUpgradeModalOpen: true, upgradeModalMessage: message ?? null }),
   closeUpgradeModal: () => set({ isUpgradeModalOpen: false, upgradeModalMessage: null }),
+  tenantInactive: false,
+  setTenantInactive: (value) => set({ tenantInactive: value }),
 }));
