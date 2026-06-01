@@ -27,11 +27,14 @@ export function AcceptInvitePage() {
   const [error, setError] = useState<string | null>(null);
   const [sessionState, setSessionState] = useState<SessionState>('pending');
 
+  // Capture hash synchronously during render — before Supabase's async detectSessionInUrl clears it
+  const [initialParams] = useState(() => parseHash(window.location.hash));
+
   useEffect(() => {
     let cancelled = false;
 
     async function bindInviteSession() {
-      const params = parseHash(window.location.hash);
+      const params = initialParams;
       const accessToken = params.access_token;
       const refreshToken = params.refresh_token;
       const tokenType = params.type;
@@ -60,7 +63,7 @@ export function AcceptInvitePage() {
 
     void bindInviteSession();
     return () => { cancelled = true; };
-  }, []);
+  }, [initialParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

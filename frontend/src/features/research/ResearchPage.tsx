@@ -46,7 +46,7 @@ export function ResearchPage() {
     refetchOnWindowFocus: true,
   });
 
-  const researchesUsedToday = (usageSummary?.today as { signalsResearched?: number } | null)?.signalsResearched ?? 0;
+  const researchesUsedToday = (usageSummary?.today as { signals_researched?: number } | null)?.signals_researched ?? 0;
   const demoResearchLimit = tenant?.demoLimits?.researchesPerDay ?? 5;
 
   const researchMutation = useMutation({

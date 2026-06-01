@@ -132,7 +132,7 @@ export function TrainPage() {
     refetchOnWindowFocus: true,
   });
 
-  const callsUsedToday = (usageSummary?.today as { callsCompleted?: number } | null)?.callsCompleted ?? 0;
+  const callsUsedToday = (usageSummary?.today as { calls_completed?: number } | null)?.calls_completed ?? 0;
   const demoCallLimit = tenant?.demoLimits?.callsPerDay ?? 2;
 
   const handleSubmitTurn = async (blob: Blob, preTranscript?: string | null) => {
