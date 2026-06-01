@@ -153,6 +153,29 @@ export async function listTenantUsers(tenantId: string) {
 }
 
 export async function inviteUser(tenantId: string, email: string, fullName: string, role: string) {
+  const { data: tenantRow, error: tenantErr } = await supabaseAdmin
+    .from('tenants')
+    .select('max_users')
+    .eq('id', tenantId)
+    .single();
+  if (tenantErr) throw createAppError('DB_ERROR', tenantErr.message, 500);
+
+  const { count: seatCount, error: countErr } = await supabaseAdmin
+    .from('users')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId)
+    .not('is_active', 'is', false);
+  if (countErr) throw createAppError('DB_ERROR', countErr.message, 500);
+
+  const maxUsers = (tenantRow as { max_users: number }).max_users;
+  if (seatCount !== null && seatCount >= maxUsers) {
+    throw createAppError(
+      'MAX_USERS_REACHED',
+      `Seat limit reached (${seatCount}/${maxUsers}). Deactivate a user or upgrade the plan.`,
+      403,
+    );
+  }
+
   const { data: authUser, error: authError } =
     await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${config.FRONTEND_URL}/accept-invite`,
