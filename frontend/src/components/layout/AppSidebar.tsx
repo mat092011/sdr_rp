@@ -6,6 +6,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import { useMediaQuery, MD_BREAKPOINT } from '../../hooks/useMediaQuery';
 import { hasRole, ROLES } from '../../lib/roles';
+import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
 
 const HIDE_CHROME_PATHS = ['/', '/landing', '/platform', '/pricing', '/login', '/reset-password', '/accept-invite'];
 
@@ -46,7 +47,7 @@ function SidebarNavLink({ to, label, icon, collapsed, onNavigate }: { to: string
 export function AppSidebar() {
   const { t } = useTranslation('common');
   const { user } = useAuth();
-  const { role } = useTenant();
+  const { role, isDemo } = useTenant();
   const location = useLocation();
   const { collapsed, toggle, mobileOpen, closeMobile } = useSidebar();
   const isDesktop = useMediaQuery(MD_BREAKPOINT);
@@ -115,7 +116,7 @@ export function AppSidebar() {
         aria-hidden={isDesktop ? undefined : !mobileOpen}
         className="fixed left-0 bottom-0 flex flex-col py-4 overflow-y-auto z-40 transition-all duration-200"
         style={{
-          top: 64,
+          top: isDemo ? 64 + DEMO_BANNER_HEIGHT : 64,
           width: isDesktop ? desktopWidth : mobileWidth,
           background: 'rgba(3,11,26,0.95)',
           borderRight: '1px solid rgba(77,120,255,0.12)',

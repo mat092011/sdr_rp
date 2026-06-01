@@ -6,7 +6,8 @@ import { TenantProvider } from './contexts/TenantContext';
 import { LocaleProvider } from './contexts/LocaleContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
-import { DemoBanner } from './components/DemoBanner';
+import { DemoBanner, DEMO_BANNER_HEIGHT } from './components/DemoBanner';
+import { useTenant } from './contexts/TenantContext';
 import { ROLES } from './lib/roles';
 import type { UserRole } from './types';
 import { UpgradeModal } from './components/UpgradeModal';
@@ -79,15 +80,17 @@ const HIDE_CHROME_PATHS = ['/', '/landing', '/platform', '/pricing', '/login', '
 function AppShellInner() {
   const { session } = useAuth();
   const { user } = useAuth();
+  const { isDemo } = useTenant();
   const location = useLocation();
   const { collapsed } = useSidebar();
   const hasSidebar = !!user && !HIDE_CHROME_PATHS.includes(location.pathname);
   const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : '0px';
   const hideHeader = ['/login', '/reset-password', '/accept-invite'].includes(location.pathname);
+  const topChrome = isDemo ? 64 + DEMO_BANNER_HEIGHT : 64;
 
   const mainStyle = {
     '--sidebar-w': sidebarWidth,
-    paddingTop: hideHeader ? undefined : 64,
+    paddingTop: hideHeader ? undefined : topChrome,
     transition: 'padding-left 0.2s',
   } as React.CSSProperties;
 
