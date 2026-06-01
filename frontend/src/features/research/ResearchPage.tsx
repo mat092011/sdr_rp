@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SignalCard } from './SignalCard';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
+import { qk } from '../../api/queryKeys';
 import type { ResearchResult, Signal } from '../../types';
 
 const CARD_STYLE = {
@@ -23,6 +24,7 @@ const INPUT_STYLE = {
 export function ResearchPage() {
   const { t, i18n } = useTranslation('research');
   const { tenant, isDemo } = useTenant();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const campaignId = searchParams.get('campaignId') ?? undefined;
@@ -37,9 +39,11 @@ export function ResearchPage() {
   });
 
   const { data: usageSummary } = useQuery({
-    queryKey: ['usage-summary'],
+    queryKey: qk.usageSummary,
     queryFn: () => usageApi.getSummary(),
     enabled: isDemo,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   const researchesUsedToday = (usageSummary?.today as { signalsResearched?: number } | null)?.signalsResearched ?? 0;
@@ -55,6 +59,7 @@ export function ResearchPage() {
       }),
     onSuccess: (data) => {
       setResult(data.data);
+      void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
     },
   });
 

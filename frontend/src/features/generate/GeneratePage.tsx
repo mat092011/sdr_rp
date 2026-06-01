@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
+import { qk } from '../../api/queryKeys';
 import type { EmailFramework, Signal } from '../../types';
 import type { ProspectFormData } from './ProspectForm';
 
@@ -24,6 +25,7 @@ const CARD_STYLE = {
 export function GeneratePage() {
   const { t } = useTranslation('generate');
   const { tenant, isDemo } = useTenant();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const locationState = location.state as LocationState | null;
@@ -39,9 +41,11 @@ export function GeneratePage() {
   const resultRef = useRef<HTMLDivElement>(null);
 
   const { data: usageSummary } = useQuery({
-    queryKey: ['usage-summary'],
+    queryKey: qk.usageSummary,
     queryFn: () => usageApi.getSummary(),
     enabled: isDemo,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   const emailsUsedToday = (usageSummary?.today as { emailsGenerated?: number } | null)?.emailsGenerated ?? 0;
@@ -69,6 +73,7 @@ export function GeneratePage() {
       }),
     onSuccess: (data) => {
       setResult({ content: data.content, framework: data.framework });
+      void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
     },
   });
 
