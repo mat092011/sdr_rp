@@ -63,6 +63,11 @@
     "maybeLater": "Maybe later",
     "contactSales": "Contact Sales"
   },
+  "tenantInactive": {
+    "title": "Workspace inactive",
+    "body": "This workspace has been deactivated. Contact your administrator to restore access.",
+    "signOut": "Sign out"
+  },
   "languages": {
     "en": "English",
     "ru": "Русский",

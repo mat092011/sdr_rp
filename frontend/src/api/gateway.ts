@@ -76,6 +76,9 @@ async function gatewayFetch<T>(
       useUiStore.getState().openUpgradeModal(body.error.message);
       throw new GatewayError(403, body.error.code, body.error.message ?? 'Limit exceeded');
     }
+    if (body.error?.code === 'TENANT_INACTIVE') {
+      useUiStore.getState().setTenantInactive(true);
+    }
     throw new GatewayError(403, body.error?.code ?? 'FORBIDDEN', body.error?.message ?? 'Forbidden');
   }
 
