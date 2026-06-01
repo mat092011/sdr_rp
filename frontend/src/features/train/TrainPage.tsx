@@ -12,8 +12,9 @@ import { useOpenerLoading } from './useOpenerLoading';
 import { useBargeInController } from './useBargeInController';
 import { useRecordButtonHandlers } from './useRecordButtonHandlers';
 import { useTenant } from '../../contexts/TenantContext';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usageApi, campaignApi, aiApi } from '../../api/gateway';
+import { qk } from '../../api/queryKeys';
 import { SetupScreen } from './components/SetupScreen';
 import { CompletedScreen } from './components/CompletedScreen';
 import { ActiveCallScreen, type InputMode } from './components/ActiveCallScreen';
@@ -122,10 +123,13 @@ export function TrainPage() {
 
   const bargeIn = useBargeIn(handleBargeIn);
 
+  const queryClient = useQueryClient();
   const { data: usageSummary } = useQuery({
-    queryKey: ['usage-summary'],
+    queryKey: qk.usageSummary,
     queryFn: () => usageApi.getSummary(),
     enabled: isDemo,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   const callsUsedToday = (usageSummary?.today as { callsCompleted?: number } | null)?.callsCompleted ?? 0;
@@ -178,6 +182,7 @@ export function TrainPage() {
     ttsQueue.reset();
     stopOpenerLoading();
     endCall();
+    void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
   };
 
   const handleGoToReport = () => {

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SequenceForm, type SequenceFormData } from './SequenceForm';
 import { SequencePreview } from './SequencePreview';
 import { aiApi, usageApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
+import { qk } from '../../api/queryKeys';
 import type { SequenceEmail } from '../../types';
 
 const CARD_STYLE = {
@@ -17,12 +18,15 @@ const CARD_STYLE = {
 export function SequencesPage() {
   const { t } = useTranslation('sequences');
   const { tenant, isDemo } = useTenant();
+  const queryClient = useQueryClient();
   const [result, setResult] = useState<SequenceEmail[] | null>(null);
 
   const { data: usageSummary } = useQuery({
-    queryKey: ['usage-summary'],
+    queryKey: qk.usageSummary,
     queryFn: () => usageApi.getSummary(),
     enabled: isDemo,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   const emailsUsedToday = (usageSummary?.today as { emailsGenerated?: number } | null)?.emailsGenerated ?? 0;
@@ -39,7 +43,10 @@ export function SequencesPage() {
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
       }),
-    onSuccess: (data) => setResult(data.sequence),
+    onSuccess: (data) => {
+      setResult(data.sequence);
+      void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+    },
   });
 
   const handleSubmit = (data: SequenceFormData) => {
