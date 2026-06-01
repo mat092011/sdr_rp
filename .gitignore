@@ -23,3 +23,5 @@ train_prompts.dump.*
 
 # prompt fixture full-texts (local only, used by update-prompts.ts)
 gateway/scripts/fixtures/*.txt
+# local QA notes
+BUG_REPORT.md
