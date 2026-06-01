@@ -1,9 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { BRAND } from '../../i18n';
+
+type SessionState = 'pending' | 'ready' | 'invalid';
+
+function parseHash(hash: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const trimmed = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (!trimmed) return out;
+  for (const part of trimmed.split('&')) {
+    const [k, v] = part.split('=');
+    if (k) out[decodeURIComponent(k)] = decodeURIComponent(v ?? '');
+  }
+  return out;
+}
 
 export function AcceptInvitePage() {
   const { t } = useTranslation('auth');
@@ -12,6 +25,42 @@ export function AcceptInvitePage() {
   const [confirm, setConfirm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sessionState, setSessionState] = useState<SessionState>('pending');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bindInviteSession() {
+      const params = parseHash(window.location.hash);
+      const accessToken = params.access_token;
+      const refreshToken = params.refresh_token;
+      const tokenType = params.type;
+
+      if (!accessToken || !refreshToken || tokenType !== 'invite') {
+        if (!cancelled) setSessionState('invalid');
+        return;
+      }
+
+      await supabase.auth.signOut({ scope: 'local' });
+
+      const { error: setErr } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+
+      if (cancelled) return;
+      if (setErr) {
+        setSessionState('invalid');
+        return;
+      }
+
+      window.history.replaceState(null, '', window.location.pathname);
+      setSessionState('ready');
+    }
+
+    void bindInviteSession();
+    return () => { cancelled = true; };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,50 +109,64 @@ export function AcceptInvitePage() {
           </h1>
           <p className="text-sm text-gray-500 text-center mb-8">{t('invite.subtitle')}</p>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-                {error}
+          {sessionState === 'pending' && (
+            <div className="flex justify-center py-8">
+              <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+
+          {sessionState === 'invalid' && (
+            <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+              {t('invite.errors.invalidLink')}
+            </div>
+          )}
+
+          {sessionState === 'ready' && (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+                  {error}
+                </div>
+              )}
+              <div>
+                <label htmlFor="invite-password" className="block text-sm font-medium text-gray-700 mb-1">
+                  {t('invite.password')}
+                </label>
+                <input
+                  id="invite-password"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={t('invite.placeholders.password')}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                />
               </div>
-            )}
-            <div>
-              <label htmlFor="invite-password" className="block text-sm font-medium text-gray-700 mb-1">
-                {t('invite.password')}
-              </label>
-              <input
-                id="invite-password"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('invite.placeholders.password')}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-              />
-            </div>
-            <div>
-              <label htmlFor="invite-confirm" className="block text-sm font-medium text-gray-700 mb-1">
-                {t('invite.confirmPassword')}
-              </label>
-              <input
-                id="invite-confirm"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                placeholder={t('invite.placeholders.confirmPassword')}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors"
-            >
-              {isLoading ? t('invite.submitting') : t('invite.submit')}
-            </button>
-          </form>
+              <div>
+                <label htmlFor="invite-confirm" className="block text-sm font-medium text-gray-700 mb-1">
+                  {t('invite.confirmPassword')}
+                </label>
+                <input
+                  id="invite-confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  placeholder={t('invite.placeholders.confirmPassword')}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors"
+              >
+                {isLoading ? t('invite.submitting') : t('invite.submit')}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </div>
