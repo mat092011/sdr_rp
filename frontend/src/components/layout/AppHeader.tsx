@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTenant } from '../../contexts/TenantContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import { LanguageSwitcher } from '../LanguageSwitcher';
+import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
 
 const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
 
@@ -30,6 +32,7 @@ const dropdownItemStyle: React.CSSProperties = {
 export function AppHeader() {
   const { t } = useTranslation('common');
   const { user, signOut } = useAuth();
+  const { isDemo } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
   const { mobileOpen, toggleMobile } = useSidebar();
@@ -77,7 +80,9 @@ export function AppHeader() {
     <nav
       style={{
         position: 'fixed',
-        top: 0, left: 0, right: 0,
+        top: isDemo ? DEMO_BANNER_HEIGHT : 0,
+        left: 0,
+        right: 0,
         zIndex: 100,
         paddingLeft: 'clamp(0.75rem, 4vw, 2rem)',
         paddingRight: 'clamp(0.75rem, 4vw, 2rem)',
