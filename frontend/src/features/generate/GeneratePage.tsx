@@ -48,7 +48,7 @@ export function GeneratePage() {
     refetchOnWindowFocus: true,
   });
 
-  const emailsUsedToday = (usageSummary?.today as { emailsGenerated?: number } | null)?.emailsGenerated ?? 0;
+  const emailsUsedToday = (usageSummary?.today as { emails_generated?: number } | null)?.emails_generated ?? 0;
   const demoEmailLimit = tenant?.demoLimits?.emailsPerDay ?? 3;
 
   const defaultValues: Partial<ProspectFormData> = locationState?.signal
