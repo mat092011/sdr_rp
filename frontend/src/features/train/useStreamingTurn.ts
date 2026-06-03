@@ -14,6 +14,13 @@ type ChatStream = ReturnType<typeof aiApi.chatStream>;
 
 type TtsQueue = ReturnType<typeof useTtsQueue>;
 
+// i18n key surfaced as a soft hint (not a hard error) when STT returns nothing.
+export const NO_SPEECH_KEY = 'session.noSpeech';
+
+// Sentinel thrown when transcription is empty, so runStream can skip the turn silently
+// (no empty bubble, no rejected request) and just prompt the user to speak again.
+class EmptyTranscriptError extends Error {}
+
 interface SessionMutations {
   appendUserTurn: (text: string) => void;
   appendProspectTurn: (text: string, warmthDelta: number) => void;
@@ -94,6 +101,16 @@ export function useStreamingTurn(
         setIsStreaming(false);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
+        // No speech captured: skip the turn, return to active (auto-mode re-arms the mic),
+        // and show a soft hint instead of a hard error.
+        if (err instanceof EmptyTranscriptError) {
+          ttsQueue.reset();
+          setStreamingContent('');
+          setIsStreaming(false);
+          mutations.setSessionError(NO_SPEECH_KEY);
+          mutations.setActive();
+          return;
+        }
         ttsQueue.reset();
         setStreamingContent('');
         setIsStreaming(false);
@@ -123,7 +140,8 @@ export function useStreamingTurn(
 
         const userText = preTranscript?.trim()
           ? preTranscript.trim()
-          : (await aiApi.transcribe(audioBlob, language)).text;
+          : (await aiApi.transcribe(audioBlob, language)).text.trim();
+        if (!userText) throw new EmptyTranscriptError();
         mutations.appendUserTurn(userText);
 
         const history = prevTranscript.map((turn) => ({

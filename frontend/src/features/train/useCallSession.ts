@@ -24,6 +24,19 @@ export interface CallConfig {
   campaignId?: string;
 }
 
+// Payload to restart a call mid-conversation (e.g. "Practice now" from a report). The prior
+// transcript is seeded as context; the call lands directly in the active state awaiting the
+// rep's next line — no fresh opener.
+export interface ResumePayload {
+  callType: CallType;
+  persona: CallConfig['persona'];
+  language: string;
+  difficulty: Difficulty;
+  transcript: TranscriptTurn[];
+  warmthScore: number;
+  campaignId?: string;
+}
+
 export interface CallSession {
   callType: CallType | null;
   persona: CallConfig['persona'] | null;
@@ -76,6 +89,28 @@ export function useCallSession() {
     });
   }, []);
 
+  // Seed the session from a prior call's transcript and jump straight into an active call.
+  // turnIndex = number of prospect turns already in the prefix (matches the live counter, which
+  // increments per prospect reply). campaignContext is supplied by the caller (rebuilt from the
+  // campaignId query) since it isn't part of the persisted payload.
+  const resumeSession = useCallback((payload: ResumePayload, campaignContext?: CampaignContext) => {
+    setError(null);
+    const prospectTurns = payload.transcript.filter((turn) => turn.role === 'prospect').length;
+    setSession({
+      callType: payload.callType,
+      persona: payload.persona,
+      language: payload.language,
+      difficulty: payload.difficulty,
+      transcript: payload.transcript,
+      warmthScore: payload.warmthScore,
+      turnIndex: prospectTurns,
+      state: 'active',
+      startedAt: Date.now(),
+      campaignContext,
+      campaignId: payload.campaignId,
+    });
+  }, []);
+
   const endCall = useCallback(() => {
     setSession((prev) => ({ ...prev, state: 'completed' }));
   }, []);
@@ -118,6 +153,7 @@ export function useCallSession() {
     sessionRef,
     error,
     configureSession,
+    resumeSession,
     endCall,
     reset,
     appendUserTurn,

@@ -25,8 +25,7 @@
     "discovery": "Discovery",
     "demo": "Product Demo",
     "closing": "Closing",
-    "negotiation": "Negotiation",
-    "objection_handling": "Objection Handling"
+    "negotiation": "Negotiation"
   },
   "callTypeInfo": {
     "cold_call": {
@@ -48,10 +47,6 @@
     "negotiation": {
       "description": "Protect value while building a deal both sides want.",
       "pillars": ["Anchoring", "Concessions", "Value vs Price", "Walk-Away Discipline", "Deal Structure"]
-    },
-    "objection_handling": {
-      "description": "Defuse resistance and move the deal forward.",
-      "pillars": ["Listens First", "Acknowledgment", "Reframe", "Evidence", "Move Forward"]
     }
   },
   "difficulty": {
@@ -85,7 +80,9 @@
   },
   "session": {
     "endCall": "End Call",
+    "noSpeech": "Didn't catch that — go ahead and speak again.",
     "transcript": "Transcript",
+    "resumeBanner": "Resuming from your weakest moment — pick it up from here.",
     "modes": {
       "auto": "Auto",
       "walkie": "Walkie-talkie",

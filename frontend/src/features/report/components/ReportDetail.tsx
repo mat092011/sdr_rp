@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import type { CoachingReport } from '../../../types';
+import type { CoachingReport, TranscriptTurn } from '../../../types';
 import { PillarBar } from './PillarBar';
+import { TranscriptView } from './TranscriptView';
 
-export function ReportDetail({ report }: { report: CoachingReport }) {
+export function ReportDetail({ report, transcript }: { report: CoachingReport; transcript?: TranscriptTurn[] }) {
   const { t } = useTranslation('report');
   const pillars = Object.entries(report.pillars).map(([key, data]) => ({
     label: t(`pillars.${key}`, { defaultValue: key }),
@@ -56,6 +57,9 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
         <p className="text-xs font-semibold text-brand-300 mb-1">{t('nextDrill')}: {report.nextDrill.name}</p>
         <p className="text-xs text-[#b9cdff]">{report.nextDrill.description}</p>
       </div>
+
+      {/* Full transcript */}
+      {transcript && <TranscriptView transcript={transcript} />}
     </div>
   );
 }

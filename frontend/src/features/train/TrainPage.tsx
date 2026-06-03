@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../types';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useCallSession } from './useCallSession';
-import type { CallConfig } from './useCallSession';
+import type { CallConfig, ResumePayload } from './useCallSession';
 import { useBargeIn } from './useBargeIn';
 import { useTtsQueue } from './useTtsQueue';
 import { useStreamingTurn } from './useStreamingTurn';
@@ -32,7 +32,12 @@ export function TrainPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const locationState = location.state as { callType?: CallType; difficulty?: Difficulty } | null;
+  const locationState = location.state as {
+    callType?: CallType;
+    difficulty?: Difficulty;
+    resume?: ResumePayload;
+  } | null;
+  const resumePayload = locationState?.resume;
   const campaignId = searchParams.get('campaignId');
   const { isDemo, tenant } = useTenant();
 
@@ -64,6 +69,7 @@ export function TrainPage() {
     sessionRef,
     error: sessionError,
     configureSession,
+    resumeSession,
     endCall,
     reset,
     appendUserTurn,
@@ -194,6 +200,9 @@ export function TrainPage() {
           warmthFinal: session.warmthScore,
           startedAt: session.startedAt,
           campaignId: session.campaignId ?? campaignId ?? undefined,
+          persona: session.persona,
+          difficulty: session.difficulty,
+          language: session.language,
         },
       },
     });
@@ -215,6 +224,21 @@ export function TrainPage() {
       armWatchdog();
     }
   };
+
+  // Resume from a report's "Practice now": seed the prior transcript and jump straight into an
+  // active call. Gated on the campaign query so campaignContext is ready when resuming a
+  // campaign-based call. Runs once — resumeSession flips state off 'idle'.
+  useEffect(() => {
+    if (!resumePayload || session.state !== 'idle') return;
+    if (resumePayload.campaignId && !campaign) return;
+    resumeSession(resumePayload, campaignContext);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumePayload, session.state, campaign]);
+
+  if (session.state === 'idle' && resumePayload) {
+    // Brief gap while the resume effect runs (or campaign context loads).
+    return null;
+  }
 
   if (session.state === 'idle' || session.state === 'setup') {
     return (
@@ -289,6 +313,7 @@ export function TrainPage() {
       errorMessage={sessionError ?? recorderError}
       onEndCall={handleEndCall}
       audioRef={audioRef}
+      isResumed={!!resumePayload}
     />
   );
 }

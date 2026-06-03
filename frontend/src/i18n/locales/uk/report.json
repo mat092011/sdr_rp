@@ -15,6 +15,12 @@
   "topImprovements": "Головне до покращення",
   "nextDrill": "Наступне тренування",
   "practiceNow": "Тренуватися зараз",
+  "transcript": {
+    "show": "Показати повну розшифровку",
+    "hide": "Сховати розшифровку",
+    "rep": "Ви",
+    "prospect": "Клієнт"
+  },
   "pillars": {
     "hook": "Зачіпка",
     "permissionToTalk": "Дозвіл говорити",

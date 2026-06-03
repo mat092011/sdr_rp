@@ -56,7 +56,6 @@ export function DashboardPage() {
     { id: 'demo', label: t('callTypes.demo') },
     { id: 'closing', label: t('callTypes.closing') },
     { id: 'negotiation', label: t('callTypes.negotiation') },
-    { id: 'objection_handling', label: t('callTypes.objection_handling') },
   ];
 
   const difficultyLabels: Record<Difficulty, string> = {

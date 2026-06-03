@@ -13,7 +13,7 @@ const CARD_STYLE = {
 };
 
 const ALL_FILTER = '__all__';
-const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'objection_handling', 'closing'];
+const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'closing', 'negotiation'];
 
 export function CallHistoryPage() {
   const { t } = useTranslation(['report', 'train']);

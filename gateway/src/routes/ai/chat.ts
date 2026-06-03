@@ -26,7 +26,7 @@ const campaignContextSchema = z.object({
 }).optional();
 
 const schema = z.object({
-  callType: z.enum(['cold_call', 'discovery', 'demo', 'objection_handling', 'closing', 'negotiation']),
+  callType: z.enum(['cold_call', 'discovery', 'demo', 'closing', 'negotiation']),
   persona: z.object({
     name: z.string(),
     title: z.string(),

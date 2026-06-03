@@ -18,7 +18,7 @@ export const INPUT_STYLE = {
 };
 
 export const ALL_CALL_TYPES: CallType[] = [
-  'cold_call', 'discovery', 'demo', 'closing', 'negotiation', 'objection_handling',
+  'cold_call', 'discovery', 'demo', 'closing', 'negotiation',
 ];
 
 const DIFFICULTY_COLORS: Record<Difficulty, { color: string; activeColor: string }> = {

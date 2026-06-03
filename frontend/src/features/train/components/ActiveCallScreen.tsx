@@ -28,6 +28,7 @@ interface ActiveCallScreenProps {
   errorMessage: string | null;
   onEndCall: () => void;
   audioRef: RefObject<HTMLAudioElement | null>;
+  isResumed?: boolean;
 }
 
 export function ActiveCallScreen({
@@ -47,6 +48,7 @@ export function ActiveCallScreen({
   errorMessage,
   onEndCall,
   audioRef,
+  isResumed,
 }: ActiveCallScreenProps) {
   const { t } = useTranslation('train');
 
@@ -80,19 +82,38 @@ export function ActiveCallScreen({
         </button>
       </div>
 
+      {/* Resume hint */}
+      {isResumed && (
+        <div
+          className="mb-4 rounded-lg px-3 py-2 text-sm text-[#85a8ff]"
+          style={{ background: 'rgba(0, 51, 230, 0.1)', border: '1px solid rgba(0, 120, 255, 0.25)' }}
+        >
+          {t('session.resumeBanner')}
+        </div>
+      )}
+
       {/* Warmth meter */}
       <div className="mb-4">
         <WarmthMeter score={warmthScore} />
       </div>
 
-      {/* Error */}
+      {/* Error / soft hint. The no-speech case is a gentle prompt, not a failure. */}
       {errorMessage && (
-        <div
-          className="mb-4 rounded-lg px-3 py-2 text-sm text-red-300"
-          style={{ background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)' }}
-        >
-          {errorMessage}
-        </div>
+        errorMessage === 'session.noSpeech' ? (
+          <div
+            className="mb-4 rounded-lg px-3 py-2 text-sm text-brand-300"
+            style={{ background: 'rgba(3, 11, 26, 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+          >
+            {t('session.noSpeech')}
+          </div>
+        ) : (
+          <div
+            className="mb-4 rounded-lg px-3 py-2 text-sm text-red-300"
+            style={{ background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)' }}
+          >
+            {errorMessage}
+          </div>
+        )
       )}
 
       {/* Transcript */}

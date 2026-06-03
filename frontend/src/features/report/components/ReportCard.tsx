@@ -84,7 +84,9 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
       </div>
 
       {/* Expanded detail */}
-      {expanded && callReport.report && <ReportDetail report={callReport.report} />}
+      {expanded && callReport.report && (
+        <ReportDetail report={callReport.report} transcript={callReport.transcript} />
+      )}
     </div>
   );
 }

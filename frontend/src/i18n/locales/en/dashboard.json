@@ -14,8 +14,7 @@
     "discovery": "Discovery",
     "demo": "Product Demo",
     "closing": "Closing",
-    "negotiation": "Negotiation",
-    "objection_handling": "Objection Handling"
+    "negotiation": "Negotiation"
   },
   "difficulty": {
     "warm": "Warm",

@@ -15,6 +15,12 @@
   "topImprovements": "Top Improvements",
   "nextDrill": "Next drill",
   "practiceNow": "Practice now",
+  "transcript": {
+    "show": "Show full transcript",
+    "hide": "Hide transcript",
+    "rep": "You",
+    "prospect": "Prospect"
+  },
   "pillars": {
     "hook": "Hook",
     "permissionToTalk": "Permission to Talk",

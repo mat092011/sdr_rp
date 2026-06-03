@@ -3,10 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { aiApi } from '../../api/gateway';
-import type { CoachingReport, TranscriptTurn, CallType } from '../../types';
+import type { CoachingReport, TranscriptTurn, CallType, Difficulty, Personality } from '../../types';
 import { ScoreBar } from './components/ScoreBar';
 import { OverallGauge } from './components/OverallGauge';
 import { TalkRatioBar } from './components/TalkRatioBar';
+import { TranscriptView } from './components/TranscriptView';
+import { findWorstRepTurn } from './findWorstRepTurn';
 
 interface CallSessionData {
   callType: CallType;
@@ -14,6 +16,9 @@ interface CallSessionData {
   warmthFinal: number;
   startedAt: number | null;
   campaignId?: string;
+  persona?: { name: string; title: string; company: string; personality?: Personality };
+  difficulty?: Difficulty;
+  language?: string;
 }
 
 interface LocationState {
@@ -114,6 +119,32 @@ export function ReportPage() {
   const chartData = pillars.map((p) => ({ name: p.label, score: p.data.score }));
 
   const callTypeLabel = t(`train:callTypes.${callSession.callType}`, { defaultValue: callSession.callType.replace(/_/g, ' ') });
+
+  // "Practice now": restart the call from just before the rep's worst line, seeding all prior
+  // turns as context. Needs persona/difficulty (threaded from the live session); falls back to a
+  // plain new call if those are missing.
+  const handlePracticeFromWorst = () => {
+    if (!callSession.persona || callSession.difficulty == null) {
+      navigate('/train');
+      return;
+    }
+    const badIdx = findWorstRepTurn(callSession.transcript, report.worstMoment?.quote);
+    const prefix = callSession.transcript.slice(0, badIdx);
+    const path = callSession.campaignId ? `/train?campaignId=${callSession.campaignId}` : '/train';
+    navigate(path, {
+      state: {
+        resume: {
+          callType: callSession.callType,
+          persona: callSession.persona,
+          difficulty: callSession.difficulty,
+          language: callSession.language ?? 'en',
+          transcript: prefix,
+          warmthScore: 5,
+          campaignId: callSession.campaignId,
+        },
+      },
+    });
+  };
 
   const CARD_STYLE = {
     background: 'rgba(255,255,255,0.02)',
@@ -239,13 +270,16 @@ export function ReportPage() {
         <p className="text-sm font-semibold text-brand-50 mb-1">{report.nextDrill.name}</p>
         <p className="text-sm text-brand-300">{report.nextDrill.description}</p>
         <button
-          onClick={() => navigate('/train')}
+          onClick={handlePracticeFromWorst}
           style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
           className="mt-4 px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity"
         >
           {t('report:practiceNow')}
         </button>
       </div>
+
+      {/* Full transcript */}
+      <TranscriptView transcript={callSession.transcript} />
     </div>
   );
 }
