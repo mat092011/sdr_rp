@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { warmthColor } from '../../../lib/styles';
 
 export function WarmthMeter({ score }: { score: number }) {
   const { t } = useTranslation('train');
   const pct = Math.round((score / 10) * 100);
-  const barColor = score >= 7 ? '#22c55e' : score >= 4 ? '#eab308' : '#ef4444';
-  const textColor = score >= 7 ? '#4ade80' : score >= 4 ? '#fbbf24' : '#f87171';
+  const { bar: barColor, text: textColor } = warmthColor(score);
   const label = score >= 7 ? t('session.warmthWarm') : score >= 4 ? t('session.warmthNeutral') : t('session.warmthCold');
 
   return (

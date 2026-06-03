@@ -14,7 +14,7 @@ export function TestimonialsSection() {
       <div style={{ maxWidth: 1000, margin: '0 auto' }}>
         <Reveal>
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
-            <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: '#f0f4ff', letterSpacing: '-0.025em' }}>
+            <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em' }}>
               {t('testimonials.headline')}
             </h2>
           </div>
@@ -26,7 +26,7 @@ export function TestimonialsSection() {
               <div style={{
                 padding: '2rem',
                 borderRadius: 20,
-                background: 'rgba(8,16,48,0.5)',
+                background: 'rgb(var(--surface-card) / 0.5)',
                 border: '1px solid rgb(var(--brand-rgb) / 0.12)',
                 backdropFilter: 'blur(12px)',
                 height: '100%',
@@ -34,12 +34,12 @@ export function TestimonialsSection() {
                 flexDirection: 'column',
                 gap: '1.5rem',
               }}>
-                <div style={{ color: '#0033e6', fontSize: '2rem', lineHeight: 1, fontFamily: 'Georgia, serif' }}>"</div>
-                <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: '#b9cdff', lineHeight: 1.75, margin: 0, flex: 1 }}>
+                <div style={{ color: 'rgb(var(--brand-600-rgb))', fontSize: '2rem', lineHeight: 1, fontFamily: 'Georgia, serif' }}>"</div>
+                <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-secondary))', lineHeight: 1.75, margin: 0, flex: 1 }}>
                   {quote}
                 </p>
                 <div>
-                  <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: '#f0f4ff' }}>{name}</div>
+                  <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: 'rgb(var(--text-primary))' }}>{name}</div>
                   <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'var(--brand)' }}>{role}</div>
                 </div>
               </div>

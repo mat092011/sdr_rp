@@ -1,47 +1,32 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EmailFramework } from '../../types';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { cardClass } from '../../lib/styles';
 
 interface Props {
   content: string;
   framework: EmailFramework;
 }
 
-const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-};
-
 const HEADER_STYLE = {
-  background: 'rgba(3, 11, 26, 0.5)',
+  background: 'rgb(var(--surface-page) / 0.5)',
   borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)',
 };
 
 const BTN_STYLE = {
   background: 'rgb(var(--brand-rgb) / 0.08)',
   border: '1px solid rgb(var(--brand-rgb) / 0.2)',
-  color: '#85a8ff',
+  color: 'rgb(var(--text-muted))',
 };
 
 function CopyButton({ text }: { text: string }) {
   const { t } = useTranslation('generate');
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // fallback
-    }
-  };
+  const [copied, copy] = useCopyToClipboard();
 
   return (
     <button
-      onClick={handleCopy}
+      onClick={() => void copy(text)}
       className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-brand-50"
       style={BTN_STYLE}
     >
@@ -103,16 +88,16 @@ function parseSequence(content: string): string[] {
 function SingleEmail({ content }: { content: string }) {
   const { t } = useTranslation('generate');
   return (
-    <div className="rounded-xl overflow-hidden" style={CARD_STYLE}>
+    <div className={`${cardClass} rounded-xl overflow-hidden`}>
       <div className="flex items-center justify-between px-4 py-3" style={HEADER_STYLE}>
-        <span className="text-sm font-medium text-[#b9cdff]">{t('preview.header')}</span>
+        <span className="text-sm font-medium text-content-secondary">{t('preview.header')}</span>
         <div className="flex gap-2">
           <CopyButton text={content} />
           <GmailButton text={content} />
         </div>
       </div>
       <div className="p-4">
-        <pre className="text-sm text-[#b9cdff] whitespace-pre-wrap font-sans leading-relaxed">
+        <pre className="text-sm text-content-secondary whitespace-pre-wrap font-sans leading-relaxed">
           {content}
         </pre>
       </div>
@@ -125,7 +110,7 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
   const [isExpanded, setIsExpanded] = useState(index === 0);
 
   return (
-    <div className="rounded-xl overflow-hidden" style={CARD_STYLE}>
+    <div className={`${cardClass} rounded-xl overflow-hidden`}>
       <button
         type="button"
         onClick={() => setIsExpanded((v) => !v)}
@@ -135,11 +120,11 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
         <div className="flex items-center gap-3">
           <span
             className="inline-flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold flex-shrink-0"
-            style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+            style={{ background: 'var(--brand-gradient)' }}
           >
             {index + 1}
           </span>
-          <span className="text-sm font-medium text-[#b9cdff]">{t('preview.touch', { index: index + 1 })}</span>
+          <span className="text-sm font-medium text-content-secondary">{t('preview.touch', { index: index + 1 })}</span>
         </div>
         <svg
           className={`w-4 h-4 text-brand-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
@@ -161,7 +146,7 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
             <GmailButton text={content} />
           </div>
           <div className="p-4">
-            <pre className="text-sm text-[#b9cdff] whitespace-pre-wrap font-sans leading-relaxed">
+            <pre className="text-sm text-content-secondary whitespace-pre-wrap font-sans leading-relaxed">
               {content}
             </pre>
           </div>

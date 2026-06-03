@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { usageApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY } from '../../../api/queryDefaults';
+import { Spinner } from '../../../components/ui';
+import { formatNumber } from '../../../lib/format';
 import { PlanBadge } from './shared';
 
 interface UsageRow {
@@ -81,7 +83,7 @@ export function UsageTab() {
           { label: 'Emails generated', value: totals.emails },
           { label: 'Researches', value: totals.researches },
           { label: 'Calls completed', value: totals.calls },
-          { label: 'Total tokens', value: totals.tokens.toLocaleString() },
+          { label: 'Total tokens', value: formatNumber(totals.tokens) },
         ].map(({ label, value }) => (
           <div key={label} className="bg-gray-900 border border-gray-700 rounded-xl px-3 sm:px-5 py-3">
             <p className="text-xs text-gray-400">{label} (30d)</p>
@@ -91,7 +93,7 @@ export function UsageTab() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
+        <div className="flex justify-center py-16"><Spinner /></div>
       ) : summaries.length === 0 ? (
         <div className="text-center py-16 text-sm text-gray-500">No usage data in the last 30 days.</div>
       ) : (
@@ -116,7 +118,7 @@ export function UsageTab() {
                   <td className="px-4 py-3 text-right text-gray-300">{s.emails}</td>
                   <td className="px-4 py-3 text-right text-gray-300">{s.researches}</td>
                   <td className="px-4 py-3 text-right text-gray-300">{s.calls}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{(s.tokensIn + s.tokensOut).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right text-gray-300">{formatNumber(s.tokensIn + s.tokensOut)}</td>
                   <td className="px-4 py-3 text-right text-gray-300">{s.activeUsers}</td>
                 </tr>
               ))}

@@ -16,17 +16,17 @@ export function FeatureCard({ to, label, description, icon }: FeatureCardProps) 
       onClick={() => navigate(to)}
       className="flex flex-col items-start gap-3 rounded-2xl p-5 text-left w-full transition-all hover:scale-[1.02] active:scale-[0.98]"
       style={{
-        background: 'rgba(8,16,48,0.6)',
+        background: 'rgb(var(--surface-card) / 0.6)',
         border: '1px solid rgb(var(--brand-rgb) / 0.15)',
         backdropFilter: 'blur(16px)',
       }}
       onMouseEnter={(e) => {
         (e.currentTarget as HTMLElement).style.border = '1px solid rgb(var(--brand-rgb) / 0.4)';
-        (e.currentTarget as HTMLElement).style.background = 'rgba(8,16,48,0.85)';
+        (e.currentTarget as HTMLElement).style.background = 'rgb(var(--surface-card) / 0.85)';
       }}
       onMouseLeave={(e) => {
         (e.currentTarget as HTMLElement).style.border = '1px solid rgb(var(--brand-rgb) / 0.15)';
-        (e.currentTarget as HTMLElement).style.background = 'rgba(8,16,48,0.6)';
+        (e.currentTarget as HTMLElement).style.background = 'rgb(var(--surface-card) / 0.6)';
       }}
     >
       <div
@@ -36,10 +36,10 @@ export function FeatureCard({ to, label, description, icon }: FeatureCardProps) 
         {icon}
       </div>
       <div>
-        <p className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>
+        <p className="text-sm font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>
           {label}
         </p>
-        <p className="text-xs mt-0.5" style={{ color: '#85a8ff' }}>
+        <p className="text-xs mt-0.5" style={{ color: 'rgb(var(--text-muted))' }}>
           {description}
         </p>
       </div>

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { aiPromptsApi, type AiPromptRow } from '../../../api/gateway';
+import { qk } from '../../../api/queryKeys';
+import { Spinner } from '../../../components/ui';
 import { MAX_AI_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
 
 type Props = {
@@ -13,7 +15,7 @@ export function AiPromptsTab({ category }: Props) {
   const queryClient = useQueryClient();
 
   const { data: prompts = [], isLoading } = useQuery({
-    queryKey: ['ai-prompts'],
+    queryKey: qk.aiPrompts,
     queryFn: () => aiPromptsApi.list(),
   });
 
@@ -25,7 +27,7 @@ export function AiPromptsTab({ category }: Props) {
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
-        <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner />
       </div>
     );
   }
@@ -66,7 +68,7 @@ function AiPromptCard({
   const saveMutation = useMutation({
     mutationFn: (text: string) => aiPromptsApi.update(prompt.promptKey, text),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['ai-prompts'] });
+      void queryClient.invalidateQueries({ queryKey: qk.aiPrompts });
       setEditValue(null);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);

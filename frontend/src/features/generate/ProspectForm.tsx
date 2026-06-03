@@ -3,18 +3,13 @@ import { z } from 'zod';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EmailFramework } from '../../types';
+import { inputStyle as INPUT_STYLE } from '../../lib/styles';
 
 interface Props {
   onSubmit: (data: ProspectFormData) => void;
   isLoading: boolean;
   defaultValues?: Partial<ProspectFormData>;
 }
-
-const INPUT_STYLE = {
-  background: 'rgba(3, 11, 26, 0.7)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.3)',
-  color: '#f0f4ff',
-};
 
 export type ProspectFormData = {
   prospectName: string;
@@ -91,7 +86,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
             <input
               {...register('prospectName')}
               placeholder={t('form.fullNamePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectName && (
@@ -105,7 +100,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
             <input
               {...register('prospectTitle')}
               placeholder={t('form.titlePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectTitle && (
@@ -119,7 +114,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
             <input
               {...register('prospectCompany')}
               placeholder={t('form.companyPlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectCompany && (
@@ -132,13 +127,13 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
       {/* Signal */}
       <div>
         <label className="block text-xs font-medium text-brand-300 mb-1">
-          {t('form.triggerSignal')} <span className="text-[#3a5299] font-normal">{t('form.optional')}</span>
+          {t('form.triggerSignal')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
         </label>
         <textarea
           {...register('signal')}
           rows={2}
           placeholder={t('form.triggerSignalPlaceholder')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] resize-none placeholder-[#3a5299]"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 resize-none placeholder-content-faint"
           style={INPUT_STYLE}
         />
       </div>
@@ -146,12 +141,12 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
       {/* Social Proof */}
       <div>
         <label className="block text-xs font-medium text-brand-300 mb-1">
-          {t('form.socialProof')} <span className="text-[#3a5299] font-normal">{t('form.optional')}</span>
+          {t('form.socialProof')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
         </label>
         <input
           {...register('socialProof')}
           placeholder={t('form.socialProofPlaceholder')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
           style={INPUT_STYLE}
         />
       </div>
@@ -168,10 +163,10 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
               className="text-left p-4 rounded-xl transition-all"
               style={{
                 background: selectedFramework === fw.id
-                  ? 'rgba(0, 51, 230, 0.2)'
-                  : 'rgba(3, 11, 26, 0.5)',
+                  ? 'rgb(var(--brand-600-rgb) / 0.2)'
+                  : 'rgb(var(--surface-page) / 0.5)',
                 border: selectedFramework === fw.id
-                  ? '1px solid rgba(0, 120, 255, 0.5)'
+                  ? '1px solid rgb(var(--accent-rgb) / 0.5)'
                   : '1px solid rgb(var(--brand-rgb) / 0.15)',
               }}
             >
@@ -181,9 +176,9 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
                   className="text-xs font-medium px-2 py-0.5 rounded-full"
                   style={{
                     background: selectedFramework === fw.id
-                      ? 'rgba(0, 51, 230, 0.3)'
+                      ? 'rgb(var(--brand-600-rgb) / 0.3)'
                       : 'rgb(var(--brand-rgb) / 0.1)',
-                    color: selectedFramework === fw.id ? '#85a8ff' : 'var(--brand)',
+                    color: selectedFramework === fw.id ? 'rgb(var(--text-muted))' : 'var(--brand)',
                   }}
                 >
                   {fw.tagline}
@@ -199,7 +194,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
       {/* Sender info */}
       <div>
         <h3 className="text-sm font-semibold text-brand-50 mb-3">
-          {t('form.sender')} <span className="text-[#3a5299] font-normal text-xs">{t('form.optional')}</span>
+          {t('form.sender')} <span className="text-content-faint font-normal text-xs">{t('form.optional')}</span>
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -207,7 +202,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
             <input
               {...register('senderName')}
               placeholder={t('form.senderNamePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
           </div>
@@ -216,7 +211,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
             <input
               {...register('senderTitle')}
               placeholder={t('form.senderTitlePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
           </div>
@@ -228,8 +223,8 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
         disabled={isLoading}
         className="w-full disabled:opacity-50 text-white font-semibold py-3 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
         style={{
-          background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-          boxShadow: isLoading ? 'none' : '0 4px 20px rgba(0, 51, 230, 0.35)',
+          background: 'var(--brand-gradient)',
+          boxShadow: isLoading ? 'none' : '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
         }}
       >
         {isLoading ? (

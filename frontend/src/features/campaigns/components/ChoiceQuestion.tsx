@@ -14,13 +14,13 @@ const CHIP_BASE =
 const CHIP_UNSELECTED = {
   background: 'rgb(var(--brand-rgb) / 0.10)',
   border: '1px solid rgb(var(--brand-rgb) / 0.20)',
-  color: '#85a8ff',
+  color: 'rgb(var(--text-muted))',
 };
 
 const CHIP_SELECTED = {
   background: 'rgb(var(--brand-rgb) / 0.35)',
   border: '1px solid rgb(var(--brand-rgb) / 0.55)',
-  color: '#f0f4ff',
+  color: 'rgb(var(--text-primary))',
 };
 
 export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
@@ -146,7 +146,7 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
           type="button"
           onClick={handleSend}
           disabled={!canSend}
-          style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+          style={{ background: 'var(--brand-gradient)' }}
           className="px-4 py-1.5 rounded-lg text-sm font-semibold text-white disabled:opacity-40 transition-opacity"
         >
           {t('chat.choice.send')}

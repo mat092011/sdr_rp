@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { trainPromptsApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
+import { Spinner } from '../../../components/ui';
 import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../../api/queryDefaults';
 import { PromptEditor, SYSTEM_PROMPT_META } from './PromptEditor';
 import { MatrixCellEditor, MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './MatrixCellEditor';
@@ -37,7 +38,7 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
   const tenantDefaultMap = Object.fromEntries(tenantDefaults.map((d) => [d.promptKey, d.promptText]));
 
   if (overridesLoading || globalsLoading || tenantDefaultsLoading) {
-    return <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>;
+    return <div className="flex justify-center py-12"><Spinner /></div>;
   }
 
   return (

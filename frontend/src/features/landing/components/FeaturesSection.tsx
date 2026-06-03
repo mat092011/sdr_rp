@@ -15,12 +15,12 @@ export function FeaturesSection() {
       <div style={{ maxWidth: 1100, margin: '0 auto' }}>
         <Reveal>
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
-            <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: '#0033e6', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <span style={{ display: 'block', height: 1, width: 32, background: 'linear-gradient(to right, transparent, #0033e6)' }} />
+            <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: 'rgb(var(--brand-600-rgb))', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <span style={{ display: 'block', height: 1, width: 32, background: 'linear-gradient(to right, transparent, rgb(var(--brand-600-rgb)))' }} />
               {t('features.label')}
-              <span style={{ display: 'block', height: 1, width: 32, background: 'linear-gradient(to left, transparent, #0033e6)' }} />
+              <span style={{ display: 'block', height: 1, width: 32, background: 'linear-gradient(to left, transparent, rgb(var(--brand-600-rgb)))' }} />
             </div>
-            <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(2rem, 4vw, 3rem)', color: '#f0f4ff', letterSpacing: '-0.025em', lineHeight: 1.1 }}>
+            <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(2rem, 4vw, 3rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', lineHeight: 1.1 }}>
               {t('features.headlineLine1')}<br />{t('features.headlineLine2')}
             </h2>
           </div>

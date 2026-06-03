@@ -4,13 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { reportsApi } from '../../api/gateway';
 import type { CallType } from '../../types';
 import { ReportCard } from './components/ReportCard';
-
-const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-};
+import { Spinner } from '../../components/ui';
+import { cardClass } from '../../lib/styles';
 
 const ALL_FILTER = '__all__';
 const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'closing', 'negotiation'];
@@ -51,9 +46,9 @@ export function CallHistoryPage() {
             onClick={() => setFilter(ALL_FILTER)}
             className="px-3 py-1 rounded-lg text-xs font-medium transition-all"
             style={{
-              background: filter === ALL_FILTER ? 'rgba(0,51,230,0.2)' : 'rgba(3,11,26,0.5)',
-              border: filter === ALL_FILTER ? '2px solid rgba(0,120,255,0.5)' : '2px solid rgb(var(--brand-rgb) / 0.15)',
-              color: filter === ALL_FILTER ? '#f0f4ff' : '#85a8ff',
+              background: filter === ALL_FILTER ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
+              border: filter === ALL_FILTER ? '2px solid rgb(var(--accent-rgb) / 0.5)' : '2px solid rgb(var(--brand-rgb) / 0.15)',
+              color: filter === ALL_FILTER ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
             }}
           >
             {t('report:history.filters.all')}
@@ -64,9 +59,9 @@ export function CallHistoryPage() {
               onClick={() => setFilter(ct)}
               className="px-3 py-1 rounded-lg text-xs font-medium transition-all"
               style={{
-                background: filter === ct ? 'rgba(0,51,230,0.2)' : 'rgba(3,11,26,0.5)',
-                border: filter === ct ? '2px solid rgba(0,120,255,0.5)' : '2px solid rgb(var(--brand-rgb) / 0.15)',
-                color: filter === ct ? '#f0f4ff' : '#85a8ff',
+                background: filter === ct ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
+                border: filter === ct ? '2px solid rgb(var(--accent-rgb) / 0.5)' : '2px solid rgb(var(--brand-rgb) / 0.15)',
+                color: filter === ct ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
               }}
             >
               {t(`train:callTypes.${ct}`)}
@@ -78,21 +73,21 @@ export function CallHistoryPage() {
       {/* Content */}
       {isLoading && (
         <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-2 border-brand-400 border-t-transparent rounded-full animate-spin" />
+          <Spinner size="lg" />
         </div>
       )}
 
       {error && (
         <div
           className="rounded-xl px-4 py-3 text-sm text-red-300"
-          style={{ background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.25)' }}
+          style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
         >
           {t('report:history.failed')}
         </div>
       )}
 
       {!isLoading && !error && filtered.length === 0 && (
-        <div className="rounded-2xl py-20 flex flex-col items-center gap-3" style={CARD_STYLE}>
+        <div className={`${cardClass} rounded-2xl py-20 flex flex-col items-center gap-3`}>
           <div
             className="w-14 h-14 rounded-full flex items-center justify-center"
             style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}

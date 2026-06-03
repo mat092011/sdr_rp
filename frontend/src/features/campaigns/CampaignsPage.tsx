@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { campaignApi, aiApi } from '../../api/gateway';
+import { Spinner } from '../../components/ui';
 import type { Campaign, CampaignStatus } from '../../types';
 import { CampaignCard } from './components/CampaignCard';
 
@@ -65,7 +66,7 @@ export function CampaignsPage() {
         </div>
         <button
           onClick={() => setWizardOpen(true)}
-          style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+          style={{ background: 'var(--brand-gradient)' }}
           className="px-4 py-2 rounded-lg text-sm font-semibold text-white whitespace-nowrap"
         >
           {t('newCampaign')}
@@ -80,9 +81,9 @@ export function CampaignsPage() {
             onClick={() => switchTab(id)}
             className="px-4 py-1.5 rounded-lg text-sm font-medium transition-all"
             style={{
-              background: tab === id ? 'rgba(0,51,230,0.22)' : 'rgba(3,11,26,0.5)',
-              border: tab === id ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgb(var(--brand-rgb) / 0.15)',
-              color: tab === id ? '#f0f4ff' : '#85a8ff',
+              background: tab === id ? 'rgb(var(--brand-600-rgb) / 0.22)' : 'rgb(var(--surface-page) / 0.5)',
+              border: tab === id ? '1px solid rgb(var(--accent-rgb) / 0.5)' : '1px solid rgb(var(--brand-rgb) / 0.15)',
+              color: tab === id ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
             }}
           >
             {t(`tabs.${id}`)}
@@ -121,7 +122,7 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
   return (
     <div className="text-center py-20">
       <div
-        style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+        style={{ background: 'var(--brand-gradient)' }}
         className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4"
       >
         <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -132,7 +133,7 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
       <p className="text-sm text-brand-300 mb-6 max-w-sm mx-auto">{t('empty.body')}</p>
       <button
         onClick={onCreate}
-        style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+        style={{ background: 'var(--brand-gradient)' }}
         className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white"
       >
         {t('empty.cta')}
@@ -246,7 +247,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
             <button
               onClick={runCreate}
               disabled={!canContinue}
-              style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+              style={{ background: 'var(--brand-gradient)' }}
               className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
             >
               {t('wizard.continue')}
@@ -263,7 +264,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
 
       {step === 'creating' && (
         <div className="py-6 text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-brand-400 border-t-transparent rounded-full animate-spin mx-auto" />
+          <Spinner size="lg" className="mx-auto" />
           <h2 className="text-base font-semibold text-brand-50">{t('wizard.step2Title')}</h2>
           <p className="text-sm text-brand-300">
             {t('wizard.step2Subtitle', { company: targetCompany })}
@@ -277,7 +278,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
           <p className="text-sm text-brand-300">{t('wizard.step3Subtitle')}</p>
           <button
             onClick={openCampaign}
-            style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+            style={{ background: 'var(--brand-gradient)' }}
             className="px-5 py-2 rounded-lg text-sm font-semibold text-white"
           >
             {t('wizard.createCampaign')} →
@@ -291,7 +292,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
           <div className="flex gap-2">
             <button
               onClick={runCreate}
-              style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+              style={{ background: 'var(--brand-gradient)' }}
               className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
             >
               {t('wizard.step2Retry')}

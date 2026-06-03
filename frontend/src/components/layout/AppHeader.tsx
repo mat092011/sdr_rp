@@ -6,6 +6,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
+import { dropdownItemStyle } from '../../lib/styles';
 
 const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
 
@@ -22,12 +23,6 @@ const LOGO_SVG = (
   </svg>
 );
 
-const dropdownItemStyle: React.CSSProperties = {
-  display: 'block', width: '100%', textAlign: 'left',
-  padding: '0.6rem 1rem', background: 'transparent', border: 'none',
-  color: '#c8d8ff', fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
-  cursor: 'pointer', transition: 'background 0.15s',
-};
 
 export function AppHeader() {
   const { t } = useTranslation('common');
@@ -91,9 +86,9 @@ export function AppHeader() {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.75rem',
-        background: scrolled || !isPublicPage ? 'rgba(3,11,26,0.92)' : 'transparent',
+        background: scrolled || !isPublicPage ? 'rgb(var(--surface-page) / 0.92)' : 'transparent',
         backdropFilter: scrolled || !isPublicPage ? 'blur(18px)' : 'none',
-        borderBottom: scrolled || !isPublicPage ? '1px solid rgba(77,120,255,0.12)' : '1px solid transparent',
+        borderBottom: scrolled || !isPublicPage ? '1px solid rgb(var(--brand-rgb) / 0.12)' : '1px solid transparent',
         transition: 'background 0.3s ease, backdrop-filter 0.3s ease, border-color 0.3s ease',
       }}
     >
@@ -107,8 +102,8 @@ export function AppHeader() {
             className="md:hidden flex items-center justify-center rounded-lg flex-shrink-0"
             style={{
               width: 40, height: 40,
-              background: mobileOpen ? 'rgba(77,120,255,0.18)' : 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(77,120,255,0.18)',
+              background: mobileOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgba(255,255,255,0.04)',
+              border: '1px solid rgb(var(--brand-rgb) / 0.18)',
               color: '#c8d8ff', cursor: 'pointer',
               transition: 'background 0.15s',
             }}
@@ -131,9 +126,9 @@ export function AppHeader() {
         >
           <div style={{
             width: 34, height: 34, borderRadius: 10,
-            background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+            background: 'var(--brand-gradient)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 0 16px rgba(0,51,230,0.5)',
+            boxShadow: '0 0 16px rgb(var(--brand-600-rgb) / 0.5)',
             flexShrink: 0,
           }}>
             {LOGO_SVG}
@@ -141,7 +136,7 @@ export function AppHeader() {
           <span style={{
             fontFamily: 'Outfit, sans-serif',
             fontWeight: 700, fontSize: '1rem',
-            color: '#f0f4ff', letterSpacing: '0.01em',
+            color: 'rgb(var(--text-primary))', letterSpacing: '0.01em',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
             neurobound
@@ -162,13 +157,13 @@ export function AppHeader() {
               className="hidden sm:inline"
               style={{
                 fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
-                color: active ? '#f0f4ff' : '#85a8ff',
+                color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                 textDecoration: 'none', transition: 'color 0.2s', cursor: 'pointer',
                 borderBottom: active ? '1px solid rgb(var(--brand-rgb) / 0.5)' : '1px solid transparent',
                 paddingBottom: 2,
               }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#f0f4ff')}
-              onMouseLeave={e => (e.currentTarget.style.color = active ? '#f0f4ff' : '#85a8ff')}
+              onMouseEnter={e => (e.currentTarget.style.color = 'rgb(var(--text-primary))')}
+              onMouseLeave={e => (e.currentTarget.style.color = active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))')}
             >
               {label}
             </a>
@@ -181,12 +176,12 @@ export function AppHeader() {
             style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
               padding: '0.5rem 1rem', borderRadius: 10,
-              background: 'rgba(77,120,255,0.12)',
-              color: '#85a8ff', border: '1px solid rgba(77,120,255,0.25)', cursor: 'pointer',
+              background: 'rgb(var(--brand-rgb) / 0.12)',
+              color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer',
               transition: 'all 0.2s ease', whiteSpace: 'nowrap',
             }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.22)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.22)'; (e.currentTarget as HTMLElement).style.color = 'rgb(var(--text-primary))'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; (e.currentTarget as HTMLElement).style.color = 'rgb(var(--text-muted))'; }}
           >
             {t('header.navDashboard')}
           </button>
@@ -203,8 +198,8 @@ export function AppHeader() {
                 display: 'flex', alignItems: 'center', gap: 8,
                 fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
                 padding: '0.4rem 0.6rem', borderRadius: 10,
-                background: dropdownOpen ? 'rgba(77,120,255,0.18)' : 'rgba(255,255,255,0.06)',
-                color: '#f0f4ff', border: '1px solid rgba(77,120,255,0.2)', cursor: 'pointer',
+                background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgba(255,255,255,0.06)',
+                color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--brand-rgb) / 0.2)', cursor: 'pointer',
                 transition: 'all 0.2s ease',
               }}
               onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; }}
@@ -212,7 +207,7 @@ export function AppHeader() {
             >
               <div style={{
                 width: 22, height: 22, borderRadius: '50%',
-                background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+                background: 'var(--brand-gradient)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: '0.65rem', fontWeight: 700, color: 'white', flexShrink: 0,
               }}>
@@ -259,7 +254,7 @@ export function AppHeader() {
                     borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
                   }}
                 >
-                  <span style={{ fontSize: '0.8rem', color: '#85a8ff', fontFamily: 'Outfit, sans-serif' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'Outfit, sans-serif' }}>
                     {t('header.languageLabel')}
                   </span>
                   <LanguageSwitcher variant="inline" label={t('header.languageLabel')} />
@@ -289,17 +284,17 @@ export function AppHeader() {
             style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
               padding: '0.5rem 1rem', borderRadius: 10,
-              background: 'linear-gradient(135deg, #0033e6, #0055ff)',
+              background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0055ff)',
               color: 'white', border: 'none', cursor: 'pointer',
-              boxShadow: '0 0 20px rgba(0,51,230,0.35)', transition: 'all 0.2s ease',
+              boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.35)', transition: 'all 0.2s ease',
               whiteSpace: 'nowrap',
             }}
             onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(0,51,230,0.6)';
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgb(var(--brand-600-rgb) / 0.6)';
               (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
             }}
             onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgba(0,51,230,0.35)';
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgb(var(--brand-600-rgb) / 0.35)';
               (e.currentTarget as HTMLElement).style.transform = 'none';
             }}
           >

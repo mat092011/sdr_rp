@@ -11,6 +11,7 @@ export const qk = {
   trainPromptOverrides: (id: string) => ['train-prompt-overrides', id] as const,
   trainPromptGlobals: ['train-prompt-globals'] as const,
   trainPromptTenantDefaults: (id: string) => ['train-prompt-tenant-defaults', id] as const,
+  aiPrompts: ['ai-prompts'] as const,
   campaigns: ['campaigns'] as const,
   campaign: (id: string) => ['campaign', id] as const,
   aiKeyStatus: (id: string) => ['ai-key-status', id] as const,

@@ -3,8 +3,41 @@
 @tailwind utilities;
 
 :root {
+  /* brand */
   --brand-rgb: 77 120 255;
   --brand: #4d78ff;
+
+  /* surfaces (dark glassmorphism) */
+  --surface-page: 3 11 26;     /* #030b1a */
+  --surface-card: 8 16 48;     /* card bg */
+  --surface-input: 3 11 26;    /* input bg */
+
+  /* text */
+  --text-primary: 240 244 255; /* #f0f4ff */
+  --text-muted: 133 168 255;   /* #85a8ff */
+  --text-secondary: 185 205 255; /* #b9cdff */
+  --text-faint: 58 82 153;     /* #3a5299 — input placeholder */
+
+  /* brand-600 / accent */
+  --brand-600-rgb: 0 51 230;   /* #0033e6 */
+  --accent-rgb: 0 120 255;     /* #0078ff */
+
+  /* semantic status (grade / difficulty / strength share these) */
+  --ok-rgb: 34 197 94;         /* green  — A / easy / strong */
+  --info-rgb: 59 130 246;      /* blue   — B */
+  --warn-rgb: 234 179 8;       /* yellow — C / medium */
+  --orange-rgb: 249 115 22;    /* orange — D */
+  --bad-rgb: 239 68 68;        /* red    — F / hard / weak */
+  --error-rgb: 220 38 38;      /* red-600 — error box bg/border */
+
+  /* semantic text tints (lighter shades used as solid text colour) */
+  --ok-text: 74 222 128;       /* #4ade80 */
+  --warn-text: 251 191 36;     /* #fbbf24 */
+  --bad-text: 248 113 113;     /* #f87171 */
+
+  /* effects */
+  --blur-card: 16px;
+  --brand-gradient: linear-gradient(135deg, #0033e6, #00b4ff);
 }
 
 html, body {

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { gradientBtnStyle } from '../../../lib/styles';
 
 interface CompletedScreenProps {
   turnCount: number;
@@ -14,7 +15,7 @@ export function CompletedScreen({ turnCount, warmthScore, onNewCall, onViewRepor
     <div className="max-w-lg mx-auto px-4 py-16 text-center">
       <div
         className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-        style={{ background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.3)' }}
+        style={{ background: 'rgb(var(--ok-rgb) / 0.15)', border: '1px solid rgb(var(--ok-rgb) / 0.3)' }}
       >
         <svg className="w-8 h-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -35,10 +36,7 @@ export function CompletedScreen({ turnCount, warmthScore, onNewCall, onViewRepor
         <button
           onClick={onViewReport}
           className="px-4 py-2 text-sm font-medium text-white rounded-lg transition-all"
-          style={{
-            background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-            boxShadow: '0 4px 16px rgba(0, 51, 230, 0.3)',
-          }}
+          style={gradientBtnStyle}
         >
           {t('completed.viewReport')}
         </button>

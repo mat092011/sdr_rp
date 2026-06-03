@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranscriptTurn } from '../../../types';
 import type { CallSession } from '../useCallSession';
-import { CARD_STYLE } from './SetupScreen';
+import { cardClass } from '../../../lib/styles';
 import { TranscriptPanel } from './TranscriptPanel';
 import { WarmthMeter } from './WarmthMeter';
 import { HoldToRecordButton } from './HoldToRecordButton';
@@ -76,7 +76,7 @@ export function ActiveCallScreen({
         <button
           onClick={onEndCall}
           className="px-3 py-1.5 text-xs font-medium text-red-400 rounded-lg transition-colors hover:text-red-300"
-          style={{ border: '1px solid rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.08)' }}
+          style={{ border: '1px solid rgb(var(--bad-rgb) / 0.3)', background: 'rgb(var(--bad-rgb) / 0.08)' }}
         >
           {t('session.endCall')}
         </button>
@@ -85,8 +85,8 @@ export function ActiveCallScreen({
       {/* Resume hint */}
       {isResumed && (
         <div
-          className="mb-4 rounded-lg px-3 py-2 text-sm text-[#85a8ff]"
-          style={{ background: 'rgba(0, 51, 230, 0.1)', border: '1px solid rgba(0, 120, 255, 0.25)' }}
+          className="mb-4 rounded-lg px-3 py-2 text-sm text-content-muted"
+          style={{ background: 'rgb(var(--brand-600-rgb) / 0.1)', border: '1px solid rgb(var(--accent-rgb) / 0.25)' }}
         >
           {t('session.resumeBanner')}
         </div>
@@ -102,14 +102,14 @@ export function ActiveCallScreen({
         errorMessage === 'session.noSpeech' ? (
           <div
             className="mb-4 rounded-lg px-3 py-2 text-sm text-brand-300"
-            style={{ background: 'rgba(3, 11, 26, 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+            style={{ background: 'rgb(var(--surface-page) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
           >
             {t('session.noSpeech')}
           </div>
         ) : (
           <div
             className="mb-4 rounded-lg px-3 py-2 text-sm text-red-300"
-            style={{ background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)' }}
+            style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
           >
             {errorMessage}
           </div>
@@ -117,13 +117,10 @@ export function ActiveCallScreen({
       )}
 
       {/* Transcript */}
-      <div
-        className="rounded-2xl flex flex-col min-h-[400px] max-h-[500px] mb-6 overflow-hidden"
-        style={CARD_STYLE}
-      >
+      <div className={`${cardClass} rounded-2xl flex flex-col min-h-[400px] max-h-[500px] mb-6 overflow-hidden`}>
         <div
           className="px-4 py-3"
-          style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgba(3, 11, 26, 0.4)' }}
+          style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.4)' }}
         >
           <span className="text-xs font-medium text-brand-300">{t('session.transcript')}</span>
         </div>
@@ -139,7 +136,7 @@ export function ActiveCallScreen({
         {/* Input mode selector */}
         <div
           className="inline-flex rounded-lg p-1 gap-1"
-          style={{ background: 'rgba(3, 11, 26, 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+          style={{ background: 'rgb(var(--surface-page) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
         >
           {INPUT_MODES.map((m) => (
             <button
@@ -149,9 +146,9 @@ export function ActiveCallScreen({
               disabled={isRecording || isProcessingState}
               className="px-3 py-1.5 rounded-md text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               style={{
-                background: inputMode === m ? 'rgba(0, 51, 230, 0.25)' : 'transparent',
-                border: inputMode === m ? '1px solid rgba(0, 120, 255, 0.5)' : '1px solid transparent',
-                color: inputMode === m ? '#f0f4ff' : '#85a8ff',
+                background: inputMode === m ? 'rgb(var(--brand-600-rgb) / 0.25)' : 'transparent',
+                border: inputMode === m ? '1px solid rgb(var(--accent-rgb) / 0.5)' : '1px solid transparent',
+                color: inputMode === m ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
               }}
             >
               {t(`session.modes.${m}`)}

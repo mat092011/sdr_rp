@@ -8,6 +8,8 @@ import type { User } from '../../types';
 import { qk } from '../../api/queryKeys';
 import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../api/queryDefaults';
 import { assignableRoles, canEditUser, hasRole, ROLES } from '../../lib/roles';
+import { Spinner } from '../../components/ui';
+import { formatDate } from '../../lib/format';
 import { InviteModal } from './components/InviteModal';
 import { RoleBadge } from './components/RoleBadge';
 import { TrainPromptsTab } from './components/TrainPromptsTab';
@@ -153,7 +155,7 @@ export function TenantAdminPage() {
           {usersError && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{usersError}</div>}
 
           {usersLoading ? (
-            <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
+            <div className="flex justify-center py-12"><Spinner /></div>
           ) : users.length === 0 ? (
             <div className="text-center py-12 text-sm text-gray-500">{t('tenantAdmin.users.empty')}</div>
           ) : (
@@ -200,7 +202,7 @@ export function TenantAdminPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-gray-400 text-xs">
-                          {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : t('tenantAdmin.users.never')}
+                          {user.lastSeenAt ? formatDate(user.lastSeenAt) : t('tenantAdmin.users.never')}
                         </td>
                         <td className="px-4 py-3 text-right">
                           {statusEditable ? (

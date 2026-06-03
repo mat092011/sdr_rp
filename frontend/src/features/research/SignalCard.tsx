@@ -1,31 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import type { Signal } from '../../types';
+import { Card } from '../../components/ui';
+import { STRENGTH_STYLES } from '../../lib/styles';
 
 interface Props {
   signal: Signal;
   onUse?: (signal: Signal) => void;
 }
-
-const STRENGTH_STYLES = {
-  strong: {
-    color: 'rgba(34, 197, 94, 0.15)',
-    border: 'rgba(34, 197, 94, 0.3)',
-    text: '#4ade80',
-    dot: '#22c55e',
-  },
-  medium: {
-    color: 'rgba(234, 179, 8, 0.15)',
-    border: 'rgba(234, 179, 8, 0.3)',
-    text: '#fbbf24',
-    dot: '#eab308',
-  },
-  weak: {
-    color: 'rgba(239, 68, 68, 0.15)',
-    border: 'rgba(239, 68, 68, 0.3)',
-    text: '#f87171',
-    dot: '#ef4444',
-  },
-};
 
 export function SignalCard({ signal, onUse }: Props) {
   const { t } = useTranslation('research');
@@ -34,15 +15,7 @@ export function SignalCard({ signal, onUse }: Props) {
   const frameworkName = t(`signal.frameworks.${signal.suggestedFramework}`, { defaultValue: signal.suggestedFramework });
 
   return (
-    <div
-      className="rounded-xl p-4 transition-all"
-      style={{
-        background: 'rgba(8, 16, 48, 0.6)',
-        border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-      }}
-    >
+    <Card className="rounded-xl p-4 transition-all">
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-center gap-2 flex-wrap">
           {/* Signal type tag */}
@@ -68,8 +41,8 @@ export function SignalCard({ signal, onUse }: Props) {
             onClick={() => onUse(signal)}
             className="flex-shrink-0 text-xs font-medium px-3 py-1.5 text-white rounded-lg transition-all"
             style={{
-              background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-              boxShadow: '0 2px 10px rgba(0, 51, 230, 0.3)',
+              background: 'var(--brand-gradient)',
+              boxShadow: '0 2px 10px rgb(var(--brand-600-rgb) / 0.3)',
             }}
           >
             {t('signal.useInGenerate')}
@@ -77,7 +50,7 @@ export function SignalCard({ signal, onUse }: Props) {
         )}
       </div>
 
-      <p className="text-sm text-[#b9cdff] leading-relaxed mb-3">{signal.summary}</p>
+      <p className="text-sm text-content-secondary leading-relaxed mb-3">{signal.summary}</p>
 
       <div className="flex items-center justify-between">
         <p className="text-xs text-brand-400 italic">{signal.relevance}</p>
@@ -85,6 +58,6 @@ export function SignalCard({ signal, onUse }: Props) {
           {t('signal.frameworkLabel', { letter: signal.suggestedFramework, name: frameworkName })}
         </span>
       </div>
-    </div>
+    </Card>
   );
 }

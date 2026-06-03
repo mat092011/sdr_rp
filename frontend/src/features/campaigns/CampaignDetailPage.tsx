@@ -112,7 +112,7 @@ export function CampaignDetailPage() {
           <div className="flex items-center gap-2 mb-1">
             <StatusBadge status={campaign.status} />
           </div>
-          <h1 className="text-xl font-bold text-[#f0f4ff] break-words">{campaign.name}</h1>
+          <h1 className="text-xl font-bold text-content-primary break-words">{campaign.name}</h1>
           {campaign.goal && (
             <p className="text-sm text-brand-300 mt-1">{campaign.goal}</p>
           )}
@@ -190,7 +190,7 @@ export function CampaignDetailPage() {
         <ActionTile
           to={`/generate?campaignId=${id}`}
           color="rgba(255,180,0,0.08)"
-          iconColor="#fbbf24"
+          iconColor="rgb(var(--warn-text))"
           iconBg="rgba(255,180,0,0.15)"
           label={t('detail.generateEmail')}
           subtitle={t('detail.generateEmailSubtitle')}
@@ -318,7 +318,7 @@ export function CampaignDetailPage() {
               <button
                 onClick={() => saveMutation.mutate()}
                 disabled={saveMutation.isPending}
-                style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+                style={{ background: 'var(--brand-gradient)' }}
                 className="text-xs text-white px-3 py-1 rounded-lg disabled:opacity-50"
               >
                 {saveMutation.isPending ? t('detail.saving') : t('detail.save')}
@@ -424,7 +424,7 @@ function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext
 function MiniTile({ label, value }: { label: string; value: string }) {
   return (
     <div
-      style={{ background: 'rgba(8,16,48,0.6)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+      style={{ background: 'rgb(var(--surface-card) / 0.6)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
       className="rounded-xl p-3"
     >
       <p className="text-xs text-brand-300">{label}</p>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { trainPromptsApi } from '../../../api/gateway';
+import { qk } from '../../../api/queryKeys';
 import { MAX_TRAIN_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
 
 export const MATRIX_CALL_TYPES: { id: string; label: string }[] = [
@@ -60,7 +61,7 @@ export function MatrixCellEditor({
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setOpen(false);
     },
   });
@@ -71,8 +72,8 @@ export function MatrixCellEditor({
       await trainPromptsApi.setOverride(tenantId, promptKey, text);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-tenant-defaults', tenantId] });
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptTenantDefaults(tenantId) });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setOpen(false);
     },
   });
@@ -80,7 +81,7 @@ export function MatrixCellEditor({
   const resetGlobalMutation = useMutation({
     mutationFn: () => trainPromptsApi.deleteOverride(tenantId, promptKey),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setResetConfirm(null);
       setResetError(null);
       setOpen(false);
@@ -94,7 +95,7 @@ export function MatrixCellEditor({
   const resetToDefaultMutation = useMutation({
     mutationFn: () => trainPromptsApi.setOverride(tenantId, promptKey, tenantDefault),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setResetConfirm(null);
       setResetError(null);
       setOpen(false);

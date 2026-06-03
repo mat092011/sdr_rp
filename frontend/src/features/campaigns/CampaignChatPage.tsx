@@ -110,7 +110,7 @@ export function CampaignChatPage() {
     <div className="flex flex-col h-[calc(100vh-64px)]">
       {/* Top bar */}
       <div
-        style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgba(3,11,26,0.8)' }}
+        style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.8)' }}
         className="px-4 py-3 flex items-center gap-3"
       >
         <button
@@ -142,7 +142,7 @@ export function CampaignChatPage() {
         {chatMutation.isPending && (
           <div className="flex gap-3">
             <div
-              style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)', flexShrink: 0 }}
+              style={{ background: 'var(--brand-gradient)', flexShrink: 0 }}
               className="w-7 h-7 rounded-lg flex items-center justify-center mt-0.5"
             >
               <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -191,7 +191,7 @@ export function CampaignChatPage() {
       {/* Input */}
       {!isComplete && (
         <div
-          style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgba(3,11,26,0.9)' }}
+          style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.9)' }}
           className="px-4 py-3"
         >
           <div className="max-w-3xl mx-auto flex gap-3 items-end">
@@ -210,7 +210,7 @@ export function CampaignChatPage() {
               disabled={!input.trim() || chatMutation.isPending}
               aria-label="Send message"
               title="Send message"
-              style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+              style={{ background: 'var(--brand-gradient)' }}
               className="px-4 py-3 rounded-xl text-white disabled:opacity-40 transition-opacity flex-shrink-0"
             >
               <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

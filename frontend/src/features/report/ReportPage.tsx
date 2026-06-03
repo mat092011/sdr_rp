@@ -8,6 +8,7 @@ import { ScoreBar } from './components/ScoreBar';
 import { OverallGauge } from './components/OverallGauge';
 import { TalkRatioBar } from './components/TalkRatioBar';
 import { TranscriptView } from './components/TranscriptView';
+import { Spinner } from '../../components/ui';
 import { findWorstRepTurn } from './findWorstRepTurn';
 
 interface CallSessionData {
@@ -82,7 +83,7 @@ export function ReportPage() {
   if (isLoading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 flex flex-col items-center gap-4 text-center">
-        <div className="w-10 h-10 border-4 border-brand-400 border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" />
         <p className="text-sm text-brand-300">{t('report:loading')}</p>
         <p className="text-xs text-brand-400">{t('report:loadingHint')}</p>
       </div>
@@ -94,7 +95,7 @@ export function ReportPage() {
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <div
           className="rounded-xl p-6 text-sm text-red-300 mb-4"
-          style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}
+          style={{ background: 'rgb(var(--bad-rgb) / 0.08)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
         >
           {error}
         </div>
@@ -185,19 +186,19 @@ export function ReportPage() {
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} barSize={36}>
-              <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#85a8ff' }} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, 10]} tick={{ fontSize: 12, fill: '#85a8ff' }} axisLine={false} tickLine={false} width={24} />
+              <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'rgb(var(--text-muted))' }} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 10]} tick={{ fontSize: 12, fill: 'rgb(var(--text-muted))' }} axisLine={false} tickLine={false} width={24} />
               <Tooltip
                 formatter={(value: number) => [value.toFixed(1), t('report:scoreTooltip')]}
                 contentStyle={{
                   borderRadius: 8,
                   fontSize: 12,
-                  background: 'rgba(3,11,26,0.95)',
+                  background: 'rgb(var(--surface-page) / 0.95)',
                   border: '1px solid rgb(var(--brand-rgb) / 0.25)',
-                  color: '#f0f4ff',
+                  color: 'rgb(var(--text-primary))',
                 }}
                 cursor={{ fill: 'rgb(var(--brand-rgb) / 0.08)' }}
-                labelStyle={{ color: '#85a8ff' }}
+                labelStyle={{ color: 'rgb(var(--text-muted))' }}
               />
               <Bar dataKey="score" radius={[4, 4, 0, 0]}>
                 {chartData.map((_, index) => (
@@ -223,7 +224,7 @@ export function ReportPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div
           className="rounded-2xl p-5"
-          style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.25)' }}
+          style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.25)' }}
         >
           <p className="text-xs font-semibold text-green-400 uppercase tracking-wide mb-2">{t('report:bestMoment')}</p>
           <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
@@ -233,7 +234,7 @@ export function ReportPage() {
         </div>
         <div
           className="rounded-2xl p-5"
-          style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.25)' }}
+          style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
         >
           <p className="text-xs font-semibold text-red-400 uppercase tracking-wide mb-2">{t('report:worstMoment')}</p>
           <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
@@ -271,7 +272,7 @@ export function ReportPage() {
         <p className="text-sm text-brand-300">{report.nextDrill.description}</p>
         <button
           onClick={handlePracticeFromWorst}
-          style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+          style={{ background: 'var(--brand-gradient)' }}
           className="mt-4 px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity"
         >
           {t('report:practiceNow')}

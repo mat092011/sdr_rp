@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocale } from '../contexts/LocaleContext';
 import { LANGUAGE_LABELS, LANGUAGE_SHORT_LABELS, type SupportedLanguage } from '../i18n';
+import { dropdownItemStyle } from '../lib/styles';
 
 type Variant = 'dark' | 'inline' | 'plain';
 
@@ -8,20 +9,6 @@ interface Props {
   variant?: Variant;
   label?: string;
 }
-
-const dropdownItemStyle: React.CSSProperties = {
-  display: 'block',
-  width: '100%',
-  textAlign: 'left',
-  padding: '0.55rem 1rem',
-  background: 'transparent',
-  border: 'none',
-  color: '#c8d8ff',
-  fontFamily: 'Outfit, sans-serif',
-  fontSize: '0.85rem',
-  cursor: 'pointer',
-  transition: 'background 0.15s',
-};
 
 export function LanguageSwitcher({ variant = 'dark', label }: Props) {
   const { language, setLanguage, supported } = useLocale();
@@ -47,7 +34,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
         className="w-full bg-gray-800 border border-gray-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
       >
         {supported.map((lang) => (
-          <option key={lang} value={lang} style={{ background: '#030b1a', color: '#f0f4ff' }}>
+          <option key={lang} value={lang} style={{ background: 'rgb(var(--surface-page))', color: 'rgb(var(--text-primary))' }}>
             {LANGUAGE_LABELS[lang]}
           </option>
         ))}
@@ -73,7 +60,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
           padding: isInline ? '0.35rem 0.65rem' : '0.4rem 0.75rem',
           borderRadius: 10,
           background: open ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgba(255,255,255,0.06)',
-          color: '#f0f4ff',
+          color: 'rgb(var(--text-primary))',
           border: '1px solid rgb(var(--brand-rgb) / 0.2)',
           cursor: 'pointer',
           transition: 'all 0.2s ease',
@@ -121,7 +108,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
                 style={{
                   ...dropdownItemStyle,
                   background: active ? 'rgb(var(--brand-rgb) / 0.16)' : 'transparent',
-                  color: active ? '#f0f4ff' : dropdownItemStyle.color,
+                  color: active ? 'rgb(var(--text-primary))' : dropdownItemStyle.color,
                 }}
                 onMouseEnter={(e) =>
                   ((e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)')

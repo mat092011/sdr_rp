@@ -6,14 +6,9 @@ import { SequencePreview } from './SequencePreview';
 import { aiApi, usageApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
+import { cardClass } from '../../lib/styles';
+import { DemoUsagePill } from '../../components/ui';
 import type { SequenceEmail } from '../../types';
-
-const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-};
 
 export function SequencesPage() {
   const { t } = useTranslation('sequences');
@@ -64,22 +59,13 @@ export function SequencesPage() {
 
         {isDemo && (
           <div className="flex-shrink-0 ml-4 text-right">
-            <div
-              className={`text-sm font-medium px-3 py-1.5 rounded-lg ${
-                emailsUsedToday >= demoEmailLimit ? 'text-red-300' : 'text-amber-300'
-              }`}
-              style={{
-                background: emailsUsedToday >= demoEmailLimit
-                  ? 'rgba(220, 38, 38, 0.15)'
-                  : 'rgba(217, 119, 6, 0.15)',
-                border: emailsUsedToday >= demoEmailLimit
-                  ? '1px solid rgba(220, 38, 38, 0.3)'
-                  : '1px solid rgba(217, 119, 6, 0.3)',
-              }}
-            >
-              {t('demoUsage', { used: emailsUsedToday, limit: demoEmailLimit })}
-            </div>
-            <p className="text-xs text-brand-400 mt-1">{t('demoLimit')}</p>
+            <DemoUsagePill
+              used={emailsUsedToday}
+              limit={demoEmailLimit}
+              className="font-medium"
+              label={t('demoUsage', { used: emailsUsedToday, limit: demoEmailLimit })}
+              hint={t('demoLimit')}
+            />
           </div>
         )}
       </div>
@@ -87,23 +73,20 @@ export function SequencesPage() {
       {mutation.error && (
         <div
           className="mb-6 rounded-xl px-4 py-3 text-sm text-red-300"
-          style={{ background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)' }}
+          style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
         >
           {(mutation.error as Error).message}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="rounded-2xl p-6" style={CARD_STYLE}>
+        <div className={`${cardClass} rounded-2xl p-6`}>
           <SequenceForm onSubmit={handleSubmit} isLoading={mutation.isPending} />
         </div>
 
         <div>
           {mutation.isPending && (
-            <div
-              className="rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3"
-              style={CARD_STYLE}
-            >
+            <div className={`${cardClass} rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3`}>
               <div
                 className="w-8 h-8 rounded-full animate-spin"
                 style={{ border: '3px solid rgb(var(--brand-rgb) / 0.2)', borderTopColor: '#00b4ff' }}
@@ -118,7 +101,7 @@ export function SequencesPage() {
             <div
               className="rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-2 h-full min-h-[200px]"
               style={{
-                background: 'rgba(3, 11, 26, 0.4)',
+                background: 'rgb(var(--surface-page) / 0.4)',
                 border: '1px dashed rgb(var(--brand-rgb) / 0.25)',
               }}
             >

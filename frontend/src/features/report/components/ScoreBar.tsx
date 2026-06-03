@@ -1,6 +1,6 @@
 export function ScoreBar({ label, score, feedback }: { label: string; score: number; feedback: string }) {
   const pct = Math.round(score * 10);
-  const fill = score >= 7 ? '#4ade80' : score >= 5 ? '#facc15' : '#f87171';
+  const fill = score >= 7 ? 'rgb(var(--ok-text))' : score >= 5 ? '#facc15' : 'rgb(var(--bad-text))';
 
   return (
     <div className="space-y-1.5">

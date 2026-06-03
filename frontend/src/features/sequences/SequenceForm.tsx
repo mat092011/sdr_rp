@@ -2,17 +2,12 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { inputStyle as INPUT_STYLE } from '../../lib/styles';
 
 interface Props {
   onSubmit: (data: SequenceFormData) => void;
   isLoading: boolean;
 }
-
-const INPUT_STYLE = {
-  background: 'rgba(3, 11, 26, 0.7)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.3)',
-  color: '#f0f4ff',
-};
 
 export type SequenceFormData = {
   prospectName: string;
@@ -70,7 +65,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
             <input
               {...register('prospectName')}
               placeholder={t('form.fullNamePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectName && (
@@ -84,7 +79,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
             <input
               {...register('prospectTitle')}
               placeholder={t('form.titlePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectTitle && (
@@ -98,7 +93,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
             <input
               {...register('prospectCompany')}
               placeholder={t('form.companyPlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectCompany && (
@@ -110,32 +105,32 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
 
       <div>
         <label className="block text-xs font-medium text-brand-300 mb-1">
-          {t('form.triggerSignal')} <span className="text-[#3a5299] font-normal">{t('form.optional')}</span>
+          {t('form.triggerSignal')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
         </label>
         <textarea
           {...register('signal')}
           rows={2}
           placeholder={t('form.triggerSignalPlaceholder')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] resize-none placeholder-[#3a5299]"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 resize-none placeholder-content-faint"
           style={INPUT_STYLE}
         />
       </div>
 
       <div>
         <label className="block text-xs font-medium text-brand-300 mb-1">
-          {t('form.socialProof')} <span className="text-[#3a5299] font-normal">{t('form.optional')}</span>
+          {t('form.socialProof')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
         </label>
         <input
           {...register('socialProof')}
           placeholder={t('form.socialProofPlaceholder')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
           style={INPUT_STYLE}
         />
       </div>
 
       <div>
         <h3 className="text-sm font-semibold text-brand-50 mb-3">
-          {t('form.sender')} <span className="text-[#3a5299] font-normal text-xs">{t('form.optional')}</span>
+          {t('form.sender')} <span className="text-content-faint font-normal text-xs">{t('form.optional')}</span>
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -143,7 +138,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
             <input
               {...register('senderName')}
               placeholder={t('form.senderNamePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
           </div>
@@ -152,7 +147,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
             <input
               {...register('senderTitle')}
               placeholder={t('form.senderTitlePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
           </div>
@@ -164,8 +159,8 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
         disabled={isLoading}
         className="w-full disabled:opacity-50 text-white font-semibold py-3 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
         style={{
-          background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-          boxShadow: isLoading ? 'none' : '0 4px 20px rgba(0, 51, 230, 0.35)',
+          background: 'var(--brand-gradient)',
+          boxShadow: isLoading ? 'none' : '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
         }}
       >
         {isLoading ? (

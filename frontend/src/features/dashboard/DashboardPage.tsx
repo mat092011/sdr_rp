@@ -17,16 +17,16 @@ const ACTIVE_CAMPAIGN_STATUSES: CampaignStatus[] = ['draft', 'confirmed', 'activ
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const CARD_BG = {
-  background: 'rgba(8,16,48,0.6)',
+  background: 'rgb(var(--surface-card) / 0.6)',
   border: '1px solid rgb(var(--brand-rgb) / 0.15)',
   backdropFilter: 'blur(16px)',
   WebkitBackdropFilter: 'blur(16px)',
 };
 
 const DIFFICULTIES_BASE: { id: Difficulty; color: string; active: string; border: string; activeBorder: string; text: string }[] = [
-  { id: 1, color: 'rgba(34,197,94,0.1)', active: 'rgba(34,197,94,0.22)', border: '1px solid rgba(34,197,94,0.2)', activeBorder: '1px solid rgba(34,197,94,0.55)', text: '#4ade80' },
-  { id: 2, color: 'rgba(234,179,8,0.1)', active: 'rgba(234,179,8,0.22)', border: '1px solid rgba(234,179,8,0.2)', activeBorder: '1px solid rgba(234,179,8,0.55)', text: '#fbbf24' },
-  { id: 3, color: 'rgba(239,68,68,0.1)', active: 'rgba(239,68,68,0.22)', border: '1px solid rgba(239,68,68,0.2)', activeBorder: '1px solid rgba(239,68,68,0.55)', text: '#f87171' },
+  { id: 1, color: 'rgb(var(--ok-rgb) / 0.1)', active: 'rgb(var(--ok-rgb) / 0.22)', border: '1px solid rgb(var(--ok-rgb) / 0.2)', activeBorder: '1px solid rgb(var(--ok-rgb) / 0.55)', text: 'rgb(var(--ok-text))' },
+  { id: 2, color: 'rgb(var(--warn-rgb) / 0.1)', active: 'rgb(var(--warn-rgb) / 0.22)', border: '1px solid rgb(var(--warn-rgb) / 0.2)', activeBorder: '1px solid rgb(var(--warn-rgb) / 0.55)', text: 'rgb(var(--warn-text))' },
+  { id: 3, color: 'rgb(var(--bad-rgb) / 0.1)', active: 'rgb(var(--bad-rgb) / 0.22)', border: '1px solid rgb(var(--bad-rgb) / 0.2)', activeBorder: '1px solid rgb(var(--bad-rgb) / 0.55)', text: 'rgb(var(--bad-text))' },
 ];
 
 function sumField(rows: UsageDaily[], field: keyof UsageDaily): number {
@@ -97,25 +97,25 @@ export function DashboardPage() {
 
         {/* Greeting */}
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: '#f0f4ff' }}>{t('greeting', { name: firstName })}</h1>
-          <p className="text-sm mt-0.5" style={{ color: '#85a8ff' }}>{t('subtitle')}</p>
+          <h1 className="text-2xl font-bold" style={{ color: 'rgb(var(--text-primary))' }}>{t('greeting', { name: firstName })}</h1>
+          <p className="text-sm mt-0.5" style={{ color: 'rgb(var(--text-muted))' }}>{t('subtitle')}</p>
         </div>
 
         {/* ── Active Campaigns ──────────────────────────────────────────── */}
         <section className="rounded-2xl p-5 space-y-4" style={CARD_BG}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>{t('activeCampaigns.title')}</h2>
+            <h2 className="text-base font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>{t('activeCampaigns.title')}</h2>
             <div className="flex gap-2">
               <button
                 onClick={() => navigate('/campaigns?tab=history')}
                 className="text-xs px-3 py-1.5 rounded-lg transition-colors"
-                style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: '#85a8ff' }}
+                style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: 'rgb(var(--text-muted))' }}
               >
                 {t('activeCampaigns.historyButton')}
               </button>
               <button
                 onClick={() => navigate('/campaigns?new=1')}
-                style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+                style={{ background: 'var(--brand-gradient)' }}
                 className="text-xs px-3 py-1.5 rounded-lg font-semibold text-white"
               >
                 {t('activeCampaigns.newButton')}
@@ -123,7 +123,7 @@ export function DashboardPage() {
             </div>
           </div>
           {activeCampaigns.length === 0 ? (
-            <p className="text-sm" style={{ color: '#85a8ff' }}>{t('activeCampaigns.empty')}</p>
+            <p className="text-sm" style={{ color: 'rgb(var(--text-muted))' }}>{t('activeCampaigns.empty')}</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {activeCampaigns.map((c) => (
@@ -136,10 +136,10 @@ export function DashboardPage() {
         {/* ── Train Hero ─────────────────────────────────────────────────── */}
         <section className="rounded-2xl p-6 space-y-5" style={CARD_BG}>
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>{t('simulator.title')}</h2>
+            <h2 className="text-base font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>{t('simulator.title')}</h2>
             <span
               className="text-xs px-2.5 py-1 rounded-full font-medium"
-              style={{ background: 'rgba(0,51,230,0.18)', border: '1px solid rgba(0,120,255,0.3)', color: '#85a8ff' }}
+              style={{ background: 'rgb(var(--brand-600-rgb) / 0.18)', border: '1px solid rgb(var(--accent-rgb) / 0.3)', color: 'rgb(var(--text-muted))' }}
             >
               {t('simulator.aiPowered')}
             </span>
@@ -147,7 +147,7 @@ export function DashboardPage() {
 
           {/* Call type */}
           <div>
-            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>{t('simulator.callType')}</p>
+            <p className="text-xs font-medium mb-2" style={{ color: 'rgb(var(--text-muted))' }}>{t('simulator.callType')}</p>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {callTypes.map((ct) => (
                 <button
@@ -156,9 +156,9 @@ export function DashboardPage() {
                   onClick={() => setCallType(ct.id)}
                   className="py-2 px-2 rounded-lg text-xs font-medium transition-all text-center"
                   style={{
-                    background: callType === ct.id ? 'rgba(0,51,230,0.22)' : 'rgba(3,11,26,0.5)',
-                    border: callType === ct.id ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgb(var(--brand-rgb) / 0.15)',
-                    color: callType === ct.id ? '#f0f4ff' : '#85a8ff',
+                    background: callType === ct.id ? 'rgb(var(--brand-600-rgb) / 0.22)' : 'rgb(var(--surface-page) / 0.5)',
+                    border: callType === ct.id ? '1px solid rgb(var(--accent-rgb) / 0.5)' : '1px solid rgb(var(--brand-rgb) / 0.15)',
+                    color: callType === ct.id ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                   }}
                 >
                   {ct.label}
@@ -169,7 +169,7 @@ export function DashboardPage() {
 
           {/* Difficulty */}
           <div>
-            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>{t('simulator.difficulty')}</p>
+            <p className="text-xs font-medium mb-2" style={{ color: 'rgb(var(--text-muted))' }}>{t('simulator.difficulty')}</p>
             <div className="grid grid-cols-3 gap-2">
               {DIFFICULTIES_BASE.map((d) => (
                 <button
@@ -180,7 +180,7 @@ export function DashboardPage() {
                   style={{
                     background: difficulty === d.id ? d.active : d.color,
                     border: difficulty === d.id ? d.activeBorder : d.border,
-                    color: difficulty === d.id ? '#f0f4ff' : d.text,
+                    color: difficulty === d.id ? 'rgb(var(--text-primary))' : d.text,
                   }}
                 >
                   {difficultyLabels[d.id]}
@@ -194,8 +194,8 @@ export function DashboardPage() {
             onClick={handleStartCall}
             className="w-full py-3.5 rounded-xl text-sm font-semibold text-white transition-all hover:opacity-90 active:scale-[0.99]"
             style={{
-              background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-              boxShadow: '0 4px 24px rgba(0,51,230,0.4)',
+              background: 'var(--brand-gradient)',
+              boxShadow: '0 4px 24px rgb(var(--brand-600-rgb) / 0.4)',
             }}
           >
             {t('simulator.startCta')}
@@ -208,11 +208,11 @@ export function DashboardPage() {
           {/* Goals */}
           <section className="rounded-2xl p-5 space-y-4" style={CARD_BG}>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('goals.title')}</h2>
+              <h2 className="text-sm font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>{t('goals.title')}</h2>
               <button
                 onClick={() => setGoalModalOpen(true)}
                 className="text-xs px-2.5 py-1 rounded-lg transition-colors"
-                style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: '#85a8ff' }}
+                style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: 'rgb(var(--text-muted))' }}
               >
                 {t('goals.edit')}
               </button>
@@ -226,7 +226,7 @@ export function DashboardPage() {
 
           {/* Quick links */}
           <section className="rounded-2xl p-5 space-y-3" style={CARD_BG}>
-            <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('tools.title')}</h2>
+            <h2 className="text-sm font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>{t('tools.title')}</h2>
             <div className="space-y-2">
               {[
                 { to: '/generate', label: t('tools.generate.label'), desc: t('tools.generate.desc') },
@@ -236,11 +236,11 @@ export function DashboardPage() {
                   key={item.to}
                   onClick={() => navigate(item.to)}
                   className="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all hover:opacity-80"
-                  style={{ background: 'rgba(3,11,26,0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
+                  style={{ background: 'rgb(var(--surface-page) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
                 >
                   <div className="text-left">
-                    <p className="text-sm font-medium" style={{ color: '#f0f4ff' }}>{item.label}</p>
-                    <p className="text-xs" style={{ color: '#85a8ff' }}>{item.desc}</p>
+                    <p className="text-sm font-medium" style={{ color: 'rgb(var(--text-primary))' }}>{item.label}</p>
+                    <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{item.desc}</p>
                   </div>
                   <span style={{ color: 'var(--brand)' }}>›</span>
                 </button>
@@ -251,7 +251,7 @@ export function DashboardPage() {
 
         {/* ── Call History ──────────────────────────────────────────────── */}
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('recentCalls')}</h2>
+          <h2 className="text-sm font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>{t('recentCalls')}</h2>
           <CallHistorySection limit={5} />
         </section>
 

@@ -15,6 +15,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usageApi, campaignApi, aiApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
+import { DemoUsagePill } from '../../components/ui';
 import { SetupScreen } from './components/SetupScreen';
 import { CompletedScreen } from './components/CompletedScreen';
 import { ActiveCallScreen, type InputMode } from './components/ActiveCallScreen';
@@ -42,7 +43,7 @@ export function TrainPage() {
   const { isDemo, tenant } = useTenant();
 
   const { data: campaign } = useQuery({
-    queryKey: ['campaign', campaignId],
+    queryKey: qk.campaign(campaignId!),
     queryFn: () => campaignApi.get(campaignId!),
     enabled: !!campaignId,
   });
@@ -245,21 +246,11 @@ export function TrainPage() {
       <>
         {isDemo && (
           <div className="max-w-2xl mx-auto px-4 pt-4">
-            <div
-              className={`text-sm px-3 py-2 rounded-lg ${
-                callsUsedToday >= demoCallLimit ? 'text-red-300' : 'text-amber-300'
-              }`}
-              style={{
-                background: callsUsedToday >= demoCallLimit
-                  ? 'rgba(220, 38, 38, 0.15)'
-                  : 'rgba(217, 119, 6, 0.15)',
-                border: callsUsedToday >= demoCallLimit
-                  ? '1px solid rgba(220, 38, 38, 0.3)'
-                  : '1px solid rgba(217, 119, 6, 0.3)',
-              }}
-            >
-              {t('demoUsage', { used: callsUsedToday, limit: demoCallLimit })}
-            </div>
+            <DemoUsagePill
+              used={callsUsedToday}
+              limit={demoCallLimit}
+              label={t('demoUsage', { used: callsUsedToday, limit: demoCallLimit })}
+            />
           </div>
         )}
         <SetupScreen

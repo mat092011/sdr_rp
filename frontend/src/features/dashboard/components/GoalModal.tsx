@@ -56,22 +56,22 @@ export function GoalModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'rgba(3,11,26,0.8)', backdropFilter: 'blur(8px)' }}
+      style={{ background: 'rgb(var(--surface-page) / 0.8)', backdropFilter: 'blur(8px)' }}
       onClick={onClose}
     >
       <div
         className="w-full max-w-sm rounded-2xl p-6 space-y-5"
         style={{
-          background: 'rgba(8,16,48,0.95)',
+          background: 'rgb(var(--surface-card) / 0.95)',
           border: '1px solid rgb(var(--brand-rgb) / 0.25)',
           backdropFilter: 'blur(20px)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>
+        <h3 className="text-base font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>
           Set Goals
         </h3>
-        <p className="text-xs" style={{ color: '#85a8ff' }}>
+        <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
           Target number of calls to complete each period.
         </p>
 
@@ -81,7 +81,7 @@ export function GoalModal({
           { label: 'Monthly goal', value: monthly, set: setMonthly },
         ].map(({ label, value, set }) => (
           <div key={label} className="space-y-1">
-            <label className="text-xs font-medium" style={{ color: '#85a8ff' }}>
+            <label className="text-xs font-medium" style={{ color: 'rgb(var(--text-muted))' }}>
               {label}
             </label>
             <input
@@ -93,7 +93,7 @@ export function GoalModal({
               style={{
                 background: 'rgb(var(--brand-rgb) / 0.08)',
                 border: '1px solid rgb(var(--brand-rgb) / 0.2)',
-                color: '#f0f4ff',
+                color: 'rgb(var(--text-primary))',
               }}
             />
           </div>
@@ -106,7 +106,7 @@ export function GoalModal({
             style={{
               background: 'rgb(var(--brand-rgb) / 0.08)',
               border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-              color: '#85a8ff',
+              color: 'rgb(var(--text-muted))',
             }}
           >
             Cancel
@@ -115,9 +115,9 @@ export function GoalModal({
             onClick={handleSave}
             className="flex-1 py-2 rounded-xl text-sm font-medium transition-colors"
             style={{
-              background: 'rgba(0,51,230,0.25)',
-              border: '1px solid rgba(0,120,255,0.4)',
-              color: '#f0f4ff',
+              background: 'rgb(var(--brand-600-rgb) / 0.25)',
+              border: '1px solid rgb(var(--accent-rgb) / 0.4)',
+              color: 'rgb(var(--text-primary))',
             }}
           >
             Save

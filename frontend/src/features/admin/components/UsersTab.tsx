@@ -4,6 +4,8 @@ import { tenantApi } from '../../../api/gateway';
 import type { Tenant, User } from '../../../types';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../../api/queryDefaults';
+import { Spinner } from '../../../components/ui';
+import { formatDate } from '../../../lib/format';
 import { PlanBadge, StatusBadge } from './shared';
 import { AssignUserModal } from './AssignUserModal';
 import { EditUserModal } from './EditUserModal';
@@ -79,11 +81,11 @@ export function UsersTab() {
             className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
-        <select value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+        <select value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
           <option value="">All tenants</option>
           {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
           <option value="">All roles</option>
           <option value="superadmin">Super Admin</option>
           <option value="owner">Owner</option>
@@ -102,7 +104,7 @@ export function UsersTab() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
+        <div className="flex justify-center py-16"><Spinner /></div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-sm text-gray-500">No users match your filters.</div>
       ) : (
@@ -141,7 +143,7 @@ export function UsersTab() {
                       <select
                         value={user.role}
                         onChange={(e) => user.tenantId && roleMutation.mutate({ tenantId: user.tenantId, userId: user.id, role: e.target.value })}
-                        className="text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-500 bg-white"
+                        className="text-xs border border-brand/20 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
                       >
                         <option value="user">user</option>
                         <option value="admin">admin</option>
@@ -157,7 +159,7 @@ export function UsersTab() {
                     }
                   </td>
                   <td className="px-4 py-3 text-gray-400 text-xs">
-                    {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
+                    {formatDate(user.lastSeenAt)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">

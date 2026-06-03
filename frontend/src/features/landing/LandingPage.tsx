@@ -9,7 +9,7 @@ import { HowItWorksSection } from './components/HowItWorksSection';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { FinalCTASection } from './components/FinalCTASection';
 
-const DARK_BG = '#030b1a';
+const DARK_BG = 'rgb(var(--surface-page))';
 
 export function LandingPage() {
   const navigate = useNavigate();

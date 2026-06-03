@@ -50,14 +50,14 @@ export function TranscriptView({ transcript }: { transcript: TranscriptTurn[] })
                 style={
                   turn.role === 'rep'
                     ? {
-                        background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+                        background: 'var(--brand-gradient)',
                         color: '#fff',
                         borderTopRightRadius: 4,
                       }
                     : {
                         background: 'rgb(var(--brand-rgb) / 0.12)',
                         border: '1px solid rgb(var(--brand-rgb) / 0.2)',
-                        color: '#b9cdff',
+                        color: 'rgb(var(--text-secondary))',
                         borderTopLeftRadius: 4,
                       }
                 }

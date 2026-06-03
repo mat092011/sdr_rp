@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../contexts/TenantContext';
+import { dropdownItemStyle } from '../../lib/styles';
 
 const LOGO_SVG = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -61,7 +62,7 @@ export function PublicNav() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: scrolled ? 'rgba(3,11,26,0.92)' : 'transparent',
+        background: scrolled ? 'rgb(var(--surface-page) / 0.92)' : 'transparent',
         backdropFilter: scrolled ? 'blur(18px)' : 'none',
         borderBottom: scrolled ? '1px solid rgb(var(--brand-rgb) / 0.12)' : '1px solid transparent',
         transition: 'all 0.3s ease',
@@ -74,9 +75,9 @@ export function PublicNav() {
       >
         <div style={{
           width: 34, height: 34, borderRadius: 10,
-          background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+          background: 'var(--brand-gradient)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '0 0 16px rgba(0,51,230,0.5)',
+          boxShadow: '0 0 16px rgb(var(--brand-600-rgb) / 0.5)',
           flexShrink: 0,
         }}>
           {LOGO_SVG}
@@ -84,7 +85,7 @@ export function PublicNav() {
         <span style={{
           fontFamily: 'Outfit, sans-serif',
           fontWeight: 700, fontSize: '1rem',
-          color: '#f0f4ff', letterSpacing: '0.01em',
+          color: 'rgb(var(--text-primary))', letterSpacing: '0.01em',
         }}>
           neurobound
         </span>
@@ -102,15 +103,15 @@ export function PublicNav() {
               style={{
                 fontFamily: 'Outfit, sans-serif',
                 fontSize: '0.875rem',
-                color: active ? '#f0f4ff' : '#85a8ff',
+                color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                 textDecoration: 'none',
                 transition: 'color 0.2s',
                 cursor: 'pointer',
                 borderBottom: active ? '1px solid rgb(var(--brand-rgb) / 0.5)' : '1px solid transparent',
                 paddingBottom: 2,
               }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#f0f4ff')}
-              onMouseLeave={e => (e.currentTarget.style.color = active ? '#f0f4ff' : '#85a8ff')}
+              onMouseEnter={e => (e.currentTarget.style.color = 'rgb(var(--text-primary))')}
+              onMouseLeave={e => (e.currentTarget.style.color = active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))')}
             >
               {label}
             </a>
@@ -126,16 +127,16 @@ export function PublicNav() {
                 fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
                 padding: '0.5rem 1rem', borderRadius: 10,
                 background: 'rgb(var(--brand-rgb) / 0.12)',
-                color: '#85a8ff', border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer',
+                color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer',
                 transition: 'all 0.2s ease',
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.22)';
-                (e.currentTarget as HTMLElement).style.color = '#f0f4ff';
+                (e.currentTarget as HTMLElement).style.color = 'rgb(var(--text-primary))';
               }}
               onMouseLeave={e => {
                 (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)';
-                (e.currentTarget as HTMLElement).style.color = '#85a8ff';
+                (e.currentTarget as HTMLElement).style.color = 'rgb(var(--text-muted))';
               }}
             >
               Dashboard
@@ -150,7 +151,7 @@ export function PublicNav() {
                   fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
                   padding: '0.4rem 0.75rem', borderRadius: 10,
                   background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgba(255,255,255,0.06)',
-                  color: '#f0f4ff', border: '1px solid rgb(var(--brand-rgb) / 0.2)', cursor: 'pointer',
+                  color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--brand-rgb) / 0.2)', cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   maxWidth: 160,
                 }}
@@ -160,7 +161,7 @@ export function PublicNav() {
                 {/* Avatar circle */}
                 <div style={{
                   width: 22, height: 22, borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+                  background: 'var(--brand-gradient)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: '0.65rem', fontWeight: 700, color: 'white', flexShrink: 0,
                 }}>
@@ -228,17 +229,17 @@ export function PublicNav() {
             style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
               padding: '0.5rem 1.25rem', borderRadius: 10,
-              background: 'linear-gradient(135deg, #0033e6, #0055ff)',
+              background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0055ff)',
               color: 'white', border: 'none', cursor: 'pointer',
-              boxShadow: '0 0 20px rgba(0,51,230,0.35)',
+              boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.35)',
               transition: 'all 0.2s ease',
             }}
             onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(0,51,230,0.6)';
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgb(var(--brand-600-rgb) / 0.6)';
               (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
             }}
             onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgba(0,51,230,0.35)';
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgb(var(--brand-600-rgb) / 0.35)';
               (e.currentTarget as HTMLElement).style.transform = 'none';
             }}
           >
@@ -250,9 +251,3 @@ export function PublicNav() {
   );
 }
 
-const dropdownItemStyle: React.CSSProperties = {
-  display: 'block', width: '100%', textAlign: 'left',
-  padding: '0.6rem 1rem', background: 'transparent', border: 'none',
-  color: '#c8d8ff', fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
-  cursor: 'pointer', transition: 'background 0.15s',
-};

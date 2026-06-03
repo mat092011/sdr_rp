@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { trainPromptsApi } from '../../../api/gateway';
+import { qk } from '../../../api/queryKeys';
+import { useTransientFlag } from '../../../hooks/useTransientFlag';
+import { Spinner } from '../../../components/ui';
 import { SYSTEM_PROMPT_META } from './PromptEditor';
 import { MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './MatrixCellEditor';
 import { MAX_TRAIN_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
@@ -24,7 +27,7 @@ function GlobalPromptEditor({
   const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
   const [editValue, setEditValue] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, flashSaved] = useTransientFlag(2500);
 
   const currentValue = globalMap[promptKey] ?? '';
   const isEditing = editValue !== null;
@@ -34,10 +37,9 @@ function GlobalPromptEditor({
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setGlobalDefault(promptKey, text),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-globals'] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptGlobals });
       setEditValue(null);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      flashSaved();
     },
   });
 
@@ -131,7 +133,7 @@ function GlobalMatrixCellEditor({
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setGlobalDefault(promptKey, text),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-globals'] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptGlobals });
       setOpen(false);
     },
   });
@@ -230,7 +232,7 @@ export function GlobalPromptsTab() {
   const [activeTab, setActiveTab] = useState<GlobalTab>('matrix');
 
   const { data: globals = [], isLoading } = useQuery({
-    queryKey: ['train-prompt-globals'],
+    queryKey: qk.trainPromptGlobals,
     queryFn: () => trainPromptsApi.getGlobalDefaults(),
   });
 
@@ -239,7 +241,7 @@ export function GlobalPromptsTab() {
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
-        <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner />
       </div>
     );
   }

@@ -25,9 +25,9 @@ export function FeatureRow({
         <div style={{ direction: 'ltr' }}>
           <div style={{
             width: 44, height: 44, borderRadius: 11,
-            background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+            background: 'var(--brand-gradient)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 4px 20px rgba(0,51,230,0.35)',
+            boxShadow: '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
             marginBottom: '1.25rem',
           }}>
             {icon}
@@ -38,7 +38,7 @@ export function FeatureRow({
           <h3 style={{
             fontFamily: 'Outfit, sans-serif', fontWeight: 700,
             fontSize: 'clamp(1.6rem, 3vw, 2.25rem)',
-            color: '#f0f4ff', letterSpacing: '-0.025em', lineHeight: 1.15,
+            color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', lineHeight: 1.15,
             marginBottom: '1rem',
           }}>
             {title}

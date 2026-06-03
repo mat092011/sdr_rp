@@ -4,7 +4,7 @@ export function AssistantMessage({ content }: { content: string }) {
   return (
     <div className="flex gap-3">
       <div
-        style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)', flexShrink: 0 }}
+        style={{ background: 'var(--brand-gradient)', flexShrink: 0 }}
         className="w-7 h-7 rounded-lg flex items-center justify-center mt-0.5"
       >
         <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">

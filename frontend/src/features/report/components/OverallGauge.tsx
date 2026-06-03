@@ -1,19 +1,13 @@
-const GRADE_STYLES: Record<string, { bg: string; border: string; color: string }> = {
-  A: { bg: 'rgba(34,197,94,0.15)', border: 'rgba(34,197,94,0.4)', color: '#4ade80' },
-  B: { bg: 'rgba(59,130,246,0.15)', border: 'rgba(59,130,246,0.4)', color: '#60a5fa' },
-  C: { bg: 'rgba(234,179,8,0.15)', border: 'rgba(234,179,8,0.4)', color: '#facc15' },
-  D: { bg: 'rgba(249,115,22,0.15)', border: 'rgba(249,115,22,0.4)', color: '#fb923c' },
-  F: { bg: 'rgba(239,68,68,0.15)', border: 'rgba(239,68,68,0.4)', color: '#f87171' },
-};
+import { GRADE_STYLES, GRADE_FALLBACK } from '../../../lib/styles';
 
 export function OverallGauge({ score, grade }: { score: number; grade: string }) {
-  const g = GRADE_STYLES[grade] ?? { bg: 'rgb(var(--brand-rgb) / 0.15)', border: 'rgb(var(--brand-rgb) / 0.4)', color: '#85a8ff' };
+  const g = GRADE_STYLES[grade] ?? GRADE_FALLBACK;
 
   return (
     <div className="flex flex-col items-center gap-2">
       <div
         className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold"
-        style={{ background: g.bg, border: `1px solid ${g.border}`, color: g.color }}
+        style={{ background: g.bg, border: `1px solid ${g.border}`, color: g.text }}
       >
         {grade}
       </div>

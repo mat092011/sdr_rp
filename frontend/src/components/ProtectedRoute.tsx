@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTenant } from '../contexts/TenantContext';
+import { Spinner } from './ui';
 
 interface Props {
   children: ReactNode;
@@ -13,10 +14,10 @@ export function ProtectedRoute({ children }: Props) {
 
   if (authLoading || tenantLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="flex items-center justify-center min-h-screen bg-surface-page">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-500">Loading...</p>
+          <Spinner size="lg" />
+          <p className="text-sm text-content-muted">Loading...</p>
         </div>
       </div>
     );

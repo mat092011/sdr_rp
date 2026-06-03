@@ -2,33 +2,25 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallReport, CallType } from '../../../types';
-import { GradeBadge } from './GradeBadge';
+import { GradeBadge, Card } from '../../../components/ui';
 import { WarmthDot } from './WarmthDot';
 import { ReportDetail } from './ReportDetail';
-
-const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-};
+import { formatDate, formatTime } from '../../../lib/format';
 
 export function ReportCard({ report: callReport }: { report: CallReport }) {
   const { t, i18n } = useTranslation(['report', 'train']);
   const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
 
-  const date = new Date(callReport.createdAt).toLocaleDateString(i18n.language, {
+  const date = formatDate(callReport.createdAt, i18n.language, {
     month: 'short', day: 'numeric', year: 'numeric',
   });
-  const time = new Date(callReport.createdAt).toLocaleTimeString(i18n.language, {
-    hour: '2-digit', minute: '2-digit',
-  });
+  const time = formatTime(callReport.createdAt, i18n.language);
   const turnCount = callReport.transcript?.length ?? 0;
   const callLabel = t(`train:callTypes.${callReport.callType as CallType}`, { defaultValue: callReport.callType });
 
   return (
-    <div className="rounded-2xl p-4" style={CARD_STYLE}>
+    <Card className="rounded-2xl p-4">
       {/* Header row */}
       <div className="flex items-center gap-3">
         <GradeBadge grade={callReport.grade ?? '?'} />
@@ -38,7 +30,7 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
             <span className="text-sm font-semibold text-brand-50">{callLabel}</span>
             <span
               className="text-xs px-2 py-0.5 rounded-full"
-              style={{ background: 'rgb(var(--brand-rgb) / 0.12)', color: '#85a8ff', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+              style={{ background: 'rgb(var(--brand-rgb) / 0.12)', color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
             >
               {callReport.language?.toUpperCase() ?? 'EN'}
             </span>
@@ -74,8 +66,8 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
             onClick={() => setExpanded((v) => !v)}
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-brand-50"
             style={{
-              background: expanded ? 'rgba(0,51,230,0.2)' : 'rgba(0,51,230,0.12)',
-              border: '1px solid rgba(0,120,255,0.3)',
+              background: expanded ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--brand-600-rgb) / 0.12)',
+              border: '1px solid rgb(var(--accent-rgb) / 0.3)',
             }}
           >
             {expanded ? t('report:history.hide') : t('report:history.viewReport')}
@@ -87,6 +79,6 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
       {expanded && callReport.report && (
         <ReportDetail report={callReport.report} transcript={callReport.transcript} />
       )}
-    </div>
+    </Card>
   );
 }

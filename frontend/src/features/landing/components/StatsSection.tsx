@@ -15,11 +15,11 @@ export function StatsSection() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '2rem' }}>
         {stats.map(({ val, suffix, label }) => (
           <Reveal key={label}>
-            <div style={{ textAlign: 'center', padding: '2rem 1rem', borderRadius: 16, background: 'rgba(8,16,48,0.4)', border: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
+            <div style={{ textAlign: 'center', padding: '2rem 1rem', borderRadius: 16, background: 'rgb(var(--surface-card) / 0.4)', border: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
               <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 400, color: 'var(--brand)', marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
                 <Counter target={val} suffix={suffix} />
               </div>
-              <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: '#85a8ff' }}>{label}</div>
+              <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: 'rgb(var(--text-muted))' }}>{label}</div>
             </div>
           </Reveal>
         ))}

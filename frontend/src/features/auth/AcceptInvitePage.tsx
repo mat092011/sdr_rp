@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
+import { Spinner } from '../../components/ui';
 import { BRAND } from '../../i18n';
 
 type SessionState = 'pending' | 'ready' | 'invalid';
@@ -114,7 +115,7 @@ export function AcceptInvitePage() {
 
           {sessionState === 'pending' && (
             <div className="flex justify-center py-8">
-              <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+              <Spinner />
             </div>
           )}
 

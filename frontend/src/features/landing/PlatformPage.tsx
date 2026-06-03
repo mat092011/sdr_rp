@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PublicFooter } from './components/PublicFooter';
 import { Reveal } from './components/Reveal';
+import { LandingCTA } from './components/LandingCTA';
 import { SectionLabel } from './components/SectionLabel';
 import { FeatureRow } from './components/FeatureRow';
 import { GenerateMock } from './components/GenerateMock';
@@ -12,7 +13,7 @@ import { AdminMock } from './components/AdminMock';
 import { SecuritySection } from './components/SecuritySection';
 import { BRAND } from '../../i18n';
 
-const DARK_BG = '#030b1a';
+const DARK_BG = 'rgb(var(--surface-page))';
 
 export function PlatformPage() {
   const { t } = useTranslation('landing');
@@ -41,7 +42,7 @@ export function PlatformPage() {
           <h1 style={{
             fontFamily: 'Outfit, sans-serif', fontWeight: 700,
             fontSize: 'clamp(2.5rem, 6vw, 4.25rem)',
-            color: '#f0f4ff', letterSpacing: '-0.03em', lineHeight: 1.08,
+            color: 'rgb(var(--text-primary))', letterSpacing: '-0.03em', lineHeight: 1.08,
             marginBottom: '1.25rem',
           }}>
             {t('platform.headlineLine1')}<br />
@@ -49,7 +50,7 @@ export function PlatformPage() {
               {t('platform.headlineLine2')}
             </span>
           </h1>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.1rem', color: '#85a8ff', maxWidth: 560, margin: '0 auto', lineHeight: 1.75 }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.1rem', color: 'rgb(var(--text-muted))', maxWidth: 560, margin: '0 auto', lineHeight: 1.75 }}>
             {t('platform.subtitle', { brand: BRAND })}
           </p>
         </Reveal>
@@ -58,9 +59,9 @@ export function PlatformPage() {
         <Reveal delay={150}>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '2.5rem' }}>
             {pills.map(({ val, label }) => (
-              <div key={label} style={{ padding: '0.5rem 1.25rem', borderRadius: 999, background: 'rgba(0,51,230,0.08)', border: '1px solid rgba(0,51,230,0.2)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div key={label} style={{ padding: '0.5rem 1.25rem', borderRadius: 999, background: 'rgb(var(--brand-600-rgb) / 0.08)', border: '1px solid rgb(var(--brand-600-rgb) / 0.2)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.9rem', color: 'var(--brand)' }}>{val}</span>
-                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff' }}>{label}</span>
+                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgb(var(--text-muted))' }}>{label}</span>
               </div>
             ))}
           </div>
@@ -135,40 +136,15 @@ export function PlatformPage() {
       {/* ── CTA ── */}
       <section style={{ padding: '6rem 2rem', textAlign: 'center' }}>
         <Reveal>
-          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: '#f0f4ff', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
+          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
             {t('platform.ctaTitle')}
           </h2>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: '#85a8ff', marginBottom: '2rem' }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: 'rgb(var(--text-muted))', marginBottom: '2rem' }}>
             {t('platform.ctaSubtitle')}
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button
-              onClick={() => navigate('/login')}
-              style={{
-                fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1rem',
-                padding: '0.9rem 2.25rem', borderRadius: 12,
-                background: 'linear-gradient(135deg, #0033e6, #0066ff)',
-                color: 'white', border: 'none', cursor: 'pointer',
-                boxShadow: '0 0 40px rgba(0,51,230,0.4)', transition: 'all 0.25s ease',
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 60px rgba(0,51,230,0.6)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 40px rgba(0,51,230,0.4)'; }}
-            >
-              {t('platform.ctaStart')}
-            </button>
-            <button
-              onClick={() => navigate('/pricing')}
-              style={{
-                fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1rem',
-                padding: '0.9rem 2.25rem', borderRadius: 12,
-                background: 'rgb(var(--brand-rgb) / 0.08)', color: '#85a8ff',
-                border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer', transition: 'all 0.25s ease',
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.15)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.08)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
-            >
-              {t('platform.ctaPricing')}
-            </button>
+            <LandingCTA onClick={() => navigate('/login')}>{t('platform.ctaStart')}</LandingCTA>
+            <LandingCTA variant="secondary" onClick={() => navigate('/pricing')}>{t('platform.ctaPricing')}</LandingCTA>
           </div>
         </Reveal>
       </section>

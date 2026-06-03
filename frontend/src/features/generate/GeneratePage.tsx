@@ -7,6 +7,8 @@ import { EmailDraftPreview } from './EmailDraftPreview';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
+import { cardClass } from '../../lib/styles';
+import { DemoUsagePill } from '../../components/ui';
 import type { EmailFramework, Signal } from '../../types';
 import type { ProspectFormData } from './ProspectForm';
 
@@ -14,13 +16,6 @@ interface LocationState {
   signal?: Signal;
   campaignId?: string;
 }
-
-const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-};
 
 export function GeneratePage() {
   const { t } = useTranslation('generate');
@@ -32,7 +27,7 @@ export function GeneratePage() {
   const campaignId = locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
 
   const { data: campaign } = useQuery({
-    queryKey: ['campaign', campaignId],
+    queryKey: qk.campaign(campaignId!),
     queryFn: () => campaignApi.get(campaignId!),
     enabled: !!campaignId,
   });
@@ -98,24 +93,13 @@ export function GeneratePage() {
 
         {isDemo && (
           <div className="flex-shrink-0 sm:ml-4 sm:text-right">
-            <div
-              className={`text-sm font-medium px-3 py-1.5 rounded-lg ${
-                emailsUsedToday >= demoEmailLimit
-                  ? 'text-red-300'
-                  : 'text-amber-300'
-              }`}
-              style={{
-                background: emailsUsedToday >= demoEmailLimit
-                  ? 'rgba(220, 38, 38, 0.15)'
-                  : 'rgba(217, 119, 6, 0.15)',
-                border: emailsUsedToday >= demoEmailLimit
-                  ? '1px solid rgba(220, 38, 38, 0.3)'
-                  : '1px solid rgba(217, 119, 6, 0.3)',
-              }}
-            >
-              {t('demoUsage', { used: emailsUsedToday, limit: demoEmailLimit })}
-            </div>
-            <p className="text-xs text-brand-400 mt-1">{t('demoLimit')}</p>
+            <DemoUsagePill
+              used={emailsUsedToday}
+              limit={demoEmailLimit}
+              className="font-medium"
+              label={t('demoUsage', { used: emailsUsedToday, limit: demoEmailLimit })}
+              hint={t('demoLimit')}
+            />
           </div>
         )}
       </div>
@@ -123,12 +107,12 @@ export function GeneratePage() {
       {campaign && (
         <div
           className="mb-4 rounded-xl px-4 py-3"
-          style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.3)' }}
+          style={{ background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.3)' }}
         >
           <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
             {t('campaignActive', { name: campaign.name })}
           </p>
-          <p className="text-sm text-[#b9cdff]">
+          <p className="text-sm text-content-secondary">
             {t('campaignDescription', { product: campaign.context.productName || t('campaignDefaultProduct') })}
           </p>
         </div>
@@ -138,27 +122,27 @@ export function GeneratePage() {
         <div
           className="mb-6 rounded-xl px-4 py-3"
           style={{
-            background: 'rgba(0, 51, 230, 0.12)',
-            border: '1px solid rgba(0, 51, 230, 0.3)',
+            background: 'rgb(var(--brand-600-rgb) / 0.12)',
+            border: '1px solid rgb(var(--brand-600-rgb) / 0.3)',
           }}
         >
           <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
             {t('signalPrefilled')}
           </p>
-          <p className="text-sm text-[#b9cdff]">{locationState.signal.summary}</p>
+          <p className="text-sm text-content-secondary">{locationState.signal.summary}</p>
         </div>
       )}
 
       {generateMutation.error && (
         <div
           className="mb-6 rounded-xl px-4 py-3 text-sm text-red-300"
-          style={{ background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)' }}
+          style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
         >
           {(generateMutation.error as Error).message}
         </div>
       )}
 
-      <div className="rounded-2xl p-6" style={CARD_STYLE}>
+      <div className={`${cardClass} rounded-2xl p-6`}>
         <ProspectForm
           onSubmit={handleSubmit}
           isLoading={generateMutation.isPending}
@@ -169,10 +153,7 @@ export function GeneratePage() {
       {(generateMutation.isPending || result) && (
         <div ref={resultRef} className="mt-8">
           {generateMutation.isPending && (
-            <div
-              className="rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3"
-              style={CARD_STYLE}
-            >
+            <div className={`${cardClass} rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3`}>
               <div
                 className="w-8 h-8 rounded-full animate-spin"
                 style={{ border: '3px solid rgb(var(--brand-rgb) / 0.2)', borderTopColor: '#00b4ff' }}

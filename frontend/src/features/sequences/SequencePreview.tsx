@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SequenceEmail, SequenceEmailType } from '../../types';
+import { Card } from '../../components/ui';
 
 interface Props {
   sequence: SequenceEmail[];
@@ -32,28 +33,19 @@ export function SequencePreview({ sequence }: Props) {
       </h2>
       <div className="space-y-3">
         {sequence.map((email) => (
-          <div
-            key={email.email}
-            className="rounded-2xl p-5"
-            style={{
-              background: 'rgba(8, 16, 48, 0.6)',
-              border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-            }}
-          >
+          <Card key={email.email} className="rounded-2xl p-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <span
                   className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                  style={{ background: 'rgba(0, 51, 230, 0.3)', color: '#85a8ff' }}
+                  style={{ background: 'rgb(var(--brand-600-rgb) / 0.3)', color: 'rgb(var(--text-muted))' }}
                 >
                   {t('preview.emailLabel', { index: email.email })}
                 </span>
                 <span className="text-xs text-brand-400">
                   {t(TYPE_KEY_MAP[email.type])}
                 </span>
-                <span className="text-xs text-[#3a5299]">
+                <span className="text-xs text-content-faint">
                   · {t('preview.sendDay', { day: email.sendDay })}
                 </span>
               </div>
@@ -64,17 +56,17 @@ export function SequencePreview({ sequence }: Props) {
                 style={{
                   background: 'rgb(var(--brand-rgb) / 0.1)',
                   border: '1px solid rgb(var(--brand-rgb) / 0.25)',
-                  color: '#85a8ff',
+                  color: 'rgb(var(--text-muted))',
                 }}
               >
                 {copiedIdx === email.email ? t('preview.copied') : t('preview.copy')}
               </button>
             </div>
             <p className="text-sm font-semibold text-brand-50 mb-2">{email.subject}</p>
-            <pre className="text-sm text-[#b9cdff] whitespace-pre-wrap font-sans leading-relaxed">
+            <pre className="text-sm text-content-secondary whitespace-pre-wrap font-sans leading-relaxed">
               {email.body}
             </pre>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

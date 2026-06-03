@@ -3,35 +3,12 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../../types';
 import type { CallConfig } from '../useCallSession';
-
-export const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-};
-
-export const INPUT_STYLE = {
-  background: 'rgba(3, 11, 26, 0.7)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.3)',
-  color: '#f0f4ff',
-};
+import { Card } from '../../../components/ui';
+import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
 
 export const ALL_CALL_TYPES: CallType[] = [
   'cold_call', 'discovery', 'demo', 'closing', 'negotiation',
 ];
-
-const DIFFICULTY_COLORS: Record<Difficulty, { color: string; activeColor: string }> = {
-  1: { color: 'rgba(34,197,94,0.12)', activeColor: 'rgba(34,197,94,0.25)' },
-  2: { color: 'rgba(234,179,8,0.12)', activeColor: 'rgba(234,179,8,0.25)' },
-  3: { color: 'rgba(239,68,68,0.12)', activeColor: 'rgba(239,68,68,0.25)' },
-};
-
-export const DIFFICULTY_BORDER: Record<Difficulty, { active: string; inactive: string; text: string }> = {
-  1: { active: '2px solid rgba(34,197,94,0.6)', inactive: '2px solid rgba(34,197,94,0.2)', text: '#4ade80' },
-  2: { active: '2px solid rgba(234,179,8,0.6)', inactive: '2px solid rgba(234,179,8,0.2)', text: '#fbbf24' },
-  3: { active: '2px solid rgba(239,68,68,0.6)', inactive: '2px solid rgba(239,68,68,0.2)', text: '#f87171' },
-};
 
 const DIFFICULTY_KEY: Record<Difficulty, 'warm' | 'realistic' | 'brutal'> = {
   1: 'warm',
@@ -85,8 +62,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
     [t, difficulty],
   );
   const currentDifficultyDesc = useMemo(() => t(`difficulty.${DIFFICULTY_KEY[difficulty]}.desc`), [t, difficulty]);
-  const currentDifficultyColors = DIFFICULTY_COLORS[difficulty];
-  const currentDifficultyBorders = DIFFICULTY_BORDER[difficulty];
+  const currentDifficulty = DIFFICULTY_STYLES[difficulty];
 
   return (
     <div className="max-w-[min(900px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
@@ -114,7 +90,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
         )}
       </div>
 
-      <div className="rounded-2xl p-6 space-y-6" style={CARD_STYLE}>
+      <Card className="rounded-2xl p-6 space-y-6">
         {/* Call type */}
         <div>
           <label className="block text-sm font-semibold text-brand-50 mb-2">{t('setup.callType')}</label>
@@ -126,11 +102,11 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
                 onClick={() => setCallType(ct)}
                 className="py-2 px-3 rounded-lg text-sm font-medium transition-all"
                 style={{
-                  background: callType === ct ? 'rgba(0, 51, 230, 0.2)' : 'rgba(3, 11, 26, 0.5)',
+                  background: callType === ct ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
                   border: callType === ct
-                    ? '2px solid rgba(0, 120, 255, 0.5)'
+                    ? '2px solid rgb(var(--accent-rgb) / 0.5)'
                     : '2px solid rgb(var(--brand-rgb) / 0.15)',
-                  color: callType === ct ? '#f0f4ff' : '#85a8ff',
+                  color: callType === ct ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                 }}
               >
                 {t(`callTypes.${ct}`)}
@@ -140,7 +116,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           {/* Call type info */}
           <div
             className="mt-3 rounded-xl px-4 py-3 space-y-2"
-            style={{ background: 'rgba(0, 51, 230, 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+            style={{ background: 'rgb(var(--brand-600-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
           >
             <p className="text-xs text-brand-300">{currentCallInfo.description}</p>
             <div className="flex flex-wrap gap-1.5">
@@ -159,11 +135,10 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
 
         {/* Difficulty */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">{t('setup.difficulty')}</label>
+          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.difficulty')}</label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {([1, 2, 3] as Difficulty[]).map((id) => {
-              const borders = DIFFICULTY_BORDER[id];
-              const colors = DIFFICULTY_COLORS[id];
+              const d = DIFFICULTY_STYLES[id];
               const isActive = difficulty === id;
               const key = DIFFICULTY_KEY[id];
               return (
@@ -173,14 +148,14 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
                   onClick={() => setDifficulty(id)}
                   className="text-left px-3 py-2.5 rounded-lg transition-all"
                   style={{
-                    background: isActive ? colors.activeColor : colors.color,
-                    border: isActive ? borders.active : borders.inactive,
+                    background: isActive ? d.activeColor : d.color,
+                    border: isActive ? d.borderActive : d.borderInactive,
                   }}
                 >
-                  <p className="text-sm font-semibold" style={{ color: isActive ? '#f0f4ff' : borders.text }}>
+                  <p className="text-sm font-semibold" style={{ color: isActive ? 'rgb(var(--text-primary))' : d.text }}>
                     {t(`difficulty.${key}.label`)}
                   </p>
-                  <p className="text-xs mt-0.5" style={{ color: isActive ? 'rgba(240,244,255,0.7)' : 'rgba(133,168,255,0.7)' }}>
+                  <p className="text-xs mt-0.5" style={{ color: isActive ? 'rgb(var(--text-primary) / 0.7)' : 'rgb(var(--text-muted) / 0.7)' }}>
                     {t(`difficulty.${key}.desc`)}
                   </p>
                 </button>
@@ -190,13 +165,13 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           {/* Difficulty tips */}
           <div
             className="mt-3 rounded-xl px-4 py-3"
-            style={{ background: currentDifficultyColors.color, border: `1px solid ${currentDifficultyBorders.inactive}` }}
+            style={{ background: currentDifficulty.color, border: currentDifficulty.borderInactive }}
             data-desc={currentDifficultyDesc}
           >
             <ul className="space-y-1">
               {currentDifficultyTips.map((tip) => (
-                <li key={tip} className="flex items-start gap-2 text-xs" style={{ color: 'rgba(240,244,255,0.65)' }}>
-                  <span style={{ color: currentDifficultyBorders.text }} className="mt-0.5 flex-shrink-0">›</span>
+                <li key={tip} className="flex items-start gap-2 text-xs" style={{ color: 'rgb(var(--text-primary) / 0.65)' }}>
+                  <span style={{ color: currentDifficulty.text }} className="mt-0.5 flex-shrink-0">›</span>
                   {tip}
                 </li>
               ))}
@@ -207,7 +182,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
         {/* Prospect details */}
         <div>
           <label className="block text-sm font-semibold text-brand-50 mb-2">
-            {t('setup.prospectDetails')} <span className="text-[#3a5299] font-normal">{t('setup.optional')}</span>
+            {t('setup.prospectDetails')} <span className="text-content-faint font-normal">{t('setup.optional')}</span>
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
@@ -215,24 +190,21 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
               placeholder={t('setup.namePlaceholder')}
               value={personaName}
               onChange={(e) => setPersonaName(e.target.value)}
-              className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
-              style={INPUT_STYLE}
+              className={inputClass}
             />
             <input
               type="text"
               placeholder={t('setup.titlePlaceholder')}
               value={personaTitle}
               onChange={(e) => setPersonaTitle(e.target.value)}
-              className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
-              style={INPUT_STYLE}
+              className={inputClass}
             />
             <input
               type="text"
               placeholder={t('setup.companyPlaceholder')}
               value={personaCompany}
               onChange={(e) => setPersonaCompany(e.target.value)}
-              className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
-              style={INPUT_STYLE}
+              className={inputClass}
             />
           </div>
         </div>
@@ -243,12 +215,11 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6]"
-            style={INPUT_STYLE}
+            className={inputClass}
           >
-            <option value="en" style={{ background: '#030b1a' }}>{t('setup.languages.en')}</option>
-            <option value="ru" style={{ background: '#030b1a' }}>{t('setup.languages.ru')}</option>
-            <option value="uk" style={{ background: '#030b1a' }}>{t('setup.languages.uk')}</option>
+            <option value="en" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.en')}</option>
+            <option value="ru" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.ru')}</option>
+            <option value="uk" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.uk')}</option>
           </select>
         </div>
 
@@ -256,13 +227,13 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           onClick={handleStart}
           className="w-full text-white font-semibold py-3 rounded-xl text-sm transition-all"
           style={{
-            background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-            boxShadow: '0 4px 20px rgba(0, 51, 230, 0.35)',
+            background: 'var(--brand-gradient)',
+            boxShadow: '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
           }}
         >
           {t('setup.start')}
         </button>
-      </div>
+      </Card>
     </div>
   );
 }

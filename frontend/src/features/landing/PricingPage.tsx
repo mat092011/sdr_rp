@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PublicFooter } from './components/PublicFooter';
 import { Reveal } from './components/Reveal';
+import { LandingCTA } from './components/LandingCTA';
 import { PricingCard } from './components/PricingCard';
 import { FAQItem } from './components/FAQItem';
 import type { Plan } from './components/PricingCard';
@@ -10,7 +11,7 @@ import type { Plan } from './components/PricingCard';
 // Re-export PublicFooter for any existing imports
 export { PublicFooter } from './components/PublicFooter';
 
-const DARK_BG = '#030b1a';
+const DARK_BG = 'rgb(var(--surface-page))';
 const DARKER_BG = '#020710';
 
 export function PricingPage() {
@@ -97,10 +98,10 @@ export function PricingPage() {
           <div style={{
             display: 'inline-flex', alignItems: 'center', gap: 8,
             padding: '0.35rem 1rem', borderRadius: 999,
-            background: 'rgba(0,51,230,0.1)', border: '1px solid rgba(0,51,230,0.25)',
+            background: 'rgb(var(--brand-600-rgb) / 0.1)', border: '1px solid rgb(var(--brand-600-rgb) / 0.25)',
             marginBottom: '1.5rem',
           }}>
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: '#85a8ff', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: 'rgb(var(--text-muted))', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               {t('pricing.label')}
             </span>
           </div>
@@ -108,7 +109,7 @@ export function PricingPage() {
             fontFamily: 'Outfit, sans-serif',
             fontWeight: 800,
             fontSize: 'clamp(2.5rem, 6vw, 4rem)',
-            color: '#f0f4ff',
+            color: 'rgb(var(--text-primary))',
             letterSpacing: '-0.03em',
             lineHeight: 1.1,
             marginBottom: '1rem',
@@ -145,7 +146,7 @@ export function PricingPage() {
             <h2 style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 700,
               fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
-              color: '#f0f4ff', letterSpacing: '-0.025em',
+              color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em',
               marginBottom: '3rem', textAlign: 'center',
             }}>
               {t('pricing.faqHeadline')}
@@ -163,27 +164,13 @@ export function PricingPage() {
       {/* ── CTA ── */}
       <section style={{ padding: '6rem 2rem', textAlign: 'center' }}>
         <Reveal>
-          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: '#f0f4ff', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
+          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
             {t('pricing.ctaTitle')}
           </h2>
           <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: '#b0c8ff', marginBottom: '2rem' }}>
             {t('pricing.ctaSubtitle')}
           </p>
-          <button
-            onClick={() => navigate('/login')}
-            style={{
-              fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1rem',
-              padding: '0.9rem 2.5rem', borderRadius: 12,
-              background: 'linear-gradient(135deg, #0033e6, #0066ff)',
-              color: 'white', border: 'none', cursor: 'pointer',
-              boxShadow: '0 0 40px rgba(0,51,230,0.4)',
-              transition: 'all 0.25s ease',
-            }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 60px rgba(0,51,230,0.6)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 40px rgba(0,51,230,0.4)'; }}
-          >
-            {t('pricing.ctaButton')}
-          </button>
+          <LandingCTA onClick={() => navigate('/login')}>{t('pricing.ctaButton')}</LandingCTA>
         </Reveal>
       </section>
 

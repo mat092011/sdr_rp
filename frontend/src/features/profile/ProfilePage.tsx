@@ -8,7 +8,9 @@ import { userApi, tenantApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { STATIC_QUERY } from '../../api/queryDefaults';
 import { supabase } from '../../lib/supabase';
-import { Section } from './components/Section';
+import { formatDate } from '../../lib/format';
+import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
+import { Section, Spinner } from '../../components/ui';
 import { Field } from './components/Field';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { BRAND } from '../../i18n';
@@ -107,13 +109,15 @@ export function ProfilePage() {
   };
 
   const joinedDate = profile?.createdAt
-    ? new Date(profile.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? formatDate(profile.createdAt, 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })
     : '—';
+
+  const canEditOrg = role === 'owner' || role === 'admin' || role === 'superadmin';
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64 text-sm text-gray-400">
-        {t('loading')}
+      <div className="flex items-center justify-center h-64">
+        <Spinner />
       </div>
     );
   }
@@ -121,10 +125,10 @@ export function ProfilePage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-4">
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-lg font-bold text-white">{t('title')}</h1>
+        <h1 className="text-lg font-bold text-content-primary">{t('title')}</h1>
         <button
           onClick={() => navigate(-1)}
-          className="text-xs text-gray-400 hover:text-white flex items-center gap-1"
+          className="text-xs text-content-muted hover:text-content-primary flex items-center gap-1"
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -144,10 +148,10 @@ export function ProfilePage() {
           </div>
 
           {/* Full name */}
-          <div className="pt-2 border-t border-gray-700">
+          <div className="pt-2 border-t border-brand/15">
             {nameEdit ? (
               <div className="space-y-2">
-                <label className="text-xs text-gray-400">{t('fields.fullName')}</label>
+                <label className="text-xs text-content-muted">{t('fields.fullName')}</label>
                 <input
                   autoFocus
                   type="text"
@@ -155,21 +159,14 @@ export function ProfilePage() {
                   onChange={e => setNameValue(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleNameSave()}
                   placeholder={t('fields.fullNamePlaceholder')}
-                  className="w-full bg-gray-800 border border-gray-600 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className={`w-full ${inputClass}`}
                 />
                 {nameError && <p className="text-xs text-red-400">{nameError}</p>}
                 <div className="flex gap-2">
-                  <button
-                    onClick={handleNameSave}
-                    disabled={updateMutation.isPending}
-                    className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
-                  >
+                  <button onClick={handleNameSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
                     {updateMutation.isPending ? t('name.saving') : t('name.save')}
                   </button>
-                  <button
-                    onClick={() => { setNameEdit(false); setNameError(''); }}
-                    className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
-                  >
+                  <button onClick={() => { setNameEdit(false); setNameError(''); }} className={btnXsSecondary}>
                     {t('name.cancel')}
                   </button>
                 </div>
@@ -177,12 +174,12 @@ export function ProfilePage() {
             ) : (
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-gray-400">{t('fields.fullName')}</span>
-                  <p className="text-sm font-medium text-white mt-0.5">{profile?.fullName || '—'}</p>
+                  <span className="text-xs text-content-muted">{t('fields.fullName')}</span>
+                  <p className="text-sm font-medium text-content-primary mt-0.5">{profile?.fullName || '—'}</p>
                 </div>
                 <button
                   onClick={() => { setNameEdit(true); setNameValue(profile?.fullName ?? ''); }}
-                  className="text-xs text-brand-600 hover:text-brand-700 font-medium"
+                  className="text-xs text-brand-300 hover:text-brand-50 font-medium"
                 >
                   {t('name.edit')}
                 </button>
@@ -202,33 +199,26 @@ export function ProfilePage() {
               value={aboutMeValue}
               onChange={e => setAboutMeValue(e.target.value)}
               placeholder={t('aboutMe.placeholder')}
-              className="w-full bg-gray-800 border border-gray-600 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+              className={`w-full ${inputClass} resize-none`}
             />
             {aboutMeError && <p className="text-xs text-red-400">{aboutMeError}</p>}
             <div className="flex gap-2">
-              <button
-                onClick={handleAboutMeSave}
-                disabled={updateMutation.isPending}
-                className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
-              >
+              <button onClick={handleAboutMeSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
                 {updateMutation.isPending ? t('aboutMe.saving') : t('aboutMe.save')}
               </button>
-              <button
-                onClick={() => { setAboutMeEdit(false); setAboutMeError(''); }}
-                className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
-              >
+              <button onClick={() => { setAboutMeEdit(false); setAboutMeError(''); }} className={btnXsSecondary}>
                 {t('aboutMe.cancel')}
               </button>
             </div>
           </div>
         ) : (
           <div className="flex items-start justify-between gap-4">
-            <p className="text-sm text-gray-300 whitespace-pre-wrap flex-1">
-              {profile?.aboutMe || <span className="text-gray-400 italic">{t('aboutMe.empty')}</span>}
+            <p className="text-sm text-content-secondary whitespace-pre-wrap flex-1">
+              {profile?.aboutMe || <span className="text-content-muted italic">{t('aboutMe.empty')}</span>}
             </p>
             <button
               onClick={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
-              className="text-xs text-brand-600 hover:text-brand-700 font-medium flex-shrink-0"
+              className="text-xs text-brand-300 hover:text-brand-50 font-medium flex-shrink-0"
             >
               {t('aboutMe.edit')}
             </button>
@@ -238,7 +228,7 @@ export function ProfilePage() {
 
       {/* About organisation */}
       <Section title={t('aboutOrg.title')}>
-        {aboutOrgEdit && (role === 'owner' || role === 'admin' || role === 'superadmin') ? (
+        {aboutOrgEdit && canEditOrg ? (
           <div className="space-y-2">
             <textarea
               autoFocus
@@ -246,34 +236,27 @@ export function ProfilePage() {
               value={aboutOrgValue}
               onChange={e => setAboutOrgValue(e.target.value)}
               placeholder={t('aboutOrg.placeholder')}
-              className="w-full bg-gray-800 border border-gray-600 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+              className={`w-full ${inputClass} resize-none`}
             />
             {aboutOrgError && <p className="text-xs text-red-400">{aboutOrgError}</p>}
             <div className="flex gap-2">
-              <button
-                onClick={handleAboutOrgSave}
-                disabled={aboutOrgSaving}
-                className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
-              >
+              <button onClick={handleAboutOrgSave} disabled={aboutOrgSaving} className={btnXsPrimary}>
                 {aboutOrgSaving ? t('aboutOrg.saving') : t('aboutOrg.save')}
               </button>
-              <button
-                onClick={() => { setAboutOrgEdit(false); setAboutOrgError(''); }}
-                className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
-              >
+              <button onClick={() => { setAboutOrgEdit(false); setAboutOrgError(''); }} className={btnXsSecondary}>
                 {t('aboutOrg.cancel')}
               </button>
             </div>
           </div>
         ) : (
           <div className="flex items-start justify-between gap-4">
-            <p className="text-sm text-gray-300 whitespace-pre-wrap flex-1">
-              {tenant?.about || <span className="text-gray-400 italic">{t('aboutOrg.empty')}</span>}
+            <p className="text-sm text-content-secondary whitespace-pre-wrap flex-1">
+              {tenant?.about || <span className="text-content-muted italic">{t('aboutOrg.empty')}</span>}
             </p>
-            {(role === 'owner' || role === 'admin' || role === 'superadmin') && (
+            {canEditOrg && (
               <button
                 onClick={() => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); }}
-                className="text-xs text-brand-600 hover:text-brand-700 font-medium flex-shrink-0"
+                className="text-xs text-brand-300 hover:text-brand-50 font-medium flex-shrink-0"
               >
                 {t('aboutOrg.edit')}
               </button>
@@ -286,8 +269,8 @@ export function ProfilePage() {
       <Section title={t('preferences.title')}>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-white">{t('preferences.language')}</p>
-            <p className="text-xs text-gray-400 mt-0.5">{t('preferences.languageHint', { brand: BRAND })}</p>
+            <p className="text-sm font-medium text-content-primary">{t('preferences.language')}</p>
+            <p className="text-xs text-content-muted mt-0.5">{t('preferences.languageHint', { brand: BRAND })}</p>
           </div>
           <LanguageSwitcher />
         </div>
@@ -305,22 +288,19 @@ export function ProfilePage() {
                   value={pw[k]}
                   onChange={e => setPw(p => ({ ...p, [k]: e.target.value }))}
                   placeholder={k === 'next' ? t('password.newPlaceholder') : t('password.confirmPlaceholder')}
-                  className="w-full bg-gray-800 border border-gray-600 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className={`w-full ${inputClass}`}
                 />
               ))}
             </div>
             {pwError && <p className="text-xs text-red-400">{pwError}</p>}
             {pwSuccess && <p className="text-xs text-green-400">{t('password.success')}</p>}
             <div className="flex gap-2">
-              <button
-                onClick={handlePasswordChange}
-                className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700"
-              >
+              <button onClick={handlePasswordChange} className={btnXsPrimary}>
                 {t('password.update')}
               </button>
               <button
                 onClick={() => { setPwMode(false); setPwError(''); setPw({ current: '', next: '', confirm: '' }); }}
-                className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
+                className={btnXsSecondary}
               >
                 {t('password.cancel')}
               </button>
@@ -328,10 +308,10 @@ export function ProfilePage() {
           </div>
         ) : (
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-400">{t('password.masked')}</p>
+            <p className="text-sm text-content-muted">{t('password.masked')}</p>
             <button
               onClick={() => setPwMode(true)}
-              className="text-xs text-brand-600 hover:text-brand-700 font-medium"
+              className="text-xs text-brand-300 hover:text-brand-50 font-medium"
             >
               {t('password.change')}
             </button>
@@ -344,8 +324,8 @@ export function ProfilePage() {
         {!deleteConfirm ? (
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-white font-medium">{t('danger.lead')}</p>
-              <p className="text-xs text-gray-400 mt-0.5">{t('danger.description')}</p>
+              <p className="text-sm text-content-primary font-medium">{t('danger.lead')}</p>
+              <p className="text-xs text-content-muted mt-0.5">{t('danger.description')}</p>
             </div>
             <button
               onClick={() => setDeleteConfirm(true)}
@@ -368,7 +348,7 @@ export function ProfilePage() {
               value={deleteInput}
               onChange={e => setDeleteInput(e.target.value)}
               placeholder={t('danger.placeholder')}
-              className="w-full bg-gray-800 border border-red-700 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full bg-surface-input/70 border border-red-700 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
             <div className="flex gap-2">
               <button
@@ -378,10 +358,7 @@ export function ProfilePage() {
               >
                 {deleteMutation.isPending ? t('danger.confirming') : t('danger.confirm')}
               </button>
-              <button
-                onClick={() => { setDeleteConfirm(false); setDeleteInput(''); }}
-                className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
-              >
+              <button onClick={() => { setDeleteConfirm(false); setDeleteInput(''); }} className={btnXsSecondary}>
                 {t('danger.cancel')}
               </button>
             </div>

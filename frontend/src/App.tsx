@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TenantProvider } from './contexts/TenantContext';
+import { Spinner } from './components/ui';
 import { LocaleProvider } from './contexts/LocaleContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
@@ -38,7 +39,7 @@ const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').th
 
 const RouteFallback = () => (
   <div className="flex items-center justify-center min-h-screen">
-    <div className="w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
+    <Spinner size="lg" />
   </div>
 );
 
@@ -96,7 +97,7 @@ function AppShellInner() {
   } as React.CSSProperties;
 
   return (
-    <div style={{ background: '#030b1a', minHeight: '100vh' }}>
+    <div style={{ background: 'rgb(var(--surface-page))', minHeight: '100vh' }}>
       <DemoBanner />
       <AppHeader />
       <AppSidebar />

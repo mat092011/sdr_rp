@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Reveal } from './Reveal';
 
-const DARK_BG = '#030b1a';
+const DARK_BG = 'rgb(var(--surface-page))';
 
 export function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }) {
   const [open, setOpen] = useState(false);
@@ -14,7 +14,7 @@ export function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }
         onMouseLeave={e => (e.currentTarget.style.background = DARK_BG)}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', gap: 16 }}>
-          <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.95rem', color: '#f0f4ff' }}>{q}</span>
+          <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.95rem', color: 'rgb(var(--text-primary))' }}>{q}</span>
           <span style={{ color: 'var(--brand)', fontSize: '1.25rem', flexShrink: 0, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform 0.2s', lineHeight: 1 }}>+</span>
         </div>
         {open && (

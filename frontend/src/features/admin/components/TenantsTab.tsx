@@ -4,6 +4,8 @@ import { tenantApi } from '../../../api/gateway';
 import type { Tenant } from '../../../types';
 import { qk } from '../../../api/queryKeys';
 import { STATIC_QUERY } from '../../../api/queryDefaults';
+import { Spinner } from '../../../components/ui';
+import { formatDate } from '../../../lib/format';
 import { PlanBadge, StatusBadge } from './shared';
 import { NewTenantModal } from './NewTenantModal';
 import { EditTenantModal } from './EditTenantModal';
@@ -51,7 +53,7 @@ export function TenantsTab() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
+        <div className="flex justify-center py-16"><Spinner /></div>
       ) : tenants.length === 0 ? (
         <div className="text-center py-16 text-sm text-gray-500">No tenants yet. Create the first one.</div>
       ) : (
@@ -83,7 +85,7 @@ export function TenantsTab() {
                       : '—'}{' '}
                     / {tenant.maxUsers}
                   </td>
-                  <td className="px-4 py-3 text-gray-400">{new Date(tenant.createdAt).toLocaleDateString()}</td>
+                  <td className="px-4 py-3 text-gray-400">{formatDate(tenant.createdAt)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button onClick={() => setUsersTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">Users</button>

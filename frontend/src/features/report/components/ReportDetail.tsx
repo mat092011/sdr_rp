@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { CoachingReport, TranscriptTurn } from '../../../types';
-import { PillarBar } from './PillarBar';
+import { PillarBar } from '../../../components/ui';
 import { TranscriptView } from './TranscriptView';
 
 export function ReportDetail({ report, transcript }: { report: CoachingReport; transcript?: TranscriptTurn[] }) {
@@ -14,7 +14,7 @@ export function ReportDetail({ report, transcript }: { report: CoachingReport; t
   return (
     <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
       {/* Summary */}
-      <p className="text-sm text-[#b9cdff] leading-relaxed">{report.summary}</p>
+      <p className="text-sm text-content-secondary leading-relaxed">{report.summary}</p>
 
       {/* Pillars */}
       <div className="space-y-3">
@@ -29,14 +29,14 @@ export function ReportDetail({ report, transcript }: { report: CoachingReport; t
 
       {/* Best / Worst */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.2)' }}>
+        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.2)' }}>
           <p className="text-xs font-semibold text-green-400">{t('bestMoment')}</p>
-          <p className="text-xs text-[#b9cdff] italic">"{report.bestMoment.quote}"</p>
+          <p className="text-xs text-content-secondary italic">"{report.bestMoment.quote}"</p>
           <p className="text-xs text-brand-300">{report.bestMoment.why}</p>
         </div>
-        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)' }}>
+        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.2)' }}>
           <p className="text-xs font-semibold text-red-400">{t('worstMoment')}</p>
-          <p className="text-xs text-[#b9cdff] italic">"{report.worstMoment.quote}"</p>
+          <p className="text-xs text-content-secondary italic">"{report.worstMoment.quote}"</p>
           <p className="text-xs text-brand-300">{report.worstMoment.why}</p>
         </div>
       </div>
@@ -45,7 +45,7 @@ export function ReportDetail({ report, transcript }: { report: CoachingReport; t
       <div className="space-y-2">
         <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide">{t('topImprovements')}</p>
         {report.topImprovements.map((item, i) => (
-          <div key={i} className="flex gap-2 text-sm text-[#b9cdff]">
+          <div key={i} className="flex gap-2 text-sm text-content-secondary">
             <span className="text-brand-400 font-bold flex-shrink-0">{i + 1}.</span>
             <span>{item}</span>
           </div>
@@ -55,7 +55,7 @@ export function ReportDetail({ report, transcript }: { report: CoachingReport; t
       {/* Next drill */}
       <div className="rounded-xl p-3" style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}>
         <p className="text-xs font-semibold text-brand-300 mb-1">{t('nextDrill')}: {report.nextDrill.name}</p>
-        <p className="text-xs text-[#b9cdff]">{report.nextDrill.description}</p>
+        <p className="text-xs text-content-secondary">{report.nextDrill.description}</p>
       </div>
 
       {/* Full transcript */}

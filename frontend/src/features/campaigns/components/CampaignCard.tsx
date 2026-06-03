@@ -41,7 +41,7 @@ export function CampaignCard({
       <div className="flex items-center gap-2 pt-1">
         <button
           onClick={() => navigate(destination)}
-          style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
+          style={{ background: 'var(--brand-gradient)' }}
           className="flex-1 py-1.5 rounded-lg text-sm font-medium text-white text-center"
         >
           {ctaLabel}

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Campaign } from '../../../types';
+import { Badge } from '../../../components/ui';
 
 const STYLES: Record<Campaign['status'], string> = {
   draft: 'bg-brand-400/[15%] text-brand-300',
@@ -11,8 +12,8 @@ const STYLES: Record<Campaign['status'], string> = {
 export function StatusBadge({ status }: { status: Campaign['status'] }) {
   const { t } = useTranslation('campaigns');
   return (
-    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STYLES[status]}`}>
+    <Badge className={STYLES[status]}>
       {t(`status.${status}`, { defaultValue: status })}
-    </span>
+    </Badge>
   );
 }

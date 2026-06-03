@@ -9,7 +9,7 @@ export function PublicFooter() {
     <footer style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.08)', padding: '2.5rem 2rem', background: '#020710' }}>
       <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-          <div style={{ width: 24, height: 24, borderRadius: 7, background: 'linear-gradient(135deg, #0033e6, #00b4ff)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 24, height: 24, borderRadius: 7, background: 'var(--brand-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
               <circle cx="12" cy="12" r="2" /><circle cx="4" cy="6" r="2" /><circle cx="20" cy="6" r="2" />
               <circle cx="4" cy="18" r="2" /><circle cx="20" cy="18" r="2" />
@@ -21,7 +21,7 @@ export function PublicFooter() {
             neurobound.tech
           </span>
         </div>
-        <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgba(133,168,255,0.3)' }}>
+        <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgb(var(--text-muted) / 0.3)' }}>
           {t('footer.copyright', { brand: BRAND })}
         </span>
       </div>

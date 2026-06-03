@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { trainPromptsApi } from '../../../api/gateway';
+import { qk } from '../../../api/queryKeys';
+import { useTransientFlag } from '../../../hooks/useTransientFlag';
 import { MAX_TRAIN_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
 
 export const SYSTEM_PROMPT_META: { key: string; label: string; description: string }[] = [
@@ -30,7 +32,7 @@ export function PromptEditor({
 }) {
   const { t } = useTranslation('admin');
   const [editValue, setEditValue] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, flashSaved] = useTransientFlag(2500);
   const [resetConfirm, setResetConfirm] = useState<'global' | 'default' | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
 
@@ -45,10 +47,9 @@ export function PromptEditor({
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setEditValue(null);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      flashSaved();
     },
   });
 
@@ -58,18 +59,17 @@ export function PromptEditor({
       await trainPromptsApi.setOverride(tenantId, promptKey, text);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-tenant-defaults', tenantId] });
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptTenantDefaults(tenantId) });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setEditValue(null);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      flashSaved();
     },
   });
 
   const resetGlobalMutation = useMutation({
     mutationFn: () => trainPromptsApi.deleteOverride(tenantId, promptKey),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setResetConfirm(null);
       setResetError(null);
     },
@@ -82,7 +82,7 @@ export function PromptEditor({
   const resetToDefaultMutation = useMutation({
     mutationFn: () => trainPromptsApi.setOverride(tenantId, promptKey, tenantDefault),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setResetConfirm(null);
       setResetError(null);
     },
