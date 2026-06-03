@@ -148,7 +148,7 @@ export function DashboardPage() {
           {/* Call type */}
           <div>
             <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>{t('simulator.callType')}</p>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {callTypes.map((ct) => (
                 <button
                   key={ct.id}
