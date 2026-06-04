@@ -85,9 +85,9 @@ export function UsageTab() {
           { label: 'Calls completed', value: totals.calls },
           { label: 'Total tokens', value: formatNumber(totals.tokens) },
         ].map(({ label, value }) => (
-          <div key={label} className="bg-gray-900 border border-gray-700 rounded-xl px-3 sm:px-5 py-3">
-            <p className="text-xs text-gray-400">{label} (30d)</p>
-            <p className="text-2xl font-bold text-white">{value}</p>
+          <div key={label} className="bg-surface-card border border-brand/15 rounded-xl px-3 sm:px-5 py-3">
+            <p className="text-xs text-content-muted">{label} (30d)</p>
+            <p className="text-2xl font-bold text-content-primary">{value}</p>
           </div>
         ))}
       </div>
@@ -95,31 +95,31 @@ export function UsageTab() {
       {isLoading ? (
         <div className="flex justify-center py-16"><Spinner /></div>
       ) : summaries.length === 0 ? (
-        <div className="text-center py-16 text-sm text-gray-500">No usage data in the last 30 days.</div>
+        <div className="text-center py-16 text-sm text-content-faint">No usage data in the last 30 days.</div>
       ) : (
-        <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-x-auto">
+        <div className="bg-surface-card rounded-xl border border-brand/15 overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-gray-800 border-b border-gray-700">
+            <thead className="bg-surface-input/60 border-b border-brand/15">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Tenant</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Plan</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Emails</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Researches</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Calls</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Tokens (in+out)</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Peak active users</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Tenant</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Plan</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Emails</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Researches</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Calls</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Tokens (in+out)</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Peak active users</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-700/50">
+            <tbody className="divide-y divide-brand/10">
               {summaries.map((s) => (
-                <tr key={s.tenantId} className="hover:bg-gray-800/40">
-                  <td className="px-4 py-3 font-medium text-white">{s.tenantName}</td>
+                <tr key={s.tenantId} className="hover:bg-brand/5">
+                  <td className="px-4 py-3 font-medium text-content-primary">{s.tenantName}</td>
                   <td className="px-4 py-3"><PlanBadge plan={s.tenantPlan} /></td>
-                  <td className="px-4 py-3 text-right text-gray-300">{s.emails}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{s.researches}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{s.calls}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{formatNumber(s.tokensIn + s.tokensOut)}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{s.activeUsers}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{s.emails}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{s.researches}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{s.calls}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{formatNumber(s.tokensIn + s.tokensOut)}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{s.activeUsers}</td>
                 </tr>
               ))}
             </tbody>

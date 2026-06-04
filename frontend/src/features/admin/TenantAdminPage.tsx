@@ -119,17 +119,17 @@ export function TenantAdminPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">{t('tenantAdmin.title')}</h1>
-        <p className="text-sm text-gray-400 mt-1">{tenant?.name}</p>
+        <h1 className="text-2xl font-bold text-content-primary">{t('tenantAdmin.title')}</h1>
+        <p className="text-sm text-content-muted mt-1">{tenant?.name}</p>
       </div>
 
-      <div className="border-b border-gray-700 mb-6 -mx-4 px-4 overflow-x-auto">
+      <div className="border-b border-brand/15 mb-6 -mx-4 px-4 overflow-x-auto">
         <nav className="flex gap-6 min-w-max">
           {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === t.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-content-muted hover:text-content-primary'}`}
             >
               {t.label}
             </button>
@@ -140,7 +140,7 @@ export function TenantAdminPage() {
       {activeTab === 'users' && (
         <div>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <p className="text-sm text-gray-400">{t('tenantAdmin.users.seats', { used: users.length, max: tenant?.maxUsers ?? '?' })}</p>
+            <p className="text-sm text-content-muted">{t('tenantAdmin.users.seats', { used: users.length, max: tenant?.maxUsers ?? '?' })}</p>
             <button
               onClick={() => setShowInviteModal(true)}
               className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 whitespace-nowrap"
@@ -157,36 +157,36 @@ export function TenantAdminPage() {
           {usersLoading ? (
             <div className="flex justify-center py-12"><Spinner /></div>
           ) : users.length === 0 ? (
-            <div className="text-center py-12 text-sm text-gray-500">{t('tenantAdmin.users.empty')}</div>
+            <div className="text-center py-12 text-sm text-content-faint">{t('tenantAdmin.users.empty')}</div>
           ) : (
-            <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-x-auto">
+            <div className="bg-surface-card border border-brand/15 rounded-xl overflow-x-auto">
               <table className="w-full min-w-[700px] text-sm">
-                <thead className="bg-gray-800 border-b border-gray-700">
+                <thead className="bg-surface-input/60 border-b border-brand/15">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('tenantAdmin.users.columns.name')}</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('tenantAdmin.users.columns.email')}</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('tenantAdmin.users.columns.role')}</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('tenantAdmin.users.columns.status')}</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('tenantAdmin.users.columns.lastSeen')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-content-muted">{t('tenantAdmin.users.columns.name')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-content-muted">{t('tenantAdmin.users.columns.email')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-content-muted">{t('tenantAdmin.users.columns.role')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-content-muted">{t('tenantAdmin.users.columns.status')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-content-muted">{t('tenantAdmin.users.columns.lastSeen')}</th>
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-700/50">
+                <tbody className="divide-y divide-brand/10">
                   {users.map((user: User) => {
                     const isSelf = user.id === currentUserId;
                     const isOwner = user.role === ROLES.OWNER;
                     const roleEditable = canEditUser(role, user.role) && !isSelf && !isOwner;
                     const statusEditable = canEditUser(role, user.role) && !isSelf && !isOwner;
                     return (
-                      <tr key={user.id} className={`hover:bg-gray-800/40 ${!roleEditable && !statusEditable ? 'opacity-60' : ''}`}>
-                        <td className="px-4 py-3 font-medium text-white">{user.fullName ?? '—'}</td>
-                        <td className="px-4 py-3 text-gray-300 text-xs">{user.email}</td>
+                      <tr key={user.id} className={`hover:bg-brand/5 ${!roleEditable && !statusEditable ? 'opacity-60' : ''}`}>
+                        <td className="px-4 py-3 font-medium text-content-primary">{user.fullName ?? '—'}</td>
+                        <td className="px-4 py-3 text-content-secondary text-xs">{user.email}</td>
                         <td className="px-4 py-3">
                           {roleEditable && roleOptions.length > 0 ? (
                             <select
                               value={user.role}
                               onChange={(e) => roleMutation.mutate({ userId: user.id, newRole: e.target.value })}
-                              className="text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-500 bg-white"
+                              className="text-xs border border-brand/20 text-content-primary bg-surface-input rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-500"
                             >
                               {roleOptions.map(r => (
                                 <option key={r} value={r}>{r}</option>
@@ -201,7 +201,7 @@ export function TenantAdminPage() {
                             {user.isActive ? t('tenantAdmin.users.active') : t('tenantAdmin.users.inactive')}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-gray-400 text-xs">
+                        <td className="px-4 py-3 text-content-muted text-xs">
                           {user.lastSeenAt ? formatDate(user.lastSeenAt) : t('tenantAdmin.users.never')}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -213,7 +213,7 @@ export function TenantAdminPage() {
                               {user.isActive ? t('tenantAdmin.users.deactivate') : t('tenantAdmin.users.activate')}
                             </button>
                           ) : (
-                            <span className="text-xs text-gray-500 italic">{t('tenantAdmin.users.protected')}</span>
+                            <span className="text-xs text-content-faint italic">{t('tenantAdmin.users.protected')}</span>
                           )}
                         </td>
                       </tr>
@@ -228,7 +228,7 @@ export function TenantAdminPage() {
 
       {activeTab === 'organisation' && (
         <div className="max-w-lg">
-          <p className="text-sm text-gray-400 mb-4">
+          <p className="text-sm text-content-muted mb-4">
             {t('tenantAdmin.organisation.intro')}
           </p>
 
@@ -243,23 +243,23 @@ export function TenantAdminPage() {
                 value={aboutOrgValue}
                 onChange={e => setAboutOrgValue(e.target.value)}
                 placeholder={t('tenantAdmin.organisation.placeholder')}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+                className="w-full bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
               />
               <div className="flex gap-3">
                 <button onClick={saveAboutOrg} className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700">
                   {t('tenantAdmin.organisation.save')}
                 </button>
-                <button onClick={() => { setAboutOrgEditing(false); setAboutOrgError(null); }} className="px-4 py-2 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-100">
+                <button onClick={() => { setAboutOrgEditing(false); setAboutOrgError(null); }} className="px-4 py-2 text-content-muted text-sm font-medium rounded-lg hover:bg-brand/10">
                   {t('tenantAdmin.organisation.cancel')}
                 </button>
               </div>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 min-h-[100px]">
+              <div className="bg-surface-input/60 border border-brand/15 rounded-lg px-4 py-3 min-h-[100px]">
                 {tenant?.about
-                  ? <p className="text-sm text-gray-100 whitespace-pre-wrap">{tenant.about}</p>
-                  : <p className="text-sm text-gray-500 italic">{t('tenantAdmin.organisation.empty')}</p>
+                  ? <p className="text-sm text-content-primary whitespace-pre-wrap">{tenant.about}</p>
+                  : <p className="text-sm text-content-faint italic">{t('tenantAdmin.organisation.empty')}</p>
                 }
               </div>
               <button
@@ -275,7 +275,7 @@ export function TenantAdminPage() {
 
       {activeTab === 'ai-settings' && (
         <div className="max-w-lg">
-          <p className="text-sm text-gray-400 mb-6">{t('tenantAdmin.aiSettings.intro')}</p>
+          <p className="text-sm text-content-muted mb-6">{t('tenantAdmin.aiSettings.intro')}</p>
 
           {keysError && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{keysError}</div>}
           {keysSaved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">{t('tenantAdmin.aiSettings.saved')}</div>}
@@ -287,16 +287,16 @@ export function TenantAdminPage() {
               { id: 'anthropic', label: t('tenantAdmin.aiSettings.anthropic'), value: anthropicKey, set: setAnthropicKey, placeholder: 'sk-ant-...' },
             ].map(({ id, label, value, set, placeholder }) => (
               <div key={id}>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+                <label className="block text-sm font-medium text-content-secondary mb-1">{label}</label>
                 <div className="relative">
                   <input
                     type={showKeys[id] ? 'text' : 'password'}
                     value={value}
                     onChange={(e) => set(e.target.value)}
                     placeholder={placeholder}
-                    className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
+                    className="w-full px-3 py-2.5 pr-10 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
                   />
-                  <button type="button" onClick={() => setShowKeys(p => ({ ...p, [id]: !p[id] }))} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  <button type="button" onClick={() => setShowKeys(p => ({ ...p, [id]: !p[id] }))} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-secondary">
                     {showKeys[id] ? (
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
                     ) : (

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-const DARKER_BG = '#020710';
+const DARKER_BG = 'rgb(var(--surface-page-alt))';
 
 export function TrustedBySection() {
   const { t } = useTranslation('landing');

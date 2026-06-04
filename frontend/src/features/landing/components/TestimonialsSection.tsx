@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Reveal } from './Reveal';
 import { BRAND } from '../../../i18n';
 
-const DARKER_BG = '#020710';
+const DARKER_BG = 'rgb(var(--surface-page-alt))';
 
 export function TestimonialsSection() {
   const { t } = useTranslation('landing');

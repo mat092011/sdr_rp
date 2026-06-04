@@ -43,7 +43,7 @@ export function FeatureRow({
           }}>
             {title}
           </h3>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: '#b0c8ff', lineHeight: 1.75, marginBottom: '1.5rem' }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', lineHeight: 1.75, marginBottom: '1.5rem' }}>
             {subtitle}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>

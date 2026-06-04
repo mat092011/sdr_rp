@@ -21,6 +21,7 @@ export default {
         },
         surface: {
           page: 'rgb(var(--surface-page) / <alpha-value>)',
+          pageAlt: 'rgb(var(--surface-page-alt) / <alpha-value>)',
           card: 'rgb(var(--surface-card) / <alpha-value>)',
           input: 'rgb(var(--surface-input) / <alpha-value>)',
         },

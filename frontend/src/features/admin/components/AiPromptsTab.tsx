@@ -34,7 +34,7 @@ export function AiPromptsTab({ category }: Props) {
 
   if (filtered.length === 0) {
     return (
-      <p className="text-sm text-gray-500 italic py-8 text-center">
+      <p className="text-sm text-content-faint italic py-8 text-center">
         {t('superAdmin.aiPrompts.empty')}
       </p>
     );
@@ -42,7 +42,7 @@ export function AiPromptsTab({ category }: Props) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-400">{t('superAdmin.aiPrompts.intro')}</p>
+      <p className="text-sm text-content-muted">{t('superAdmin.aiPrompts.intro')}</p>
       {filtered.map((p) => (
         <AiPromptCard key={p.promptKey} prompt={p} queryClient={queryClient} />
       ))}
@@ -76,15 +76,15 @@ function AiPromptCard({
   });
 
   return (
-    <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 space-y-2">
+    <div className="bg-surface-card border border-brand/15 rounded-xl p-4 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-white truncate">{prompt.promptKey}</p>
+          <p className="text-sm font-medium text-content-primary truncate">{prompt.promptKey}</p>
           {prompt.description && (
-            <p className="text-xs text-gray-500 mt-0.5">{prompt.description}</p>
+            <p className="text-xs text-content-faint mt-0.5">{prompt.description}</p>
           )}
         </div>
-        <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700 shrink-0">
+        <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-surface-input/60 text-content-muted border border-brand/15 shrink-0">
           {prompt.category}
         </span>
       </div>
@@ -95,10 +95,10 @@ function AiPromptCard({
             rows={Math.min(24, Math.max(8, (editValue.match(/\n/g)?.length ?? 0) + 2))}
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}
-            className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+            className="w-full bg-surface-input/60 border border-brand/20 rounded-lg px-3 py-2 text-sm text-content-primary font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
           />
           <div className="flex items-center justify-between text-xs">
-            <span className={editValue.length > MAX_AI_PROMPT ? 'text-red-400' : 'text-gray-500'}>
+            <span className={editValue.length > MAX_AI_PROMPT ? 'text-red-400' : 'text-content-faint'}>
               {t('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_AI_PROMPT })}
             </span>
             {validationMsg && <span className="text-red-400">{validationMsg}</span>}
@@ -113,7 +113,7 @@ function AiPromptCard({
             </button>
             <button
               onClick={() => setEditValue(null)}
-              className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
+              className="px-3 py-1.5 text-content-muted text-xs font-medium rounded-lg hover:bg-brand/10"
             >
               {t('superAdmin.aiPrompts.cancel')}
             </button>
@@ -126,12 +126,12 @@ function AiPromptCard({
         </div>
       ) : (
         <div
-          className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-300 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto cursor-pointer hover:border-gray-500 transition-colors"
+          className="bg-surface-input/60 border border-brand/15 rounded-lg px-3 py-2 text-xs text-content-secondary font-mono whitespace-pre-wrap max-h-48 overflow-y-auto cursor-pointer hover:border-brand/40 transition-colors"
           onClick={() => setEditValue(prompt.promptText)}
         >
           {prompt.promptText
             ? prompt.promptText
-            : <span className="italic text-gray-600">{t('superAdmin.aiPrompts.clickToEdit')}</span>}
+            : <span className="italic text-content-faint">{t('superAdmin.aiPrompts.clickToEdit')}</span>}
         </div>
       )}
 

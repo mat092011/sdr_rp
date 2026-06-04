@@ -122,37 +122,37 @@ export function MatrixCellEditor({
         <div className="flex items-center gap-1.5 mb-1">
           <span className={`font-medium ${difficultyStyle.textColor}`}>{difficultyLabel}</span>
           {isOverridden
-            ? <span className="text-xs opacity-70 text-white">• custom</span>
-            : <span className="text-xs text-gray-600">• default</span>
+            ? <span className="text-xs opacity-70 text-content-primary">• custom</span>
+            : <span className="text-xs text-content-faint">• default</span>
           }
           {hasTenantDefault && <span className="text-xs text-purple-400 opacity-70">• baseline</span>}
         </div>
-        <p className="text-gray-400 leading-relaxed line-clamp-2">
-          {displayText ? displayText.slice(0, 80) + (displayText.length > 80 ? '…' : '') : <span className="italic text-gray-600">empty</span>}
+        <p className="text-content-muted leading-relaxed line-clamp-2">
+          {displayText ? displayText.slice(0, 80) + (displayText.length > 80 ? '…' : '') : <span className="italic text-content-faint">empty</span>}
         </p>
       </button>
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setOpen(false)}>
           <div
-            className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
+            className="bg-surface-card border border-brand/15 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-brand/15">
               <div>
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-content-primary">
                   {t(`callTypes.${callTypeId}`)} — {difficultyLabel}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-content-faint mt-0.5">
                   {promptKey} ·{' '}
                   {isOverridden
                     ? <span className="text-brand">custom override</span>
-                    : <span className="text-gray-500">global default</span>
+                    : <span className="text-content-faint">global default</span>
                   }
                   {hasTenantDefault && <span className="text-purple-400"> · has baseline</span>}
                 </p>
               </div>
-              <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-white">
+              <button onClick={() => setOpen(false)} className="text-content-muted hover:text-content-primary">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -161,17 +161,17 @@ export function MatrixCellEditor({
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                <label className="block text-xs font-medium text-content-muted mb-1.5">
                   {isOverridden ? 'Workspace override' : 'Editing global default (will become workspace override on save)'}
                 </label>
                 <textarea
                   rows={12}
                   value={editValue}
                   onChange={(e) => setEditValue(e.target.value)}
-                  className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+                  className="w-full bg-surface-input/60 border border-brand/20 rounded-lg px-3 py-2 text-sm text-content-primary font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
                 />
                 <div className="flex items-center justify-between text-xs mt-2">
-                  <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-gray-500'}>
+                  <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-content-faint'}>
                     {tAdmin('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_TRAIN_PROMPT })}
                   </span>
                   {validationMsg && <span className="text-red-400">{validationMsg}</span>}
@@ -186,7 +186,7 @@ export function MatrixCellEditor({
               {tenantDefault && (
                 <div>
                   <p className="text-xs text-purple-500 mb-1">Your baseline (reference):</p>
-                  <div className="bg-gray-800/50 border border-purple-900/40 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">
+                  <div className="bg-surface-input/40 border border-purple-900/40 rounded-lg px-3 py-2 text-xs text-content-faint font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">
                     {tenantDefault}
                   </div>
                 </div>
@@ -196,12 +196,12 @@ export function MatrixCellEditor({
                 <div>
                   <button
                     onClick={() => setShowGlobal((v) => !v)}
-                    className="text-xs text-gray-500 hover:text-gray-300 transition-colors flex items-center gap-1"
+                    className="text-xs text-content-faint hover:text-content-secondary transition-colors flex items-center gap-1"
                   >
                     <span>{showGlobal ? '▾' : '▸'}</span> Global default (reference)
                   </button>
                   {showGlobal && (
-                    <div className="mt-2 bg-gray-800/50 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono whitespace-pre-wrap max-h-40 overflow-y-auto">
+                    <div className="mt-2 bg-surface-input/40 border border-brand/15 rounded-lg px-3 py-2 text-xs text-content-faint font-mono whitespace-pre-wrap max-h-40 overflow-y-auto">
                       {globalDefault}
                     </div>
                   )}
@@ -209,13 +209,13 @@ export function MatrixCellEditor({
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-gray-700">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-brand/15">
               <div className="flex items-center gap-3">
                 {isOverridden && (
                   hasTenantDefault ? (
                     resetConfirm === 'default' ? (
                       <span className="flex items-center gap-2 text-xs">
-                        <span className="text-gray-400">Reset to baseline?</span>
+                        <span className="text-content-muted">Reset to baseline?</span>
                         <button
                           onClick={() => resetToDefaultMutation.mutate()}
                           disabled={resetToDefaultMutation.isPending}
@@ -223,7 +223,7 @@ export function MatrixCellEditor({
                         >
                           Confirm
                         </button>
-                        <button onClick={() => setResetConfirm(null)} className="text-gray-500 hover:text-gray-400">
+                        <button onClick={() => setResetConfirm(null)} className="text-content-faint hover:text-content-muted">
                           Cancel
                         </button>
                       </span>
@@ -236,7 +236,7 @@ export function MatrixCellEditor({
                       </button>
                     )
                   ) : (
-                    <span className="text-xs text-gray-600 cursor-default" title="Save a baseline first using 'Save as baseline'">
+                    <span className="text-xs text-content-faint cursor-default" title="Save a baseline first using 'Save as baseline'">
                       Reset to baseline
                     </span>
                   )
@@ -245,7 +245,7 @@ export function MatrixCellEditor({
                 {isOverridden && (
                   resetConfirm === 'global' ? (
                     <span className="flex items-center gap-2 text-xs">
-                      <span className="text-gray-400">Reset to global?</span>
+                      <span className="text-content-muted">Reset to global?</span>
                       <button
                         onClick={() => resetGlobalMutation.mutate()}
                         disabled={resetGlobalMutation.isPending}
@@ -253,7 +253,7 @@ export function MatrixCellEditor({
                       >
                         Confirm
                       </button>
-                      <button onClick={() => setResetConfirm(null)} className="text-gray-500 hover:text-gray-400">
+                      <button onClick={() => setResetConfirm(null)} className="text-content-faint hover:text-content-muted">
                         Cancel
                       </button>
                     </span>
@@ -272,7 +272,7 @@ export function MatrixCellEditor({
               )}
 
               <div className="flex gap-2">
-                <button onClick={() => setOpen(false)} className="px-4 py-2 text-sm text-gray-400 rounded-lg hover:bg-gray-800">
+                <button onClick={() => setOpen(false)} className="px-4 py-2 text-sm text-content-muted rounded-lg hover:bg-brand/10">
                   Cancel
                 </button>
                 <button

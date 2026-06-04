@@ -19,7 +19,7 @@ export function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }
         </div>
         {open && (
           <div style={{ padding: '0 1.5rem 1.25rem' }}>
-            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: '#b0c8ff', lineHeight: 1.75, margin: 0 }}>{a}</p>
+            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: 'rgb(var(--text-muted))', lineHeight: 1.75, margin: 0 }}>{a}</p>
           </div>
         )}
       </div>

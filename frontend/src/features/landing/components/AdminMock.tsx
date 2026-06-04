@@ -22,8 +22,8 @@ export function AdminMock() {
           {rows.map((r, i) => (
             <tr key={r.name} style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.07)', background: i % 2 === 0 ? 'transparent' : 'rgb(var(--brand-rgb) / 0.03)' }}>
               <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgb(var(--text-primary))', fontWeight: 600, background: 'transparent' }}>{r.name}</td>
-              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: '#a8bfff', background: 'transparent' }}>{r.users}</td>
-              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: '#a8bfff', background: 'transparent' }}>{r.emails.toLocaleString()}</td>
+              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: 'rgb(var(--text-secondary))', background: 'transparent' }}>{r.users}</td>
+              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: 'rgb(var(--text-secondary))', background: 'transparent' }}>{r.emails.toLocaleString()}</td>
               <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
                 <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: 4, background: r.plan === 'Pro' ? 'rgb(var(--brand-600-rgb) / 0.2)' : r.plan === 'Demo' ? 'rgba(245,158,11,0.1)' : 'rgb(var(--brand-rgb) / 0.08)', color: r.plan === 'Pro' ? 'rgb(var(--text-muted))' : r.plan === 'Demo' ? '#f59e0b' : '#6b7280' }}>{r.plan}</span>
               </td>

@@ -64,7 +64,7 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
               <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: 'rgb(var(--text-muted))' }}>{plan.period}</span>
             )}
           </div>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: '#b0c8ff', lineHeight: 1.6, margin: 0 }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: 'rgb(var(--text-muted))', lineHeight: 1.6, margin: 0 }}>
             {plan.description}
           </p>
         </div>
@@ -105,7 +105,7 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
               <span style={{ flexShrink: 0 }}>{f.included ? CHECK : CROSS}</span>
               <span style={{
                 fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem',
-                color: f.included ? '#d0e0ff' : 'rgb(var(--text-muted) / 0.45)',
+                color: f.included ? 'rgb(var(--text-secondary))' : 'rgb(var(--text-muted) / 0.45)',
               }}>
                 {f.label}
                 {f.note && <span style={{ color: 'rgb(var(--text-muted) / 0.45)', fontSize: '0.78rem', marginLeft: 6 }}>({f.note})</span>}

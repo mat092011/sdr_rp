@@ -53,6 +53,9 @@ export const btnXsSecondary =
 /** Brand CTA gradient. Single source (CSS var `--brand-gradient` in index.css). */
 export const BRAND_GRADIENT = 'var(--brand-gradient)';
 
+/** Darker band section background (landing). Token-backed — flips with theme. */
+export const DARKER_BG = 'rgb(var(--surface-page-alt))';
+
 /** Gradient CTA button inline style (gradient + signature glow shadow). */
 export const gradientBtnStyle: CSSProperties = {
   background: BRAND_GRADIENT,
@@ -164,7 +167,7 @@ export const dropdownItemStyle: CSSProperties = {
   padding: '0.6rem 1rem',
   background: 'transparent',
   border: 'none',
-  color: '#c8d8ff',
+  color: 'rgb(var(--text-secondary))',
   fontFamily: 'Outfit, sans-serif',
   fontSize: '0.875rem',
   cursor: 'pointer',

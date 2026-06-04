@@ -43,12 +43,12 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-1 p-1 bg-gray-800 rounded-lg w-fit">
+      <div className="flex items-center gap-1 p-1 bg-surface-input/60 rounded-lg w-fit">
         {(['matrix', 'system'] as TrainTab[]).map((id) => (
           <button
             key={id}
             onClick={() => setTrainTab(id)}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${trainTab === id ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${trainTab === id ? 'bg-surface-card text-content-primary' : 'text-content-muted hover:text-content-primary'}`}
           >
             {id === 'matrix' ? t('tenantAdmin.trainPrompts.matrixTab') : t('tenantAdmin.trainPrompts.systemTab')}
           </button>
@@ -57,14 +57,14 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
 
       {trainTab === 'matrix' && (
         <div>
-          <p className="text-sm text-gray-400 mb-4">
+          <p className="text-sm text-content-muted mb-4">
             {t('tenantAdmin.trainPrompts.matrixDesc')}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className="text-left text-xs font-medium text-gray-500 pb-2 pr-3 w-32">{t('tenantAdmin.trainPrompts.callTypeColumn')}</th>
+                  <th className="text-left text-xs font-medium text-content-faint pb-2 pr-3 w-32">{t('tenantAdmin.trainPrompts.callTypeColumn')}</th>
                   {MATRIX_DIFFICULTIES.map((d) => (
                     <th key={d.id} className={`text-xs font-semibold pb-2 px-2 text-center ${d.textColor}`}>
                       {t(`difficulty.${d.id}.label`, { ns: 'train' })}
@@ -75,7 +75,7 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
               <tbody>
                 {MATRIX_CALL_TYPES.map((ct) => (
                   <tr key={ct.id}>
-                    <td className="text-xs font-medium text-gray-300 pr-3 py-1.5 align-top whitespace-nowrap">{t(`callTypes.${ct.id}`, { ns: 'train' })}</td>
+                    <td className="text-xs font-medium text-content-secondary pr-3 py-1.5 align-top whitespace-nowrap">{t(`callTypes.${ct.id}`, { ns: 'train' })}</td>
                     {MATRIX_DIFFICULTIES.map((d) => (
                       <td key={d.id} className="px-1.5 py-1.5 align-top min-w-[160px]">
                         <MatrixCellEditor
@@ -101,7 +101,7 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
 
       {trainTab === 'system' && (
         <div className="max-w-2xl space-y-4">
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-content-muted">
             {t('tenantAdmin.trainPrompts.systemDesc')}
           </p>
           {SYSTEM_PROMPT_META.map(({ key, label, description }) => (

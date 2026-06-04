@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Reveal } from './Reveal';
 import { SectionLabel } from './SectionLabel';
 
-const DARKER_BG = '#020710';
+const DARKER_BG = 'rgb(var(--surface-page-alt))';
 
 const ICONS = ['🔒', '🏢', '🔑', '📊', '🛡️', '⚡'];
 
@@ -29,7 +29,7 @@ export function SecuritySection() {
               <div style={{ padding: '1.75rem', borderRadius: 16, background: 'rgb(var(--surface-card) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.1)', height: '100%' }}>
                 <div style={{ fontSize: '1.5rem', marginBottom: '0.875rem' }}>{icon}</div>
                 <h4 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1rem', color: 'rgb(var(--text-primary))', marginBottom: '0.5rem' }}>{title}</h4>
-                <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: '#b0c8ff', lineHeight: 1.7, margin: 0 }}>{body}</p>
+                <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: 'rgb(var(--text-muted))', lineHeight: 1.7, margin: 0 }}>{body}</p>
               </div>
             </Reveal>
           ))}

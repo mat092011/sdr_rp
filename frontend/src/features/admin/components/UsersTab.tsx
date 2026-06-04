@@ -72,13 +72,13 @@ export function UsersTab() {
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-5">
         <div className="relative flex-1 min-w-[180px] max-w-xs">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or email..."
-            className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full pl-9 pr-3 py-2 bg-surface-input border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600"
           />
         </div>
         <select value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
@@ -92,7 +92,7 @@ export function UsersTab() {
           <option value="admin">Admin</option>
           <option value="user">User</option>
         </select>
-        <span className="text-sm text-gray-400 whitespace-nowrap">{filtered.length} user{filtered.length !== 1 ? 's' : ''}</span>
+        <span className="text-sm text-content-muted whitespace-nowrap">{filtered.length} user{filtered.length !== 1 ? 's' : ''}</span>
         <button
           onClick={() => setShowInviteModal(true)}
           disabled={tenants.length === 0}
@@ -106,39 +106,39 @@ export function UsersTab() {
       {isLoading ? (
         <div className="flex justify-center py-16"><Spinner /></div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-sm text-gray-500">No users match your filters.</div>
+        <div className="text-center py-16 text-sm text-content-faint">No users match your filters.</div>
       ) : (
-        <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-x-auto">
+        <div className="bg-surface-card rounded-xl border border-brand/15 overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-gray-800 border-b border-gray-700">
+            <thead className="bg-surface-input/60 border-b border-brand/15">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Name</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Email</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Tenant</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Role</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Status</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Last seen</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Name</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Email</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Tenant</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Role</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Status</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Last seen</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-700/50">
+            <tbody className="divide-y divide-brand/10">
               {filtered.map((user: UserWithTenant) => (
-                <tr key={user.id} className={`hover:bg-gray-800/40 ${user.isOrphaned ? 'opacity-60' : ''}`}>
-                  <td className="px-4 py-3 font-medium text-white">{user.fullName ?? '—'}</td>
-                  <td className="px-4 py-3 text-gray-300 text-xs">{user.email}</td>
+                <tr key={user.id} className={`hover:bg-brand/5 ${user.isOrphaned ? 'opacity-60' : ''}`}>
+                  <td className="px-4 py-3 font-medium text-content-primary">{user.fullName ?? '—'}</td>
+                  <td className="px-4 py-3 text-content-secondary text-xs">{user.email}</td>
                   <td className="px-4 py-3">
                     {user.isOrphaned ? (
                       <span className="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">No tenant</span>
                     ) : (
                       <div className="flex items-center gap-1.5">
-                        <span className="text-gray-200 text-xs">{user.tenantName ?? '—'}</span>
+                        <span className="text-content-secondary text-xs">{user.tenantName ?? '—'}</span>
                         {user.tenantPlan && <PlanBadge plan={user.tenantPlan} />}
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     {user.isOrphaned ? (
-                      <span className="text-xs text-gray-400">—</span>
+                      <span className="text-xs text-content-muted">—</span>
                     ) : (
                       <select
                         value={user.role}
@@ -158,7 +158,7 @@ export function UsersTab() {
                       : <StatusBadge active={user.isActive} />
                     }
                   </td>
-                  <td className="px-4 py-3 text-gray-400 text-xs">
+                  <td className="px-4 py-3 text-content-muted text-xs">
                     {formatDate(user.lastSeenAt)}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -174,7 +174,7 @@ export function UsersTab() {
                         <>
                           <button
                             onClick={() => setEditingUser(user)}
-                            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700"
+                            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10"
                           >
                             Edit
                           </button>

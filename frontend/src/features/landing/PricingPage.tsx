@@ -12,7 +12,7 @@ import type { Plan } from './components/PricingCard';
 export { PublicFooter } from './components/PublicFooter';
 
 const DARK_BG = 'rgb(var(--surface-page))';
-const DARKER_BG = '#020710';
+const DARKER_BG = 'rgb(var(--surface-page-alt))';
 
 export function PricingPage() {
   const { t } = useTranslation('landing');
@@ -119,7 +119,7 @@ export function PricingPage() {
               {t('pricing.headlineLine2')}
             </span>
           </h1>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: '#b0c8ff', maxWidth: 520, margin: '0 auto 0.75rem', lineHeight: 1.7 }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: 'rgb(var(--text-muted))', maxWidth: 520, margin: '0 auto 0.75rem', lineHeight: 1.7 }}>
             {t('pricing.subtitle')}
           </p>
         </Reveal>
@@ -167,7 +167,7 @@ export function PricingPage() {
           <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
             {t('pricing.ctaTitle')}
           </h2>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: '#b0c8ff', marginBottom: '2rem' }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: 'rgb(var(--text-muted))', marginBottom: '2rem' }}>
             {t('pricing.ctaSubtitle')}
           </p>
           <LandingCTA onClick={() => navigate('/login')}>{t('pricing.ctaButton')}</LandingCTA>

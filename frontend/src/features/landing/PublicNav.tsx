@@ -150,13 +150,13 @@ export function PublicNav() {
                   display: 'flex', alignItems: 'center', gap: 8,
                   fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
                   padding: '0.4rem 0.75rem', borderRadius: 10,
-                  background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgba(255,255,255,0.06)',
+                  background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--brand-rgb) / 0.06)',
                   color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--brand-rgb) / 0.2)', cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   maxWidth: 160,
                 }}
                 onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; }}
-                onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.06)'; }}
+                onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.06)'; }}
               >
                 {/* Avatar circle */}
                 <div style={{
@@ -180,16 +180,16 @@ export function PublicNav() {
                 <div style={{
                   position: 'absolute', top: 'calc(100% + 8px)', right: 0,
                   minWidth: 180, borderRadius: 12,
-                  background: 'rgba(8,18,40,0.97)',
+                  background: 'rgb(var(--surface-card) / 0.97)',
                   border: '1px solid rgb(var(--brand-rgb) / 0.18)',
                   boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
                   overflow: 'hidden',
                   animation: 'fadeIn 0.15s ease',
                 }}>
                   <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
-                    <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>Signed in as</div>
+                    <div style={{ fontSize: '0.7rem', color: 'rgb(var(--text-faint))', fontFamily: 'Outfit, sans-serif' }}>Signed in as</div>
                     <div style={{
-                      fontSize: '0.8rem', color: '#c8d8ff', fontFamily: 'Outfit, sans-serif',
+                      fontSize: '0.8rem', color: 'rgb(var(--text-secondary))', fontFamily: 'Outfit, sans-serif',
                       fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                     }}>
                       {user.email}

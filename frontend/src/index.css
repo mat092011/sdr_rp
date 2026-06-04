@@ -9,6 +9,7 @@
 
   /* surfaces (dark glassmorphism) */
   --surface-page: 3 11 26;     /* #030b1a */
+  --surface-page-alt: 2 7 16;  /* #020710 — darker band sections */
   --surface-card: 8 16 48;     /* card bg */
   --surface-input: 3 11 26;    /* input bg */
 
@@ -45,6 +46,7 @@
    `data-theme="light"` attribute set on <html> (boot script + ThemeContext). */
 :root[data-theme='light'] {
   --surface-page: 247 249 252;   /* #f7f9fc */
+  --surface-page-alt: 238 242 248; /* #eef2f8 — darker band sections (light) */
   --surface-card: 255 255 255;   /* translucent white via existing /0.6 alpha */
   --surface-input: 241 245 250;  /* #f1f5fa */
 

@@ -44,15 +44,15 @@ function GlobalPromptEditor({
   });
 
   return (
-    <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 space-y-2">
+    <div className="bg-surface-card border border-brand/15 rounded-xl p-4 space-y-2">
       <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-white">{label}</span>
+        <span className="text-sm font-medium text-content-primary">{label}</span>
         {currentValue
-          ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">set</span>
+          ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-surface-input/60 text-content-muted border border-brand/15">set</span>
           : <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-700/50">empty</span>
         }
       </div>
-      <p className="text-xs text-gray-500">{description}</p>
+      <p className="text-xs text-content-faint">{description}</p>
 
       {isEditing ? (
         <div className="space-y-3">
@@ -60,10 +60,10 @@ function GlobalPromptEditor({
             rows={10}
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}
-            className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+            className="w-full bg-surface-input/60 border border-brand/20 rounded-lg px-3 py-2 text-sm text-content-primary font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
           />
           <div className="flex items-center justify-between text-xs">
-            <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-gray-500'}>
+            <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-content-faint'}>
               {t('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_TRAIN_PROMPT })}
             </span>
             {validationMsg && <span className="text-red-400">{validationMsg}</span>}
@@ -78,7 +78,7 @@ function GlobalPromptEditor({
             </button>
             <button
               onClick={() => setEditValue(null)}
-              className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
+              className="px-3 py-1.5 text-content-muted text-xs font-medium rounded-lg hover:bg-brand/10"
             >
               Cancel
             </button>
@@ -90,12 +90,12 @@ function GlobalPromptEditor({
       ) : (
         <div className="space-y-2">
           <div
-            className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-300 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto cursor-pointer hover:border-gray-500 transition-colors"
+            className="bg-surface-input/60 border border-brand/15 rounded-lg px-3 py-2 text-xs text-content-secondary font-mono whitespace-pre-wrap max-h-48 overflow-y-auto cursor-pointer hover:border-brand/40 transition-colors"
             onClick={() => setEditValue(currentValue)}
           >
             {currentValue
               ? currentValue
-              : <span className="italic text-gray-600">No global default — click to add</span>
+              : <span className="italic text-content-faint">No global default — click to add</span>
             }
           </div>
           {saved && <p className="text-xs text-green-400">Saved.</p>}
@@ -152,14 +152,14 @@ function GlobalMatrixCellEditor({
         <div className="flex items-center gap-1.5 mb-1">
           <span className={`font-medium ${difficultyStyle.textColor}`}>{difficultyLabel}</span>
           {currentValue
-            ? <span className="text-xs text-gray-500">• set</span>
+            ? <span className="text-xs text-content-faint">• set</span>
             : <span className="text-xs text-red-500">• empty</span>
           }
         </div>
-        <p className="text-gray-400 leading-relaxed line-clamp-2">
+        <p className="text-content-muted leading-relaxed line-clamp-2">
           {currentValue
             ? currentValue.slice(0, 80) + (currentValue.length > 80 ? '…' : '')
-            : <span className="italic text-gray-600">empty</span>
+            : <span className="italic text-content-faint">empty</span>
           }
         </p>
       </button>
@@ -167,19 +167,19 @@ function GlobalMatrixCellEditor({
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setOpen(false)}>
           <div
-            className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
+            className="bg-surface-card border border-brand/15 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-brand/15">
               <div>
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-content-primary">
                   {MATRIX_CALL_TYPES.find((c) => c.id === callTypeId)?.label} — {difficultyLabel}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-content-faint mt-0.5">
                   {promptKey} · <span className="text-amber-400">global default</span>
                 </p>
               </div>
-              <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-white">
+              <button onClick={() => setOpen(false)} className="text-content-muted hover:text-content-primary">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -187,17 +187,17 @@ function GlobalMatrixCellEditor({
             </div>
 
             <div className="flex-1 overflow-y-auto p-5">
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+              <label className="block text-xs font-medium text-content-muted mb-1.5">
                 Global default — visible to all tenants unless overridden
               </label>
               <textarea
                 rows={14}
                 value={editValue}
                 onChange={(e) => setEditValue(e.target.value)}
-                className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+                className="w-full bg-surface-input/60 border border-brand/20 rounded-lg px-3 py-2 text-sm text-content-primary font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
               />
               <div className="flex items-center justify-between text-xs mt-2">
-                <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-gray-500'}>
+                <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-content-faint'}>
                   {t('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_TRAIN_PROMPT })}
                 </span>
                 {validationMsg && <span className="text-red-400">{validationMsg}</span>}
@@ -207,8 +207,8 @@ function GlobalMatrixCellEditor({
               )}
             </div>
 
-            <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-700">
-              <button onClick={() => setOpen(false)} className="px-4 py-2 text-sm text-gray-400 rounded-lg hover:bg-gray-800">
+            <div className="flex justify-end gap-2 px-5 py-4 border-t border-brand/15">
+              <button onClick={() => setOpen(false)} className="px-4 py-2 text-sm text-content-muted rounded-lg hover:bg-brand/10">
                 Cancel
               </button>
               <button
@@ -252,12 +252,12 @@ export function GlobalPromptsTab() {
         Editing global defaults. Changes affect all tenants that have not set their own override.
       </div>
 
-      <div className="flex items-center gap-1 p-1 bg-gray-800 rounded-lg w-fit">
+      <div className="flex items-center gap-1 p-1 bg-surface-input/60 rounded-lg w-fit">
         {([['matrix', 'Behavior Matrix'], ['system', 'System Prompts']] as [GlobalTab, string][]).map(([id, label]) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${activeTab === id ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${activeTab === id ? 'bg-surface-card text-content-primary' : 'text-content-muted hover:text-content-primary'}`}
           >
             {label}
           </button>
@@ -266,14 +266,14 @@ export function GlobalPromptsTab() {
 
       {activeTab === 'matrix' && (
         <div>
-          <p className="text-sm text-gray-400 mb-4">
+          <p className="text-sm text-content-muted mb-4">
             Global fallback prompt per cell (call type × difficulty). Tenants can override individually.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className="text-left text-xs font-medium text-gray-500 pb-2 pr-3 w-32">Call type</th>
+                  <th className="text-left text-xs font-medium text-content-faint pb-2 pr-3 w-32">Call type</th>
                   {MATRIX_DIFFICULTIES.map((d) => (
                     <th key={d.id} className={`text-xs font-semibold pb-2 px-2 text-center ${d.textColor}`}>
                       {d.label}
@@ -284,7 +284,7 @@ export function GlobalPromptsTab() {
               <tbody>
                 {MATRIX_CALL_TYPES.map((ct) => (
                   <tr key={ct.id}>
-                    <td className="text-xs font-medium text-gray-300 pr-3 py-1.5 align-top whitespace-nowrap">{ct.label}</td>
+                    <td className="text-xs font-medium text-content-secondary pr-3 py-1.5 align-top whitespace-nowrap">{ct.label}</td>
                     {MATRIX_DIFFICULTIES.map((d) => (
                       <td key={d.id} className="px-1.5 py-1.5 align-top min-w-[160px]">
                         <GlobalMatrixCellEditor
@@ -306,7 +306,7 @@ export function GlobalPromptsTab() {
 
       {activeTab === 'system' && (
         <div className="max-w-2xl space-y-4">
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-content-muted">
             Global fallback system prompts. Applied to all tenants without their own override.
           </p>
           {SYSTEM_PROMPT_META.map(({ key, label, description }) => (

@@ -6,7 +6,7 @@ export function PublicFooter() {
   const { t } = useTranslation('landing');
   const navigate = useNavigate();
   return (
-    <footer style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.08)', padding: '2.5rem 2rem', background: '#020710' }}>
+    <footer style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.08)', padding: '2.5rem 2rem', background: 'rgb(var(--surface-page-alt))' }}>
       <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
           <div style={{ width: 24, height: 24, borderRadius: 7, background: 'var(--brand-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
