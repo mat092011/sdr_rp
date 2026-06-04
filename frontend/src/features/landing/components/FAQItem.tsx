@@ -10,7 +10,7 @@ export function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }
       <div
         style={{ background: DARK_BG, cursor: 'pointer', transition: 'background 0.2s' }}
         onClick={() => setOpen(v => !v)}
-        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,20,60,0.9)')}
+        onMouseEnter={e => (e.currentTarget.style.background = 'rgb(var(--surface-card))')}
         onMouseLeave={e => (e.currentTarget.style.background = DARK_BG)}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', gap: 16 }}>
