@@ -1,5 +1,5 @@
-export const MAX_TRAIN_PROMPT = 10000;
-export const MAX_AI_PROMPT = 20000;
+export const MAX_TRAIN_PROMPT = 40000;
+export const MAX_AI_PROMPT = 50000;
 
 // Disallow C0 controls except \t \n \r, plus DEL and C1 controls
 export const INVALID_PROMPT_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
