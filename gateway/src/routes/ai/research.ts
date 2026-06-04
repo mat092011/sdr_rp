@@ -1,12 +1,20 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete } from '../../services/ai.service.js';
+import { researchWithWebSearch } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignResearch } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
+import {
+  saveResearchRun,
+  listResearchRuns,
+  getResearchRun,
+  getRecentResearchForCompany,
+  type ResearchRun,
+} from '../../services/research.service.js';
+import { createAppError } from '../../types/index.js';
 
 const schema = z.object({
   company: z.string().min(1),
@@ -14,17 +22,87 @@ const schema = z.object({
   prospectUrl: z.string().url().optional(),
   campaignId: z.string().uuid().optional(),
   language: z.string().default('en'),
+  forceRefresh: z.boolean().optional(),
 });
+
+// How long a cached run stays "fresh" enough to skip a new (paid) AI call.
+const DEDUP_WINDOW_DAYS = 7;
+
+const sourceSchema = z.object({ title: z.string(), url: z.string() });
+
+const researchResultSchema = z.object({
+  company: z.string(),
+  companyOverview: z.string().default(''),
+  outreachAngle: z.string().default(''),
+  asOf: z.string().optional(),
+  signals: z
+    .array(
+      z.object({
+        type: z.enum([
+          'hiring',
+          'funding',
+          'expansion',
+          'new_product',
+          'leadership_change',
+          'layoffs',
+          'competitive',
+          'other',
+        ]).catch('other'),
+        strength: z.enum(['strong', 'medium', 'weak']).catch('medium'),
+        summary: z.string(),
+        suggestedFramework: z.enum(['A', 'B', 'C', 'D']).catch('A'),
+        relevance: z.string().default(''),
+        sources: z.array(sourceSchema).optional(),
+      }),
+    )
+    .default([]),
+});
+
+type ResearchResult = z.infer<typeof researchResultSchema>;
 
 const languageDisplay = new Intl.DisplayNames(['en'], { type: 'language' });
 
+/** Strip markdown code fences a model may wrap JSON in despite instructions. */
+function stripFences(text: string): string {
+  return text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+}
+
+function tryParse(text: string): ResearchResult | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(stripFences(text));
+  } catch {
+    return null;
+  }
+  const parsed = researchResultSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Shape a persisted run into the result envelope the frontend expects. */
+function runToResult(run: ResearchRun) {
+  return {
+    company: run.targetCompany,
+    companyOverview: run.overview ?? '',
+    outreachAngle: run.outreachAngle ?? '',
+    signals: run.signals,
+  };
+}
+
 export async function researchRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/research', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
-    await enforceDemoLimit('researches', request, reply);
-    if (reply.sent) return;
-
     const body = schema.parse(request.body);
     const { tenant, user } = request;
+
+    // Dedup: serve a recent run without spending an AI call or a demo credit.
+    if (!body.forceRefresh) {
+      const cached = await getRecentResearchForCompany(tenant.id, body.company, DEDUP_WINDOW_DAYS);
+      if (cached) {
+        return reply.send({ data: runToResult(cached), model: cached.model, cached: true, runId: cached.id });
+      }
+    }
+
+    await enforceDemoLimit('researches', request, reply);
+    if (reply.sent) return;
 
     const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
     const campaignCtx = campaign?.context;
@@ -43,19 +121,20 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const prompts = await getAiPrompts();
     const systemPrompt = prompts.research_system ?? '';
     const languageName = languageDisplay.of(body.language) ?? 'English';
-    const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs like hiring, funding, expansion, new_product, leadership_change) in English.`;
-    const userPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines }) + languageInstruction;
+    const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys, source URLs, and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs) in English.`;
+    const baseUserPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines }) + languageInstruction;
 
-    const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ]);
+    // First attempt, then one retry with a stricter JSON nudge.
+    let aiResponse = await researchWithWebSearch(tenant.id, systemPrompt, baseUserPrompt);
+    let parsed = tryParse(aiResponse.content);
+    if (!parsed) {
+      const retryPrompt = `${baseUserPrompt}\n\nIMPORTANT: Your previous reply was not valid JSON matching the required schema. Return ONLY the raw JSON object, no prose, no markdown fences.`;
+      aiResponse = await researchWithWebSearch(tenant.id, systemPrompt, retryPrompt);
+      parsed = tryParse(aiResponse.content);
+    }
 
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(aiResponse.content);
-    } catch {
-      parsed = { raw: aiResponse.content };
+    if (!parsed) {
+      throw createAppError('AI_BAD_OUTPUT', 'The AI returned an unexpected response. Please try again.', 502);
     }
 
     await track({
@@ -65,33 +144,63 @@ export async function researchRoutes(fastify: FastifyInstance) {
       feature: 'research',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: tenant.aiProvider,
+      aiProvider: 'openai',
       aiModel: aiResponse.model,
       metadata: {
         prospectCompany: body.company,
-        signalCount: Array.isArray((parsed as { signals?: unknown[] })?.signals)
-          ? (parsed as { signals: unknown[] }).signals.length
-          : 0,
+        signalCount: parsed.signals.length,
+        strongSignals: parsed.signals.filter((s) => s.strength === 'strong').length,
       },
     });
 
+    // Persist standalone history (always) + campaign asset (when in a campaign).
+    try {
+      await saveResearchRun(tenant.id, user.id, {
+        targetCompany: parsed.company || body.company,
+        prospectUrl: body.prospectUrl ?? null,
+        prospectName: body.prospectName ?? null,
+        overview: parsed.companyOverview || null,
+        outreachAngle: parsed.outreachAngle || null,
+        signals: parsed.signals,
+        sources: aiResponse.sources,
+        campaignId: campaign?.id ?? null,
+        model: aiResponse.model,
+      });
+    } catch (err) {
+      request.log.error({ err }, 'failed to persist research run');
+    }
+
     if (campaign) {
-      const parsedObj = (parsed ?? {}) as {
-        signals?: unknown[];
-        companyOverview?: string;
-      };
       try {
         await saveCampaignResearch(tenant.id, campaign.id, {
-          targetCompany: body.company,
+          targetCompany: parsed.company || body.company,
           prospectUrl: body.prospectUrl ?? null,
-          overview: parsedObj.companyOverview ?? null,
-          signals: Array.isArray(parsedObj.signals) ? parsedObj.signals : [],
+          overview: parsed.companyOverview || null,
+          signals: parsed.signals,
         });
       } catch (err) {
         request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign research');
       }
     }
 
-    return reply.send({ data: parsed, model: aiResponse.model });
+    return reply.send({ data: parsed, model: aiResponse.model, sources: aiResponse.sources });
+  });
+
+  // GET /ai/research/history — current user's past research runs, newest first
+  fastify.get('/ai/research/history', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const { tenant, user } = request;
+    const query = request.query as { page?: string; limit?: string };
+    const page = Math.max(1, parseInt(query.page ?? '1', 10));
+    const limit = Math.min(parseInt(query.limit ?? '20', 10), 100);
+    const result = await listResearchRuns(tenant.id, user.id, { page, limit });
+    return reply.send(result);
+  });
+
+  // GET /ai/research/:id — single past research run
+  fastify.get('/ai/research/:id', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const run = await getResearchRun(id, request.tenant.id);
+    if (!run) throw createAppError('NOT_FOUND', 'Research run not found', 404);
+    return reply.send(run);
   });
 }

@@ -10,12 +10,28 @@
   "form": {
     "company": "Название компании",
     "companyPlaceholder": "Acme Corp",
+    "prospectName": "Имя клиента",
+    "prospectNamePlaceholder": "Иван Иванов",
     "prospectUrl": "LinkedIn клиента",
     "prospectUrlPlaceholder": "https://linkedin.com/in/...",
     "optional": "(необязательно)",
     "required": "*",
     "submit": "Исследовать компанию",
-    "submitting": "Исследую..."
+    "submitting": "Исследую...",
+    "refresh": "Обновить"
+  },
+  "stage": {
+    "searching": "Поиск в интернете...",
+    "reading": "Чтение источников...",
+    "analyzing": "Анализ сигналов...",
+    "scoring": "Оценка релевантности..."
+  },
+  "history": {
+    "title": "Недавние исследования",
+    "signalCount_one": "{{count}} сигнал",
+    "signalCount_few": "{{count}} сигнала",
+    "signalCount_many": "{{count}} сигналов",
+    "signalCount_other": "{{count}} сигналов"
   },
   "result": {
     "recommendedAngle": "Рекомендуемый угол",
@@ -28,6 +44,11 @@
   "empty": "Введите название компании выше, чтобы найти сигналы покупки",
   "signal": {
     "useInGenerate": "Использовать в генерации",
+    "grounded": "Проверено",
+    "unverified": "Не проверено",
+    "groundedHint": "Подтверждено реальным веб-источником",
+    "unverifiedHint": "Источник не найден — относитесь с осторожностью",
+    "sourcesLabel": "Источники:",
     "frameworkLabel": "Фреймворк {{letter}} — {{name}}",
     "strength": {
       "strong": "Сильный",

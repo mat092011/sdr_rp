@@ -15,6 +15,7 @@ import type { ProspectFormData } from './ProspectForm';
 interface LocationState {
   signal?: Signal;
   campaignId?: string;
+  company?: string;
 }
 
 export function GeneratePage() {
@@ -46,12 +47,15 @@ export function GeneratePage() {
   const emailsUsedToday = (usageSummary?.today as { emails_generated?: number } | null)?.emails_generated ?? 0;
   const demoEmailLimit = tenant?.demoLimits?.emailsPerDay ?? 3;
 
-  const defaultValues: Partial<ProspectFormData> = locationState?.signal
-    ? {
-        signal: locationState.signal.summary,
-        framework: locationState.signal.suggestedFramework,
-      }
-    : {};
+  const defaultValues: Partial<ProspectFormData> = {
+    ...(locationState?.company ? { prospectCompany: locationState.company } : {}),
+    ...(locationState?.signal
+      ? {
+          signal: locationState.signal.summary,
+          framework: locationState.signal.suggestedFramework,
+        }
+      : {}),
+  };
 
   const generateMutation = useMutation({
     mutationFn: (data: ProspectFormData) =>

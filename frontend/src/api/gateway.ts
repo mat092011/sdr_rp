@@ -8,6 +8,8 @@ import type {
   Personality,
   TtsVoice,
   ResearchResult,
+  ResearchRun,
+  SignalSource,
   CoachingReport,
   TranscriptTurn,
   UsageDaily,
@@ -268,11 +270,23 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string; language?: string }) =>
-    gatewayFetch<{ data: ResearchResult; model: string }>('/ai/research', {
+  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string; language?: string; forceRefresh?: boolean }) =>
+    gatewayFetch<{ data: ResearchResult; model: string | null; sources?: SignalSource[]; cached?: boolean; runId?: string }>('/ai/research', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  researchHistory: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{ data: ResearchRun[]; total: number; page: number; limit: number }>(
+      `/ai/research/history${qs ? `?${qs}` : ''}`,
+    );
+  },
+
+  researchRun: (id: string) => gatewayFetch<ResearchRun>(`/ai/research/${id}`),
 
   chat: (data: ChatRequestBody) =>
     gatewayFetch<{ prospectResponse: string; warmthDelta: number; model: string }>('/ai/chat', {

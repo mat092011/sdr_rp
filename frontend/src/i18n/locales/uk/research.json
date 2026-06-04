@@ -10,12 +10,28 @@
   "form": {
     "company": "Назва компанії",
     "companyPlaceholder": "Acme Corp",
+    "prospectName": "Ім'я клієнта",
+    "prospectNamePlaceholder": "Іван Іванов",
     "prospectUrl": "LinkedIn клієнта",
     "prospectUrlPlaceholder": "https://linkedin.com/in/...",
     "optional": "(необов'язково)",
     "required": "*",
     "submit": "Досліджувати компанію",
-    "submitting": "Досліджую..."
+    "submitting": "Досліджую...",
+    "refresh": "Оновити"
+  },
+  "stage": {
+    "searching": "Пошук в інтернеті...",
+    "reading": "Читання джерел...",
+    "analyzing": "Аналіз сигналів...",
+    "scoring": "Оцінка релевантності..."
+  },
+  "history": {
+    "title": "Нещодавні дослідження",
+    "signalCount_one": "{{count}} сигнал",
+    "signalCount_few": "{{count}} сигнали",
+    "signalCount_many": "{{count}} сигналів",
+    "signalCount_other": "{{count}} сигналів"
   },
   "result": {
     "recommendedAngle": "Рекомендований кут",
@@ -28,6 +44,11 @@
   "empty": "Введіть назву компанії вище, щоб знайти сигнали покупки",
   "signal": {
     "useInGenerate": "Використати в генерації",
+    "grounded": "Перевірено",
+    "unverified": "Не перевірено",
+    "groundedHint": "Підтверджено реальним веб-джерелом",
+    "unverifiedHint": "Джерело не знайдено — будьте обережні",
+    "sourcesLabel": "Джерела:",
     "frameworkLabel": "Фреймворк {{letter}} — {{name}}",
     "strength": {
       "strong": "Сильний",

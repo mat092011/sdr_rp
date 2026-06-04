@@ -164,6 +164,62 @@ export async function chatComplete(
   throw new Error(`Unsupported provider: ${provider}`);
 }
 
+export interface ResearchSource {
+  title: string;
+  url: string;
+}
+
+export interface ResearchResponse extends AiResponse {
+  sources: ResearchSource[];
+}
+
+/**
+ * Web-grounded research via OpenAI's Responses API + `web_search_preview` tool.
+ * Always pinned to OpenAI (like transcribe/textToSpeech) regardless of the
+ * tenant's configured chat provider, so we get a single search-capable code path.
+ * Returns the model's text answer plus de-duplicated URL citations.
+ */
+export async function researchWithWebSearch(
+  tenantId: string,
+  systemPrompt: string,
+  userPrompt: string,
+  options: { maxTokens?: number } = {},
+): Promise<ResearchResponse> {
+  const apiKey = await resolveApiKey(tenantId, 'openai');
+  const { maxTokens = 2048 } = options;
+  const client = new OpenAI({ apiKey });
+
+  const response = await client.responses.create({
+    model: 'gpt-4o',
+    tools: [{ type: 'web_search_preview' }],
+    max_output_tokens: maxTokens,
+    instructions: systemPrompt,
+    input: userPrompt,
+  });
+
+  // Collect URL citations from all output_text annotations, de-duplicated by URL.
+  const sourceMap = new Map<string, ResearchSource>();
+  for (const item of response.output ?? []) {
+    if (item.type !== 'message') continue;
+    for (const block of item.content) {
+      if (block.type !== 'output_text') continue;
+      for (const ann of block.annotations) {
+        if (ann.type === 'url_citation' && !sourceMap.has(ann.url)) {
+          sourceMap.set(ann.url, { title: ann.title || ann.url, url: ann.url });
+        }
+      }
+    }
+  }
+
+  return {
+    content: response.output_text ?? '',
+    sources: [...sourceMap.values()],
+    tokensIn: response.usage?.input_tokens ?? 0,
+    tokensOut: response.usage?.output_tokens ?? 0,
+    model: response.model,
+  };
+}
+
 type StreamToken = { type: 'token'; text: string };
 type StreamDone = { type: 'done'; tokensIn: number; tokensOut: number; model: string };
 export type ChatStreamEvent = StreamToken | StreamDone;

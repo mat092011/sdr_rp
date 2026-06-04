@@ -10,12 +10,28 @@
   "form": {
     "company": "Company name",
     "companyPlaceholder": "Acme Corp",
+    "prospectName": "Prospect name",
+    "prospectNamePlaceholder": "Jane Doe",
     "prospectUrl": "Prospect LinkedIn URL",
     "prospectUrlPlaceholder": "https://linkedin.com/in/...",
     "optional": "(optional)",
     "required": "*",
     "submit": "Research Company",
-    "submitting": "Researching..."
+    "submitting": "Researching...",
+    "refresh": "Refresh"
+  },
+  "stage": {
+    "searching": "Searching the web...",
+    "reading": "Reading sources...",
+    "analyzing": "Analyzing signals...",
+    "scoring": "Scoring relevance..."
+  },
+  "history": {
+    "title": "Recent research",
+    "signalCount_one": "{{count}} signal",
+    "signalCount_few": "{{count}} signals",
+    "signalCount_many": "{{count}} signals",
+    "signalCount_other": "{{count}} signals"
   },
   "result": {
     "recommendedAngle": "Recommended angle",
@@ -28,6 +44,11 @@
   "empty": "Enter a company name above to surface buying signals",
   "signal": {
     "useInGenerate": "Use in Generate",
+    "grounded": "Verified",
+    "unverified": "Unverified",
+    "groundedHint": "Backed by a real web source",
+    "unverifiedHint": "No web source found — treat with caution",
+    "sourcesLabel": "Sources:",
     "frameworkLabel": "Framework {{letter}} — {{name}}",
     "strength": {
       "strong": "Strong",

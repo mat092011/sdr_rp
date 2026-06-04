@@ -59,12 +59,18 @@ export interface UsageDaily {
   activeUsers: number;
 }
 
+export interface SignalSource {
+  title: string;
+  url: string;
+}
+
 export interface Signal {
   type: string;
   strength: SignalStrength;
   summary: string;
   suggestedFramework: EmailFramework;
   relevance: string;
+  sources?: SignalSource[];
 }
 
 export interface ResearchResult {
@@ -72,6 +78,22 @@ export interface ResearchResult {
   signals: Signal[];
   companyOverview: string;
   outreachAngle: string;
+}
+
+export interface ResearchRun {
+  id: string;
+  tenantId: string;
+  userId: string;
+  targetCompany: string;
+  prospectUrl: string | null;
+  prospectName: string | null;
+  overview: string | null;
+  outreachAngle: string | null;
+  signals: Signal[];
+  sources: SignalSource[];
+  campaignId: string | null;
+  model: string | null;
+  createdAt: string;
 }
 
 export interface TranscriptTurn {

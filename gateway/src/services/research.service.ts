@@ -1,0 +1,149 @@
+import { supabaseAdmin } from '../lib/supabase.js';
+
+export interface ResearchSource {
+  title: string;
+  url: string;
+}
+
+export interface ResearchSignal {
+  type: string;
+  strength: 'strong' | 'medium' | 'weak';
+  summary: string;
+  suggestedFramework: 'A' | 'B' | 'C' | 'D';
+  relevance: string;
+  sources?: ResearchSource[];
+}
+
+export interface ResearchRun {
+  id: string;
+  tenantId: string;
+  userId: string;
+  targetCompany: string;
+  prospectUrl: string | null;
+  prospectName: string | null;
+  overview: string | null;
+  outreachAngle: string | null;
+  signals: ResearchSignal[];
+  sources: ResearchSource[];
+  campaignId: string | null;
+  model: string | null;
+  createdAt: string;
+}
+
+function mapRow(row: Record<string, unknown>): ResearchRun {
+  return {
+    id: row.id as string,
+    tenantId: row.tenant_id as string,
+    userId: row.user_id as string,
+    targetCompany: row.target_company as string,
+    prospectUrl: (row.prospect_url as string | null) ?? null,
+    prospectName: (row.prospect_name as string | null) ?? null,
+    overview: (row.overview as string | null) ?? null,
+    outreachAngle: (row.outreach_angle as string | null) ?? null,
+    signals: (row.signals as ResearchSignal[]) ?? [],
+    sources: (row.sources as ResearchSource[]) ?? [],
+    campaignId: (row.campaign_id as string | null) ?? null,
+    model: (row.model as string | null) ?? null,
+    createdAt: row.created_at as string,
+  };
+}
+
+export async function saveResearchRun(
+  tenantId: string,
+  userId: string,
+  payload: {
+    targetCompany: string;
+    prospectUrl: string | null;
+    prospectName: string | null;
+    overview: string | null;
+    outreachAngle: string | null;
+    signals: ResearchSignal[];
+    sources: ResearchSource[];
+    campaignId: string | null;
+    model: string | null;
+  },
+): Promise<ResearchRun> {
+  const { data, error } = await supabaseAdmin
+    .from('research_runs')
+    .insert({
+      tenant_id: tenantId,
+      user_id: userId,
+      target_company: payload.targetCompany,
+      prospect_url: payload.prospectUrl,
+      prospect_name: payload.prospectName,
+      overview: payload.overview,
+      outreach_angle: payload.outreachAngle,
+      signals: payload.signals,
+      sources: payload.sources,
+      campaign_id: payload.campaignId,
+      model: payload.model,
+    })
+    .select('*')
+    .single();
+
+  if (error) throw error;
+  return mapRow(data as Record<string, unknown>);
+}
+
+export async function listResearchRuns(
+  tenantId: string,
+  userId: string,
+  options: { page?: number; limit?: number } = {},
+): Promise<{ data: ResearchRun[]; total: number; page: number; limit: number }> {
+  const page = Math.max(1, options.page ?? 1);
+  const limit = Math.min(100, Math.max(1, options.limit ?? 20));
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+
+  const { data, error, count } = await supabaseAdmin
+    .from('research_runs')
+    .select('*', { count: 'exact' })
+    .eq('tenant_id', tenantId)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .range(from, to);
+
+  if (error) throw error;
+  return {
+    data: (data ?? []).map((r) => mapRow(r as Record<string, unknown>)),
+    total: count ?? 0,
+    page,
+    limit,
+  };
+}
+
+export async function getResearchRun(id: string, tenantId: string): Promise<ResearchRun | null> {
+  const { data, error } = await supabaseAdmin
+    .from('research_runs')
+    .select('*')
+    .eq('id', id)
+    .eq('tenant_id', tenantId)
+    .single();
+
+  if (error || !data) return null;
+  return mapRow(data as Record<string, unknown>);
+}
+
+/**
+ * Most recent run for a company within the tenant, if one exists inside the
+ * freshness window. Used to skip a redundant (paid) AI call + demo-limit spend.
+ */
+export async function getRecentResearchForCompany(
+  tenantId: string,
+  company: string,
+  withinDays: number,
+): Promise<ResearchRun | null> {
+  const since = new Date(Date.now() - withinDays * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabaseAdmin
+    .from('research_runs')
+    .select('*')
+    .eq('tenant_id', tenantId)
+    .ilike('target_company', company)
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return mapRow(data as Record<string, unknown>);
+}

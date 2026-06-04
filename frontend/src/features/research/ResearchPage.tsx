@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,19 @@ import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass, inputClass } from '../../lib/styles';
 import { DemoUsagePill } from '../../components/ui';
-import type { ResearchResult, Signal } from '../../types';
+import type { ResearchResult, ResearchRun, Signal } from '../../types';
+
+// Stage labels cycled while a research request is in flight (perceived progress).
+const STAGE_KEYS = ['stage.searching', 'stage.reading', 'stage.analyzing', 'stage.scoring'] as const;
+
+function runToResult(run: ResearchRun): ResearchResult {
+  return {
+    company: run.targetCompany,
+    signals: run.signals,
+    companyOverview: run.overview ?? '',
+    outreachAngle: run.outreachAngle ?? '',
+  };
+}
 
 export function ResearchPage() {
   const { t, i18n } = useTranslation('research');
@@ -18,8 +30,10 @@ export function ResearchPage() {
   const [searchParams] = useSearchParams();
   const campaignId = searchParams.get('campaignId') ?? undefined;
   const [company, setCompany] = useState('');
+  const [prospectName, setProspectName] = useState('');
   const [prospectUrl, setProspectUrl] = useState('');
   const [result, setResult] = useState<ResearchResult | null>(null);
+  const [stageIdx, setStageIdx] = useState(0);
 
   const { data: campaign } = useQuery({
     queryKey: qk.campaign(campaignId!),
@@ -35,31 +49,61 @@ export function ResearchPage() {
     refetchOnWindowFocus: true,
   });
 
+  const { data: history } = useQuery({
+    queryKey: qk.researchHistory,
+    queryFn: () => aiApi.researchHistory({ limit: 8 }),
+  });
+
   const researchesUsedToday = (usageSummary?.today as { signals_researched?: number } | null)?.signals_researched ?? 0;
   const demoResearchLimit = tenant?.demoLimits?.researchesPerDay ?? 5;
 
   const researchMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (opts: { forceRefresh?: boolean }) =>
       aiApi.research({
         company,
+        prospectName: prospectName || undefined,
         prospectUrl: prospectUrl || undefined,
         campaignId,
         language: i18n.language,
+        forceRefresh: opts.forceRefresh,
       }),
     onSuccess: (data) => {
       setResult(data.data);
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+      void queryClient.invalidateQueries({ queryKey: qk.researchHistory });
     },
   });
+
+  // Cycle the progress stage label while the request runs.
+  useEffect(() => {
+    if (!researchMutation.isPending) {
+      setStageIdx(0);
+      return;
+    }
+    const id = setInterval(() => setStageIdx((i) => (i + 1) % STAGE_KEYS.length), 2500);
+    return () => clearInterval(id);
+  }, [researchMutation.isPending]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setResult(null);
-    researchMutation.mutate();
+    researchMutation.mutate({});
+  };
+
+  const handleRefresh = () => {
+    setResult(null);
+    researchMutation.mutate({ forceRefresh: true });
+  };
+
+  const handleOpenRun = (run: ResearchRun) => {
+    setCompany(run.targetCompany);
+    setProspectName(run.prospectName ?? '');
+    setProspectUrl(run.prospectUrl ?? '');
+    setResult(runToResult(run));
   };
 
   const handleUseSignal = (signal: Signal) => {
-    navigate('/generate', { state: { signal, campaignId } });
+    navigate('/generate', { state: { signal, campaignId, company: result?.company } });
   };
 
   const campaignProductLabel = campaign?.context.productName
@@ -120,16 +164,29 @@ export function ResearchPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-content-muted mb-1">
-                {t('form.prospectUrl')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
+                {t('form.prospectName')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
               </label>
               <input
-                type="url"
-                value={prospectUrl}
-                onChange={(e) => setProspectUrl(e.target.value)}
-                placeholder={t('form.prospectUrlPlaceholder')}
+                type="text"
+                value={prospectName}
+                onChange={(e) => setProspectName(e.target.value)}
+                placeholder={t('form.prospectNamePlaceholder')}
                 className={`w-full ${inputClass} py-2.5`}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-content-muted mb-1">
+              {t('form.prospectUrl')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
+            </label>
+            <input
+              type="url"
+              value={prospectUrl}
+              onChange={(e) => setProspectUrl(e.target.value)}
+              placeholder={t('form.prospectUrlPlaceholder')}
+              className={`w-full ${inputClass} py-2.5`}
+            />
           </div>
 
           {researchMutation.error && (
@@ -141,29 +198,46 @@ export function ResearchPage() {
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={researchMutation.isPending || !company.trim()}
-            className="w-full sm:w-auto px-6 py-2.5 text-white text-sm font-semibold rounded-lg disabled:opacity-50 transition-all flex items-center gap-2"
-            style={{
-              background: 'var(--brand-gradient)',
-              boxShadow: '0 4px 16px rgb(var(--brand-600-rgb) / 0.3)',
-            }}
-          >
-            {researchMutation.isPending ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                {t('form.submitting')}
-              </>
-            ) : (
-              <>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={researchMutation.isPending || !company.trim()}
+              className="w-full sm:w-auto px-6 py-2.5 text-white text-sm font-semibold rounded-lg disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+              style={{
+                background: 'var(--brand-gradient)',
+                boxShadow: '0 4px 16px rgb(var(--brand-600-rgb) / 0.3)',
+              }}
+            >
+              {researchMutation.isPending ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  {t(STAGE_KEYS[stageIdx])}
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  {t('form.submit')}
+                </>
+              )}
+            </button>
+
+            {result && !researchMutation.isPending && (
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={!company.trim()}
+                className="px-4 py-2.5 text-sm font-medium rounded-lg text-content-secondary transition-all flex items-center gap-2 disabled:opacity-50"
+                style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+              >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
-                {t('form.submit')}
-              </>
+                {t('form.refresh')}
+              </button>
             )}
-          </button>
+          </div>
         </form>
       </div>
 
@@ -230,18 +304,47 @@ export function ResearchPage() {
       )}
 
       {!result && !researchMutation.isPending && (
-        <div
-          className="rounded-2xl p-12 flex flex-col items-center justify-center text-center gap-2"
-          style={{
-            background: 'rgb(var(--surface-page) / 0.4)',
-            border: '1px dashed rgb(var(--brand-rgb) / 0.25)',
-          }}
-        >
-          <svg className="w-8 h-8 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <p className="text-sm text-brand">{t('empty')}</p>
-        </div>
+        <>
+          <div
+            className="rounded-2xl p-12 flex flex-col items-center justify-center text-center gap-2"
+            style={{
+              background: 'rgb(var(--surface-page) / 0.4)',
+              border: '1px dashed rgb(var(--brand-rgb) / 0.25)',
+            }}
+          >
+            <svg className="w-8 h-8 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <p className="text-sm text-brand">{t('empty')}</p>
+          </div>
+
+          {/* Recent research history */}
+          {history && history.data.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold text-content-primary mb-3">{t('history.title')}</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {history.data.map((run) => (
+                  <button
+                    key={run.id}
+                    type="button"
+                    onClick={() => handleOpenRun(run)}
+                    className={`${cardClass} rounded-xl p-4 text-left transition-all hover:opacity-80`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-sm font-medium text-content-primary truncate">{run.targetCompany}</span>
+                      <span className="text-xs text-content-faint flex-shrink-0">
+                        {new Date(run.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p className="text-xs text-content-muted">
+                      {t('history.signalCount', { count: run.signals.length })}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
