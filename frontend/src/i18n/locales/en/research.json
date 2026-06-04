@@ -35,6 +35,7 @@
   },
   "result": {
     "recommendedAngle": "Recommended angle",
+    "asOf": "as of {{date}}",
     "signalsFound_one": "{{count}} buying signal found",
     "signalsFound_few": "{{count}} buying signals found",
     "signalsFound_many": "{{count}} buying signals found",
@@ -49,6 +50,17 @@
     "groundedHint": "Backed by a real web source",
     "unverifiedHint": "No web source found — treat with caution",
     "sourcesLabel": "Sources:",
+    "allSources": "All sources",
+    "types": {
+      "hiring": "Hiring",
+      "funding": "Funding",
+      "expansion": "Expansion",
+      "new_product": "New product",
+      "leadership_change": "Leadership change",
+      "layoffs": "Layoffs",
+      "competitive": "Competitive",
+      "other": "Other"
+    },
     "frameworkLabel": "Framework {{letter}} — {{name}}",
     "strength": {
       "strong": "Strong",

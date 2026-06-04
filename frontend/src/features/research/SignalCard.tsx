@@ -22,7 +22,10 @@ export function SignalCard({ signal, onUse }: Props) {
   const strengthLabel = t(`signal.strength.${signal.strength}`);
   const frameworkName = t(`signal.frameworks.${signal.suggestedFramework}`, { defaultValue: signal.suggestedFramework });
   const sources = signal.sources ?? [];
-  const grounded = sources.length > 0;
+  // Prefer the server-verified flag; fall back to source presence for runs
+  // persisted before verification existed.
+  const grounded = signal.verified ?? sources.length > 0;
+  const typeLabel = t(`signal.types.${signal.type}`, { defaultValue: signal.type.replace(/_/g, ' ') });
 
   return (
     <Card className="rounded-xl p-4 transition-all">
@@ -33,7 +36,7 @@ export function SignalCard({ signal, onUse }: Props) {
             className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-content-muted"
             style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
           >
-            {signal.type.replace(/_/g, ' ')}
+            {typeLabel}
           </span>
 
           {/* Strength badge */}

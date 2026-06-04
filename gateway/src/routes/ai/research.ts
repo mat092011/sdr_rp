@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { researchWithWebSearch } from '../../services/ai.service.js';
+import { researchWithWebSearch, chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -30,11 +30,13 @@ const DEDUP_WINDOW_DAYS = 7;
 
 const sourceSchema = z.object({ title: z.string(), url: z.string() });
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 const researchResultSchema = z.object({
   company: z.string(),
   companyOverview: z.string().default(''),
   outreachAngle: z.string().default(''),
-  asOf: z.string().optional(),
+  asOf: isoDate.optional().catch(undefined),
   signals: z
     .array(
       z.object({
@@ -78,6 +80,35 @@ function tryParse(text: string): ResearchResult | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** Normalize a URL for citation matching: lowercase host, drop trailing slash + hash. */
+function normalizeUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    u.hash = '';
+    u.hostname = u.hostname.toLowerCase().replace(/^www\./, '');
+    return u.toString().replace(/\/$/, '');
+  } catch {
+    return url.trim().toLowerCase().replace(/\/$/, '');
+  }
+}
+
+/**
+ * Cross-check each signal's model-claimed sources against the real OpenAI
+ * url_citations. Keep only verified sources and flag the signal. A signal with
+ * no source in the real citation set is marked unverified (sources cleared) so
+ * the UI can't show a fabricated URL as "Verified".
+ */
+function verifySignals(result: ResearchResult, citations: { url: string }[]): ResearchResult {
+  const verifiedUrls = new Set(citations.map((c) => normalizeUrl(c.url)));
+  return {
+    ...result,
+    signals: result.signals.map((sig) => {
+      const kept = (sig.sources ?? []).filter((s) => verifiedUrls.has(normalizeUrl(s.url)));
+      return { ...sig, sources: kept, verified: kept.length > 0 };
+    }),
+  };
+}
+
 /** Shape a persisted run into the result envelope the frontend expects. */
 function runToResult(run: ResearchRun) {
   return {
@@ -85,6 +116,7 @@ function runToResult(run: ResearchRun) {
     companyOverview: run.overview ?? '',
     outreachAngle: run.outreachAngle ?? '',
     signals: run.signals,
+    asOf: run.asOf ?? undefined,
   };
 }
 
@@ -93,19 +125,39 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    // Dedup: serve a recent run without spending an AI call or a demo credit.
+    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
+    const campaignCtx = campaign?.context;
+
+    // Dedup: serve a recent run (same user + same campaign context) without
+    // spending an AI call or a demo credit.
     if (!body.forceRefresh) {
-      const cached = await getRecentResearchForCompany(tenant.id, body.company, DEDUP_WINDOW_DAYS);
+      const cached = await getRecentResearchForCompany(
+        tenant.id,
+        user.id,
+        body.company,
+        campaign?.id ?? null,
+        DEDUP_WINDOW_DAYS,
+      );
       if (cached) {
+        // Replay campaign persistence so the campaign still receives the asset.
+        if (campaign) {
+          try {
+            await saveCampaignResearch(tenant.id, campaign.id, {
+              targetCompany: cached.targetCompany,
+              prospectUrl: cached.prospectUrl,
+              overview: cached.overview,
+              signals: cached.signals,
+            });
+          } catch (err) {
+            request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign research (cache hit)');
+          }
+        }
         return reply.send({ data: runToResult(cached), model: cached.model, cached: true, runId: cached.id });
       }
     }
 
     await enforceDemoLimit('researches', request, reply);
     if (reply.sent) return;
-
-    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
-    const campaignCtx = campaign?.context;
 
     const contextLines = [
       `Company: ${body.company}`,
@@ -124,18 +176,36 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys, source URLs, and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs) in English.`;
     const baseUserPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines }) + languageInstruction;
 
-    // First attempt, then one retry with a stricter JSON nudge.
-    let aiResponse = await researchWithWebSearch(tenant.id, systemPrompt, baseUserPrompt);
+    // One paid web search. On bad/truncated JSON, repair cheaply with gpt-4o-mini
+    // (no second web search) — reformat only, never add facts.
+    const aiResponse = await researchWithWebSearch(tenant.id, systemPrompt, baseUserPrompt);
+    if (aiResponse.incomplete) {
+      request.log.warn({ company: body.company }, 'research response truncated (max_output_tokens) — attempting repair');
+    }
     let parsed = tryParse(aiResponse.content);
     if (!parsed) {
-      const retryPrompt = `${baseUserPrompt}\n\nIMPORTANT: Your previous reply was not valid JSON matching the required schema. Return ONLY the raw JSON object, no prose, no markdown fences.`;
-      aiResponse = await researchWithWebSearch(tenant.id, systemPrompt, retryPrompt);
-      parsed = tryParse(aiResponse.content);
+      const repairResponse = await chatComplete(
+        tenant.id,
+        'openai',
+        [
+          {
+            role: 'system',
+            content:
+              'You reformat text into valid JSON. Do NOT add, remove, or invent any facts or sources — only restructure the given content into the required JSON object.',
+          },
+          { role: 'user', content: `${baseUserPrompt}\n\nReformat the following into the required JSON object only:\n\n${aiResponse.content}` },
+        ],
+        { expectJson: true, temperature: 0, maxTokens: 4096 },
+      );
+      parsed = tryParse(repairResponse.content);
     }
 
     if (!parsed) {
       throw createAppError('AI_BAD_OUTPUT', 'The AI returned an unexpected response. Please try again.', 502);
     }
+
+    // Mark only signals backed by a real web-search citation as verified.
+    parsed = verifySignals(parsed, aiResponse.sources);
 
     await track({
       tenantId: tenant.id,
@@ -165,6 +235,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
         sources: aiResponse.sources,
         campaignId: campaign?.id ?? null,
         model: aiResponse.model,
+        asOf: parsed.asOf ?? null,
       });
     } catch (err) {
       request.log.error({ err }, 'failed to persist research run');

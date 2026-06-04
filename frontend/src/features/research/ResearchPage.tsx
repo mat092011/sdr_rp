@@ -19,7 +19,27 @@ function runToResult(run: ResearchRun): ResearchResult {
     signals: run.signals,
     companyOverview: run.overview ?? '',
     outreachAngle: run.outreachAngle ?? '',
+    asOf: run.asOf ?? undefined,
   };
+}
+
+function domainOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+/** Unique verified sources across all signals — the proof-of-grounding footer. */
+function collectSources(result: ResearchResult) {
+  const seen = new Map<string, { title: string; url: string }>();
+  for (const sig of result.signals) {
+    for (const src of sig.sources ?? []) {
+      if (!seen.has(src.url)) seen.set(src.url, src);
+    }
+  }
+  return [...seen.values()];
 }
 
 export function ResearchPage() {
@@ -264,8 +284,13 @@ export function ResearchPage() {
         <div className="space-y-4">
           {/* Company overview */}
           <div className={`${cardClass} rounded-2xl p-6`}>
-            <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-lg font-semibold text-content-primary">{result.company}</h2>
+              {result.asOf && (
+                <span className="text-xs text-content-faint flex-shrink-0">
+                  {t('result.asOf', { date: result.asOf })}
+                </span>
+              )}
             </div>
             <p className="text-sm text-content-secondary leading-relaxed mb-3">{result.companyOverview}</p>
             {result.outreachAngle && (
@@ -298,6 +323,30 @@ export function ResearchPage() {
           ) : (
             <div className={`${cardClass} text-center py-8 text-sm text-brand rounded-xl`}>
               {t('result.noSignals')}
+            </div>
+          )}
+
+          {/* All sources footer — proof of grounding */}
+          {collectSources(result).length > 0 && (
+            <div className={`${cardClass} rounded-xl p-4`}>
+              <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-2">
+                {t('signal.allSources')}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {collectSources(result).map((src, i) => (
+                  <a
+                    key={i}
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={src.title}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs text-brand hover:underline"
+                    style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
+                  >
+                    {domainOf(src.url)}
+                  </a>
+                ))}
+              </div>
             </div>
           )}
         </div>

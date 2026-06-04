@@ -171,7 +171,12 @@ export interface ResearchSource {
 
 export interface ResearchResponse extends AiResponse {
   sources: ResearchSource[];
+  /** True if OpenAI stopped on max_output_tokens — output JSON may be truncated. */
+  incomplete: boolean;
 }
+
+// Pinned research model (web-search capable via Responses API).
+const RESEARCH_MODEL = 'gpt-4o';
 
 /**
  * Web-grounded research via OpenAI's Responses API + `web_search_preview` tool.
@@ -186,13 +191,14 @@ export async function researchWithWebSearch(
   options: { maxTokens?: number } = {},
 ): Promise<ResearchResponse> {
   const apiKey = await resolveApiKey(tenantId, 'openai');
-  const { maxTokens = 2048 } = options;
+  const { maxTokens = 4096 } = options;
   const client = new OpenAI({ apiKey });
 
   const response = await client.responses.create({
-    model: 'gpt-4o',
+    model: RESEARCH_MODEL,
     tools: [{ type: 'web_search_preview' }],
     max_output_tokens: maxTokens,
+    temperature: 0,
     instructions: systemPrompt,
     input: userPrompt,
   });
@@ -214,6 +220,7 @@ export async function researchWithWebSearch(
   return {
     content: response.output_text ?? '',
     sources: [...sourceMap.values()],
+    incomplete: response.status === 'incomplete',
     tokensIn: response.usage?.input_tokens ?? 0,
     tokensOut: response.usage?.output_tokens ?? 0,
     model: response.model,

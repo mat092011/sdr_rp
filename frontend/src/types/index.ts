@@ -71,6 +71,8 @@ export interface Signal {
   suggestedFramework: EmailFramework;
   relevance: string;
   sources?: SignalSource[];
+  /** True when ≥1 source matched a real web-search citation (server-verified). */
+  verified?: boolean;
 }
 
 export interface ResearchResult {
@@ -78,6 +80,7 @@ export interface ResearchResult {
   signals: Signal[];
   companyOverview: string;
   outreachAngle: string;
+  asOf?: string;
 }
 
 export interface ResearchRun {
@@ -93,6 +96,7 @@ export interface ResearchRun {
   sources: SignalSource[];
   campaignId: string | null;
   model: string | null;
+  asOf: string | null;
   createdAt: string;
 }
 

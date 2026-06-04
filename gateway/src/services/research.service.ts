@@ -12,6 +12,8 @@ export interface ResearchSignal {
   suggestedFramework: 'A' | 'B' | 'C' | 'D';
   relevance: string;
   sources?: ResearchSource[];
+  /** True when ≥1 source URL matched a real OpenAI web-search citation. */
+  verified?: boolean;
 }
 
 export interface ResearchRun {
@@ -27,6 +29,7 @@ export interface ResearchRun {
   sources: ResearchSource[];
   campaignId: string | null;
   model: string | null;
+  asOf: string | null;
   createdAt: string;
 }
 
@@ -44,6 +47,7 @@ function mapRow(row: Record<string, unknown>): ResearchRun {
     sources: (row.sources as ResearchSource[]) ?? [],
     campaignId: (row.campaign_id as string | null) ?? null,
     model: (row.model as string | null) ?? null,
+    asOf: (row.as_of as string | null) ?? null,
     createdAt: row.created_at as string,
   };
 }
@@ -61,6 +65,7 @@ export async function saveResearchRun(
     sources: ResearchSource[];
     campaignId: string | null;
     model: string | null;
+    asOf: string | null;
   },
 ): Promise<ResearchRun> {
   const { data, error } = await supabaseAdmin
@@ -77,6 +82,7 @@ export async function saveResearchRun(
       sources: payload.sources,
       campaign_id: payload.campaignId,
       model: payload.model,
+      as_of: payload.asOf,
     })
     .select('*')
     .single();
@@ -124,22 +130,37 @@ export async function getResearchRun(id: string, tenantId: string): Promise<Rese
   return mapRow(data as Record<string, unknown>);
 }
 
+/** Escape LIKE/ILIKE wildcards so a company name is matched literally. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 /**
- * Most recent run for a company within the tenant, if one exists inside the
- * freshness window. Used to skip a redundant (paid) AI call + demo-limit spend.
+ * Most recent run for a company within the tenant, scoped to the same user and
+ * the same campaign context (standalone vs a specific campaign), if one exists
+ * inside the freshness window. Scoping by campaign avoids serving a generic
+ * standalone run when the caller is researching inside a campaign (and vice
+ * versa). Used to skip a redundant (paid) AI call + demo-limit spend.
  */
 export async function getRecentResearchForCompany(
   tenantId: string,
+  userId: string,
   company: string,
+  campaignId: string | null,
   withinDays: number,
 ): Promise<ResearchRun | null> {
   const since = new Date(Date.now() - withinDays * 24 * 60 * 60 * 1000).toISOString();
-  const { data, error } = await supabaseAdmin
+  let query = supabaseAdmin
     .from('research_runs')
     .select('*')
     .eq('tenant_id', tenantId)
-    .ilike('target_company', company)
-    .gte('created_at', since)
+    .eq('user_id', userId)
+    .ilike('target_company', escapeLike(company))
+    .gte('created_at', since);
+
+  query = campaignId ? query.eq('campaign_id', campaignId) : query.is('campaign_id', null);
+
+  const { data, error } = await query
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();

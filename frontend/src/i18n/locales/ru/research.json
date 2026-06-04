@@ -35,6 +35,7 @@
   },
   "result": {
     "recommendedAngle": "Рекомендуемый угол",
+    "asOf": "по состоянию на {{date}}",
     "signalsFound_one": "Найден {{count}} сигнал покупки",
     "signalsFound_few": "Найдено {{count}} сигнала покупки",
     "signalsFound_many": "Найдено {{count}} сигналов покупки",
@@ -49,6 +50,17 @@
     "groundedHint": "Подтверждено реальным веб-источником",
     "unverifiedHint": "Источник не найден — относитесь с осторожностью",
     "sourcesLabel": "Источники:",
+    "allSources": "Все источники",
+    "types": {
+      "hiring": "Найм",
+      "funding": "Финансирование",
+      "expansion": "Расширение",
+      "new_product": "Новый продукт",
+      "leadership_change": "Смена руководства",
+      "layoffs": "Сокращения",
+      "competitive": "Конкуренция",
+      "other": "Другое"
+    },
     "frameworkLabel": "Фреймворк {{letter}} — {{name}}",
     "strength": {
       "strong": "Сильный",

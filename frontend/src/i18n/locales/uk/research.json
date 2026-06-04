@@ -35,6 +35,7 @@
   },
   "result": {
     "recommendedAngle": "Рекомендований кут",
+    "asOf": "станом на {{date}}",
     "signalsFound_one": "Знайдено {{count}} сигнал покупки",
     "signalsFound_few": "Знайдено {{count}} сигнали покупки",
     "signalsFound_many": "Знайдено {{count}} сигналів покупки",
@@ -49,6 +50,17 @@
     "groundedHint": "Підтверджено реальним веб-джерелом",
     "unverifiedHint": "Джерело не знайдено — будьте обережні",
     "sourcesLabel": "Джерела:",
+    "allSources": "Усі джерела",
+    "types": {
+      "hiring": "Найм",
+      "funding": "Фінансування",
+      "expansion": "Розширення",
+      "new_product": "Новий продукт",
+      "leadership_change": "Зміна керівництва",
+      "layoffs": "Скорочення",
+      "competitive": "Конкуренція",
+      "other": "Інше"
+    },
     "frameworkLabel": "Фреймворк {{letter}} — {{name}}",
     "strength": {
       "strong": "Сильний",
