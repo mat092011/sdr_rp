@@ -100,6 +100,12 @@ export interface ResearchRun {
   createdAt: string;
 }
 
+export interface ResearchRunGroup {
+  company: string;
+  runCount: number;
+  latest: ResearchRun;
+}
+
 export interface TranscriptTurn {
   role: 'rep' | 'prospect';
   content: string;

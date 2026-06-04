@@ -31,7 +31,11 @@
     "signalCount_one": "{{count}} signal",
     "signalCount_few": "{{count}} signals",
     "signalCount_many": "{{count}} signals",
-    "signalCount_other": "{{count}} signals"
+    "signalCount_other": "{{count}} signals",
+    "researchCount_one": "{{count}} research",
+    "researchCount_few": "{{count}} researches",
+    "researchCount_many": "{{count}} researches",
+    "researchCount_other": "{{count}} researches"
   },
   "result": {
     "recommendedAngle": "Recommended angle",

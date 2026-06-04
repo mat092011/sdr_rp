@@ -10,6 +10,7 @@ import { interpolate } from '../../services/train-prompts.service.js';
 import {
   saveResearchRun,
   listResearchRuns,
+  listResearchGroups,
   getResearchRun,
   getRecentResearchForCompany,
   type ResearchRun,
@@ -325,6 +326,16 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const page = Math.max(1, parseInt(query.page ?? '1', 10));
     const limit = Math.min(parseInt(query.limit ?? '20', 10), 100);
     const result = await listResearchRuns(tenant.id, user.id, { page, limit });
+    return reply.send(result);
+  });
+
+  // GET /ai/research/history/grouped — runs aggregated into one group per company
+  fastify.get('/ai/research/history/grouped', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const { tenant, user } = request;
+    const query = request.query as { page?: string; limit?: string };
+    const page = Math.max(1, parseInt(query.page ?? '1', 10));
+    const limit = Math.min(parseInt(query.limit ?? '20', 10), 100);
+    const result = await listResearchGroups(tenant.id, user.id, { page, limit });
     return reply.send(result);
   });
 

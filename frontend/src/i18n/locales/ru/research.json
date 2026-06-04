@@ -31,7 +31,11 @@
     "signalCount_one": "{{count}} сигнал",
     "signalCount_few": "{{count}} сигнала",
     "signalCount_many": "{{count}} сигналов",
-    "signalCount_other": "{{count}} сигналов"
+    "signalCount_other": "{{count}} сигналов",
+    "researchCount_one": "{{count}} исследование",
+    "researchCount_few": "{{count}} исследования",
+    "researchCount_many": "{{count}} исследований",
+    "researchCount_other": "{{count}} исследований"
   },
   "result": {
     "recommendedAngle": "Рекомендуемый угол",

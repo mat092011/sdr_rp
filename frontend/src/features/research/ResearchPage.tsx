@@ -70,8 +70,8 @@ export function ResearchPage() {
   });
 
   const { data: history } = useQuery({
-    queryKey: qk.researchHistory,
-    queryFn: () => aiApi.researchHistory({ limit: 8 }),
+    queryKey: qk.researchHistoryGrouped,
+    queryFn: () => aiApi.researchHistoryGrouped({ limit: 8 }),
   });
 
   const researchesUsedToday = (usageSummary?.today as { signals_researched?: number } | null)?.signals_researched ?? 0;
@@ -90,7 +90,7 @@ export function ResearchPage() {
     onSuccess: (data) => {
       setResult(data.data);
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
-      void queryClient.invalidateQueries({ queryKey: qk.researchHistory });
+      void queryClient.invalidateQueries({ queryKey: qk.researchHistoryGrouped });
     },
   });
 
@@ -372,22 +372,32 @@ export function ResearchPage() {
             <div className="mt-6">
               <h3 className="text-sm font-semibold text-content-primary mb-3">{t('history.title')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {history.data.map((run) => (
+                {history.data.map((group) => (
                   <button
-                    key={run.id}
+                    key={group.latest.id}
                     type="button"
-                    onClick={() => handleOpenRun(run)}
+                    onClick={() => handleOpenRun(group.latest)}
                     className={`${cardClass} rounded-xl p-4 text-left transition-all hover:opacity-80`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-sm font-medium text-content-primary truncate">{run.targetCompany}</span>
+                      <span className="text-sm font-medium text-content-primary truncate">{group.company}</span>
                       <span className="text-xs text-content-faint flex-shrink-0">
-                        {new Date(run.createdAt).toLocaleDateString()}
+                        {new Date(group.latest.createdAt).toLocaleDateString()}
                       </span>
                     </div>
-                    <p className="text-xs text-content-muted">
-                      {t('history.signalCount', { count: run.signals.length })}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs text-content-muted">
+                        {t('history.signalCount', { count: group.latest.signals.length })}
+                      </p>
+                      {group.runCount > 1 && (
+                        <span
+                          className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium text-content-muted"
+                          style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+                        >
+                          {t('history.researchCount', { count: group.runCount })}
+                        </span>
+                      )}
+                    </div>
                   </button>
                 ))}
               </div>

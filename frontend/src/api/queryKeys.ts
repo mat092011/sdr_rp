@@ -15,6 +15,7 @@ export const qk = {
   campaigns: ['campaigns'] as const,
   campaign: (id: string) => ['campaign', id] as const,
   researchHistory: ['research-history'] as const,
+  researchHistoryGrouped: ['research-history-grouped'] as const,
   researchRun: (id: string) => ['research-run', id] as const,
   aiKeyStatus: (id: string) => ['ai-key-status', id] as const,
 };

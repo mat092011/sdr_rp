@@ -9,6 +9,7 @@ import type {
   TtsVoice,
   ResearchResult,
   ResearchRun,
+  ResearchRunGroup,
   SignalSource,
   CoachingReport,
   TranscriptTurn,
@@ -283,6 +284,16 @@ export const aiApi = {
     const qs = q.toString();
     return gatewayFetch<{ data: ResearchRun[]; total: number; page: number; limit: number }>(
       `/ai/research/history${qs ? `?${qs}` : ''}`,
+    );
+  },
+
+  researchHistoryGrouped: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{ data: ResearchRunGroup[]; total: number; page: number; limit: number }>(
+      `/ai/research/history/grouped${qs ? `?${qs}` : ''}`,
     );
   },
 
