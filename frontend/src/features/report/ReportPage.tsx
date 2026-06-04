@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { aiApi } from '../../api/gateway';
+import { aiApi, trainSessionApi } from '../../api/gateway';
 import type { CoachingReport, TranscriptTurn, CallType, Difficulty, Personality } from '../../types';
 import { ScoreBar } from './components/ScoreBar';
 import { OverallGauge } from './components/OverallGauge';
@@ -57,6 +57,9 @@ export function ReportPage() {
       })
       .then((res) => {
         setReport(res.report);
+        // Coach report saved → finalize any lingering in-progress draft (belt-and-suspenders;
+        // End Call already completes it, but this clears it if that call failed).
+        void trainSessionApi.completeSession().catch(() => {});
       })
       .catch((err: Error) => {
         setError(err.message);

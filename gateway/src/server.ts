@@ -15,6 +15,7 @@ import { sequencesRoutes } from './routes/ai/sequences.js';
 import { researchRoutes } from './routes/ai/research.js';
 import { chatRoutes } from './routes/ai/chat.js';
 import { coachRoutes } from './routes/ai/coach.js';
+import { callSessionRoutes } from './routes/ai/call-sessions.js';
 import { transcribeRoutes } from './routes/ai/transcribe.js';
 import { ttsRoutes } from './routes/ai/tts.js';
 import { usageRoutes } from './routes/usage/index.js';
@@ -72,6 +73,7 @@ async function buildApp() {
   await fastify.register(researchRoutes);
   await fastify.register(chatRoutes);
   await fastify.register(coachRoutes);
+  await fastify.register(callSessionRoutes);
   await fastify.register(transcribeRoutes);
   await fastify.register(ttsRoutes);
   await fastify.register(usageRoutes);

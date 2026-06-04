@@ -5,6 +5,7 @@ import type {
   User,
   EmailFramework,
   CallType,
+  Difficulty,
   Personality,
   TtsVoice,
   ResearchResult,
@@ -473,6 +474,39 @@ export const reportsApi = {
   },
 
   getOne: (id: string) => gatewayFetch<CallReport>(`/reports/${id}`),
+};
+
+// --- Train in-progress call session (draft) endpoints ---
+// A draft is upserted after every phrase so an interrupted call can be resumed.
+export interface CallSessionSnapshot {
+  callType: CallType;
+  persona: { name: string; title: string; company: string; personality?: Personality };
+  language: string;
+  difficulty: Difficulty;
+  transcript: TranscriptTurn[];
+  warmthScore: number;
+  turnIndex: number;
+  campaignId?: string;
+}
+
+export interface ActiveCallSession extends CallSessionSnapshot {
+  id: string;
+  startedAt: string;
+  updatedAt: string;
+}
+
+export const trainSessionApi = {
+  saveSession: (data: CallSessionSnapshot) =>
+    gatewayFetch<{ id: string }>('/ai/call-session', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  getActiveSession: () =>
+    gatewayFetch<{ session: ActiveCallSession | null }>('/ai/call-session/active'),
+
+  completeSession: () =>
+    gatewayFetch<{ success: boolean }>('/ai/call-session/complete', { method: 'POST' }),
 };
 
 // --- Train prompt endpoints ---

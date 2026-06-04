@@ -13,11 +13,12 @@ import { useBargeInController } from './useBargeInController';
 import { useRecordButtonHandlers } from './useRecordButtonHandlers';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { usageApi, campaignApi, aiApi } from '../../api/gateway';
+import { usageApi, campaignApi, aiApi, trainSessionApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { DemoUsagePill } from '../../components/ui';
 import { SetupScreen } from './components/SetupScreen';
 import { CompletedScreen } from './components/CompletedScreen';
+import { ResumeCallBanner } from './components/ResumeCallBanner';
 import { ActiveCallScreen, type InputMode } from './components/ActiveCallScreen';
 
 // Map platform language codes → BCP-47 tags for the Web Speech API (rec.lang).
@@ -142,6 +143,40 @@ export function TrainPage() {
   const callsUsedToday = (usageSummary?.today as { calls_completed?: number } | null)?.calls_completed ?? 0;
   const demoCallLimit = tenant?.demoLimits?.callsPerDay ?? 2;
 
+  // Unfinished call draft (persisted live, per phrase) — surfaced as a resume banner on setup.
+  const showResumeQuery = (session.state === 'idle' || session.state === 'setup') && !resumePayload;
+  const { data: activeDraft } = useQuery({
+    queryKey: qk.trainActiveSession,
+    queryFn: () => trainSessionApi.getActiveSession(),
+    enabled: showResumeQuery,
+  });
+  const draft = activeDraft?.session ?? null;
+
+  // Resume an unfinished draft: navigate with a resume payload so the existing resume effect
+  // (and campaign-context gating) picks it up — same path as the report's "Practice now".
+  const handleResumeDraft = () => {
+    if (!draft) return;
+    const path = draft.campaignId ? `/train?campaignId=${draft.campaignId}` : '/train';
+    navigate(path, {
+      state: {
+        resume: {
+          callType: draft.callType,
+          persona: draft.persona,
+          difficulty: draft.difficulty,
+          language: draft.language,
+          transcript: draft.transcript,
+          warmthScore: draft.warmthScore,
+          campaignId: draft.campaignId ?? undefined,
+        } satisfies ResumePayload,
+      },
+    });
+  };
+
+  const handleDiscardDraft = async () => {
+    await trainSessionApi.completeSession().catch(() => {});
+    void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
+  };
+
   const handleSubmitTurn = async (blob: Blob, preTranscript?: string | null) => {
     bargeIn.stopMonitoring();
     setIsProcessing(true);
@@ -162,6 +197,27 @@ export function TrainPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audioBlob]);
+
+  // Persist the call after every phrase (rep + prospect both push to transcript) so an
+  // interrupted call can be resumed with full context. Fire-and-forget; never blocks the UI.
+  useEffect(() => {
+    const s = sessionRef.current;
+    if (s.state !== 'active' && s.state !== 'processing') return;
+    if (!s.persona || s.transcript.length === 0) return;
+    void trainSessionApi
+      .saveSession({
+        callType: s.callType ?? 'cold_call',
+        persona: s.persona,
+        language: s.language,
+        difficulty: s.difficulty,
+        transcript: s.transcript,
+        warmthScore: s.warmthScore,
+        turnIndex: s.turnIndex,
+        campaignId: s.campaignId,
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.transcript]);
 
   // Arm/disarm hands-free barge-in based on the current call/recording state.
   useBargeInController({
@@ -189,7 +245,10 @@ export function TrainPage() {
     ttsQueue.reset();
     stopOpenerLoading();
     endCall();
+    // Finalize the persisted draft so it no longer surfaces as resumable.
+    void trainSessionApi.completeSession().catch(() => {});
     void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+    void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
   };
 
   const handleGoToReport = () => {
@@ -250,6 +309,18 @@ export function TrainPage() {
               used={callsUsedToday}
               limit={demoCallLimit}
               label={t('demoUsage', { used: callsUsedToday, limit: demoCallLimit })}
+            />
+          </div>
+        )}
+        {draft && (
+          <div className="max-w-2xl mx-auto px-4 pt-4">
+            <ResumeCallBanner
+              callTypeLabel={t(`callTypes.${draft.callType}`, {
+                defaultValue: draft.callType.replace(/_/g, ' '),
+              })}
+              turnCount={draft.transcript.length}
+              onResume={handleResumeDraft}
+              onDiscard={handleDiscardDraft}
             />
           </div>
         )}

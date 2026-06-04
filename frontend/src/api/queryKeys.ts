@@ -8,6 +8,7 @@ export const qk = {
   usageSummary: ['usage-summary'] as const,
   usageStats: ['usage-stats'] as const,
   callReports: (page: number) => ['call-reports', page] as const,
+  trainActiveSession: ['train-active-session'] as const,
   trainPromptOverrides: (id: string) => ['train-prompt-overrides', id] as const,
   trainPromptGlobals: ['train-prompt-globals'] as const,
   trainPromptTenantDefaults: (id: string) => ['train-prompt-tenant-defaults', id] as const,

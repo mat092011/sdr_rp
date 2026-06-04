@@ -1,5 +1,11 @@
 {
   "demoUsage": "{{used}}/{{limit}} calls used today (demo limit)",
+  "resumeBanner": {
+    "title": "Resume your unfinished call",
+    "subtitle": "{{type}} · {{count}} turns saved",
+    "resume": "Resume call",
+    "discard": "Discard"
+  },
   "setup": {
     "title": "Call Simulator",
     "subtitle": "Practice your sales calls with an AI prospect and get instant coaching.",
