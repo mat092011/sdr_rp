@@ -55,6 +55,7 @@ const researchResultSchema = z.object({
         suggestedFramework: z.enum(['A', 'B', 'C', 'D']).catch('A'),
         relevance: z.string().default(''),
         sources: z.array(sourceSchema).optional(),
+        verified: z.boolean().optional(),
       }),
     )
     .default([]),
@@ -106,23 +107,54 @@ function hostOf(url: string): string {
 }
 
 /**
- * Cross-check each signal's model-claimed sources against the real OpenAI
- * url_citations. A signal is `verified` when ≥1 of its sources matches a real
- * citation by host+pathname, or (looser fallback) by hostname. Sources are kept
- * either way so chips + the "All sources" footer still render; only the green
- * "Verified" badge depends on a real-citation match, so fabricated URLs can't
- * earn it.
+ * Confirm a URL resolves to a real page (status < 400). HEAD first (cheap); on
+ * throw or a method-blocking status (403/405) retry with GET. Any error/timeout
+ * counts as not-live. 4s cap per request via AbortSignal.timeout.
  */
-function verifySignals(result: ResearchResult, citations: { url: string }[]): ResearchResult {
-  const citationKeys = new Set(citations.map((c) => normalizeUrl(c.url)));
+async function checkUrlLiveness(url: string): Promise<boolean> {
+  const headers = { 'user-agent': 'Mozilla/5.0 (compatible; NeuroboundBot/1.0)' };
+  try {
+    const res = await fetch(url, { method: 'HEAD', redirect: 'follow', headers, signal: AbortSignal.timeout(4000) });
+    if (res.status < 400) return true;
+    if (res.status === 403 || res.status === 405) {
+      const get = await fetch(url, { method: 'GET', redirect: 'follow', headers, signal: AbortSignal.timeout(4000) });
+      return get.status < 400;
+    }
+    return false;
+  } catch {
+    try {
+      const get = await fetch(url, { method: 'GET', redirect: 'follow', headers, signal: AbortSignal.timeout(4000) });
+      return get.status < 400;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/**
+ * Mark each signal `verified` when ≥1 of its sources is real: either the URL
+ * resolves live (server-side liveness check) or its host matches a real OpenAI
+ * url_citation (bonus, covers pages that block bots). Sources are kept either
+ * way so chips + the "All sources" footer still render; only the green
+ * "Verified" badge depends on a real source, so fabricated/dead URLs can't earn it.
+ */
+async function verifySignals(result: ResearchResult, citations: { url: string }[]): Promise<ResearchResult> {
   const citationHosts = new Set(citations.map((c) => hostOf(c.url)).filter(Boolean));
+
+  // Liveness-check every unique source URL once, in parallel.
+  const uniqueUrls = [...new Set(result.signals.flatMap((s) => (s.sources ?? []).map((src) => src.url)))];
+  const liveUrls = new Set<string>();
+  await Promise.all(
+    uniqueUrls.map(async (url) => {
+      if (await checkUrlLiveness(url)) liveUrls.add(normalizeUrl(url));
+    }),
+  );
+
   return {
     ...result,
     signals: result.signals.map((sig) => {
       const sources = sig.sources ?? [];
-      const verified = sources.some(
-        (s) => citationKeys.has(normalizeUrl(s.url)) || citationHosts.has(hostOf(s.url)),
-      );
+      const verified = sources.some((s) => liveUrls.has(normalizeUrl(s.url)) || citationHosts.has(hostOf(s.url)));
       return { ...sig, sources, verified };
     }),
   };
@@ -190,10 +222,11 @@ export async function researchRoutes(fastify: FastifyInstance) {
     ].filter(Boolean).join('\n');
 
     const prompts = await getAiPrompts();
-    const systemPrompt = prompts.research_system ?? '';
+    const today = new Date().toISOString().slice(0, 10);
+    const systemPrompt = interpolate(prompts.research_system ?? '', { today });
     const languageName = languageDisplay.of(body.language) ?? 'English';
     const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys, source URLs, and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs) in English.`;
-    const baseUserPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines }) + languageInstruction;
+    const baseUserPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines, today }) + languageInstruction;
 
     // One paid web search. On bad/truncated JSON, repair cheaply with gpt-4o-mini
     // (no second web search) — reformat only, never add facts.
@@ -223,12 +256,17 @@ export async function researchRoutes(fastify: FastifyInstance) {
       throw createAppError('AI_BAD_OUTPUT', 'The AI returned an unexpected response. Please try again.', 502);
     }
 
-    // Mark only signals backed by a real web-search citation as verified.
+    // Mark signals backed by a real (live or cited) source as verified.
+    parsed = await verifySignals(parsed, aiResponse.sources);
     request.log.info(
-      { company: body.company, citationCount: aiResponse.sources.length, signalCount: parsed.signals.length },
+      {
+        company: body.company,
+        citationCount: aiResponse.sources.length,
+        signalCount: parsed.signals.length,
+        verifiedCount: parsed.signals.filter((s) => s.verified).length,
+      },
       'research citations collected',
     );
-    parsed = verifySignals(parsed, aiResponse.sources);
 
     await track({
       tenantId: tenant.id,
