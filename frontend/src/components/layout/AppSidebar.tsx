@@ -30,7 +30,7 @@ function SidebarNavLink({ to, label, icon, collapsed, onNavigate }: { to: string
       className={({ isActive }) =>
         `flex items-center gap-3 rounded-xl text-sm font-medium transition-all ${
           collapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2'
-        } ${isActive ? 'text-brand-50' : 'text-brand-300 hover:text-brand-50 hover:bg-brand-400/[8%]'}`
+        } ${isActive ? 'text-content-primary' : 'text-content-muted hover:text-content-primary hover:bg-brand-400/[8%]'}`
       }
       style={({ isActive }) =>
         isActive

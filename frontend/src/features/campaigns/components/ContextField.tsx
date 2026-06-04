@@ -9,7 +9,7 @@ export function ContextField({
 }) {
   return (
     <div>
-      <label className="text-xs font-medium text-brand-300 uppercase tracking-wide block mb-1">
+      <label className="text-xs font-medium text-content-muted uppercase tracking-wide block mb-1">
         {label}
       </label>
       <textarea
@@ -17,7 +17,7 @@ export function ContextField({
         onChange={(e) => onChange(e.target.value)}
         rows={2}
         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
-        className="w-full rounded-lg px-3 py-2 text-sm text-brand-50 resize-none outline-none focus:border-brand-400/[45%] transition-colors"
+        className="w-full rounded-lg px-3 py-2 text-sm text-content-primary resize-none outline-none focus:border-brand-400/[45%] transition-colors"
       />
     </div>
   );

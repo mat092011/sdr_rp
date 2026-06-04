@@ -21,14 +21,14 @@ export function CompletedScreen({ turnCount, warmthScore, onNewCall, onViewRepor
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
         </svg>
       </div>
-      <h2 className="text-xl font-bold text-brand-50 mb-2">{t('completed.title')}</h2>
-      <p className="text-sm text-brand-300 mb-6">
+      <h2 className="text-xl font-bold text-content-primary mb-2">{t('completed.title')}</h2>
+      <p className="text-sm text-content-muted mb-6">
         {t('completed.summary', { count: turnCount, score: warmthScore.toFixed(1) })}
       </p>
       <div className="flex gap-3 justify-center">
         <button
           onClick={onNewCall}
-          className="px-4 py-2 text-sm font-medium text-brand-300 rounded-lg transition-all"
+          className="px-4 py-2 text-sm font-medium text-content-muted rounded-lg transition-all"
           style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
         >
           {t('completed.newCall')}

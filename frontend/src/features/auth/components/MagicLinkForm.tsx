@@ -40,7 +40,7 @@ export function MagicLinkForm({
         <button
           type="button"
           onClick={onReset}
-          className="mt-4 text-sm text-brand-400 hover:text-brand-300"
+          className="mt-4 text-sm text-brand hover:text-content-muted"
         >
           {t('magic.tryAnother')}
         </button>

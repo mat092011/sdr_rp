@@ -21,7 +21,7 @@ export function TranscriptPanel({
 
   if (transcript.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center gap-2 text-sm text-brand-400 py-8">
+      <div className="flex-1 flex items-center justify-center gap-2 text-sm text-brand py-8">
         <Spinner size="sm" />
         {t('session.connecting')}
       </div>

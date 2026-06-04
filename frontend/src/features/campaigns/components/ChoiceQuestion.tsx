@@ -73,7 +73,7 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
       style={{ background: 'rgb(var(--brand-rgb) / 0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
       className="rounded-xl p-3 ml-10"
     >
-      <p className="text-xs text-brand-300 uppercase tracking-wide mb-2">
+      <p className="text-xs text-content-muted uppercase tracking-wide mb-2">
         {isMulti ? t('chat.choice.selectMulti') : t('chat.choice.selectSingle')}
       </p>
 
@@ -128,13 +128,13 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
             disabled={disabled}
             placeholder={t('chat.choice.customPlaceholder')}
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
-            className="flex-1 rounded-lg px-3 py-1.5 text-sm text-brand-50 placeholder-[#4a6080] outline-none focus:border-brand-400/[45%] transition-colors"
+            className="flex-1 rounded-lg px-3 py-1.5 text-sm text-content-primary placeholder-[#4a6080] outline-none focus:border-brand-400/[45%] transition-colors"
           />
           <button
             type="button"
             onClick={addCustom}
             disabled={disabled || !draft.trim()}
-            className="px-3 py-1.5 text-xs text-brand-300 hover:text-brand-50 border border-brand-400/20 rounded-lg transition-colors disabled:opacity-40"
+            className="px-3 py-1.5 text-xs text-content-muted hover:text-content-primary border border-brand-400/20 rounded-lg transition-colors disabled:opacity-40"
           >
             {t('chat.choice.addCustom')}
           </button>

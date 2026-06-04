@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TenantProvider } from './contexts/TenantContext';
 import { Spinner } from './components/ui';
 import { LocaleProvider } from './contexts/LocaleContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner, DEMO_BANNER_HEIGHT } from './components/DemoBanner';
@@ -146,11 +147,13 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <LocaleProvider>
-          <TenantProvider>
-            <AppShell />
-          </TenantProvider>
-        </LocaleProvider>
+        <ThemeProvider>
+          <LocaleProvider>
+            <TenantProvider>
+              <AppShell />
+            </TenantProvider>
+          </LocaleProvider>
+        </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

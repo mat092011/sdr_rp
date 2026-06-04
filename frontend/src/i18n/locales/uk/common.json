@@ -21,7 +21,13 @@
     "signedInAs": "Вхід виконано",
     "profile": "Профіль",
     "signOut": "Вийти",
-    "languageLabel": "Мова"
+    "languageLabel": "Мова",
+    "themeLabel": "Оформлення"
+  },
+  "theme": {
+    "toggle": "Перемкнути світлу/темну тему",
+    "light": "Світла тема",
+    "dark": "Темна тема"
   },
   "sidebar": {
     "dashboard": "Дашборд",

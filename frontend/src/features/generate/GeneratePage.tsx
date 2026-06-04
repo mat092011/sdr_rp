@@ -87,8 +87,8 @@ export function GeneratePage() {
     <div className="max-w-[min(960px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-brand-50">{t('title')}</h1>
-          <p className="text-sm text-brand-300 mt-1">{t('subtitle')}</p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('title')}</h1>
+          <p className="text-sm text-content-muted mt-1">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
@@ -109,7 +109,7 @@ export function GeneratePage() {
           className="mb-4 rounded-xl px-4 py-3"
           style={{ background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.3)' }}
         >
-          <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
+          <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
             {t('campaignActive', { name: campaign.name })}
           </p>
           <p className="text-sm text-content-secondary">
@@ -126,7 +126,7 @@ export function GeneratePage() {
             border: '1px solid rgb(var(--brand-600-rgb) / 0.3)',
           }}
         >
-          <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
+          <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
             {t('signalPrefilled')}
           </p>
           <p className="text-sm text-content-secondary">{locationState.signal.summary}</p>
@@ -158,7 +158,7 @@ export function GeneratePage() {
                 className="w-8 h-8 rounded-full animate-spin"
                 style={{ border: '3px solid rgb(var(--brand-rgb) / 0.2)', borderTopColor: '#00b4ff' }}
               />
-              <p className="text-sm text-brand-300">{t('preview.crafting')}</p>
+              <p className="text-sm text-content-muted">{t('preview.crafting')}</p>
             </div>
           )}
 

@@ -6,7 +6,7 @@ export function ScoreBar({ label, score, feedback }: { label: string; score: num
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium text-[#d0dcff]">{label}</span>
-        <span className="font-semibold text-brand-50">{score.toFixed(1)}/10</span>
+        <span className="font-semibold text-content-primary">{score.toFixed(1)}/10</span>
       </div>
       <div
         className="h-2.5 rounded-full overflow-hidden"
@@ -17,7 +17,7 @@ export function ScoreBar({ label, score, feedback }: { label: string; score: num
           style={{ width: `${pct}%`, background: fill }}
         />
       </div>
-      <p className="text-xs text-brand-300 leading-relaxed">{feedback}</p>
+      <p className="text-xs text-content-muted leading-relaxed">{feedback}</p>
     </div>
   );
 }

@@ -20,7 +20,7 @@ export function SignalCard({ signal, onUse }: Props) {
         <div className="flex items-center gap-2 flex-wrap">
           {/* Signal type tag */}
           <span
-            className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-brand-300"
+            className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-content-muted"
             style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
           >
             {signal.type.replace(/_/g, ' ')}
@@ -53,8 +53,8 @@ export function SignalCard({ signal, onUse }: Props) {
       <p className="text-sm text-content-secondary leading-relaxed mb-3">{signal.summary}</p>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-brand-400 italic">{signal.relevance}</p>
-        <span className="text-xs text-brand-300 font-medium">
+        <p className="text-xs text-brand italic">{signal.relevance}</p>
+        <span className="text-xs text-content-muted font-medium">
           {t('signal.frameworkLabel', { letter: signal.suggestedFramework, name: frameworkName })}
         </span>
       </div>

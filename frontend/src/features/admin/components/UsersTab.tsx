@@ -166,7 +166,7 @@ export function UsersTab() {
                       {user.isOrphaned ? (
                         <button
                           onClick={() => setAssigningUser(user)}
-                          className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand-500 text-brand-400 hover:bg-brand-900/30 transition-colors"
+                          className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/40 text-brand hover:bg-brand/10 transition-colors"
                         >
                           Assign
                         </button>

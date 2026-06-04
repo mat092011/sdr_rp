@@ -68,10 +68,10 @@ export function ActiveCallScreen({
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-sm font-semibold text-brand-50">
+          <h2 className="text-sm font-semibold text-content-primary">
             {persona?.name} — {persona?.title}, {persona?.company}
           </h2>
-          <p className="text-xs text-brand-300">{callTypeLabel}</p>
+          <p className="text-xs text-content-muted">{callTypeLabel}</p>
         </div>
         <button
           onClick={onEndCall}
@@ -101,7 +101,7 @@ export function ActiveCallScreen({
       {errorMessage && (
         errorMessage === 'session.noSpeech' ? (
           <div
-            className="mb-4 rounded-lg px-3 py-2 text-sm text-brand-300"
+            className="mb-4 rounded-lg px-3 py-2 text-sm text-content-muted"
             style={{ background: 'rgb(var(--surface-page) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
           >
             {t('session.noSpeech')}
@@ -122,7 +122,7 @@ export function ActiveCallScreen({
           className="px-4 py-3"
           style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.4)' }}
         >
-          <span className="text-xs font-medium text-brand-300">{t('session.transcript')}</span>
+          <span className="text-xs font-medium text-content-muted">{t('session.transcript')}</span>
         </div>
         <TranscriptPanel
           transcript={hideOpenerText ? [] : transcript}
@@ -163,7 +163,7 @@ export function ActiveCallScreen({
           isProcessing={isProcessingState}
           disabled={inputMode === 'auto' || isProcessingState}
         />
-        <p className="text-xs text-brand-400">{hint}</p>
+        <p className="text-xs text-brand">{hint}</p>
       </div>
 
       <audio ref={audioRef} className="hidden" />

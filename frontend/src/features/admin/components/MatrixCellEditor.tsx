@@ -146,7 +146,7 @@ export function MatrixCellEditor({
                 <p className="text-xs text-gray-500 mt-0.5">
                   {promptKey} ·{' '}
                   {isOverridden
-                    ? <span className="text-brand-400">custom override</span>
+                    ? <span className="text-brand">custom override</span>
                     : <span className="text-gray-500">global default</span>
                   }
                   {hasTenantDefault && <span className="text-purple-400"> · has baseline</span>}

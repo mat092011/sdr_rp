@@ -27,13 +27,13 @@ export function CampaignCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <StatusBadge status={campaign.status} />
-            <span className="text-xs text-brand-300">
+            <span className="text-xs text-content-muted">
               {new Date(campaign.updatedAt).toLocaleDateString()}
             </span>
           </div>
-          <h3 className="text-brand-50 font-semibold truncate">{campaign.name}</h3>
+          <h3 className="text-content-primary font-semibold truncate">{campaign.name}</h3>
           {campaign.goal && (
-            <p className="text-sm text-brand-300 mt-1 line-clamp-2">{campaign.goal}</p>
+            <p className="text-sm text-content-muted mt-1 line-clamp-2">{campaign.goal}</p>
           )}
         </div>
       </div>
@@ -49,7 +49,7 @@ export function CampaignCard({
         {onDelete && (
           <button
             onClick={() => onDelete(campaign.id)}
-            className="px-3 py-1.5 rounded-lg text-sm text-brand-300 hover:text-red-400 hover:bg-[rgba(255,60,60,0.08)] transition-colors"
+            className="px-3 py-1.5 rounded-lg text-sm text-content-muted hover:text-red-400 hover:bg-[rgba(255,60,60,0.08)] transition-colors"
           >
             {t('card.delete')}
           </button>

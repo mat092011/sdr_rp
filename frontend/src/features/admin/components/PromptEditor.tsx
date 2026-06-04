@@ -98,7 +98,7 @@ export function PromptEditor({
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-white">{label}</span>
           {isOverridden
-            ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-brand-900 text-brand-400 border border-brand-700">custom</span>
+            ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-brand/10 text-brand border border-brand/30">custom</span>
             : <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700">global default</span>
           }
           {hasTenantDefault && (
@@ -246,7 +246,7 @@ export function PromptEditor({
           {!isOverridden && (
             <button
               onClick={() => setEditValue(globalDefault)}
-              className="text-xs text-brand-400 hover:text-brand-300 transition-colors"
+              className="text-xs text-brand hover:text-content-muted transition-colors"
             >
               + Override for this workspace
             </button>

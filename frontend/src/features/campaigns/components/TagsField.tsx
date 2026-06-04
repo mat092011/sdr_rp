@@ -19,7 +19,7 @@ export function TagsField({
 
   return (
     <div>
-      <label className="text-xs font-medium text-brand-300 uppercase tracking-wide block mb-1">
+      <label className="text-xs font-medium text-content-muted uppercase tracking-wide block mb-1">
         {label}
       </label>
       <div className="flex flex-wrap gap-1.5 mb-2">
@@ -27,7 +27,7 @@ export function TagsField({
           <span
             key={t}
             style={{ background: 'rgb(var(--brand-rgb) / 0.15)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
-            className="text-xs text-brand-300 px-2 py-0.5 rounded-full flex items-center gap-1"
+            className="text-xs text-content-muted px-2 py-0.5 rounded-full flex items-center gap-1"
           >
             {t}
             <button
@@ -48,11 +48,11 @@ export function TagsField({
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
           placeholder="Add and press Enter"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
-          className="flex-1 rounded-lg px-3 py-1.5 text-sm text-brand-50 placeholder-[#4a6080] outline-none focus:border-brand-400/[45%] transition-colors"
+          className="flex-1 rounded-lg px-3 py-1.5 text-sm text-content-primary placeholder-[#4a6080] outline-none focus:border-brand-400/[45%] transition-colors"
         />
         <button
           onClick={addTag}
-          className="px-3 py-1.5 text-xs text-brand-300 hover:text-brand-50 border border-brand-400/20 rounded-lg transition-colors"
+          className="px-3 py-1.5 text-xs text-content-muted hover:text-content-primary border border-brand-400/20 rounded-lg transition-colors"
         >
           Add
         </button>

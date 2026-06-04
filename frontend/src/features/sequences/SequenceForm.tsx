@@ -56,10 +56,10 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
       <div>
-        <h3 className="text-sm font-semibold text-brand-50 mb-3">{t('form.prospectHeader')}</h3>
+        <h3 className="text-sm font-semibold text-content-primary mb-3">{t('form.prospectHeader')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium text-brand-300 mb-1">
+            <label className="block text-xs font-medium text-content-muted mb-1">
               {t('form.fullName')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
@@ -73,7 +73,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-brand-300 mb-1">
+            <label className="block text-xs font-medium text-content-muted mb-1">
               {t('form.title')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
@@ -87,7 +87,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-brand-300 mb-1">
+            <label className="block text-xs font-medium text-content-muted mb-1">
               {t('form.company')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
@@ -104,7 +104,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-brand-300 mb-1">
+        <label className="block text-xs font-medium text-content-muted mb-1">
           {t('form.triggerSignal')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
         </label>
         <textarea
@@ -117,7 +117,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-brand-300 mb-1">
+        <label className="block text-xs font-medium text-content-muted mb-1">
           {t('form.socialProof')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
         </label>
         <input
@@ -129,12 +129,12 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-brand-50 mb-3">
+        <h3 className="text-sm font-semibold text-content-primary mb-3">
           {t('form.sender')} <span className="text-content-faint font-normal text-xs">{t('form.optional')}</span>
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-brand-300 mb-1">{t('form.senderName')}</label>
+            <label className="block text-xs font-medium text-content-muted mb-1">{t('form.senderName')}</label>
             <input
               {...register('senderName')}
               placeholder={t('form.senderNamePlaceholder')}
@@ -143,7 +143,7 @@ export function SequenceForm({ onSubmit, isLoading }: Props) {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-brand-300 mb-1">{t('form.senderTitle')}</label>
+            <label className="block text-xs font-medium text-content-muted mb-1">{t('form.senderTitle')}</label>
             <input
               {...register('senderTitle')}
               placeholder={t('form.senderTitlePlaceholder')}

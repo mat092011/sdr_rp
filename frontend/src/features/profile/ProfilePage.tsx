@@ -13,6 +13,7 @@ import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
 import { Section, Spinner } from '../../components/ui';
 import { Field } from './components/Field';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
+import { ThemeToggle } from '../../components/ThemeToggle';
 import { BRAND } from '../../i18n';
 
 export function ProfilePage() {
@@ -179,7 +180,7 @@ export function ProfilePage() {
                 </div>
                 <button
                   onClick={() => { setNameEdit(true); setNameValue(profile?.fullName ?? ''); }}
-                  className="text-xs text-brand-300 hover:text-brand-50 font-medium"
+                  className="text-xs text-content-muted hover:text-content-primary font-medium"
                 >
                   {t('name.edit')}
                 </button>
@@ -218,7 +219,7 @@ export function ProfilePage() {
             </p>
             <button
               onClick={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
-              className="text-xs text-brand-300 hover:text-brand-50 font-medium flex-shrink-0"
+              className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
             >
               {t('aboutMe.edit')}
             </button>
@@ -256,7 +257,7 @@ export function ProfilePage() {
             {canEditOrg && (
               <button
                 onClick={() => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); }}
-                className="text-xs text-brand-300 hover:text-brand-50 font-medium flex-shrink-0"
+                className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
               >
                 {t('aboutOrg.edit')}
               </button>
@@ -267,12 +268,21 @@ export function ProfilePage() {
 
       {/* Preferences */}
       <Section title={t('preferences.title')}>
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-content-primary">{t('preferences.language')}</p>
-            <p className="text-xs text-content-muted mt-0.5">{t('preferences.languageHint', { brand: BRAND })}</p>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-content-primary">{t('preferences.language')}</p>
+              <p className="text-xs text-content-muted mt-0.5">{t('preferences.languageHint', { brand: BRAND })}</p>
+            </div>
+            <LanguageSwitcher />
           </div>
-          <LanguageSwitcher />
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-content-primary">{t('preferences.theme')}</p>
+              <p className="text-xs text-content-muted mt-0.5">{t('preferences.themeHint')}</p>
+            </div>
+            <ThemeToggle />
+          </div>
         </div>
       </Section>
 
@@ -311,7 +321,7 @@ export function ProfilePage() {
             <p className="text-sm text-content-muted">{t('password.masked')}</p>
             <button
               onClick={() => setPwMode(true)}
-              className="text-xs text-brand-300 hover:text-brand-50 font-medium"
+              className="text-xs text-content-muted hover:text-content-primary font-medium"
             >
               {t('password.change')}
             </button>

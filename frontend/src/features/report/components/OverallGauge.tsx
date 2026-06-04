@@ -11,8 +11,8 @@ export function OverallGauge({ score, grade }: { score: number; grade: string })
       >
         {grade}
       </div>
-      <div className="text-3xl font-bold text-brand-50">{score.toFixed(0)}</div>
-      <div className="text-xs text-brand-300">Overall score</div>
+      <div className="text-3xl font-bold text-content-primary">{score.toFixed(0)}</div>
+      <div className="text-xs text-content-muted">Overall score</div>
     </div>
   );
 }

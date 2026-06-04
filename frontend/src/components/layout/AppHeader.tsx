@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../contexts/TenantContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import { LanguageSwitcher } from '../LanguageSwitcher';
+import { ThemeToggle } from '../ThemeToggle';
 import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
 import { dropdownItemStyle } from '../../lib/styles';
 
@@ -187,6 +188,9 @@ export function AppHeader() {
           </button>
         )}
 
+        {/* Theme toggle — always visible */}
+        <ThemeToggle />
+
         {/* Language switcher — visible for unauthenticated users on public pages */}
         {!isAuthenticated && <LanguageSwitcher label={t('header.languageLabel')} />}
 
@@ -258,6 +262,20 @@ export function AppHeader() {
                     {t('header.languageLabel')}
                   </span>
                   <LanguageSwitcher variant="inline" label={t('header.languageLabel')} />
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '0.55rem 1rem',
+                    borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
+                  }}
+                >
+                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'Outfit, sans-serif' }}>
+                    {t('header.themeLabel')}
+                  </span>
+                  <ThemeToggle />
                 </div>
                 <button
                   onClick={() => { setDropdownOpen(false); navigate('/profile'); }}

@@ -53,8 +53,8 @@ export function SequencesPage() {
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-50">{t('title')}</h1>
-          <p className="text-sm text-brand-300 mt-1">{t('subtitle')}</p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('title')}</h1>
+          <p className="text-sm text-content-muted mt-1">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
@@ -91,7 +91,7 @@ export function SequencesPage() {
                 className="w-8 h-8 rounded-full animate-spin"
                 style={{ border: '3px solid rgb(var(--brand-rgb) / 0.2)', borderTopColor: '#00b4ff' }}
               />
-              <p className="text-sm text-brand-300">{t('preview.crafting')}</p>
+              <p className="text-sm text-content-muted">{t('preview.crafting')}</p>
             </div>
           )}
 
@@ -105,10 +105,10 @@ export function SequencesPage() {
                 border: '1px dashed rgb(var(--brand-rgb) / 0.25)',
               }}
             >
-              <svg className="w-8 h-8 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-8 h-8 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
-              <p className="text-sm text-brand-400">{t('preview.placeholder')}</p>
+              <p className="text-sm text-brand">{t('preview.placeholder')}</p>
             </div>
           )}
         </div>

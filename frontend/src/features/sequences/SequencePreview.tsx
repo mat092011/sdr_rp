@@ -28,7 +28,7 @@ export function SequencePreview({ sequence }: Props) {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-bold text-brand-50">
+      <h2 className="text-lg font-bold text-content-primary">
         {t('preview.header', { count: sequence.length })}
       </h2>
       <div className="space-y-3">
@@ -42,7 +42,7 @@ export function SequencePreview({ sequence }: Props) {
                 >
                   {t('preview.emailLabel', { index: email.email })}
                 </span>
-                <span className="text-xs text-brand-400">
+                <span className="text-xs text-brand">
                   {t(TYPE_KEY_MAP[email.type])}
                 </span>
                 <span className="text-xs text-content-faint">
@@ -62,7 +62,7 @@ export function SequencePreview({ sequence }: Props) {
                 {copiedIdx === email.email ? t('preview.copied') : t('preview.copy')}
               </button>
             </div>
-            <p className="text-sm font-semibold text-brand-50 mb-2">{email.subject}</p>
+            <p className="text-sm font-semibold text-content-primary mb-2">{email.subject}</p>
             <pre className="text-sm text-content-secondary whitespace-pre-wrap font-sans leading-relaxed">
               {email.body}
             </pre>

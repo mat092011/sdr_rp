@@ -32,10 +32,10 @@ export function CallHistoryPage() {
     <div className="max-w-3xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-brand-50">{t('report:history.title')}</h1>
-        <p className="text-sm text-brand-300 mt-1">
+        <h1 className="text-2xl font-bold text-content-primary">{t('report:history.title')}</h1>
+        <p className="text-sm text-content-muted mt-1">
           {t('report:history.subtitle')}
-          {data && <span className="ml-2 text-brand-400">{t('report:history.total', { count: data.total })}</span>}
+          {data && <span className="ml-2 text-brand">{t('report:history.total', { count: data.total })}</span>}
         </p>
       </div>
 
@@ -92,12 +92,12 @@ export function CallHistoryPage() {
             className="w-14 h-14 rounded-full flex items-center justify-center"
             style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
           >
-            <svg className="w-7 h-7 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-7 h-7 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
           </div>
-          <p className="text-sm text-brand-300">{t('report:history.empty')}</p>
-          <a href="/train" className="text-xs text-brand-400 hover:text-brand-300 transition-colors">
+          <p className="text-sm text-content-muted">{t('report:history.empty')}</p>
+          <a href="/train" className="text-xs text-brand hover:text-content-muted transition-colors">
             {t('report:history.emptyCta')}
           </a>
         </div>
@@ -117,16 +117,16 @@ export function CallHistoryPage() {
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-brand-300 transition-colors hover:text-brand-50"
+            className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-content-muted transition-colors hover:text-content-primary"
             style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
           >
             {t('report:history.prev')}
           </button>
-          <span className="text-xs text-brand-400">{page} / {totalPages}</span>
+          <span className="text-xs text-brand">{page} / {totalPages}</span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-brand-300 transition-colors hover:text-brand-50"
+            className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-content-muted transition-colors hover:text-content-primary"
             style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
           >
             {t('report:history.next')}

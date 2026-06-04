@@ -100,7 +100,7 @@ export function CampaignChatPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-brand-300 text-sm">
+      <div className="flex items-center justify-center min-h-screen text-content-muted text-sm">
         Loading campaign…
       </div>
     );
@@ -115,11 +115,11 @@ export function CampaignChatPage() {
       >
         <button
           onClick={() => navigate(id ? `/campaigns/${id}` : '/campaigns')}
-          className="text-brand-300 hover:text-brand-50 transition-colors"
+          className="text-content-muted hover:text-content-primary transition-colors"
         >
           ←
         </button>
-        <span className="text-sm font-medium text-brand-50 truncate">
+        <span className="text-sm font-medium text-content-primary truncate">
           {campaign?.name ?? 'Campaign'}
         </span>
         {isComplete && (
@@ -151,7 +151,7 @@ export function CampaignChatPage() {
             </div>
             <div
               style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
-              className="rounded-xl px-4 py-3 text-sm text-brand-300"
+              className="rounded-xl px-4 py-3 text-sm text-content-muted"
             >
               <span className="animate-pulse">Thinking…</span>
             </div>
@@ -203,7 +203,7 @@ export function CampaignChatPage() {
               placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
               rows={2}
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-              className="flex-1 rounded-xl px-4 py-3 text-sm text-brand-50 placeholder-[#4a6080] resize-none outline-none focus:border-brand-400/50 transition-colors"
+              className="flex-1 rounded-xl px-4 py-3 text-sm text-content-primary placeholder-[#4a6080] resize-none outline-none focus:border-brand-400/50 transition-colors"
             />
             <button
               onClick={() => handleSend()}

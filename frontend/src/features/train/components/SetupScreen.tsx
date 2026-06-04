@@ -70,13 +70,13 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
         {campaignId && (
           <Link
             to={`/campaigns/${campaignId}`}
-            className="inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-50 mb-3 transition-colors"
+            className="inline-flex items-center gap-1 text-sm text-content-muted hover:text-content-primary mb-3 transition-colors"
           >
             ← {t('setup.backToCampaign', { defaultValue: 'Back to campaign' })}
           </Link>
         )}
-        <h1 className="text-2xl font-bold text-brand-50">{t('setup.title')}</h1>
-        <p className="text-sm text-brand-300 mt-1">{t('setup.subtitle')}</p>
+        <h1 className="text-2xl font-bold text-content-primary">{t('setup.title')}</h1>
+        <p className="text-sm text-content-muted mt-1">{t('setup.subtitle')}</p>
         {campaignName && (
           <div
             style={{ background: 'rgba(0,180,100,0.08)', border: '1px solid rgba(0,180,100,0.2)' }}
@@ -93,7 +93,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
       <Card className="rounded-2xl p-6 space-y-6">
         {/* Call type */}
         <div>
-          <label className="block text-sm font-semibold text-brand-50 mb-2">{t('setup.callType')}</label>
+          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.callType')}</label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {ALL_CALL_TYPES.map((ct) => (
               <button
@@ -118,7 +118,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
             className="mt-3 rounded-xl px-4 py-3 space-y-2"
             style={{ background: 'rgb(var(--brand-600-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
           >
-            <p className="text-xs text-brand-300">{currentCallInfo.description}</p>
+            <p className="text-xs text-content-muted">{currentCallInfo.description}</p>
             <div className="flex flex-wrap gap-1.5">
               {currentCallInfo.pillars.map((pillar) => (
                 <span
@@ -181,7 +181,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
 
         {/* Prospect details */}
         <div>
-          <label className="block text-sm font-semibold text-brand-50 mb-2">
+          <label className="block text-sm font-semibold text-content-primary mb-2">
             {t('setup.prospectDetails')} <span className="text-content-faint font-normal">{t('setup.optional')}</span>
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -211,7 +211,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
 
         {/* Language */}
         <div>
-          <label className="block text-sm font-semibold text-brand-50 mb-2">{t('setup.language')}</label>
+          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.language')}</label>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}

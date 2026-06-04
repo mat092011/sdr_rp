@@ -17,16 +17,16 @@ export function TranscriptView({ transcript }: { transcript: TranscriptTurn[] })
     <div style={CARD_STYLE} className="rounded-2xl p-6">
       <button
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center justify-between text-sm font-semibold text-brand-50"
+        className="w-full flex items-center justify-between text-sm font-semibold text-content-primary"
       >
         <span>
           {expanded ? t('transcript.hide') : t('transcript.show')}
-          <span className="ml-2 text-xs font-normal text-brand-400">
+          <span className="ml-2 text-xs font-normal text-brand">
             {t('history.turns', { count: transcript.length })}
           </span>
         </span>
         <svg
-          className={`w-4 h-4 text-brand-400 transition-transform ${expanded ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-brand transition-transform ${expanded ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -42,7 +42,7 @@ export function TranscriptView({ transcript }: { transcript: TranscriptTurn[] })
               key={`${turn.timestamp}-${turn.role}-${i}`}
               className={`flex flex-col ${turn.role === 'rep' ? 'items-end' : 'items-start'}`}
             >
-              <span className="text-xs text-brand-400 mb-1 px-1">
+              <span className="text-xs text-brand mb-1 px-1">
                 {turn.role === 'rep' ? t('transcript.rep') : t('transcript.prospect')}
               </span>
               <div

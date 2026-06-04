@@ -69,10 +69,10 @@ export function ReportPage() {
   if (!callSession) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <p className="text-brand-300 text-sm mb-4">{t('report:empty')}</p>
+        <p className="text-content-muted text-sm mb-4">{t('report:empty')}</p>
         <button
           onClick={() => navigate('/train')}
-          className="text-sm font-medium text-brand-400 hover:text-brand-300 transition-colors"
+          className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
         >
           {t('report:startCall')}
         </button>
@@ -84,8 +84,8 @@ export function ReportPage() {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 flex flex-col items-center gap-4 text-center">
         <Spinner size="lg" />
-        <p className="text-sm text-brand-300">{t('report:loading')}</p>
-        <p className="text-xs text-brand-400">{t('report:loadingHint')}</p>
+        <p className="text-sm text-content-muted">{t('report:loading')}</p>
+        <p className="text-xs text-brand">{t('report:loadingHint')}</p>
       </div>
     );
   }
@@ -101,7 +101,7 @@ export function ReportPage() {
         </div>
         <button
           onClick={() => navigate('/train')}
-          className="text-sm font-medium text-brand-400 hover:text-brand-300 transition-colors"
+          className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
         >
           {t('report:backToTraining')}
         </button>
@@ -156,14 +156,14 @@ export function ReportPage() {
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-50">{t('report:title')}</h1>
-          <p className="text-sm text-brand-300 mt-1">
+          <h1 className="text-2xl font-bold text-content-primary">{t('report:title')}</h1>
+          <p className="text-sm text-content-muted mt-1">
             {t('report:subtitleTurns', { type: callTypeLabel, count: callSession.transcript.length })}
           </p>
         </div>
         <button
           onClick={() => navigate('/train')}
-          className="text-sm font-medium text-brand-300 hover:text-brand-50 transition-colors"
+          className="text-sm font-medium text-content-muted hover:text-content-primary transition-colors"
         >
           {t('report:newCall')}
         </button>
@@ -182,7 +182,7 @@ export function ReportPage() {
 
       {/* Pillar chart */}
       <div style={CARD_STYLE} className="rounded-2xl p-6">
-        <h2 className="text-sm font-semibold text-brand-50 mb-4">{t('report:performanceByPillar')}</h2>
+        <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:performanceByPillar')}</h2>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} barSize={36}>
@@ -212,7 +212,7 @@ export function ReportPage() {
 
       {/* Pillar details */}
       <div style={CARD_STYLE} className="rounded-2xl p-6">
-        <h2 className="text-sm font-semibold text-brand-50 mb-5">{t('report:pillarBreakdown')}</h2>
+        <h2 className="text-sm font-semibold text-content-primary mb-5">{t('report:pillarBreakdown')}</h2>
         <div className="space-y-5">
           {pillars.map((p) => (
             <ScoreBar key={p.key} label={p.label} score={p.data.score} feedback={p.data.feedback} />
@@ -246,12 +246,12 @@ export function ReportPage() {
 
       {/* Top improvements */}
       <div style={CARD_STYLE} className="rounded-2xl p-6">
-        <h2 className="text-sm font-semibold text-brand-50 mb-4">{t('report:topImprovements')}</h2>
+        <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:topImprovements')}</h2>
         <ol className="space-y-2">
           {report.topImprovements.map((item, i) => (
             <li key={i} className="flex gap-3 text-sm text-[#d0dcff]">
               <span
-                className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-brand-300"
+                className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-content-muted"
                 style={{ background: 'rgb(var(--brand-rgb) / 0.15)', border: '1px solid rgb(var(--brand-rgb) / 0.3)' }}
               >
                 {i + 1}
@@ -267,9 +267,9 @@ export function ReportPage() {
         className="rounded-2xl p-6"
         style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
       >
-        <p className="text-xs font-semibold text-brand-400 uppercase tracking-wide mb-1">{t('report:nextDrill')}</p>
-        <p className="text-sm font-semibold text-brand-50 mb-1">{report.nextDrill.name}</p>
-        <p className="text-sm text-brand-300">{report.nextDrill.description}</p>
+        <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-1">{t('report:nextDrill')}</p>
+        <p className="text-sm font-semibold text-content-primary mb-1">{report.nextDrill.name}</p>
+        <p className="text-sm text-content-muted">{report.nextDrill.description}</p>
         <button
           onClick={handlePracticeFromWorst}
           style={{ background: 'var(--brand-gradient)' }}

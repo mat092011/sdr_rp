@@ -27,7 +27,7 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold text-brand-50">{callLabel}</span>
+            <span className="text-sm font-semibold text-content-primary">{callLabel}</span>
             <span
               className="text-xs px-2 py-0.5 rounded-full"
               style={{ background: 'rgb(var(--brand-rgb) / 0.12)', color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
@@ -45,11 +45,11 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
             )}
           </div>
           <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-            <span className="text-xs text-brand-400">{date} · {time}</span>
-            <span className="text-xs text-brand-400">{t('report:history.turns', { count: turnCount })}</span>
-            <span className="text-xs text-brand-300">{t('report:history.warmth')} <WarmthDot score={callReport.warmthFinal} /></span>
+            <span className="text-xs text-brand">{date} · {time}</span>
+            <span className="text-xs text-brand">{t('report:history.turns', { count: turnCount })}</span>
+            <span className="text-xs text-content-muted">{t('report:history.warmth')} <WarmthDot score={callReport.warmthFinal} /></span>
             {callReport.report?.overallScore != null && (
-              <span className="text-xs text-brand-300">{t('report:history.score')} <span className="text-brand-50 font-medium">{callReport.report.overallScore}/100</span></span>
+              <span className="text-xs text-content-muted">{t('report:history.score')} <span className="text-content-primary font-medium">{callReport.report.overallScore}/100</span></span>
             )}
           </div>
         </div>
@@ -57,14 +57,14 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => navigate('/train')}
-            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-brand-300 hover:text-brand-50"
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-content-muted hover:text-content-primary"
             style={{ border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgb(var(--brand-rgb) / 0.06)' }}
           >
             {t('report:history.practice')}
           </button>
           <button
             onClick={() => setExpanded((v) => !v)}
-            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-brand-50"
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-content-primary"
             style={{
               background: expanded ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--brand-600-rgb) / 0.12)',
               border: '1px solid rgb(var(--accent-rgb) / 0.3)',

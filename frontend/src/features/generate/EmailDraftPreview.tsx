@@ -27,7 +27,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={() => void copy(text)}
-      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-brand-50"
+      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-content-primary"
       style={BTN_STYLE}
     >
       {copied ? (
@@ -57,7 +57,7 @@ function GmailButton({ text }: { text: string }) {
       href={gmailUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-brand-50"
+      className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors hover:text-content-primary"
       style={BTN_STYLE}
     >
       <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
@@ -127,7 +127,7 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
           <span className="text-sm font-medium text-content-secondary">{t('preview.touch', { index: index + 1 })}</span>
         </div>
         <svg
-          className={`w-4 h-4 text-brand-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-brand transition-transform ${isExpanded ? 'rotate-180' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -163,7 +163,7 @@ export function EmailDraftPreview({ content, framework }: Props) {
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-semibold text-brand-50">
+          <h3 className="text-sm font-semibold text-content-primary">
             {t('preview.sequenceHeader', { count: emails.length })}
           </h3>
           <CopyButton text={content} />

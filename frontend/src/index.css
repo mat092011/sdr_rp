@@ -40,8 +40,22 @@
   --brand-gradient: linear-gradient(135deg, #0033e6, #00b4ff);
 }
 
+/* Light theme — overrides structural surfaces + text only; brand/accent/semantic
+   vars stay (they read fine on a light background). Applied via the
+   `data-theme="light"` attribute set on <html> (boot script + ThemeContext). */
+:root[data-theme='light'] {
+  --surface-page: 247 249 252;   /* #f7f9fc */
+  --surface-card: 255 255 255;   /* translucent white via existing /0.6 alpha */
+  --surface-input: 241 245 250;  /* #f1f5fa */
+
+  --text-primary: 15 23 42;      /* slate-900 */
+  --text-secondary: 51 65 85;    /* slate-700 */
+  --text-muted: 71 85 105;       /* slate-600 */
+  --text-faint: 148 163 184;     /* slate-400 — input placeholder */
+}
+
 html, body {
-  background-color: #030b1a;
+  background-color: rgb(var(--surface-page));
 }
 
 /* Global scrollbar */

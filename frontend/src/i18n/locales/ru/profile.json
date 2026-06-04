@@ -57,7 +57,9 @@
   "preferences": {
     "title": "Предпочтения",
     "language": "Язык интерфейса",
-    "languageHint": "Язык интерфейса {{brand}}."
+    "languageHint": "Язык интерфейса {{brand}}.",
+    "theme": "Оформление",
+    "themeHint": "Переключение между светлой и тёмной темой."
   },
   "danger": {
     "title": "Опасная зона",

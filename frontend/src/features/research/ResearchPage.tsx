@@ -70,8 +70,8 @@ export function ResearchPage() {
     <div className="max-w-[min(1200px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-brand-50">{t('title')}</h1>
-          <p className="text-sm text-brand-300 mt-1">{t('subtitle')}</p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('title')}</h1>
+          <p className="text-sm text-content-muted mt-1">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
@@ -92,7 +92,7 @@ export function ResearchPage() {
           className="mb-6 rounded-xl px-4 py-3"
           style={{ background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.3)' }}
         >
-          <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
+          <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
             {t('campaignActive', { name: campaign.name })}
           </p>
           <p className="text-sm text-content-secondary">
@@ -106,7 +106,7 @@ export function ResearchPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-brand-300 mb-1">
+              <label className="block text-xs font-medium text-content-muted mb-1">
                 {t('form.company')} <span className="text-red-400">{t('form.required')}</span>
               </label>
               <input
@@ -119,7 +119,7 @@ export function ResearchPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-brand-300 mb-1">
+              <label className="block text-xs font-medium text-content-muted mb-1">
                 {t('form.prospectUrl')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
               </label>
               <input
@@ -191,7 +191,7 @@ export function ResearchPage() {
           {/* Company overview */}
           <div className={`${cardClass} rounded-2xl p-6`}>
             <div className="flex items-center gap-2 mb-3">
-              <h2 className="text-lg font-semibold text-brand-50">{result.company}</h2>
+              <h2 className="text-lg font-semibold text-content-primary">{result.company}</h2>
             </div>
             <p className="text-sm text-content-secondary leading-relaxed mb-3">{result.companyOverview}</p>
             {result.outreachAngle && (
@@ -199,7 +199,7 @@ export function ResearchPage() {
                 className="rounded-lg px-3 py-2"
                 style={{ background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.25)' }}
               >
-                <p className="text-xs font-semibold text-brand-300 uppercase tracking-wide mb-1">
+                <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
                   {t('result.recommendedAngle')}
                 </p>
                 <p className="text-sm text-content-secondary">{result.outreachAngle}</p>
@@ -211,7 +211,7 @@ export function ResearchPage() {
           {result.signals.length > 0 ? (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-brand-50">
+                <h3 className="text-sm font-semibold text-content-primary">
                   {t('result.signalsFound', { count: result.signals.length })}
                 </h3>
               </div>
@@ -222,7 +222,7 @@ export function ResearchPage() {
               </div>
             </div>
           ) : (
-            <div className={`${cardClass} text-center py-8 text-sm text-brand-400 rounded-xl`}>
+            <div className={`${cardClass} text-center py-8 text-sm text-brand rounded-xl`}>
               {t('result.noSignals')}
             </div>
           )}
@@ -237,10 +237,10 @@ export function ResearchPage() {
             border: '1px dashed rgb(var(--brand-rgb) / 0.25)',
           }}
         >
-          <svg className="w-8 h-8 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-8 h-8 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <p className="text-sm text-brand-400">{t('empty')}</p>
+          <p className="text-sm text-brand">{t('empty')}</p>
         </div>
       )}
     </div>

@@ -16,10 +16,10 @@ export function AssistantMessage({ content }: { content: string }) {
         className="flex-1 rounded-xl px-4 py-3 text-sm text-[#d0dcff] leading-relaxed"
       >
         {lines.map((line, i) => {
-          if (line.startsWith('## ')) return <p key={i} className="font-bold text-brand-50 mt-3 mb-1 first:mt-0">{line.slice(3)}</p>;
-          if (line.startsWith('# ')) return <p key={i} className="font-bold text-brand-50 text-base mt-3 mb-1 first:mt-0">{line.slice(2)}</p>;
-          if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-brand-400">{line.slice(2)}</p>;
-          if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-semibold text-brand-50">{line.slice(2, -2)}</p>;
+          if (line.startsWith('## ')) return <p key={i} className="font-bold text-content-primary mt-3 mb-1 first:mt-0">{line.slice(3)}</p>;
+          if (line.startsWith('# ')) return <p key={i} className="font-bold text-content-primary text-base mt-3 mb-1 first:mt-0">{line.slice(2)}</p>;
+          if (line.startsWith('- ') || line.startsWith('* ')) return <p key={i} className="pl-3 before:content-['•'] before:mr-2 before:text-brand">{line.slice(2)}</p>;
+          if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-semibold text-content-primary">{line.slice(2, -2)}</p>;
           if (line === '') return <div key={i} className="h-2" />;
           return <p key={i}>{line}</p>;
         })}

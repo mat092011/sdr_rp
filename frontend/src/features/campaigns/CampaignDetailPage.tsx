@@ -71,7 +71,7 @@ export function CampaignDetailPage() {
 
   if (isLoading || !campaign) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-brand-300 text-sm">
+      <div className="flex items-center justify-center min-h-screen text-content-muted text-sm">
         {t('loading')}
       </div>
     );
@@ -101,7 +101,7 @@ export function CampaignDetailPage() {
       {/* Back */}
       <button
         onClick={() => navigate('/campaigns')}
-        className="text-sm text-brand-300 hover:text-brand-50 mb-6 flex items-center gap-1 transition-colors"
+        className="text-sm text-content-muted hover:text-content-primary mb-6 flex items-center gap-1 transition-colors"
       >
         ← {t('detail.backToCampaigns')}
       </button>
@@ -114,7 +114,7 @@ export function CampaignDetailPage() {
           </div>
           <h1 className="text-xl font-bold text-content-primary break-words">{campaign.name}</h1>
           {campaign.goal && (
-            <p className="text-sm text-brand-300 mt-1">{campaign.goal}</p>
+            <p className="text-sm text-content-muted mt-1">{campaign.goal}</p>
           )}
         </div>
         <div className="flex gap-2 flex-wrap sm:flex-nowrap sm:flex-shrink-0">
@@ -137,7 +137,7 @@ export function CampaignDetailPage() {
           )}
           <button
             onClick={() => navigate(`/campaigns/${id}/chat`)}
-            className="px-3 py-1.5 text-xs text-brand-300 border border-brand-400/20 rounded-lg hover:text-brand-50 transition-colors"
+            className="px-3 py-1.5 text-xs text-content-muted border border-brand-400/20 rounded-lg hover:text-content-primary transition-colors"
           >
             {t('detail.viewChat')}
           </button>
@@ -151,8 +151,8 @@ export function CampaignDetailPage() {
           className="block mb-6 rounded-xl p-3 hover:opacity-90 transition-opacity"
           style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
         >
-          <p className="text-sm font-medium text-brand-50">{t('detail.refineWithAI')} →</p>
-          <p className="text-xs text-brand-300 mt-0.5">{t('detail.refineWithAISubtitle')}</p>
+          <p className="text-sm font-medium text-content-primary">{t('detail.refineWithAI')} →</p>
+          <p className="text-xs text-content-muted mt-0.5">{t('detail.refineWithAISubtitle')}</p>
         </Link>
       )}
 
@@ -209,8 +209,8 @@ export function CampaignDetailPage() {
                 <span className="text-xs px-2 py-0.5 rounded-full bg-[rgba(0,180,255,0.15)] text-[#00b4ff]">
                   {t('detail.research.primary')}
                 </span>
-                <span className="text-xs text-brand-300">{primaryResearch.targetCompany}</span>
-                <span className="text-xs text-brand-400 ml-auto">
+                <span className="text-xs text-content-muted">{primaryResearch.targetCompany}</span>
+                <span className="text-xs text-brand ml-auto">
                   {new Date(primaryResearch.createdAt).toLocaleDateString()}
                 </span>
               </div>
@@ -218,7 +218,7 @@ export function CampaignDetailPage() {
                 <p className="text-sm text-[#d0dcff] mt-2">{primaryResearch.overview}</p>
               )}
               {primaryResearch.signals.length > 0 && (
-                <ul className="text-xs text-brand-300 mt-2 space-y-1">
+                <ul className="text-xs text-content-muted mt-2 space-y-1">
                   {primaryResearch.signals.slice(0, 5).map((s, i) => (
                     <li key={i} className="line-clamp-1">• {(s as { summary?: string }).summary ?? JSON.stringify(s)}</li>
                   ))}
@@ -226,8 +226,8 @@ export function CampaignDetailPage() {
               )}
             </div>
             {research.length > 1 && (
-              <details className="text-xs text-brand-300">
-                <summary className="cursor-pointer hover:text-brand-50">
+              <details className="text-xs text-content-muted">
+                <summary className="cursor-pointer hover:text-content-primary">
                   {t('detail.research.history')} ({research.length - 1})
                 </summary>
                 <ul className="mt-2 space-y-1 pl-3">
@@ -241,20 +241,20 @@ export function CampaignDetailPage() {
             )}
             <Link
               to={`/research?campaignId=${id}`}
-              className="inline-block text-xs text-brand-400 hover:text-brand-300 transition-colors"
+              className="inline-block text-xs text-brand hover:text-content-muted transition-colors"
             >
               {t('detail.research.refresh')} →
             </Link>
           </div>
         ) : (
-          <p className="text-sm text-brand-300">{t('detail.research.noEntries')}</p>
+          <p className="text-sm text-content-muted">{t('detail.research.noEntries')}</p>
         )}
       </Section>
 
       {/* Calls list */}
       <Section title={t('detail.calls.title')}>
         {reports.length === 0 ? (
-          <p className="text-sm text-brand-300">{t('detail.calls.empty')}</p>
+          <p className="text-sm text-content-muted">{t('detail.calls.empty')}</p>
         ) : (
           <div className="space-y-3">
             {reports.map((r) => (
@@ -267,7 +267,7 @@ export function CampaignDetailPage() {
       {/* Emails list */}
       <Section title={t('detail.emails.title')}>
         {emails.length === 0 ? (
-          <p className="text-sm text-brand-300">{t('detail.emails.empty')}</p>
+          <p className="text-sm text-content-muted">{t('detail.emails.empty')}</p>
         ) : (
           <div className="space-y-3">
             {emails.map((e) => (
@@ -278,10 +278,10 @@ export function CampaignDetailPage() {
               >
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-brand-50 truncate">
+                    <p className="text-sm font-medium text-content-primary truncate">
                       {[e.prospectName, e.prospectCompany].filter(Boolean).join(' · ') || e.prospectCompany || '—'}
                     </p>
-                    <p className="text-xs text-brand-300">
+                    <p className="text-xs text-content-muted">
                       {t('detail.emails.framework')} {e.framework ?? '—'} · {new Date(e.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -299,11 +299,11 @@ export function CampaignDetailPage() {
         className="rounded-xl p-5 mb-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-brand-50">{t('detail.campaignBrief')}</h2>
+          <h2 className="text-sm font-semibold text-content-primary">{t('detail.campaignBrief')}</h2>
           {!editMode ? (
             <button
               onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}
-              className="text-xs text-brand-300 hover:text-brand-50 px-3 py-1 border border-brand-400/20 rounded-lg transition-colors"
+              className="text-xs text-content-muted hover:text-content-primary px-3 py-1 border border-brand-400/20 rounded-lg transition-colors"
             >
               {t('detail.edit')}
             </button>
@@ -311,7 +311,7 @@ export function CampaignDetailPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => { setLocalCtx(null); setEditMode(false); }}
-                className="text-xs text-brand-300 hover:text-brand-50 px-3 py-1 transition-colors"
+                className="text-xs text-content-muted hover:text-content-primary px-3 py-1 transition-colors"
               >
                 {t('cancel')}
               </button>
@@ -399,18 +399,18 @@ function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext
     .filter((g) => g.rows.length > 0);
 
   if (populated.length === 0) {
-    return <p className="text-sm text-brand-300">No context yet. Open the AI chat to build the brief.</p>;
+    return <p className="text-sm text-content-muted">No context yet. Open the AI chat to build the brief.</p>;
   }
 
   return (
     <div className="space-y-5 text-sm">
       {populated.map((group) => (
         <div key={group.title}>
-          <p className="text-xs uppercase tracking-wide text-brand-400 font-semibold mb-2">{group.title}</p>
+          <p className="text-xs uppercase tracking-wide text-brand font-semibold mb-2">{group.title}</p>
           <div className="space-y-2">
             {group.rows.map((row) => (
               <div key={row.label} className="flex gap-3">
-                <span className="text-brand-300 w-32 flex-shrink-0">{row.label}</span>
+                <span className="text-content-muted w-32 flex-shrink-0">{row.label}</span>
                 <span className="text-[#d0dcff] flex-1">{row.value}</span>
               </div>
             ))}
@@ -427,8 +427,8 @@ function MiniTile({ label, value }: { label: string; value: string }) {
       style={{ background: 'rgb(var(--surface-card) / 0.6)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
       className="rounded-xl p-3"
     >
-      <p className="text-xs text-brand-300">{label}</p>
-      <p className="text-lg font-semibold text-brand-50 mt-1">{value}</p>
+      <p className="text-xs text-content-muted">{label}</p>
+      <p className="text-lg font-semibold text-content-primary mt-1">{value}</p>
     </div>
   );
 }
@@ -439,7 +439,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
       className="rounded-xl p-5 mb-6"
     >
-      <h2 className="text-sm font-semibold text-brand-50 mb-3">{title}</h2>
+      <h2 className="text-sm font-semibold text-content-primary mb-3">{title}</h2>
       {children}
     </div>
   );
@@ -474,8 +474,8 @@ function ActionTile({
         </svg>
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-brand-50">{label}</p>
-        <p className="text-xs text-brand-300">{subtitle}</p>
+        <p className="text-sm font-semibold text-content-primary">{label}</p>
+        <p className="text-xs text-content-muted">{subtitle}</p>
       </div>
     </Link>
   );

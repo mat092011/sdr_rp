@@ -57,7 +57,9 @@
   "preferences": {
     "title": "Налаштування",
     "language": "Мова інтерфейсу",
-    "languageHint": "Мова інтерфейсу {{brand}}."
+    "languageHint": "Мова інтерфейсу {{brand}}.",
+    "theme": "Оформлення",
+    "themeHint": "Перемикання між світлою та темною темою."
   },
   "danger": {
     "title": "Небезпечна зона",

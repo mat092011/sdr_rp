@@ -57,7 +57,9 @@
   "preferences": {
     "title": "Preferences",
     "language": "Interface language",
-    "languageHint": "Language for the {{brand}} interface."
+    "languageHint": "Language for the {{brand}} interface.",
+    "theme": "Appearance",
+    "themeHint": "Switch between light and dark mode."
   },
   "danger": {
     "title": "Danger zone",

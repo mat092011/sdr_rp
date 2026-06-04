@@ -6,7 +6,7 @@ export function TalkRatioBar({ ratio }: { ratio: number }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between text-xs font-medium text-brand-300 mb-1">
+      <div className="flex items-center justify-between text-xs font-medium text-content-muted mb-1">
         <span>You ({repPct}%)</span>
         <span>Prospect ({prospectPct}%)</span>
       </div>
@@ -19,7 +19,7 @@ export function TalkRatioBar({ ratio }: { ratio: number }) {
           style={{ width: `${repPct}%`, background: fill }}
         />
       </div>
-      <p className="text-xs text-brand-300 mt-1">
+      <p className="text-xs text-content-muted mt-1">
         {isGood ? 'Good talk ratio — you are listening well.' : 'You are talking too much. Aim for under 50%.'}
       </p>
     </div>

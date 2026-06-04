@@ -32,7 +32,7 @@ export function DemoUsagePill({
       >
         {label}
       </div>
-      {hint && <p className="text-xs text-brand-400 mt-1">{hint}</p>}
+      {hint && <p className="text-xs text-brand mt-1">{hint}</p>}
     </>
   );
 }
