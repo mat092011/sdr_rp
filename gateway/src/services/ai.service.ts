@@ -217,9 +217,15 @@ export async function researchWithWebSearch(
     }
   }
 
+  const sources = [...sourceMap.values()];
+  logger.debug(
+    { count: sources.length, sample: sources.slice(0, 3).map((s) => s.url) },
+    'web_search citations collected',
+  );
+
   return {
     content: response.output_text ?? '',
-    sources: [...sourceMap.values()],
+    sources,
     incomplete: response.status === 'incomplete',
     tokensIn: response.usage?.input_tokens ?? 0,
     tokensOut: response.usage?.output_tokens ?? 0,

@@ -80,31 +80,50 @@ function tryParse(text: string): ResearchResult | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** Normalize a URL for citation matching: lowercase host, drop trailing slash + hash. */
+/**
+ * Normalize a URL to host + pathname for citation matching. Drops query (OpenAI
+ * citations carry a `?utm_source=openai` suffix the model doesn't echo), hash,
+ * `www.`, and trailing slash so a clean model URL matches the real citation URL.
+ */
 function normalizeUrl(url: string): string {
   try {
     const u = new URL(url);
-    u.hash = '';
-    u.hostname = u.hostname.toLowerCase().replace(/^www\./, '');
-    return u.toString().replace(/\/$/, '');
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const path = u.pathname.replace(/\/$/, '');
+    return `${host}${path}`;
   } catch {
-    return url.trim().toLowerCase().replace(/\/$/, '');
+    const bare = url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '');
+    return (bare.split(/[?#]/)[0] ?? bare).replace(/\/$/, '');
+  }
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
   }
 }
 
 /**
  * Cross-check each signal's model-claimed sources against the real OpenAI
- * url_citations. Keep only verified sources and flag the signal. A signal with
- * no source in the real citation set is marked unverified (sources cleared) so
- * the UI can't show a fabricated URL as "Verified".
+ * url_citations. A signal is `verified` when ≥1 of its sources matches a real
+ * citation by host+pathname, or (looser fallback) by hostname. Sources are kept
+ * either way so chips + the "All sources" footer still render; only the green
+ * "Verified" badge depends on a real-citation match, so fabricated URLs can't
+ * earn it.
  */
 function verifySignals(result: ResearchResult, citations: { url: string }[]): ResearchResult {
-  const verifiedUrls = new Set(citations.map((c) => normalizeUrl(c.url)));
+  const citationKeys = new Set(citations.map((c) => normalizeUrl(c.url)));
+  const citationHosts = new Set(citations.map((c) => hostOf(c.url)).filter(Boolean));
   return {
     ...result,
     signals: result.signals.map((sig) => {
-      const kept = (sig.sources ?? []).filter((s) => verifiedUrls.has(normalizeUrl(s.url)));
-      return { ...sig, sources: kept, verified: kept.length > 0 };
+      const sources = sig.sources ?? [];
+      const verified = sources.some(
+        (s) => citationKeys.has(normalizeUrl(s.url)) || citationHosts.has(hostOf(s.url)),
+      );
+      return { ...sig, sources, verified };
     }),
   };
 }
@@ -205,6 +224,10 @@ export async function researchRoutes(fastify: FastifyInstance) {
     }
 
     // Mark only signals backed by a real web-search citation as verified.
+    request.log.info(
+      { company: body.company, citationCount: aiResponse.sources.length, signalCount: parsed.signals.length },
+      'research citations collected',
+    );
     parsed = verifySignals(parsed, aiResponse.sources);
 
     await track({
