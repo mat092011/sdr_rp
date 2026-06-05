@@ -629,6 +629,59 @@ export const campaignApi = {
   },
 };
 
+// --- Problem report endpoints ---
+export type ProblemCategory = 'technical' | 'ai_behavior' | 'visual' | 'language';
+
+export interface ProblemReport {
+  id: string;
+  tenantId: string;
+  userId: string;
+  category: ProblemCategory;
+  description: string;
+  screenshotPath: string | null;
+  pageUrl: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  userEmail: string | null;
+  userName: string | null;
+  tenantName: string | null;
+  screenshotUrl: string | null;
+}
+
+export const problemReportsApi = {
+  // Submit a report. `form` is a FormData with category/description/pageUrl/metadata
+  // text fields and an optional `screenshot` image file (multipart, like transcribe).
+  create: async (form: FormData): Promise<{ id: string }> => {
+    const token = await getToken();
+    const res = await fetch(`${GATEWAY_URL}/problem-reports`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: form,
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+      throw new GatewayError(
+        res.status,
+        body.error?.code ?? 'PROBLEM_REPORT_ERROR',
+        body.error?.message ?? 'Failed to submit report',
+      );
+    }
+    return res.json() as Promise<{ id: string }>;
+  },
+
+  list: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{ data: ProblemReport[]; total: number; page: number; limit: number }>(
+      `/problem-reports${qs ? `?${qs}` : ''}`,
+    );
+  },
+
+  remove: (id: string) => gatewayFetch<void>(`/problem-reports/${id}`, { method: 'DELETE' }),
+};
+
 export type ChatStreamEvent =
   | { type: 'token'; text: string }
   | { type: 'done'; warmthDelta: number; prospectResponse: string; model: string }

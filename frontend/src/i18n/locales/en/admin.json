@@ -59,7 +59,8 @@
       "tenants": "Tenants",
       "users": "Users",
       "usage": "Usage",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "problemReports": "Problem Reports"
     },
     "promptCategories": {
       "train": "Train",

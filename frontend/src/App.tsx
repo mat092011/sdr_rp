@@ -16,6 +16,7 @@ import { UpgradeModal } from './components/UpgradeModal';
 import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
+import { ProblemReportButton } from './components/ProblemReportButton';
 import { SidebarProvider, useSidebar } from './contexts/SidebarContext';
 
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then(m => ({ default: m.LoginPage })));
@@ -131,6 +132,7 @@ function AppShellInner() {
       </main>
       <UpgradeModal />
       <TenantInactiveScreen />
+      {user && !HIDE_CHROME_PATHS.includes(location.pathname) && <ProblemReportButton />}
     </div>
   );
 }
