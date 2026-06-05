@@ -2,22 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
+import { capturedAuthParams } from '../../lib/inviteTokens';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { Spinner } from '../../components/ui';
 import { BRAND } from '../../i18n';
 
 type SessionState = 'pending' | 'ready' | 'invalid';
-
-function parseHash(hash: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  const trimmed = hash.startsWith('#') ? hash.slice(1) : hash;
-  if (!trimmed) return out;
-  for (const part of trimmed.split('&')) {
-    const [k, v] = part.split('=');
-    if (k) out[decodeURIComponent(k)] = decodeURIComponent(v ?? '');
-  }
-  return out;
-}
 
 export function AcceptInvitePage() {
   const { t } = useTranslation('auth');
@@ -28,17 +18,15 @@ export function AcceptInvitePage() {
   const [error, setError] = useState<string | null>(null);
   const [sessionState, setSessionState] = useState<SessionState>('pending');
 
-  // Capture hash synchronously during render — before Supabase's async detectSessionInUrl clears it
-  const [initialParams] = useState(() => parseHash(window.location.hash));
-
   useEffect(() => {
     let cancelled = false;
 
     async function bindInviteSession() {
-      const params = initialParams;
-      const accessToken = params.access_token;
-      const refreshToken = params.refresh_token;
-      const tokenType = params.type;
+      // Tokens are snapshotted at app entry (lib/inviteTokens) before Supabase's
+      // async detectSessionInUrl clears the hash — read from there, not the URL.
+      const accessToken = capturedAuthParams.access_token;
+      const refreshToken = capturedAuthParams.refresh_token;
+      const tokenType = capturedAuthParams.type;
 
       if (!accessToken || !refreshToken || tokenType !== 'invite') {
         if (!cancelled) setSessionState('invalid');
@@ -64,7 +52,7 @@ export function AcceptInvitePage() {
 
     void bindInviteSession();
     return () => { cancelled = true; };
-  }, [initialParams]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

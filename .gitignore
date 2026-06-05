@@ -25,3 +25,5 @@ train_prompts.dump.*
 gateway/scripts/fixtures/*.txt
 # local QA notes
 BUG_REPORT.md
+
+live_behavior_stress_test_report.md

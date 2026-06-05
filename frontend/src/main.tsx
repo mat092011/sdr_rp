@@ -4,9 +4,12 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
 import './i18n';
+import { captureAuthHashParams } from './lib/inviteTokens';
 
-// Must run before React renders — the <Navigate to="/generate"> route strips the hash
-// before AuthContext.useEffect can read it, so we rewrite the path here first.
+// Must run before React renders — Supabase's async detectSessionInUrl (and the
+// <Navigate> routes) clear the hash before the lazy-loaded auth pages can read it.
+// Snapshot the tokens synchronously here, then rewrite the path.
+captureAuthHashParams();
 const _h = new URLSearchParams(window.location.hash.slice(1));
 const _t = _h.get('type');
 if (_t === 'invite' && window.location.pathname !== '/accept-invite') {
