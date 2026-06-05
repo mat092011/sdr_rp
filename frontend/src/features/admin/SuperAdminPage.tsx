@@ -4,8 +4,9 @@ import { TenantsTab } from './components/TenantsTab';
 import { UsersTab } from './components/UsersTab';
 import { UsageTab } from './components/UsageTab';
 import { PromptsTab } from './components/PromptsTab';
+import { ProblemReportsTab } from './components/ProblemReportsTab';
 
-type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'prompts';
+type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'prompts' | 'problemReports';
 
 export function SuperAdminPage() {
   const { t } = useTranslation('admin');
@@ -16,6 +17,7 @@ export function SuperAdminPage() {
     { id: 'users', label: t('superAdmin.tabs.users') },
     { id: 'usage', label: t('superAdmin.tabs.usage') },
     { id: 'prompts', label: t('superAdmin.tabs.prompts') },
+    { id: 'problemReports', label: t('superAdmin.tabs.problemReports') },
   ];
 
   return (
@@ -43,6 +45,7 @@ export function SuperAdminPage() {
       {activeTab === 'users' && <UsersTab />}
       {activeTab === 'usage' && <UsageTab />}
       {activeTab === 'prompts' && <PromptsTab />}
+      {activeTab === 'problemReports' && <ProblemReportsTab />}
     </div>
   );
 }

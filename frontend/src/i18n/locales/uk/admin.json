@@ -59,7 +59,8 @@
       "tenants": "Робочі простори",
       "users": "Користувачі",
       "usage": "Використання",
-      "prompts": "Промпти"
+      "prompts": "Промпти",
+      "problemReports": "Повідомлення про проблеми"
     },
     "promptCategories": {
       "train": "Тренажер",

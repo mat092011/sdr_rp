@@ -59,7 +59,8 @@
       "tenants": "Рабочие пространства",
       "users": "Пользователи",
       "usage": "Использование",
-      "prompts": "Промпты"
+      "prompts": "Промпты",
+      "problemReports": "Сообщения о проблемах"
     },
     "promptCategories": {
       "train": "Тренажёр",
