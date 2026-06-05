@@ -8,6 +8,7 @@ import { ContextField } from './components/ContextField';
 import { TagsField } from './components/TagsField';
 import { StatusBadge } from './components/StatusBadge';
 import { HistoryCard } from '../dashboard/components/CallHistorySection';
+import { ApolloImportPanel } from './components/ApolloImportPanel';
 
 export function CampaignDetailPage() {
   const { t } = useTranslation('campaigns');
@@ -249,6 +250,11 @@ export function CampaignDetailPage() {
         ) : (
           <p className="text-sm text-content-muted">{t('detail.research.noEntries')}</p>
         )}
+      </Section>
+
+      {/* Apollo lead import */}
+      <Section title={t('detail.apollo.title')}>
+        <ApolloImportPanel campaign={campaign} />
       </Section>
 
       {/* Calls list */}

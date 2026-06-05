@@ -218,7 +218,7 @@ export async function updateUser(
 export async function getTenantAiKeyStatus(tenantId: string) {
   const { data, error } = await supabaseAdmin
     .from('tenant_ai_keys')
-    .select('openai_key_enc, gemini_key_enc, anthropic_key_enc')
+    .select('openai_key_enc, gemini_key_enc, anthropic_key_enc, apollo_key_enc')
     .eq('tenant_id', tenantId)
     .maybeSingle();
 
@@ -227,6 +227,7 @@ export async function getTenantAiKeyStatus(tenantId: string) {
     openai: !!(data as Record<string, unknown> | null)?.openai_key_enc,
     gemini: !!(data as Record<string, unknown> | null)?.gemini_key_enc,
     anthropic: !!(data as Record<string, unknown> | null)?.anthropic_key_enc,
+    apollo: !!(data as Record<string, unknown> | null)?.apollo_key_enc,
   };
 }
 
@@ -298,7 +299,7 @@ export async function assignOrphanedUser(
 
 export async function setTenantAiKeys(
   tenantId: string,
-  keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string },
+  keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string; apolloKey?: string },
 ) {
   const updates: Record<string, string | null> = {};
   if (keys.openaiKey !== undefined)
@@ -307,6 +308,8 @@ export async function setTenantAiKeys(
     updates.gemini_key_enc = keys.geminiKey ? encrypt(keys.geminiKey) : null;
   if (keys.anthropicKey !== undefined)
     updates.anthropic_key_enc = keys.anthropicKey ? encrypt(keys.anthropicKey) : null;
+  if (keys.apolloKey !== undefined)
+    updates.apollo_key_enc = keys.apolloKey ? encrypt(keys.apolloKey) : null;
 
   const { error } = await supabaseAdmin
     .from('tenant_ai_keys')

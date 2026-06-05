@@ -41,6 +41,7 @@
       "openai": "Ключ OpenAI API",
       "gemini": "Ключ Google Gemini API",
       "anthropic": "Ключ Anthropic API",
+      "apollo": "Ключ Apollo.io API",
       "save": "Зберегти ключі",
       "saving": "Збереження..."
     },

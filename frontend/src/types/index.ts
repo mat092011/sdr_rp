@@ -197,6 +197,32 @@ export interface CampaignEmail {
   createdAt: string;
 }
 
+// --- Apollo.io integration ---
+export interface ApolloLeadCandidate {
+  apolloPersonId: string | null;
+  fullName: string | null;
+  title: string | null;
+  company: string | null;
+  companyDomain: string | null;
+  linkedinUrl: string | null;
+  location: string | null;
+}
+
+export interface CampaignLead extends ApolloLeadCandidate {
+  id: string;
+  campaignId: string;
+  researchRunId: string | null;
+  createdAt: string;
+}
+
+export interface ApolloSearchResult {
+  leads: ApolloLeadCandidate[];
+  page: number;
+  perPage: number;
+  totalEntries: number;
+  totalPages: number;
+}
+
 export type SequenceEmailType = 'Problem Email' | 'Bubble Up' | 'Make It Real' | 'Second Problem' | 'Breakup';
 
 export interface SequenceEmail {

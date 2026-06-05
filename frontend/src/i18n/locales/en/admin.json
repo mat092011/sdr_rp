@@ -41,6 +41,7 @@
       "openai": "OpenAI API Key",
       "gemini": "Google Gemini API Key",
       "anthropic": "Anthropic API Key",
+      "apollo": "Apollo.io API Key",
       "save": "Save API Keys",
       "saving": "Saving..."
     },

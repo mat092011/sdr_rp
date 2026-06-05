@@ -31,6 +31,7 @@ export function TenantAdminPage() {
   const [openaiKey, setOpenaiKey] = useState('');
   const [geminiKey, setGeminiKey] = useState('');
   const [anthropicKey, setAnthropicKey] = useState('');
+  const [apolloKey, setApolloKey] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [keysSaved, setKeysSaved] = useState(false);
   const [keysError, setKeysError] = useState<string | null>(null);
@@ -92,6 +93,7 @@ export function TenantAdminPage() {
         openaiKey: openaiKey || undefined,
         geminiKey: geminiKey || undefined,
         anthropicKey: anthropicKey || undefined,
+        apolloKey: apolloKey || undefined,
       }),
     onSuccess: () => {
       setKeysSaved(true);
@@ -285,6 +287,7 @@ export function TenantAdminPage() {
               { id: 'openai', label: t('tenantAdmin.aiSettings.openai'), value: openaiKey, set: setOpenaiKey, placeholder: 'sk-...' },
               { id: 'gemini', label: t('tenantAdmin.aiSettings.gemini'), value: geminiKey, set: setGeminiKey, placeholder: 'AIza...' },
               { id: 'anthropic', label: t('tenantAdmin.aiSettings.anthropic'), value: anthropicKey, set: setAnthropicKey, placeholder: 'sk-ant-...' },
+              { id: 'apollo', label: t('tenantAdmin.aiSettings.apollo'), value: apolloKey, set: setApolloKey, placeholder: 'Apollo API key' },
             ].map(({ id, label, value, set, placeholder }) => (
               <div key={id}>
                 <label className="block text-sm font-medium text-content-secondary mb-1">{label}</label>

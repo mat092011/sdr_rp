@@ -23,6 +23,9 @@ import type {
   CampaignEmail,
   CampaignQuestion,
   SequenceEmail,
+  ApolloLeadCandidate,
+  ApolloSearchResult,
+  CampaignLead,
 } from '../types';
 
 const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL;
@@ -184,7 +187,7 @@ export const tenantApi = {
 
   setAiKeys: (
     tenantId: string,
-    keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string },
+    keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string; apolloKey?: string },
   ) =>
     gatewayFetch<{ success: boolean }>(`/tenants/${tenantId}/ai-keys`, {
       method: 'PUT',
@@ -192,7 +195,7 @@ export const tenantApi = {
     }),
 
   getAiKeyStatus: (tenantId: string) =>
-    gatewayFetch<{ openai: boolean; gemini: boolean; anthropic: boolean }>(
+    gatewayFetch<{ openai: boolean; gemini: boolean; anthropic: boolean; apollo: boolean }>(
       `/tenants/${tenantId}/ai-keys`,
     ),
 
@@ -434,6 +437,40 @@ export const aiApi = {
       reader.releaseLock();
     }
   },
+};
+
+// --- Apollo endpoints ---
+export interface ApolloSearchFilters {
+  titles?: string[];
+  industries?: string[];
+  companySizes?: string[];
+  locations?: string[];
+  domains?: string[];
+  page?: number;
+  perPage?: number;
+}
+
+export const apolloApi = {
+  search: (filters: ApolloSearchFilters) =>
+    gatewayFetch<ApolloSearchResult>('/apollo/search', {
+      method: 'POST',
+      body: JSON.stringify(filters),
+    }),
+
+  importLeads: (campaignId: string, leads: ApolloLeadCandidate[]) =>
+    gatewayFetch<{ data: CampaignLead[]; importedCount: number }>(
+      `/campaigns/${campaignId}/leads/import`,
+      { method: 'POST', body: JSON.stringify({ leads }) },
+    ),
+
+  listLeads: (campaignId: string) =>
+    gatewayFetch<{ data: CampaignLead[] }>(`/campaigns/${campaignId}/leads`),
+
+  linkResearchRun: (campaignId: string, leadId: string, researchRunId: string) =>
+    gatewayFetch<{ success: boolean }>(`/campaigns/${campaignId}/leads/${leadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ researchRunId }),
+    }),
 };
 
 // --- Usage endpoints ---

@@ -233,6 +233,7 @@ export async function aiKeyRoutes(fastify: FastifyInstance) {
       openaiKey: z.string().optional(),
       geminiKey: z.string().optional(),
       anthropicKey: z.string().optional(),
+      apolloKey: z.string().optional(),
     });
 
     const keys = schema.parse(request.body);
