@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { Campaign } from '../../../types';
 import { StatusBadge } from './StatusBadge';
+import { OutcomeBadge } from './OutcomeBadge';
 
 export function CampaignCard({
   campaign,
@@ -12,11 +13,10 @@ export function CampaignCard({
 }) {
   const navigate = useNavigate();
   const { t } = useTranslation('campaigns');
-  const isChat = !campaign.summary && campaign.status === 'draft';
-  const destination = isChat
-    ? `/campaigns/${campaign.id}/chat`
-    : `/campaigns/${campaign.id}`;
-  const ctaLabel = isChat ? t('card.continueBuilding') : t('card.viewCampaign');
+  // Research — not the AI chat — activates a campaign, so the card always opens the
+  // detail page. A still-draft campaign just hasn't been researched yet.
+  const destination = `/campaigns/${campaign.id}`;
+  const ctaLabel = campaign.status === 'draft' ? t('card.continueSetup') : t('card.viewCampaign');
 
   return (
     <div
@@ -25,8 +25,9 @@ export function CampaignCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center flex-wrap gap-2 mb-1">
             <StatusBadge status={campaign.status} />
+            {campaign.outcome && <OutcomeBadge outcome={campaign.outcome} />}
             <span className="text-xs text-content-muted">
               {new Date(campaign.updatedAt).toLocaleDateString()}
             </span>

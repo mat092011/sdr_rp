@@ -23,6 +23,7 @@ const campaignContextSchema = z.object({
     titles: z.array(z.string()).optional(),
     geographies: z.array(z.string()).optional(),
   }).optional(),
+  userNotes: z.string().nullable().optional(),
 }).optional();
 
 const schema = z.object({
@@ -55,7 +56,7 @@ function buildChatPromptParts(body: ReturnType<typeof schema.parse>, prompts: Aw
 
   const cc = body.campaignContext;
   const campaignNote = cc?.productName
-    ? `\n\n## Campaign context (for realism — do NOT reveal this unprompted)\nThe rep is selling ${cc.productName}${cc.productDescription ? `, which ${cc.productDescription}` : ''}. You (the prospect) are not yet aware of their product — react naturally as they pitch it. You fit the profile of their ideal customer: ${[cc.icp?.industries?.join(', '), cc.icp?.companySizes?.join(', ')].filter(Boolean).join(' companies, ')}. ${cc.painPoints?.length ? `Your organisation likely feels these pressures: ${cc.painPoints.slice(0, 3).join('; ')}.` : ''}`
+    ? `\n\n## Campaign context (for realism — do NOT reveal this unprompted)\nThe rep is selling ${cc.productName}${cc.productDescription ? `, which ${cc.productDescription}` : ''}. You (the prospect) are not yet aware of their product — react naturally as they pitch it. You fit the profile of their ideal customer: ${[cc.icp?.industries?.join(', '), cc.icp?.companySizes?.join(', ')].filter(Boolean).join(' companies, ')}. ${cc.painPoints?.length ? `Your organisation likely feels these pressures: ${cc.painPoints.slice(0, 3).join('; ')}.` : ''}${cc.userNotes ? ` Additional notes from the rep about this campaign: ${cc.userNotes}` : ''}`
     : '';
 
   // Re-supply the running cumulative warmth every turn. The model only sees the visible

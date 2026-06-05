@@ -37,8 +37,13 @@
     "active": "Active",
     "completed": "Completed"
   },
+  "outcome": {
+    "successful": "Successful",
+    "failed": "Failed"
+  },
   "card": {
     "continueBuilding": "Continue building",
+    "continueSetup": "Open campaign",
     "viewCampaign": "View campaign",
     "delete": "Delete"
   },
@@ -68,6 +73,28 @@
     "viewChat": "View AI chat",
     "refineWithAI": "Refine context with AI",
     "refineWithAISubtitle": "Optional: have the AI walk you through ICP, tone and objections.",
+    "talkToAI": {
+      "title": "Sharpen this campaign with AI",
+      "subtitle": "Chat through your ICP, tone and objections to enrich the context.",
+      "cta": "Start chat"
+    },
+    "notes": {
+      "title": "Your notes",
+      "placeholder": "Jot anything useful — context, reminders, angles. These also feed the AI.",
+      "save": "Save notes",
+      "saving": "Saving…"
+    },
+    "closedSummary": "Closing notes",
+    "close": {
+      "title": "Close this campaign",
+      "outcomeLabel": "How did it go?",
+      "successful": "Successful",
+      "failed": "Failed",
+      "commentLabel": "Comment",
+      "commentPlaceholder": "What worked, what didn't, key takeaways…",
+      "confirm": "Close campaign",
+      "cancel": "Cancel"
+    },
     "campaignBrief": "Campaign brief",
     "campaignContext": "Campaign context",
     "edit": "Edit",

@@ -24,6 +24,9 @@ const updateBodySchema = z.object({
   goal: z.string().min(1).max(2000).optional(),
   context: z.record(z.unknown()).optional(),
   confirmedAt: z.string().optional(),
+  outcome: z.enum(['successful', 'failed']).optional(),
+  closeComment: z.string().max(2000).optional(),
+  closedAt: z.string().optional(),
 });
 
 const listReportsQuerySchema = z.object({

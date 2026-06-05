@@ -63,6 +63,7 @@ export function TrainPage() {
         productDescription: campaign.context.productDescription,
         painPoints: campaign.context.painPoints,
         icp: campaign.context.icp,
+        userNotes: campaign.context.userNotes,
       }
     : undefined;
 

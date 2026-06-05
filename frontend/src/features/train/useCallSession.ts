@@ -8,6 +8,7 @@ export interface CampaignContext {
   productDescription?: string | null;
   painPoints?: string[];
   icp?: { industries?: string[]; companySizes?: string[]; titles?: string[]; geographies?: string[] };
+  userNotes?: string | null;
 }
 
 export interface CallConfig {

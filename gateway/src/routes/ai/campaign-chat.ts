@@ -57,6 +57,7 @@ function buildCollectedBlock(context: CampaignContext): string {
   if (context.commonObjections.length) collected.commonObjections = context.commonObjections;
   if (context.competitiveLandscape) collected.competitiveLandscape = context.competitiveLandscape;
   if (context.toneStyle) collected.toneStyle = context.toneStyle;
+  if (context.userNotes) collected.userNotes = context.userNotes;
 
   return Object.keys(collected).length ? JSON.stringify(collected, null, 2) : 'Nothing yet.';
 }
@@ -167,10 +168,16 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       campaignName = `${parsed.context.productName} Campaign`;
     }
 
+    // The brief-builder AI won't echo user-authored notes — preserve them across turns.
+    const mergedContext: CampaignContext = {
+      ...parsed.context,
+      userNotes: parsed.context.userNotes ?? campaign.context.userNotes,
+    };
+
     await updateCampaign(campaignId, request.tenant.id, {
       name: campaignName,
       goal: campaign.goal ?? message.slice(0, 500),
-      context: parsed.context,
+      context: mergedContext,
       chatHistory: finalHistory,
       ...(parsed.isComplete && !campaign.summary ? { summary: parsed.reply } : {}),
     });
@@ -190,7 +197,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     return reply.send({
       reply: parsed.reply,
       isComplete: parsed.isComplete,
-      context: parsed.context,
+      context: mergedContext,
       campaignName,
       question: parsed.isComplete ? undefined : validatedQuestion,
     });

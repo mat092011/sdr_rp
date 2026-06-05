@@ -27,3 +27,6 @@ gateway/scripts/fixtures/*.txt
 BUG_REPORT.md
 
 live_behavior_stress_test_report.md
+
+# Apollo integration feature tracker / handoff (local only)
+Apollo integration plan.md

@@ -21,7 +21,10 @@ export interface CampaignContext {
   commonObjections: string[];
   competitiveLandscape: string | null;
   toneStyle: string | null;
+  userNotes: string | null;
 }
+
+export type CampaignOutcome = 'successful' | 'failed';
 
 export type CampaignQuestionKind = 'single' | 'multi';
 
@@ -64,6 +67,9 @@ export interface Campaign {
   chatHistory: { role: 'user' | 'assistant'; content: string }[];
   summary: string | null;
   confirmedAt: string | null;
+  outcome: CampaignOutcome | null;
+  closeComment: string | null;
+  closedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -80,6 +86,7 @@ export const EMPTY_CONTEXT: CampaignContext = {
   commonObjections: [],
   competitiveLandscape: null,
   toneStyle: null,
+  userNotes: null,
 };
 
 function mapRow(row: Record<string, unknown>): Campaign {
@@ -90,10 +97,13 @@ function mapRow(row: Record<string, unknown>): Campaign {
     name: row.name as string,
     status: row.status as CampaignStatus,
     goal: (row.goal as string | null) ?? null,
-    context: (row.context as CampaignContext) ?? EMPTY_CONTEXT,
+    context: { ...EMPTY_CONTEXT, ...((row.context as Partial<CampaignContext> | null) ?? {}) },
     chatHistory: (row.chat_history as Campaign['chatHistory']) ?? [],
     summary: (row.summary as string | null) ?? null,
     confirmedAt: (row.confirmed_at as string | null) ?? null,
+    outcome: (row.outcome as CampaignOutcome | null) ?? null,
+    closeComment: (row.close_comment as string | null) ?? null,
+    closedAt: (row.closed_at as string | null) ?? null,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };
@@ -157,6 +167,9 @@ export async function updateCampaign(
     chatHistory: Campaign['chatHistory'];
     summary: string;
     confirmedAt: string;
+    outcome: CampaignOutcome | null;
+    closeComment: string | null;
+    closedAt: string | null;
   }>,
 ): Promise<Campaign> {
   const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -167,6 +180,9 @@ export async function updateCampaign(
   if (updates.chatHistory !== undefined) row.chat_history = updates.chatHistory;
   if (updates.summary !== undefined) row.summary = updates.summary;
   if (updates.confirmedAt !== undefined) row.confirmed_at = updates.confirmedAt;
+  if (updates.outcome !== undefined) row.outcome = updates.outcome;
+  if (updates.closeComment !== undefined) row.close_comment = updates.closeComment;
+  if (updates.closedAt !== undefined) row.closed_at = updates.closedAt;
 
   const { data, error } = await supabaseAdmin
     .from('campaigns')
@@ -238,6 +254,16 @@ export async function saveCampaignResearch(
     .single();
 
   if (error) throw error;
+
+  // Research is the activation signal: a campaign is only a draft until it has research.
+  // Lift draft → active here so it covers both the create wizard and later research runs.
+  await supabaseAdmin
+    .from('campaigns')
+    .update({ status: 'active', updated_at: new Date().toISOString() })
+    .eq('id', campaignId)
+    .eq('tenant_id', tenantId)
+    .eq('status', 'draft');
+
   return mapResearchRow(data as Record<string, unknown>);
 }
 

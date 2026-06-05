@@ -3,10 +3,11 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
-import type { Campaign, CampaignContext } from '../../types';
+import type { Campaign, CampaignContext, CampaignOutcome } from '../../types';
 import { ContextField } from './components/ContextField';
 import { TagsField } from './components/TagsField';
 import { StatusBadge } from './components/StatusBadge';
+import { OutcomeBadge } from './components/OutcomeBadge';
 import { HistoryCard } from '../dashboard/components/CallHistorySection';
 
 export function CampaignDetailPage() {
@@ -16,6 +17,7 @@ export function CampaignDetailPage() {
   const queryClient = useQueryClient();
   const [editMode, setEditMode] = useState(false);
   const [localCtx, setLocalCtx] = useState<CampaignContext | null>(null);
+  const [closeModalOpen, setCloseModalOpen] = useState(false);
 
   const { data: campaign, isLoading } = useQuery<Campaign>({
     queryKey: ['campaign', id],
@@ -54,11 +56,18 @@ export function CampaignDetailPage() {
   });
 
   const completeMutation = useMutation({
-    mutationFn: () => campaignApi.complete(id!),
+    mutationFn: (data: { outcome: CampaignOutcome; comment: string }) => campaignApi.complete(id!, data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
       void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      setCloseModalOpen(false);
     },
+  });
+
+  const notesMutation = useMutation({
+    mutationFn: (userNotes: string) =>
+      campaignApi.update(id!, { context: { ...campaign!.context, userNotes } }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['campaign', id] }),
   });
 
   const reopenMutation = useMutation({
@@ -109,8 +118,9 @@ export function CampaignDetailPage() {
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center flex-wrap gap-2 mb-1">
             <StatusBadge status={campaign.status} />
+            {campaign.outcome && <OutcomeBadge outcome={campaign.outcome} />}
           </div>
           <h1 className="text-xl font-bold text-content-primary break-words">{campaign.name}</h1>
           {campaign.goal && (
@@ -120,11 +130,10 @@ export function CampaignDetailPage() {
         <div className="flex gap-2 flex-wrap sm:flex-nowrap sm:flex-shrink-0">
           {!isCompleted ? (
             <button
-              onClick={() => completeMutation.mutate()}
-              disabled={completeMutation.isPending}
+              onClick={() => setCloseModalOpen(true)}
               className="px-3 py-1.5 text-xs text-[#c4b5fd] border border-[rgba(167,139,250,0.3)] rounded-lg hover:bg-[rgba(167,139,250,0.1)] transition-colors disabled:opacity-50"
             >
-              {completeMutation.isPending ? t('detail.marking') : t('detail.markComplete')}
+              {t('detail.markComplete')}
             </button>
           ) : (
             <button
@@ -144,15 +153,38 @@ export function CampaignDetailPage() {
         </div>
       </div>
 
-      {/* Refine with AI banner */}
-      {!campaign.summary && (
+      {/* Closed campaign outcome summary */}
+      {isCompleted && campaign.closeComment && (
+        <div
+          className="mb-6 rounded-xl p-4"
+          style={{ background: 'rgba(167,139,250,0.08)', border: '1px solid rgba(167,139,250,0.25)' }}
+        >
+          <p className="text-xs uppercase tracking-wide text-[#c4b5fd] font-semibold mb-1">
+            {t('detail.closedSummary')}
+          </p>
+          <p className="text-sm text-[#d0dcff] whitespace-pre-wrap">{campaign.closeComment}</p>
+        </div>
+      )}
+
+      {/* Talk to AI CTA — optional context enrichment (chat no longer gates activation) */}
+      {!isCompleted && (
         <Link
           to={`/campaigns/${id}/chat`}
-          className="block mb-6 rounded-xl p-3 hover:opacity-90 transition-opacity"
-          style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+          className="group flex items-center gap-3 mb-6 rounded-xl p-4 hover:opacity-95 transition-opacity"
+          style={{ background: 'var(--brand-gradient)' }}
         >
-          <p className="text-sm font-medium text-content-primary">{t('detail.refineWithAI')} →</p>
-          <p className="text-xs text-content-muted mt-0.5">{t('detail.refineWithAISubtitle')}</p>
+          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0">
+            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.8L3 20l1.3-3.9A7.96 7.96 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white">{t('detail.talkToAI.title')}</p>
+            <p className="text-xs text-white/80 mt-0.5">{t('detail.talkToAI.subtitle')}</p>
+          </div>
+          <span className="ml-auto text-white text-sm font-semibold whitespace-nowrap hidden sm:inline">
+            {t('detail.talkToAI.cta')} →
+          </span>
         </Link>
       )}
 
@@ -293,6 +325,14 @@ export function CampaignDetailPage() {
         )}
       </Section>
 
+      {/* User notes — free-form, always editable; also fed to the AI as context */}
+      <NotesSection
+        key={campaign.updatedAt}
+        initialNotes={campaign.context.userNotes ?? ''}
+        onSave={(notes) => notesMutation.mutate(notes)}
+        isSaving={notesMutation.isPending}
+      />
+
       {/* Campaign brief — single source of truth (read = grouped sections, edit = form) */}
       <div
         style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
@@ -347,6 +387,137 @@ export function CampaignDetailPage() {
         ) : (
           <BriefView campaign={campaign} ctx={ctx} />
         )}
+      </div>
+
+      {closeModalOpen && (
+        <CloseCampaignModal
+          onCancel={() => setCloseModalOpen(false)}
+          onConfirm={(outcome, comment) => completeMutation.mutate({ outcome, comment })}
+          isPending={completeMutation.isPending}
+        />
+      )}
+    </div>
+  );
+}
+
+function NotesSection({
+  initialNotes,
+  onSave,
+  isSaving,
+}: {
+  initialNotes: string;
+  onSave: (notes: string) => void;
+  isSaving: boolean;
+}) {
+  const { t } = useTranslation('campaigns');
+  const [notes, setNotes] = useState(initialNotes);
+  const dirty = notes !== initialNotes;
+
+  return (
+    <div
+      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
+      className="rounded-xl p-5 mb-6"
+    >
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h2 className="text-sm font-semibold text-content-primary">{t('detail.notes.title')}</h2>
+        <button
+          onClick={() => onSave(notes)}
+          disabled={!dirty || isSaving}
+          style={{ background: 'var(--brand-gradient)' }}
+          className="text-xs text-white px-3 py-1 rounded-lg disabled:opacity-40 transition-opacity"
+        >
+          {isSaving ? t('detail.notes.saving') : t('detail.notes.save')}
+        </button>
+      </div>
+      <textarea
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        placeholder={t('detail.notes.placeholder')}
+        rows={4}
+        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+        className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-[#4a6080] resize-y outline-none focus:border-brand-400/50 transition-colors"
+      />
+    </div>
+  );
+}
+
+function CloseCampaignModal({
+  onCancel,
+  onConfirm,
+  isPending,
+}: {
+  onCancel: () => void;
+  onConfirm: (outcome: CampaignOutcome, comment: string) => void;
+  isPending: boolean;
+}) {
+  const { t } = useTranslation('campaigns');
+  const [outcome, setOutcome] = useState<CampaignOutcome>('successful');
+  const [comment, setComment] = useState('');
+  const canConfirm = comment.trim().length > 0 && !isPending;
+
+  const options: { value: CampaignOutcome; label: string; activeStyle: string }[] = [
+    { value: 'successful', label: t('detail.close.successful'), activeStyle: 'bg-[rgba(0,180,100,0.15)] border-[#00c875] text-[#00c875]' },
+    { value: 'failed', label: t('detail.close.failed'), activeStyle: 'bg-[rgba(255,60,60,0.12)] border-[#ff6b6b] text-[#ff6b6b]' },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 px-4 py-6"
+      onClick={onCancel}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{ background: 'rgb(var(--surface-card))', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+        className="w-full max-w-md rounded-2xl p-5 space-y-4"
+      >
+        <h2 className="text-base font-semibold text-content-primary">{t('detail.close.title')}</h2>
+
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-content-muted">{t('detail.close.outcomeLabel')}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {options.map((o) => (
+              <button
+                key={o.value}
+                onClick={() => setOutcome(o.value)}
+                className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                  outcome === o.value ? o.activeStyle : 'border-brand-400/20 text-content-muted hover:text-content-primary'
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-content-muted">{t('detail.close.commentLabel')}</label>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder={t('detail.close.commentPlaceholder')}
+            rows={4}
+            autoFocus
+            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+            className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-[#4a6080] resize-none outline-none focus:border-brand-400/50 transition-colors"
+          />
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+          <button
+            onClick={onCancel}
+            className="px-4 py-2 rounded-lg text-sm text-content-muted hover:text-content-primary transition-colors"
+          >
+            {t('detail.close.cancel')}
+          </button>
+          <button
+            onClick={() => onConfirm(outcome, comment.trim())}
+            disabled={!canConfirm}
+            style={{ background: 'var(--brand-gradient)' }}
+            className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-40 transition-opacity"
+          >
+            {isPending ? t('detail.marking') : t('detail.close.confirm')}
+          </button>
+        </div>
       </div>
     </div>
   );
