@@ -270,12 +270,13 @@ export async function saveCampaignResearch(
 
   // Research is the activation signal: a campaign is only a draft until it has research.
   // Lift draft → active here so it covers both the create wizard and later research runs.
+  // Also lift any legacy 'confirmed' rows (that status is retired) to 'active'.
   await supabaseAdmin
     .from('campaigns')
     .update({ status: 'active', updated_at: new Date().toISOString() })
     .eq('id', campaignId)
     .eq('tenant_id', tenantId)
-    .eq('status', 'draft');
+    .in('status', ['draft', 'confirmed']);
 
   return mapResearchRow(data as Record<string, unknown>);
 }

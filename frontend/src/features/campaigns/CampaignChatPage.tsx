@@ -21,7 +21,6 @@ export function CampaignChatPage() {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isComplete, setIsComplete] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState<CampaignQuestion | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -70,18 +69,6 @@ export function CampaignChatPage() {
     },
   });
 
-  const confirmMutation = useMutation({
-    mutationFn: () =>
-      campaignApi.update(id!, {
-        status: 'confirmed',
-        confirmedAt: new Date().toISOString(),
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
-      navigate(`/campaigns/${id}`);
-    },
-  });
-
   const handleSend = (textArg?: string) => {
     const text = (textArg ?? input).trim();
     if (!text || chatMutation.isPending) return;
@@ -124,7 +111,7 @@ export function CampaignChatPage() {
         </span>
         {isComplete && (
           <span className="ml-auto text-xs text-[#00c875] bg-[rgba(0,200,117,0.12)] px-2 py-0.5 rounded-full">
-            Ready to confirm
+            {t('chat.complete.ready')}
           </span>
         )}
       </div>
@@ -168,58 +155,56 @@ export function CampaignChatPage() {
         <div ref={bottomRef} />
       </div>
 
-      {/* Confirm banner */}
+      {/* Context-ready strip — non-blocking: the campaign is already active, the user can
+          keep refining below or jump back to the campaign. */}
       {isComplete && (
         <div
           style={{ borderTop: '1px solid rgba(0,200,117,0.2)', background: 'rgba(0,200,117,0.06)' }}
           className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 max-w-3xl w-full mx-auto"
         >
           <p className="text-sm text-[#00c875]">
-            Campaign context complete — confirm to lock it in.
+            {t('chat.complete.banner')}
           </p>
           <button
-            onClick={() => { setConfirming(true); confirmMutation.mutate(); }}
-            disabled={confirming}
+            onClick={() => navigate(`/campaigns/${id}`)}
             style={{ background: 'linear-gradient(135deg, #00a060, #00c875)' }}
-            className="px-4 py-1.5 rounded-lg text-sm font-semibold text-white disabled:opacity-60 whitespace-nowrap self-start sm:self-auto"
+            className="px-4 py-1.5 rounded-lg text-sm font-semibold text-white whitespace-nowrap self-start sm:self-auto"
           >
-            {confirming ? 'Confirming…' : 'Confirm campaign'}
+            {t('chat.complete.backToCampaign')}
           </button>
         </div>
       )}
 
-      {/* Input */}
-      {!isComplete && (
-        <div
-          style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.9)' }}
-          className="px-4 py-3"
-        >
-          <div className="max-w-3xl mx-auto flex gap-3 items-end">
-            <textarea
-              ref={textareaRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
-              rows={2}
-              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-              className="flex-1 rounded-xl px-4 py-3 text-sm text-content-primary placeholder-content-faint resize-none outline-none focus:border-brand-400/50 transition-colors"
-            />
-            <button
-              onClick={() => handleSend()}
-              disabled={!input.trim() || chatMutation.isPending}
-              aria-label="Send message"
-              title="Send message"
-              style={{ background: 'var(--brand-gradient)' }}
-              className="px-4 py-3 rounded-xl text-white disabled:opacity-40 transition-opacity flex-shrink-0"
-            >
-              <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-              </svg>
-            </button>
-          </div>
+      {/* Input — always available so the conversation can continue, even after completion */}
+      <div
+        style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.9)' }}
+        className="px-4 py-3"
+      >
+        <div className="max-w-3xl mx-auto flex gap-3 items-end">
+          <textarea
+            ref={textareaRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
+            rows={2}
+            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+            className="flex-1 rounded-xl px-4 py-3 text-sm text-content-primary placeholder-content-faint resize-none outline-none focus:border-brand-400/50 transition-colors"
+          />
+          <button
+            onClick={() => handleSend()}
+            disabled={!input.trim() || chatMutation.isPending}
+            aria-label="Send message"
+            title="Send message"
+            style={{ background: 'var(--brand-gradient)' }}
+            className="px-4 py-3 rounded-xl text-white disabled:opacity-40 transition-opacity flex-shrink-0"
+          >
+            <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

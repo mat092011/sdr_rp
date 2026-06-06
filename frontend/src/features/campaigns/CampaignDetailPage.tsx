@@ -304,18 +304,23 @@ export function CampaignDetailPage() {
                 </ul>
               </details>
             )}
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {primaryResearch.researchRunId && (
                 <Link
                   to={`/research?runId=${primaryResearch.researchRunId}`}
-                  className="inline-block text-xs text-brand hover:text-content-primary transition-colors"
+                  style={{ background: 'rgb(var(--brand-rgb) / 0.12)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-brand px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
                 >
-                  {t('detail.research.viewFull')} →
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  {t('detail.research.viewFull')}
                 </Link>
               )}
               <Link
                 to={`/research?campaignId=${id}`}
-                className="inline-block text-xs text-brand hover:text-content-muted transition-colors"
+                className="inline-block text-xs text-content-muted hover:text-content-primary px-3 py-1.5 rounded-lg border border-brand-400/20 transition-colors"
               >
                 {t('detail.research.refresh')} →
               </Link>

@@ -69,10 +69,9 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     const campaign = await getCampaign(campaignId, request.tenant.id);
     if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
 
-    if (campaign.summary) {
-      // Already complete — just return the summary so the client can redirect
-      return reply.send({ reply: campaign.summary, isComplete: true, context: campaign.context });
-    }
+    // Note: even once the brief is complete (campaign.summary set) we keep processing
+    // messages so the user can return and keep refining the context. The summary is only
+    // written once below; subsequent turns just update `context`.
 
     const updatedHistory = [
       ...campaign.chatHistory,
@@ -174,12 +173,18 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       userNotes: parsed.context.userNotes ?? campaign.context.userNotes,
     };
 
+    // Completing the brief activates the campaign (draft/confirmed → active), matching
+    // the "research OR completed brief = active" model. Never touch a completed campaign.
+    const shouldActivate =
+      parsed.isComplete && (campaign.status === 'draft' || campaign.status === 'confirmed');
+
     await updateCampaign(campaignId, request.tenant.id, {
       name: campaignName,
       goal: campaign.goal ?? message.slice(0, 500),
       context: mergedContext,
       chatHistory: finalHistory,
       ...(parsed.isComplete && !campaign.summary ? { summary: parsed.reply } : {}),
+      ...(shouldActivate ? { status: 'active' as const } : {}),
     });
 
     await track({

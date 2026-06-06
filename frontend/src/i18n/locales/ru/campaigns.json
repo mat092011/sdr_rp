@@ -10,6 +10,11 @@
     "composer": {
       "placeholderDefault": "Введите ответ… (Enter — отправить, Shift+Enter — новая строка)",
       "placeholderWithQuestion": "Или введите свой ответ…"
+    },
+    "complete": {
+      "ready": "Контекст готов",
+      "banner": "Контекст кампании готов — продолжайте уточнять ниже или вернитесь к кампании.",
+      "backToCampaign": "К кампании"
     }
   },
   "title": "Кампании",

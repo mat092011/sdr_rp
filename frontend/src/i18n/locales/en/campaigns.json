@@ -10,6 +10,11 @@
     "composer": {
       "placeholderDefault": "Type your answer… (Enter to send, Shift+Enter for new line)",
       "placeholderWithQuestion": "Or type a different answer…"
+    },
+    "complete": {
+      "ready": "Context ready",
+      "banner": "Campaign context is ready — keep refining below or head back.",
+      "backToCampaign": "Back to campaign"
     }
   },
   "title": "Campaigns",
