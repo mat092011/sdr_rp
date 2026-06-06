@@ -50,7 +50,13 @@
     "continueBuilding": "Continue building",
     "continueSetup": "Open campaign",
     "viewCampaign": "View campaign",
-    "delete": "Delete"
+    "delete": "Delete",
+    "deleteConfirm": {
+      "title": "Delete this campaign?",
+      "body": "\"{{name}}\" and all its research, emails and calls will be permanently deleted. This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    }
   },
   "wizard": {
     "step1Title": "What is this campaign about?",
