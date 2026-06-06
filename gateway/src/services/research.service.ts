@@ -194,6 +194,16 @@ export async function getResearchRun(id: string, tenantId: string): Promise<Rese
   return mapRow(data as Record<string, unknown>);
 }
 
+export async function deleteResearchRun(id: string, tenantId: string): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from('research_runs')
+    .delete()
+    .eq('id', id)
+    .eq('tenant_id', tenantId);
+
+  if (error) throw error;
+}
+
 /** Escape LIKE/ILIKE wildcards so a company name is matched literally. */
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);

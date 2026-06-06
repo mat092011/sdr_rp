@@ -8,6 +8,7 @@ import {
   updateCampaign,
   deleteCampaign,
   listCampaignResearch,
+  deleteCampaignResearch,
   listCampaignEmails,
   listCampaignReports,
   type CampaignContext,
@@ -75,6 +76,14 @@ export async function campaignRoutes(fastify: FastifyInstance) {
     if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
     const entries = await listCampaignResearch(id, request.tenant.id);
     return reply.send(entries);
+  });
+
+  fastify.delete('/campaigns/:id/research/:entryId', async (request, reply) => {
+    const { id, entryId } = request.params as { id: string; entryId: string };
+    const campaign = await getCampaign(id, request.tenant.id);
+    if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
+    await deleteCampaignResearch(entryId, id, request.tenant.id);
+    return reply.status(204).send();
   });
 
   fastify.get('/campaigns/:id/emails', async (request, reply) => {

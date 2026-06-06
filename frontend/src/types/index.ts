@@ -189,6 +189,7 @@ export interface CampaignResearchEntry {
   overview: string | null;
   signals: Signal[];
   isPrimary: boolean;
+  researchRunId: string | null;
   createdAt: string;
 }
 

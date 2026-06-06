@@ -8,6 +8,7 @@ import { ContextField } from './components/ContextField';
 import { TagsField } from './components/TagsField';
 import { StatusBadge } from './components/StatusBadge';
 import { OutcomeBadge } from './components/OutcomeBadge';
+import { ConfirmDialog } from '../../components/ui';
 import { HistoryCard } from '../dashboard/components/CallHistorySection';
 
 export function CampaignDetailPage() {
@@ -18,6 +19,7 @@ export function CampaignDetailPage() {
   const [editMode, setEditMode] = useState(false);
   const [localCtx, setLocalCtx] = useState<CampaignContext | null>(null);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
+  const [researchDeleteTarget, setResearchDeleteTarget] = useState<string | null>(null);
 
   const { data: campaign, isLoading } = useQuery<Campaign>({
     queryKey: ['campaign', id],
@@ -68,6 +70,14 @@ export function CampaignDetailPage() {
     mutationFn: (userNotes: string) =>
       campaignApi.update(id!, { context: { ...campaign!.context, userNotes } }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['campaign', id] }),
+  });
+
+  const deleteResearchMutation = useMutation({
+    mutationFn: (entryId: string) => campaignApi.deleteResearch(id!, entryId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['campaign-research', id] });
+      setResearchDeleteTarget(null);
+    },
   });
 
   const reopenMutation = useMutation({
@@ -162,7 +172,7 @@ export function CampaignDetailPage() {
           <p className="text-xs uppercase tracking-wide text-[#c4b5fd] font-semibold mb-1">
             {t('detail.closedSummary')}
           </p>
-          <p className="text-sm text-[#d0dcff] whitespace-pre-wrap">{campaign.closeComment}</p>
+          <p className="text-sm text-content-secondary whitespace-pre-wrap">{campaign.closeComment}</p>
         </div>
       )}
 
@@ -247,7 +257,7 @@ export function CampaignDetailPage() {
                 </span>
               </div>
               {primaryResearch.overview && (
-                <p className="text-sm text-[#d0dcff] mt-2">{primaryResearch.overview}</p>
+                <p className="text-sm text-content-secondary mt-2">{primaryResearch.overview}</p>
               )}
               {primaryResearch.signals.length > 0 && (
                 <ul className="text-xs text-content-muted mt-2 space-y-1">
@@ -262,21 +272,54 @@ export function CampaignDetailPage() {
                 <summary className="cursor-pointer hover:text-content-primary">
                   {t('detail.research.history')} ({research.length - 1})
                 </summary>
-                <ul className="mt-2 space-y-1 pl-3">
+                <ul className="mt-2 space-y-1.5 pl-3">
                   {research.filter((r) => !r.isPrimary).map((r) => (
-                    <li key={r.id}>
-                      {r.targetCompany} — {new Date(r.createdAt).toLocaleDateString()}
+                    <li key={r.id} className="flex items-center gap-2">
+                      <span className="min-w-0 truncate">
+                        {r.targetCompany} — {new Date(r.createdAt).toLocaleDateString()}
+                      </span>
+                      <span className="ml-auto flex items-center gap-2 flex-shrink-0">
+                        {r.researchRunId && (
+                          <Link
+                            to={`/research?runId=${r.researchRunId}`}
+                            className="text-brand hover:text-content-primary transition-colors"
+                          >
+                            {t('detail.research.viewFull')}
+                          </Link>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setResearchDeleteTarget(r.id)}
+                          aria-label={t('detail.research.deleteEntry')}
+                          title={t('detail.research.deleteEntry')}
+                          className="text-content-faint hover:text-red-400 transition-colors"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </span>
                     </li>
                   ))}
                 </ul>
               </details>
             )}
-            <Link
-              to={`/research?campaignId=${id}`}
-              className="inline-block text-xs text-brand hover:text-content-muted transition-colors"
-            >
-              {t('detail.research.refresh')} →
-            </Link>
+            <div className="flex items-center gap-4">
+              {primaryResearch.researchRunId && (
+                <Link
+                  to={`/research?runId=${primaryResearch.researchRunId}`}
+                  className="inline-block text-xs text-brand hover:text-content-primary transition-colors"
+                >
+                  {t('detail.research.viewFull')} →
+                </Link>
+              )}
+              <Link
+                to={`/research?campaignId=${id}`}
+                className="inline-block text-xs text-brand hover:text-content-muted transition-colors"
+              >
+                {t('detail.research.refresh')} →
+              </Link>
+            </div>
           </div>
         ) : (
           <p className="text-sm text-content-muted">{t('detail.research.noEntries')}</p>
@@ -318,7 +361,7 @@ export function CampaignDetailPage() {
                     </p>
                   </div>
                 </div>
-                <pre className="text-xs text-[#d0dcff] whitespace-pre-wrap font-sans">{e.content}</pre>
+                <pre className="text-xs text-content-secondary whitespace-pre-wrap font-sans">{e.content}</pre>
               </div>
             ))}
           </div>
@@ -396,6 +439,18 @@ export function CampaignDetailPage() {
           isPending={completeMutation.isPending}
         />
       )}
+
+      {researchDeleteTarget && (
+        <ConfirmDialog
+          title={t('detail.research.deleteConfirm.title')}
+          body={t('detail.research.deleteConfirm.body')}
+          confirmLabel={t('detail.research.deleteConfirm.confirm')}
+          cancelLabel={t('detail.research.deleteConfirm.cancel')}
+          isPending={deleteResearchMutation.isPending}
+          onConfirm={() => deleteResearchMutation.mutate(researchDeleteTarget)}
+          onCancel={() => setResearchDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }
@@ -435,7 +490,7 @@ function NotesSection({
         placeholder={t('detail.notes.placeholder')}
         rows={4}
         style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-        className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-[#4a6080] resize-y outline-none focus:border-brand-400/50 transition-colors"
+        className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint resize-y outline-none focus:border-brand-400/50 transition-colors"
       />
     </div>
   );
@@ -498,7 +553,7 @@ function CloseCampaignModal({
             rows={4}
             autoFocus
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-            className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-[#4a6080] resize-none outline-none focus:border-brand-400/50 transition-colors"
+            className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint resize-none outline-none focus:border-brand-400/50 transition-colors"
           />
         </div>
 
@@ -582,7 +637,7 @@ function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext
             {group.rows.map((row) => (
               <div key={row.label} className="flex gap-3">
                 <span className="text-content-muted w-32 flex-shrink-0">{row.label}</span>
-                <span className="text-[#d0dcff] flex-1">{row.value}</span>
+                <span className="text-content-secondary flex-1">{row.value}</span>
               </div>
             ))}
           </div>

@@ -121,6 +121,14 @@
       "primary": "Primary",
       "history": "Past research",
       "refresh": "Refresh research",
+      "viewFull": "View full research",
+      "deleteEntry": "Delete research",
+      "deleteConfirm": {
+        "title": "Delete this research?",
+        "body": "This removes the saved research entry from the campaign. This cannot be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
+      },
       "noEntries": "No research saved yet. Click \"Find prospects\" above to run research for this campaign."
     },
     "calls": {

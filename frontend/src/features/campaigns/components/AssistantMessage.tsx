@@ -13,7 +13,7 @@ export function AssistantMessage({ content }: { content: string }) {
       </div>
       <div
         style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
-        className="flex-1 rounded-xl px-4 py-3 text-sm text-[#d0dcff] leading-relaxed"
+        className="flex-1 rounded-xl px-4 py-3 text-sm text-content-secondary leading-relaxed"
       >
         {lines.map((line, i) => {
           if (line.startsWith('## ')) return <p key={i} className="font-bold text-content-primary mt-3 mb-1 first:mt-0">{line.slice(3)}</p>;

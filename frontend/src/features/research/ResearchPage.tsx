@@ -7,7 +7,7 @@ import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass, inputClass } from '../../lib/styles';
-import { DemoUsagePill } from '../../components/ui';
+import { DemoUsagePill, ConfirmDialog } from '../../components/ui';
 import type { ResearchResult, ResearchRun, Signal } from '../../types';
 
 // Stage labels cycled while a research request is in flight (perceived progress).
@@ -49,11 +49,16 @@ export function ResearchPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const campaignId = searchParams.get('campaignId') ?? undefined;
+  const runId = searchParams.get('runId') ?? undefined;
   const [company, setCompany] = useState('');
   const [prospectName, setProspectName] = useState('');
   const [prospectUrl, setProspectUrl] = useState('');
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [stageIdx, setStageIdx] = useState(0);
+  // The run currently shown in the detail view (id + campaign link), so we can
+  // gate the Delete button: only standalone runs are deletable here.
+  const [focusedRun, setFocusedRun] = useState<{ id: string; campaignId: string | null } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string } | null>(null);
 
   const { data: campaign } = useQuery({
     queryKey: qk.campaign(campaignId!),
@@ -74,6 +79,22 @@ export function ResearchPage() {
     queryFn: () => aiApi.researchHistoryGrouped({ limit: 8 }),
   });
 
+  // Deep link: /research?runId=<id> opens that run's full detail.
+  const { data: deepRun } = useQuery({
+    queryKey: qk.researchRun(runId!),
+    queryFn: () => aiApi.researchRun(runId!),
+    enabled: !!runId,
+  });
+
+  useEffect(() => {
+    if (!deepRun) return;
+    setCompany(deepRun.targetCompany);
+    setProspectName(deepRun.prospectName ?? '');
+    setProspectUrl(deepRun.prospectUrl ?? '');
+    setResult(runToResult(deepRun));
+    setFocusedRun({ id: deepRun.id, campaignId: deepRun.campaignId });
+  }, [deepRun]);
+
   const researchesUsedToday = (usageSummary?.today as { signals_researched?: number } | null)?.signals_researched ?? 0;
   const demoResearchLimit = tenant?.demoLimits?.researchesPerDay ?? 5;
 
@@ -89,8 +110,22 @@ export function ResearchPage() {
       }),
     onSuccess: (data) => {
       setResult(data.data);
+      setFocusedRun(data.runId ? { id: data.runId, campaignId: campaignId ?? null } : null);
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
       void queryClient.invalidateQueries({ queryKey: qk.researchHistoryGrouped });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => aiApi.deleteResearch(id),
+    onSuccess: (_data, id) => {
+      void queryClient.invalidateQueries({ queryKey: qk.researchHistoryGrouped });
+      setDeleteTarget(null);
+      if (focusedRun?.id === id) {
+        setResult(null);
+        setFocusedRun(null);
+        if (runId) navigate(campaignId ? `/research?campaignId=${campaignId}` : '/research');
+      }
     },
   });
 
@@ -120,6 +155,13 @@ export function ResearchPage() {
     setProspectName(run.prospectName ?? '');
     setProspectUrl(run.prospectUrl ?? '');
     setResult(runToResult(run));
+    setFocusedRun({ id: run.id, campaignId: run.campaignId });
+  };
+
+  const handleBack = () => {
+    setResult(null);
+    setFocusedRun(null);
+    if (runId) navigate(campaignId ? `/research?campaignId=${campaignId}` : '/research');
   };
 
   const handleUseSignal = (signal: Signal) => {
@@ -282,6 +324,29 @@ export function ResearchPage() {
       {/* Results */}
       {result && !researchMutation.isPending && (
         <div className="space-y-4">
+          {/* Detail toolbar: back to the list + (standalone runs) delete */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={handleBack}
+              className="text-sm text-content-muted hover:text-content-primary flex items-center gap-1 transition-colors"
+            >
+              ← {t('result.back')}
+            </button>
+            {focusedRun && focusedRun.campaignId === null && (
+              <button
+                type="button"
+                onClick={() => setDeleteTarget({ id: focusedRun.id })}
+                className="text-sm text-content-muted hover:text-red-400 flex items-center gap-1 transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                {t('result.delete')}
+              </button>
+            )}
+          </div>
+
           {/* Company overview */}
           <div className={`${cardClass} rounded-2xl p-6`}>
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -373,17 +438,34 @@ export function ResearchPage() {
               <h3 className="text-sm font-semibold text-content-primary mb-3">{t('history.title')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {history.data.map((group) => (
-                  <button
+                  <div
                     key={group.latest.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => handleOpenRun(group.latest)}
-                    className={`${cardClass} rounded-xl p-4 text-left transition-all hover:opacity-80`}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleOpenRun(group.latest); } }}
+                    className={`${cardClass} rounded-xl p-4 text-left transition-all hover:opacity-80 cursor-pointer`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="text-sm font-medium text-content-primary truncate">{group.company}</span>
-                      <span className="text-xs text-content-faint flex-shrink-0">
-                        {new Date(group.latest.createdAt).toLocaleDateString()}
-                      </span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="text-xs text-content-faint">
+                          {new Date(group.latest.createdAt).toLocaleDateString()}
+                        </span>
+                        {group.latest.campaignId === null && (
+                          <button
+                            type="button"
+                            aria-label={t('history.delete')}
+                            title={t('history.delete')}
+                            onClick={(e) => { e.stopPropagation(); setDeleteTarget({ id: group.latest.id }); }}
+                            className="text-content-faint hover:text-red-400 transition-colors"
+                          >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <p className="text-xs text-content-muted">
@@ -398,12 +480,24 @@ export function ResearchPage() {
                         </span>
                       )}
                     </div>
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>
           )}
         </>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={t('deleteConfirm.title')}
+          body={t('deleteConfirm.body')}
+          confirmLabel={t('deleteConfirm.confirm')}
+          cancelLabel={t('deleteConfirm.cancel')}
+          isPending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+          onCancel={() => setDeleteTarget(null)}
+        />
       )}
     </div>
   );

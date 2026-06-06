@@ -203,7 +203,7 @@ export function CampaignChatPage() {
               placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
               rows={2}
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-              className="flex-1 rounded-xl px-4 py-3 text-sm text-content-primary placeholder-[#4a6080] resize-none outline-none focus:border-brand-400/50 transition-colors"
+              className="flex-1 rounded-xl px-4 py-3 text-sm text-content-primary placeholder-content-faint resize-none outline-none focus:border-brand-400/50 transition-colors"
             />
             <button
               onClick={() => handleSend()}

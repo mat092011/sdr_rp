@@ -128,7 +128,7 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
             disabled={disabled}
             placeholder={t('chat.choice.customPlaceholder')}
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
-            className="flex-1 rounded-lg px-3 py-1.5 text-sm text-content-primary placeholder-[#4a6080] outline-none focus:border-brand-400/[45%] transition-colors"
+            className="flex-1 rounded-lg px-3 py-1.5 text-sm text-content-primary placeholder-content-faint outline-none focus:border-brand-400/[45%] transition-colors"
           />
           <button
             type="button"

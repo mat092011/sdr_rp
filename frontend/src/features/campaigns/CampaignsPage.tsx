@@ -324,7 +324,7 @@ function Field({
   multiline?: boolean;
 }) {
   const sharedClass =
-    'w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-[#4a6080] outline-none focus:border-brand-400/50 transition-colors';
+    'w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint outline-none focus:border-brand-400/50 transition-colors';
   const sharedStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' };
   return (
     <div className="space-y-1">

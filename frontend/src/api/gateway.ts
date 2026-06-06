@@ -302,6 +302,9 @@ export const aiApi = {
 
   researchRun: (id: string) => gatewayFetch<ResearchRun>(`/ai/research/${id}`),
 
+  deleteResearch: (id: string) =>
+    gatewayFetch<void>(`/ai/research/${id}`, { method: 'DELETE' }),
+
   chat: (data: ChatRequestBody) =>
     gatewayFetch<{ prospectResponse: string; warmthDelta: number; model: string }>('/ai/chat', {
       method: 'POST',
@@ -643,6 +646,9 @@ export const campaignApi = {
       `/campaigns/${id}/reports${qs ? `?${qs}` : ''}`,
     );
   },
+
+  deleteResearch: (campaignId: string, entryId: string) =>
+    gatewayFetch<void>(`/campaigns/${campaignId}/research/${entryId}`, { method: 'DELETE' }),
 };
 
 // --- Problem report endpoints ---

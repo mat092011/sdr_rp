@@ -1,5 +1,6 @@
 export { Spinner, LoadingBlock } from './Spinner';
 export { Modal } from './Modal';
+export { ConfirmDialog } from './ConfirmDialog';
 export { FormError } from './FormError';
 export { Badge } from './Badge';
 export { Card } from './Card';

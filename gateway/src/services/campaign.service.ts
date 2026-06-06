@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../lib/supabase.js';
+import { createAppError } from '../types/index.js';
 import type { CampaignEmail, CampaignResearchEntry, CampaignStatus } from '../types/index.js';
 
 export interface CampaignIcp {
@@ -197,6 +198,15 @@ export async function updateCampaign(
 }
 
 export async function deleteCampaign(id: string, tenantId: string): Promise<void> {
+  // A campaign's research belongs to the campaign lifecycle: drop the standalone
+  // research_runs too (campaign_research cascades via FK) so they don't linger in
+  // "Recent research" as orphans after the campaign is gone.
+  await supabaseAdmin
+    .from('research_runs')
+    .delete()
+    .eq('campaign_id', id)
+    .eq('tenant_id', tenantId);
+
   const { error } = await supabaseAdmin
     .from('campaigns')
     .delete()
@@ -217,6 +227,7 @@ function mapResearchRow(row: Record<string, unknown>): CampaignResearchEntry {
     overview: (row.overview as string | null) ?? null,
     signals: (row.signals as unknown[]) ?? [],
     isPrimary: row.is_primary as boolean,
+    researchRunId: (row.research_run_id as string | null) ?? null,
     createdAt: row.created_at as string,
   };
 }
@@ -229,6 +240,7 @@ export async function saveCampaignResearch(
     prospectUrl: string | null;
     overview: string | null;
     signals: unknown[];
+    researchRunId?: string | null;
   },
 ): Promise<CampaignResearchEntry> {
   // Demote the existing primary, then insert the new one as primary.
@@ -249,6 +261,7 @@ export async function saveCampaignResearch(
       overview: payload.overview,
       signals: payload.signals,
       is_primary: true,
+      research_run_id: payload.researchRunId ?? null,
     })
     .select('*')
     .single();
@@ -281,6 +294,39 @@ export async function listCampaignResearch(
 
   if (error) throw error;
   return (data ?? []).map((r) => mapResearchRow(r as Record<string, unknown>));
+}
+
+/**
+ * Delete a superseded (non-primary) campaign research entry. The primary entry is
+ * tied to the campaign lifecycle and can only be removed by deleting the campaign,
+ * so attempting to delete it is rejected.
+ */
+export async function deleteCampaignResearch(
+  entryId: string,
+  campaignId: string,
+  tenantId: string,
+): Promise<void> {
+  const { data: entry, error: fetchError } = await supabaseAdmin
+    .from('campaign_research')
+    .select('id, is_primary')
+    .eq('id', entryId)
+    .eq('campaign_id', campaignId)
+    .eq('tenant_id', tenantId)
+    .single();
+
+  if (fetchError || !entry) throw createAppError('NOT_FOUND', 'Research entry not found', 404);
+  if ((entry as { is_primary: boolean }).is_primary) {
+    throw createAppError('VALIDATION', 'The primary research cannot be deleted on its own', 400);
+  }
+
+  const { error } = await supabaseAdmin
+    .from('campaign_research')
+    .delete()
+    .eq('id', entryId)
+    .eq('campaign_id', campaignId)
+    .eq('tenant_id', tenantId);
+
+  if (error) throw error;
 }
 
 // ─── Campaign Emails ────────────────────────────────────────────────────────

@@ -28,6 +28,7 @@
   },
   "history": {
     "title": "Recent research",
+    "delete": "Delete research",
     "signalCount_one": "{{count}} signal",
     "signalCount_few": "{{count}} signals",
     "signalCount_many": "{{count}} signals",
@@ -38,6 +39,8 @@
     "researchCount_other": "{{count}} researches"
   },
   "result": {
+    "back": "Back to recent research",
+    "delete": "Delete",
     "recommendedAngle": "Recommended angle",
     "asOf": "as of {{date}}",
     "signalsFound_one": "{{count}} buying signal found",
@@ -45,6 +48,12 @@
     "signalsFound_many": "{{count}} buying signals found",
     "signalsFound_other": "{{count}} buying signals found",
     "noSignals": "No buying signals found for this company."
+  },
+  "deleteConfirm": {
+    "title": "Delete this research?",
+    "body": "This permanently removes the research run and its signals. This cannot be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel"
   },
   "empty": "Enter a company name above to surface buying signals",
   "signal": {
