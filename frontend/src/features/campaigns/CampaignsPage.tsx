@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { campaignApi, aiApi } from '../../api/gateway';
-import { Spinner } from '../../components/ui';
+import { Spinner, ConfirmDialog } from '../../components/ui';
 import type { Campaign, CampaignStatus } from '../../types';
 import { CampaignCard } from './components/CampaignCard';
 
@@ -19,6 +19,7 @@ export function CampaignsPage() {
   const initialTab: Tab = searchParams.get('tab') === 'history' ? 'history' : 'active';
   const [tab, setTab] = useState<Tab>(initialTab);
   const [wizardOpen, setWizardOpen] = useState(searchParams.get('new') === '1');
+  const [deleteTarget, setDeleteTarget] = useState<Campaign | null>(null);
 
   useEffect(() => {
     if (searchParams.get('new') === '1' && !wizardOpen) setWizardOpen(true);
@@ -39,7 +40,10 @@ export function CampaignsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => campaignApi.delete(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      setDeleteTarget(null);
+    },
   });
 
   const switchTab = (next: Tab) => {
@@ -108,10 +112,22 @@ export function CampaignsPage() {
             <CampaignCard
               key={c.id}
               campaign={c}
-              onDelete={(id) => deleteMutation.mutate(id)}
+              onDelete={(id) => setDeleteTarget(campaigns.find((x) => x.id === id) ?? null)}
             />
           ))}
         </div>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={t('card.deleteConfirm.title')}
+          body={t('card.deleteConfirm.body', { name: deleteTarget.name })}
+          confirmLabel={t('card.deleteConfirm.confirm')}
+          cancelLabel={t('card.deleteConfirm.cancel')}
+          isPending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+          onCancel={() => setDeleteTarget(null)}
+        />
       )}
     </div>
   );
@@ -324,7 +340,7 @@ function Field({
   multiline?: boolean;
 }) {
   const sharedClass =
-    'w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-[#4a6080] outline-none focus:border-brand-400/50 transition-colors';
+    'w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint outline-none focus:border-brand-400/50 transition-colors';
   const sharedStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' };
   return (
     <div className="space-y-1">

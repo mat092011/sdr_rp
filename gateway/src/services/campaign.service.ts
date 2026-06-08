@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../lib/supabase.js';
+import { createAppError } from '../types/index.js';
 import type { CampaignEmail, CampaignResearchEntry, CampaignStatus } from '../types/index.js';
 
 export interface CampaignIcp {
@@ -21,7 +22,10 @@ export interface CampaignContext {
   commonObjections: string[];
   competitiveLandscape: string | null;
   toneStyle: string | null;
+  userNotes: string | null;
 }
+
+export type CampaignOutcome = 'successful' | 'failed';
 
 export type CampaignQuestionKind = 'single' | 'multi';
 
@@ -64,6 +68,9 @@ export interface Campaign {
   chatHistory: { role: 'user' | 'assistant'; content: string }[];
   summary: string | null;
   confirmedAt: string | null;
+  outcome: CampaignOutcome | null;
+  closeComment: string | null;
+  closedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -80,6 +87,7 @@ export const EMPTY_CONTEXT: CampaignContext = {
   commonObjections: [],
   competitiveLandscape: null,
   toneStyle: null,
+  userNotes: null,
 };
 
 function mapRow(row: Record<string, unknown>): Campaign {
@@ -90,10 +98,13 @@ function mapRow(row: Record<string, unknown>): Campaign {
     name: row.name as string,
     status: row.status as CampaignStatus,
     goal: (row.goal as string | null) ?? null,
-    context: (row.context as CampaignContext) ?? EMPTY_CONTEXT,
+    context: { ...EMPTY_CONTEXT, ...((row.context as Partial<CampaignContext> | null) ?? {}) },
     chatHistory: (row.chat_history as Campaign['chatHistory']) ?? [],
     summary: (row.summary as string | null) ?? null,
     confirmedAt: (row.confirmed_at as string | null) ?? null,
+    outcome: (row.outcome as CampaignOutcome | null) ?? null,
+    closeComment: (row.close_comment as string | null) ?? null,
+    closedAt: (row.closed_at as string | null) ?? null,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };
@@ -157,6 +168,9 @@ export async function updateCampaign(
     chatHistory: Campaign['chatHistory'];
     summary: string;
     confirmedAt: string;
+    outcome: CampaignOutcome | null;
+    closeComment: string | null;
+    closedAt: string | null;
   }>,
 ): Promise<Campaign> {
   const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -167,6 +181,9 @@ export async function updateCampaign(
   if (updates.chatHistory !== undefined) row.chat_history = updates.chatHistory;
   if (updates.summary !== undefined) row.summary = updates.summary;
   if (updates.confirmedAt !== undefined) row.confirmed_at = updates.confirmedAt;
+  if (updates.outcome !== undefined) row.outcome = updates.outcome;
+  if (updates.closeComment !== undefined) row.close_comment = updates.closeComment;
+  if (updates.closedAt !== undefined) row.closed_at = updates.closedAt;
 
   const { data, error } = await supabaseAdmin
     .from('campaigns')
@@ -181,6 +198,15 @@ export async function updateCampaign(
 }
 
 export async function deleteCampaign(id: string, tenantId: string): Promise<void> {
+  // A campaign's research belongs to the campaign lifecycle: drop the standalone
+  // research_runs too (campaign_research cascades via FK) so they don't linger in
+  // "Recent research" as orphans after the campaign is gone.
+  await supabaseAdmin
+    .from('research_runs')
+    .delete()
+    .eq('campaign_id', id)
+    .eq('tenant_id', tenantId);
+
   const { error } = await supabaseAdmin
     .from('campaigns')
     .delete()
@@ -201,6 +227,7 @@ function mapResearchRow(row: Record<string, unknown>): CampaignResearchEntry {
     overview: (row.overview as string | null) ?? null,
     signals: (row.signals as unknown[]) ?? [],
     isPrimary: row.is_primary as boolean,
+    researchRunId: (row.research_run_id as string | null) ?? null,
     createdAt: row.created_at as string,
   };
 }
@@ -213,6 +240,7 @@ export async function saveCampaignResearch(
     prospectUrl: string | null;
     overview: string | null;
     signals: unknown[];
+    researchRunId?: string | null;
   },
 ): Promise<CampaignResearchEntry> {
   // Demote the existing primary, then insert the new one as primary.
@@ -233,11 +261,23 @@ export async function saveCampaignResearch(
       overview: payload.overview,
       signals: payload.signals,
       is_primary: true,
+      research_run_id: payload.researchRunId ?? null,
     })
     .select('*')
     .single();
 
   if (error) throw error;
+
+  // Research is the activation signal: a campaign is only a draft until it has research.
+  // Lift draft → active here so it covers both the create wizard and later research runs.
+  // Also lift any legacy 'confirmed' rows (that status is retired) to 'active'.
+  await supabaseAdmin
+    .from('campaigns')
+    .update({ status: 'active', updated_at: new Date().toISOString() })
+    .eq('id', campaignId)
+    .eq('tenant_id', tenantId)
+    .in('status', ['draft', 'confirmed']);
+
   return mapResearchRow(data as Record<string, unknown>);
 }
 
@@ -255,6 +295,39 @@ export async function listCampaignResearch(
 
   if (error) throw error;
   return (data ?? []).map((r) => mapResearchRow(r as Record<string, unknown>));
+}
+
+/**
+ * Delete a superseded (non-primary) campaign research entry. The primary entry is
+ * tied to the campaign lifecycle and can only be removed by deleting the campaign,
+ * so attempting to delete it is rejected.
+ */
+export async function deleteCampaignResearch(
+  entryId: string,
+  campaignId: string,
+  tenantId: string,
+): Promise<void> {
+  const { data: entry, error: fetchError } = await supabaseAdmin
+    .from('campaign_research')
+    .select('id, is_primary')
+    .eq('id', entryId)
+    .eq('campaign_id', campaignId)
+    .eq('tenant_id', tenantId)
+    .single();
+
+  if (fetchError || !entry) throw createAppError('NOT_FOUND', 'Research entry not found', 404);
+  if ((entry as { is_primary: boolean }).is_primary) {
+    throw createAppError('VALIDATION', 'The primary research cannot be deleted on its own', 400);
+  }
+
+  const { error } = await supabaseAdmin
+    .from('campaign_research')
+    .delete()
+    .eq('id', entryId)
+    .eq('campaign_id', campaignId)
+    .eq('tenant_id', tenantId);
+
+  if (error) throw error;
 }
 
 // ─── Campaign Emails ────────────────────────────────────────────────────────

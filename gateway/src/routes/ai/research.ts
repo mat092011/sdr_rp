@@ -12,6 +12,7 @@ import {
   listResearchRuns,
   listResearchGroups,
   getResearchRun,
+  deleteResearchRun,
   getRecentResearchForCompany,
   type ResearchRun,
 } from '../../services/research.service.js';
@@ -199,6 +200,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
               prospectUrl: cached.prospectUrl,
               overview: cached.overview,
               signals: cached.signals,
+              researchRunId: cached.id,
             });
           } catch (err) {
             request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign research (cache hit)');
@@ -286,8 +288,9 @@ export async function researchRoutes(fastify: FastifyInstance) {
     });
 
     // Persist standalone history (always) + campaign asset (when in a campaign).
+    let savedRunId: string | null = null;
     try {
-      await saveResearchRun(tenant.id, user.id, {
+      const savedRun = await saveResearchRun(tenant.id, user.id, {
         targetCompany: parsed.company || body.company,
         prospectUrl: body.prospectUrl ?? null,
         prospectName: body.prospectName ?? null,
@@ -299,6 +302,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
         model: aiResponse.model,
         asOf: parsed.asOf ?? null,
       });
+      savedRunId = savedRun.id;
     } catch (err) {
       request.log.error({ err }, 'failed to persist research run');
     }
@@ -310,13 +314,14 @@ export async function researchRoutes(fastify: FastifyInstance) {
           prospectUrl: body.prospectUrl ?? null,
           overview: parsed.companyOverview || null,
           signals: parsed.signals,
+          researchRunId: savedRunId,
         });
       } catch (err) {
         request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign research');
       }
     }
 
-    return reply.send({ data: parsed, model: aiResponse.model, sources: aiResponse.sources });
+    return reply.send({ data: parsed, model: aiResponse.model, sources: aiResponse.sources, runId: savedRunId ?? undefined });
   });
 
   // GET /ai/research/history — current user's past research runs, newest first
@@ -345,5 +350,12 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const run = await getResearchRun(id, request.tenant.id);
     if (!run) throw createAppError('NOT_FOUND', 'Research run not found', 404);
     return reply.send(run);
+  });
+
+  // DELETE /ai/research/:id — remove a past research run
+  fastify.delete('/ai/research/:id', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    await deleteResearchRun(id, request.tenant.id);
+    return reply.status(204).send();
   });
 }

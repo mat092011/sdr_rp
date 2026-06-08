@@ -10,6 +10,11 @@
     "composer": {
       "placeholderDefault": "Type your answer… (Enter to send, Shift+Enter for new line)",
       "placeholderWithQuestion": "Or type a different answer…"
+    },
+    "complete": {
+      "ready": "Context ready",
+      "banner": "Campaign context is ready — keep refining below or head back.",
+      "backToCampaign": "Back to campaign"
     }
   },
   "title": "Campaigns",
@@ -37,10 +42,21 @@
     "active": "Active",
     "completed": "Completed"
   },
+  "outcome": {
+    "successful": "Successful",
+    "failed": "Failed"
+  },
   "card": {
     "continueBuilding": "Continue building",
+    "continueSetup": "Open campaign",
     "viewCampaign": "View campaign",
-    "delete": "Delete"
+    "delete": "Delete",
+    "deleteConfirm": {
+      "title": "Delete this campaign?",
+      "body": "\"{{name}}\" and all its research, emails and calls will be permanently deleted. This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    }
   },
   "wizard": {
     "step1Title": "What is this campaign about?",
@@ -68,6 +84,28 @@
     "viewChat": "View AI chat",
     "refineWithAI": "Refine context with AI",
     "refineWithAISubtitle": "Optional: have the AI walk you through ICP, tone and objections.",
+    "talkToAI": {
+      "title": "Sharpen this campaign with AI",
+      "subtitle": "Chat through your ICP, tone and objections to enrich the context.",
+      "cta": "Start chat"
+    },
+    "notes": {
+      "title": "Your notes",
+      "placeholder": "Jot anything useful — context, reminders, angles. These also feed the AI.",
+      "save": "Save notes",
+      "saving": "Saving…"
+    },
+    "closedSummary": "Closing notes",
+    "close": {
+      "title": "Close this campaign",
+      "outcomeLabel": "How did it go?",
+      "successful": "Successful",
+      "failed": "Failed",
+      "commentLabel": "Comment",
+      "commentPlaceholder": "What worked, what didn't, key takeaways…",
+      "confirm": "Close campaign",
+      "cancel": "Cancel"
+    },
     "campaignBrief": "Campaign brief",
     "campaignContext": "Campaign context",
     "edit": "Edit",
@@ -94,6 +132,14 @@
       "primary": "Primary",
       "history": "Past research",
       "refresh": "Refresh research",
+      "viewFull": "View full research",
+      "deleteEntry": "Delete research",
+      "deleteConfirm": {
+        "title": "Delete this research?",
+        "body": "This removes the saved research entry from the campaign. This cannot be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
+      },
       "noEntries": "No research saved yet. Click \"Find prospects\" above to run research for this campaign."
     },
     "apollo": {

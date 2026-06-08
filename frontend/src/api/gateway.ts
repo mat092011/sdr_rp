@@ -19,6 +19,7 @@ import type {
   Campaign,
   CampaignContext,
   CampaignStatus,
+  CampaignOutcome,
   CampaignResearchEntry,
   CampaignEmail,
   CampaignQuestion,
@@ -236,6 +237,7 @@ export interface ChatRequestBody {
     productDescription?: string | null;
     painPoints?: string[];
     icp?: { industries?: string[]; companySizes?: string[]; titles?: string[]; geographies?: string[] };
+    userNotes?: string | null;
   };
   campaignId?: string;
 }
@@ -302,6 +304,9 @@ export const aiApi = {
   },
 
   researchRun: (id: string) => gatewayFetch<ResearchRun>(`/ai/research/${id}`),
+
+  deleteResearch: (id: string) =>
+    gatewayFetch<void>(`/ai/research/${id}`, { method: 'DELETE' }),
 
   chat: (data: ChatRequestBody) =>
     gatewayFetch<{ prospectResponse: string; warmthDelta: number; model: string }>('/ai/chat', {
@@ -621,7 +626,16 @@ export const campaignApi = {
 
   update: (
     id: string,
-    data: Partial<{ name: string; status: CampaignStatus; goal: string; context: Partial<CampaignContext>; confirmedAt: string }>,
+    data: Partial<{
+      name: string;
+      status: CampaignStatus;
+      goal: string;
+      context: Partial<CampaignContext>;
+      confirmedAt: string;
+      outcome: CampaignOutcome;
+      closeComment: string;
+      closedAt: string;
+    }>,
   ) =>
     gatewayFetch<Campaign>(`/campaigns/${id}`, {
       method: 'PATCH',
@@ -637,10 +651,15 @@ export const campaignApi = {
       { method: 'POST', body: JSON.stringify(data) },
     ),
 
-  complete: (id: string) =>
+  complete: (id: string, data: { outcome: CampaignOutcome; comment: string }) =>
     gatewayFetch<Campaign>(`/campaigns/${id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ status: 'completed' }),
+      body: JSON.stringify({
+        status: 'completed',
+        outcome: data.outcome,
+        closeComment: data.comment,
+        closedAt: new Date().toISOString(),
+      }),
     }),
 
   reopen: (id: string) =>
@@ -664,6 +683,9 @@ export const campaignApi = {
       `/campaigns/${id}/reports${qs ? `?${qs}` : ''}`,
     );
   },
+
+  deleteResearch: (campaignId: string, entryId: string) =>
+    gatewayFetch<void>(`/campaigns/${campaignId}/research/${entryId}`, { method: 'DELETE' }),
 };
 
 // --- Problem report endpoints ---

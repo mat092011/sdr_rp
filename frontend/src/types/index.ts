@@ -149,7 +149,10 @@ export interface CampaignContext {
   commonObjections: string[];
   competitiveLandscape: string | null;
   toneStyle: string | null;
+  userNotes: string | null;
 }
+
+export type CampaignOutcome = 'successful' | 'failed';
 
 export type CampaignQuestionKind = 'single' | 'multi';
 
@@ -171,6 +174,9 @@ export interface Campaign {
   chatHistory: { role: 'user' | 'assistant'; content: string }[];
   summary: string | null;
   confirmedAt: string | null;
+  outcome: CampaignOutcome | null;
+  closeComment: string | null;
+  closedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -183,6 +189,7 @@ export interface CampaignResearchEntry {
   overview: string | null;
   signals: Signal[];
   isPrimary: boolean;
+  researchRunId: string | null;
   createdAt: string;
 }
 

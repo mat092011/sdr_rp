@@ -11,6 +11,7 @@ export interface CampaignResearchEntry {
   overview: string | null;
   signals: unknown[];
   isPrimary: boolean;
+  researchRunId: string | null;
   createdAt: string;
 }
 
