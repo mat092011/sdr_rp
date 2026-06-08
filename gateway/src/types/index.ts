@@ -86,6 +86,8 @@ export interface UsageEventMetadata {
   charCount?: number;
   voice?: string;
   campaignId?: string;
+  leadCount?: number;
+  source?: string;
 }
 
 export type EventType =
@@ -97,9 +99,50 @@ export type EventType =
   | 'call_completed'
   | 'transcription'
   | 'tts_generated'
-  | 'campaign_chat';
+  | 'campaign_chat'
+  | 'leads_imported';
 
-export type FeatureType = 'generate' | 'sequences' | 'research' | 'train' | 'campaign';
+export type FeatureType = 'generate' | 'sequences' | 'research' | 'train' | 'campaign' | 'apollo';
+
+// ─── Apollo.io integration ──────────────────────────────────────────────────
+
+// A person candidate returned from Apollo people search, normalized to the
+// fields we need for import + research. No email/phone reveal at MVP.
+export interface ApolloLeadCandidate {
+  apolloPersonId: string | null;
+  fullName: string | null;
+  title: string | null;
+  company: string | null;
+  companyDomain: string | null;
+  linkedinUrl: string | null;
+  location: string | null;
+}
+
+// A persisted Apollo lead inside a campaign (campaign_leads table).
+export interface CampaignLead extends ApolloLeadCandidate {
+  id: string;
+  campaignId: string;
+  researchRunId: string | null;
+  createdAt: string;
+}
+
+export interface ApolloSearchFilters {
+  titles?: string[];
+  industries?: string[];
+  companySizes?: string[];
+  locations?: string[];
+  domains?: string[];
+  page?: number;
+  perPage?: number;
+}
+
+export interface ApolloSearchResult {
+  leads: ApolloLeadCandidate[];
+  page: number;
+  perPage: number;
+  totalEntries: number;
+  totalPages: number;
+}
 
 export interface SequenceEmail {
   email: number;

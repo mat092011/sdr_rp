@@ -142,6 +142,27 @@
       },
       "noEntries": "No research saved yet. Click \"Find prospects\" above to run research for this campaign."
     },
+    "apollo": {
+      "title": "Apollo leads",
+      "intro": "Search people in Apollo.io by your ICP and import them as leads, then run research on each. Requires an Apollo API key set in Admin → AI Settings.",
+      "titles": "Job titles",
+      "industries": "Industries / keywords",
+      "locations": "Locations",
+      "domains": "Company domains",
+      "companySize": "Company size",
+      "search": "Search Apollo",
+      "searching": "Searching…",
+      "searchError": "Apollo search failed.",
+      "resultsCount": "{{count}} people found",
+      "importSelected": "Import selected ({{count}})",
+      "importError": "Import failed.",
+      "imported": "Imported leads",
+      "noLeads": "No leads imported yet.",
+      "research": "Research",
+      "researching": "Researching…",
+      "researched": "Researched",
+      "researchError": "Research failed."
+    },
     "calls": {
       "title": "Calls in this campaign",
       "empty": "No calls yet. Click \"Practice this campaign\" to start training."

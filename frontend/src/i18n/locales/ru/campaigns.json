@@ -142,6 +142,27 @@
       },
       "noEntries": "Исследований пока нет. Нажмите «Найти лидов», чтобы запустить исследование."
     },
+    "apollo": {
+      "title": "Лиды из Apollo",
+      "intro": "Ищите людей в Apollo.io по вашему ICP и импортируйте их как лидов, затем запускайте research по каждому. Нужен ключ Apollo API в «Админка → Настройки ИИ».",
+      "titles": "Должности",
+      "industries": "Индустрии / ключевые слова",
+      "locations": "Локации",
+      "domains": "Домены компаний",
+      "companySize": "Размер компании",
+      "search": "Искать в Apollo",
+      "searching": "Поиск…",
+      "searchError": "Поиск в Apollo не удался.",
+      "resultsCount": "Найдено людей: {{count}}",
+      "importSelected": "Импортировать выбранных ({{count}})",
+      "importError": "Импорт не удался.",
+      "imported": "Импортированные лиды",
+      "noLeads": "Лиды пока не импортированы.",
+      "research": "Research",
+      "researching": "Идёт research…",
+      "researched": "Исследован",
+      "researchError": "Research не удался."
+    },
     "calls": {
       "title": "Звонки в этой кампании",
       "empty": "Звонков пока нет. Нажмите «Тренироваться в кампании», чтобы начать."

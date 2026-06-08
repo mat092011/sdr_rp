@@ -142,6 +142,27 @@
       },
       "noEntries": "Досліджень поки немає. Натисніть «Знайти лідів», щоб запустити дослідження."
     },
+    "apollo": {
+      "title": "Ліди з Apollo",
+      "intro": "Шукайте людей в Apollo.io за вашим ICP та імпортуйте їх як лідів, потім запускайте research по кожному. Потрібен ключ Apollo API в «Адмінка → Налаштування ШІ».",
+      "titles": "Посади",
+      "industries": "Індустрії / ключові слова",
+      "locations": "Локації",
+      "domains": "Домени компаній",
+      "companySize": "Розмір компанії",
+      "search": "Шукати в Apollo",
+      "searching": "Пошук…",
+      "searchError": "Пошук в Apollo не вдався.",
+      "resultsCount": "Знайдено людей: {{count}}",
+      "importSelected": "Імпортувати вибраних ({{count}})",
+      "importError": "Імпорт не вдався.",
+      "imported": "Імпортовані ліди",
+      "noLeads": "Ліди поки не імпортовані.",
+      "research": "Research",
+      "researching": "Триває research…",
+      "researched": "Досліджено",
+      "researchError": "Research не вдався."
+    },
     "calls": {
       "title": "Дзвінки в цій кампанії",
       "empty": "Дзвінків поки немає. Натисніть «Тренуватися в кампанії», щоб почати."
