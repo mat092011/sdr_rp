@@ -1,6 +1,6 @@
 {
   "title": "Generate Emails",
-  "subtitle": "Create personalised cold email copy in seconds.",
+  "subtitle": "Create personalised cold outreach in seconds.",
   "demoUsage": "{{used}}/{{limit}} emails used today",
   "demoLimit": "Demo limit",
   "campaignActive": "Campaign context active — {{name}}",
@@ -21,7 +21,9 @@
     "socialProof": "Social proof / case study",
     "socialProofPlaceholder": "e.g. We helped HubSpot increase reply rate by 40%",
     "optional": "(optional)",
-    "framework": "Email framework",
+    "style": "Email style",
+    "recommended": "Recommended",
+    "otherStyles": "Other styles",
     "sender": "Sender",
     "senderName": "Your name",
     "senderTitle": "Your title",
@@ -35,26 +37,26 @@
     "prospectTitle": "Prospect title is required",
     "company": "Company is required"
   },
-  "frameworks": {
+  "options": {
+    "sequence": {
+      "name": "Email Sequence",
+      "tagline": "5-touch follow-up",
+      "description": "A full 5-email outreach sequence with escalating touches — best for cold prospects."
+    },
     "A": {
-      "name": "Framework A",
-      "tagline": "Direct Insight",
+      "name": "Direct Insight",
+      "tagline": "Single email",
       "description": "Short, insight-led email that opens with a sharp observation about their business."
     },
     "B": {
-      "name": "Framework B",
-      "tagline": "Problem-Agitate-Solve",
-      "description": "Pain-focused structure that names the problem, amplifies it, then offers your solution."
+      "name": "Problem · Agitate · Solve",
+      "tagline": "Single email",
+      "description": "Names the problem, amplifies the cost of inaction, then offers your solution."
     },
     "C": {
-      "name": "Framework C",
-      "tagline": "Social Proof",
-      "description": "Results-first approach: lead with a relevant win, then connect it to their situation."
-    },
-    "D": {
-      "name": "Framework D",
-      "tagline": "5-Touch Sequence",
-      "description": "Full multi-email sequence across five touchpoints with escalating urgency."
+      "name": "Social Proof",
+      "tagline": "Single email",
+      "description": "Leads with a relevant win or case study, then connects it to their situation."
     }
   },
   "preview": {
@@ -63,8 +65,20 @@
     "header": "Generated Email",
     "copy": "Copy",
     "copied": "Copied",
-    "openInGmail": "Open in Gmail",
-    "sequenceHeader": "5-Touch Sequence ({{count}} emails)",
-    "touch": "Touch {{index}}"
+    "openInGmail": "Open in Gmail"
+  },
+  "sequencePreview": {
+    "header": "{{count}}-Email Sequence",
+    "emailLabel": "Email {{index}}",
+    "sendDay": "Day {{day}}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "types": {
+      "problem": "Problem Email",
+      "bubbleUp": "Bubble Up",
+      "makeItReal": "Make It Real",
+      "secondProblem": "Second Problem",
+      "breakup": "Breakup"
+    }
   }
 }

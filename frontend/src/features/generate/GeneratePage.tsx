@@ -4,19 +4,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
+import { SequencePreview } from './SequencePreview';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass } from '../../lib/styles';
 import { DemoUsagePill } from '../../components/ui';
-import type { EmailFramework, Signal } from '../../types';
-import type { ProspectFormData } from './ProspectForm';
+import type { SequenceEmail, Signal } from '../../types';
+import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
 interface LocationState {
   signal?: Signal;
   campaignId?: string;
   company?: string;
 }
+
+type GenerateResult =
+  | { kind: 'sequence'; sequence: SequenceEmail[] }
+  | { kind: 'single'; content: string };
 
 export function GeneratePage() {
   const { t } = useTranslation('generate');
@@ -33,7 +38,7 @@ export function GeneratePage() {
     enabled: !!campaignId,
   });
 
-  const [result, setResult] = useState<{ content: string; framework: EmailFramework } | null>(null);
+  const [result, setResult] = useState<GenerateResult | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   const { data: usageSummary } = useQuery({
@@ -47,40 +52,46 @@ export function GeneratePage() {
   const emailsUsedToday = (usageSummary?.today as { emails_generated?: number } | null)?.emails_generated ?? 0;
   const demoEmailLimit = tenant?.demoLimits?.emailsPerDay ?? 3;
 
+  const suggested = locationState?.signal?.suggestedFramework;
+  const suggestedOption: GenerateOption | undefined = suggested === 'D' ? 'sequence' : suggested;
+
   const defaultValues: Partial<ProspectFormData> = {
     ...(locationState?.company ? { prospectCompany: locationState.company } : {}),
-    ...(locationState?.signal
-      ? {
-          signal: locationState.signal.summary,
-          framework: locationState.signal.suggestedFramework,
-        }
-      : {}),
+    ...(locationState?.signal ? { signal: locationState.signal.summary } : {}),
+    ...(suggestedOption ? { option: suggestedOption } : {}),
   };
 
   const generateMutation = useMutation({
-    mutationFn: (data: ProspectFormData) =>
-      aiApi.generateEmails({
+    mutationFn: async (data: ProspectFormData): Promise<GenerateResult> => {
+      const shared = {
         prospectName: data.prospectName,
         prospectTitle: data.prospectTitle,
         prospectCompany: data.prospectCompany,
         signal: data.signal || undefined,
         socialProof: data.socialProof || undefined,
-        framework: data.framework,
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
-        campaignId,
-      }),
+      };
+
+      if (data.option === 'sequence') {
+        const res = await aiApi.sequences(shared);
+        return { kind: 'sequence', sequence: res.sequence };
+      }
+
+      const res = await aiApi.generateEmails({ ...shared, framework: data.option, campaignId });
+      return { kind: 'single', content: res.content };
+    },
     onSuccess: (data) => {
-      setResult({ content: data.content, framework: data.framework });
+      setResult(data);
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
     },
   });
 
   useEffect(() => {
-    if (generateMutation.isPending) {
+    if (result && !generateMutation.isPending) {
       resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [generateMutation.isPending]);
+  }, [result, generateMutation.isPending]);
 
   const handleSubmit = (data: ProspectFormData) => {
     setResult(null);
@@ -167,7 +178,11 @@ export function GeneratePage() {
           )}
 
           {result && !generateMutation.isPending && (
-            <EmailDraftPreview content={result.content} framework={result.framework} />
+            result.kind === 'sequence' ? (
+              <SequencePreview sequence={result.sequence} />
+            ) : (
+              <EmailDraftPreview content={result.content} />
+            )
           )}
         </div>
       )}

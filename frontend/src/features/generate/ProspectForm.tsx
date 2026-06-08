@@ -1,9 +1,10 @@
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { EmailFramework } from '../../types';
 import { inputStyle as INPUT_STYLE } from '../../lib/styles';
+
+export type GenerateOption = 'sequence' | 'A' | 'B' | 'C';
 
 interface Props {
   onSubmit: (data: ProspectFormData) => void;
@@ -17,13 +18,72 @@ export type ProspectFormData = {
   prospectCompany: string;
   signal?: string;
   socialProof?: string;
-  framework: EmailFramework;
+  option: GenerateOption;
   senderName?: string;
   senderTitle?: string;
 };
 
+const SINGLE_OPTIONS: GenerateOption[] = ['A', 'B', 'C'];
+
+function OptionCard({
+  selected,
+  name,
+  tagline,
+  description,
+  recommended,
+  onClick,
+}: {
+  selected: boolean;
+  name: string;
+  tagline: string;
+  description: string;
+  recommended?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-left p-4 rounded-xl transition-all w-full"
+      style={{
+        background: selected ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
+        border: selected
+          ? '1px solid rgb(var(--accent-rgb) / 0.5)'
+          : '1px solid rgb(var(--brand-rgb) / 0.15)',
+      }}
+    >
+      <div className="flex items-center justify-between mb-1 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm font-semibold text-content-primary">{name}</span>
+          {recommended && (
+            <span
+              className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full flex-shrink-0"
+              style={{ background: 'rgb(var(--accent-rgb) / 0.2)', color: 'var(--accent)' }}
+            >
+              {recommended}
+            </span>
+          )}
+        </div>
+        <span
+          className="text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0"
+          style={{
+            background: selected ? 'rgb(var(--brand-600-rgb) / 0.3)' : 'rgb(var(--brand-rgb) / 0.1)',
+            color: selected ? 'rgb(var(--text-muted))' : 'var(--brand)',
+          }}
+        >
+          {tagline}
+        </span>
+      </div>
+      <p className="text-xs text-content-muted leading-relaxed">{description}</p>
+    </button>
+  );
+}
+
 export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
   const { t } = useTranslation('generate');
+  const [showOtherStyles, setShowOtherStyles] = useState(
+    !!defaultValues?.option && defaultValues.option !== 'sequence',
+  );
 
   const schema = useMemo(
     () =>
@@ -33,19 +93,12 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
         prospectCompany: z.string().min(1, t('errors.company')),
         signal: z.string().optional(),
         socialProof: z.string().optional(),
-        framework: z.enum(['A', 'B', 'C', 'D'] as const),
+        option: z.enum(['sequence', 'A', 'B', 'C'] as const),
         senderName: z.string().optional(),
         senderTitle: z.string().optional(),
       }),
     [t],
   );
-
-  const FRAMEWORKS: { id: EmailFramework; name: string; tagline: string; description: string }[] = [
-    { id: 'A', name: t('frameworks.A.name'), tagline: t('frameworks.A.tagline'), description: t('frameworks.A.description') },
-    { id: 'B', name: t('frameworks.B.name'), tagline: t('frameworks.B.tagline'), description: t('frameworks.B.description') },
-    { id: 'C', name: t('frameworks.C.name'), tagline: t('frameworks.C.tagline'), description: t('frameworks.C.description') },
-    { id: 'D', name: t('frameworks.D.name'), tagline: t('frameworks.D.tagline'), description: t('frameworks.D.description') },
-  ];
 
   const {
     register,
@@ -55,12 +108,12 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
     formState: { errors },
   } = useForm<ProspectFormData>({
     defaultValues: {
-      framework: 'A',
+      option: 'sequence',
       ...defaultValues,
     },
   });
 
-  const selectedFramework = watch('framework');
+  const selectedOption = watch('option');
 
   const handleFormSubmit = (raw: ProspectFormData) => {
     try {
@@ -151,44 +204,51 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
         />
       </div>
 
-      {/* Framework */}
+      {/* Email style */}
       <div>
-        <h3 className="text-sm font-semibold text-content-primary mb-3">{t('form.framework')}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {FRAMEWORKS.map((fw) => (
-            <button
-              key={fw.id}
-              type="button"
-              onClick={() => setValue('framework', fw.id)}
-              className="text-left p-4 rounded-xl transition-all"
-              style={{
-                background: selectedFramework === fw.id
-                  ? 'rgb(var(--brand-600-rgb) / 0.2)'
-                  : 'rgb(var(--surface-page) / 0.5)',
-                border: selectedFramework === fw.id
-                  ? '1px solid rgb(var(--accent-rgb) / 0.5)'
-                  : '1px solid rgb(var(--brand-rgb) / 0.15)',
-              }}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-semibold text-content-primary">{fw.name}</span>
-                <span
-                  className="text-xs font-medium px-2 py-0.5 rounded-full"
-                  style={{
-                    background: selectedFramework === fw.id
-                      ? 'rgb(var(--brand-600-rgb) / 0.3)'
-                      : 'rgb(var(--brand-rgb) / 0.1)',
-                    color: selectedFramework === fw.id ? 'rgb(var(--text-muted))' : 'var(--brand)',
-                  }}
-                >
-                  {fw.tagline}
-                </span>
-              </div>
-              <p className="text-xs text-content-muted leading-relaxed">{fw.description}</p>
-            </button>
-          ))}
-        </div>
-        <input type="hidden" {...register('framework')} />
+        <h3 className="text-sm font-semibold text-content-primary mb-3">{t('form.style')}</h3>
+
+        <OptionCard
+          selected={selectedOption === 'sequence'}
+          name={t('options.sequence.name')}
+          tagline={t('options.sequence.tagline')}
+          description={t('options.sequence.description')}
+          recommended={t('form.recommended')}
+          onClick={() => setValue('option', 'sequence')}
+        />
+
+        <button
+          type="button"
+          onClick={() => setShowOtherStyles((v) => !v)}
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brand transition-colors"
+        >
+          <svg
+            className={`w-3.5 h-3.5 transition-transform ${showOtherStyles ? 'rotate-180' : ''}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+          {t('form.otherStyles')}
+        </button>
+
+        {showOtherStyles && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            {SINGLE_OPTIONS.map((id) => (
+              <OptionCard
+                key={id}
+                selected={selectedOption === id}
+                name={t(`options.${id}.name`)}
+                tagline={t(`options.${id}.tagline`)}
+                description={t(`options.${id}.description`)}
+                onClick={() => setValue('option', id)}
+              />
+            ))}
+          </div>
+        )}
+
+        <input type="hidden" {...register('option')} />
       </div>
 
       {/* Sender info */}

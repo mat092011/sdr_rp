@@ -1,12 +1,9 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { EmailFramework } from '../../types';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { cardClass } from '../../lib/styles';
 
 interface Props {
   content: string;
-  framework: EmailFramework;
 }
 
 const HEADER_STYLE = {
@@ -68,24 +65,7 @@ function GmailButton({ text }: { text: string }) {
   );
 }
 
-function parseSequence(content: string): string[] {
-  const numbered = content
-    .split(/(?=(?:Email\s+\d+|Touch\s+\d+|\d+\.)\s*[\r\n:])/i)
-    .filter((s) => /^(?:Email\s+\d+|Touch\s+\d+|\d+\.)/i.test(s.trimStart()));
-  if (numbered.length >= 2) return numbered;
-
-  const paragraphs = content.split(/\n{2,}/).filter(Boolean);
-  if (paragraphs.length >= 5) {
-    const chunkSize = Math.ceil(paragraphs.length / 5);
-    return Array.from({ length: 5 }, (_, i) =>
-      paragraphs.slice(i * chunkSize, (i + 1) * chunkSize).join('\n\n'),
-    ).filter(Boolean);
-  }
-
-  return [content];
-}
-
-function SingleEmail({ content }: { content: string }) {
+export function EmailDraftPreview({ content }: Props) {
   const { t } = useTranslation('generate');
   return (
     <div className={`${cardClass} rounded-xl overflow-hidden`}>
@@ -103,77 +83,4 @@ function SingleEmail({ content }: { content: string }) {
       </div>
     </div>
   );
-}
-
-function SequenceEmail({ index, content }: { index: number; content: string }) {
-  const { t } = useTranslation('generate');
-  const [isExpanded, setIsExpanded] = useState(index === 0);
-
-  return (
-    <div className={`${cardClass} rounded-xl overflow-hidden`}>
-      <button
-        type="button"
-        onClick={() => setIsExpanded((v) => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[rgb(var(--brand-rgb) / 0.05)]"
-        style={HEADER_STYLE}
-      >
-        <div className="flex items-center gap-3">
-          <span
-            className="inline-flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold flex-shrink-0"
-            style={{ background: 'var(--brand-gradient)' }}
-          >
-            {index + 1}
-          </span>
-          <span className="text-sm font-medium text-content-secondary">{t('preview.touch', { index: index + 1 })}</span>
-        </div>
-        <svg
-          className={`w-4 h-4 text-brand transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {isExpanded && (
-        <>
-          <div
-            className="flex items-center justify-end gap-2 px-4 py-2"
-            style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}
-          >
-            <CopyButton text={content} />
-            <GmailButton text={content} />
-          </div>
-          <div className="p-4">
-            <pre className="text-sm text-content-secondary whitespace-pre-wrap font-sans leading-relaxed">
-              {content}
-            </pre>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-export function EmailDraftPreview({ content, framework }: Props) {
-  const { t } = useTranslation('generate');
-  if (framework === 'D') {
-    const emails = parseSequence(content);
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-semibold text-content-primary">
-            {t('preview.sequenceHeader', { count: emails.length })}
-          </h3>
-          <CopyButton text={content} />
-        </div>
-        {emails.map((email, i) => (
-          <SequenceEmail key={i} index={i} content={email} />
-        ))}
-      </div>
-    );
-  }
-
-  return <SingleEmail content={content} />;
 }

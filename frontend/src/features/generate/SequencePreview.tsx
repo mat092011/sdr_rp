@@ -8,15 +8,15 @@ interface Props {
 }
 
 const TYPE_KEY_MAP: Record<SequenceEmailType, string> = {
-  'Problem Email': 'types.problem',
-  'Bubble Up': 'types.bubbleUp',
-  'Make It Real': 'types.makeItReal',
-  'Second Problem': 'types.secondProblem',
-  'Breakup': 'types.breakup',
+  'Problem Email': 'sequencePreview.types.problem',
+  'Bubble Up': 'sequencePreview.types.bubbleUp',
+  'Make It Real': 'sequencePreview.types.makeItReal',
+  'Second Problem': 'sequencePreview.types.secondProblem',
+  'Breakup': 'sequencePreview.types.breakup',
 };
 
 export function SequencePreview({ sequence }: Props) {
-  const { t } = useTranslation('sequences');
+  const { t } = useTranslation('generate');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   const handleCopy = async (email: SequenceEmail) => {
@@ -29,7 +29,7 @@ export function SequencePreview({ sequence }: Props) {
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-bold text-content-primary">
-        {t('preview.header', { count: sequence.length })}
+        {t('sequencePreview.header', { count: sequence.length })}
       </h2>
       <div className="space-y-3">
         {sequence.map((email) => (
@@ -40,13 +40,13 @@ export function SequencePreview({ sequence }: Props) {
                   className="text-xs font-semibold px-2 py-0.5 rounded-full"
                   style={{ background: 'rgb(var(--brand-600-rgb) / 0.3)', color: 'rgb(var(--text-muted))' }}
                 >
-                  {t('preview.emailLabel', { index: email.email })}
+                  {t('sequencePreview.emailLabel', { index: email.email })}
                 </span>
                 <span className="text-xs text-brand">
                   {t(TYPE_KEY_MAP[email.type])}
                 </span>
                 <span className="text-xs text-content-faint">
-                  · {t('preview.sendDay', { day: email.sendDay })}
+                  · {t('sequencePreview.sendDay', { day: email.sendDay })}
                 </span>
               </div>
               <button
@@ -59,7 +59,7 @@ export function SequencePreview({ sequence }: Props) {
                   color: 'rgb(var(--text-muted))',
                 }}
               >
-                {copiedIdx === email.email ? t('preview.copied') : t('preview.copy')}
+                {copiedIdx === email.email ? t('sequencePreview.copied') : t('sequencePreview.copy')}
               </button>
             </div>
             <p className="text-sm font-semibold text-content-primary mb-2">{email.subject}</p>

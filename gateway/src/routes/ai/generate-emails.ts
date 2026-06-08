@@ -1,11 +1,8 @@
 /**
- * @deprecated Replaced by POST /ai/sequences (sequences.ts).
- * Remove once all frontend references are updated.
- * Frontend files still calling this endpoint:
- *   - frontend/src/api/gateway.ts (aiApi.generateEmails)
- *   - frontend/src/features/generate/GeneratePage.tsx
- *   - frontend/src/features/generate/ProspectForm.tsx
- *   - frontend/src/features/generate/EmailDraftPreview.tsx
+ * Single-email generation for the "Direct Insight" (A), "Problem-Agitate-Solve" (B)
+ * and "Social Proof" (C) styles in the unified Generate page.
+ * Multi-email sequences (the default "Email Sequence" style) are served by
+ * POST /ai/sequences (sequences.ts). Both endpoints are intentionally retained.
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
