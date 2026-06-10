@@ -14,14 +14,16 @@ export async function ttsRoutes(fastify: FastifyInstance) {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
+    const t0 = Date.now();
     const audioStream = await textToSpeech(tenant.id, body.text, body.voice);
+    const ttsTtfbMs = Date.now() - t0;
 
     await track({
       tenantId: tenant.id,
       userId: user.id,
       eventType: 'tts_generated',
       feature: 'train',
-      metadata: { charCount: body.text.length, voice: body.voice },
+      metadata: { charCount: body.text.length, voice: body.voice, ttsTtfbMs },
     });
 
     reply.header('Content-Type', 'audio/mpeg');

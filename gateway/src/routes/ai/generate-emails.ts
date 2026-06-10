@@ -58,10 +58,12 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       frameworkInstruction,
     });
 
+    const t0 = Date.now();
     const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
     ]);
+    const aiMs = Date.now() - t0;
 
     await track({
       tenantId: tenant.id,
@@ -77,6 +79,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         prospectCompany: body.prospectCompany,
         emailCount: body.framework === 'D' ? 5 : 1,
         campaignId: body.campaignId,
+        aiMs,
       },
     });
 

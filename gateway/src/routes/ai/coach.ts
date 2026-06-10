@@ -53,10 +53,12 @@ export async function coachRoutes(fastify: FastifyInstance) {
       pillarsSchema,
     });
 
+    const t0 = Date.now();
     const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
     ], { temperature: 0.3, maxTokens: 1500 });
+    const aiMs = Date.now() - t0;
 
     let parsed: unknown;
     try {
@@ -82,6 +84,7 @@ export async function coachRoutes(fastify: FastifyInstance) {
           turnCount: body.transcript.length,
           finalWarmth: body.finalWarmth,
           grade,
+          aiMs,
         },
       }),
       supabaseAdmin.from('call_reports').insert({

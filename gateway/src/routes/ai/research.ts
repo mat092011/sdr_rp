@@ -233,6 +233,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
 
     // One paid web search. On bad/truncated JSON, repair cheaply with gpt-4o-mini
     // (no second web search) — reformat only, never add facts.
+    const t0 = Date.now();
     const aiResponse = await researchWithWebSearch(tenant.id, systemPrompt, baseUserPrompt);
     if (aiResponse.incomplete) {
       request.log.warn({ company: body.company }, 'research response truncated (max_output_tokens) — attempting repair');
@@ -254,6 +255,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
       );
       parsed = tryParse(repairResponse.content);
     }
+    const aiMs = Date.now() - t0;
 
     if (!parsed) {
       throw createAppError('AI_BAD_OUTPUT', 'The AI returned an unexpected response. Please try again.', 502);
@@ -284,6 +286,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
         prospectCompany: body.company,
         signalCount: parsed.signals.length,
         strongSignals: parsed.signals.filter((s) => s.strength === 'strong').length,
+        aiMs,
       },
     });
 

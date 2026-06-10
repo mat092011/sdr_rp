@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { TenantsTab } from './components/TenantsTab';
 import { UsersTab } from './components/UsersTab';
 import { UsageTab } from './components/UsageTab';
+import { LatencyTab } from './components/LatencyTab';
 import { PromptsTab } from './components/PromptsTab';
 import { ProblemReportsTab } from './components/ProblemReportsTab';
 
-type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'prompts' | 'problemReports';
+type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'latency' | 'prompts' | 'problemReports';
 
 export function SuperAdminPage() {
   const { t } = useTranslation('admin');
@@ -16,6 +17,7 @@ export function SuperAdminPage() {
     { id: 'tenants', label: t('superAdmin.tabs.tenants') },
     { id: 'users', label: t('superAdmin.tabs.users') },
     { id: 'usage', label: t('superAdmin.tabs.usage') },
+    { id: 'latency', label: t('superAdmin.tabs.latency') },
     { id: 'prompts', label: t('superAdmin.tabs.prompts') },
     { id: 'problemReports', label: t('superAdmin.tabs.problemReports') },
   ];
@@ -44,6 +46,7 @@ export function SuperAdminPage() {
       {activeTab === 'tenants' && <TenantsTab />}
       {activeTab === 'users' && <UsersTab />}
       {activeTab === 'usage' && <UsageTab />}
+      {activeTab === 'latency' && <LatencyTab />}
       {activeTab === 'prompts' && <PromptsTab />}
       {activeTab === 'problemReports' && <ProblemReportsTab />}
     </div>

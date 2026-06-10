@@ -29,7 +29,9 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
         ? String(langField.value)
         : undefined;
 
+    const t0 = Date.now();
     const result = await transcribe(tenant.id, audioBuffer, filename, language);
+    const sttMs = Date.now() - t0;
     const durationSeconds = Math.round(audioBuffer.length / 16000); // rough estimate
 
     await track({
@@ -37,7 +39,7 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
       userId: user.id,
       eventType: 'transcription',
       feature: 'train',
-      metadata: { durationSeconds },
+      metadata: { durationSeconds, sttMs, audioBytes: audioBuffer.length },
     });
 
     return reply.send({ text: result.text });

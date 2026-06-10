@@ -93,12 +93,14 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       ...updatedHistory.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
     ];
 
+    const t0 = Date.now();
     const aiResponse = await chatComplete(
       request.tenant.id,
       request.tenant.aiProvider,
       messages,
       { temperature: 0.4, maxTokens: 2048, expectJson: true },
     );
+    const aiMs = Date.now() - t0;
 
     // Strip markdown code fences if the AI wraps its JSON
     let raw = aiResponse.content
@@ -196,7 +198,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       tokensOut: aiResponse.tokensOut,
       aiProvider: request.tenant.aiProvider,
       aiModel: aiResponse.model,
-      metadata: { callType: 'campaign_chat' },
+      metadata: { callType: 'campaign_chat', aiMs },
     });
 
     return reply.send({

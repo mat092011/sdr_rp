@@ -60,6 +60,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       context: buildProspectContext(body),
     });
 
+    const t0 = Date.now();
     const aiResponse = await chatComplete(
       tenant.id,
       tenant.aiProvider,
@@ -69,6 +70,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       ],
       { maxTokens: 4096 },
     );
+    const aiMs = Date.now() - t0;
 
     let parsed: { sequence?: unknown };
     try {
@@ -105,6 +107,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         hasSignal: !!body.signal,
         hasSocialProof: !!body.socialProof,
         emailCount: 5,
+        aiMs,
       },
     });
 

@@ -60,8 +60,29 @@
       "tenants": "Tenants",
       "users": "Users",
       "usage": "Usage",
+      "latency": "Latency",
       "prompts": "Prompts",
       "problemReports": "Problem Reports"
+    },
+    "latency": {
+      "intro": "Server-side timing of AI stages (p50/p95, in ms). Network, mic capture and audio playback are not measured.",
+      "period": { "24h": "24h", "7d": "7d", "30d": "30d" },
+      "columns": {
+        "stage": "Stage",
+        "provider": "Provider",
+        "p50": "p50 (ms)",
+        "p95": "p95 (ms)",
+        "samples": "Samples"
+      },
+      "stages": {
+        "sttMs": "STT (transcription)",
+        "llmTtfbMs": "LLM first token",
+        "llmTotalMs": "LLM full response",
+        "ttsTtfbMs": "TTS first byte",
+        "aiMs": "Other AI calls"
+      },
+      "empty": "No latency data for this period.",
+      "loadError": "Failed to load latency stats."
     },
     "promptCategories": {
       "train": "Train",

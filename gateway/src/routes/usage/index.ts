@@ -103,6 +103,17 @@ export async function usageRoutes(fastify: FastifyInstance) {
     return reply.send(data);
   });
 
+  // GET /admin/latency — super-admin: p50/p95 of AI-stage timings (Phase 0 metrics)
+  fastify.get('/admin/latency', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const query = request.query as { days?: string };
+    const parsed = parseInt(query.days ?? '7', 10);
+    const days = Number.isNaN(parsed) ? 7 : Math.min(90, Math.max(1, parsed));
+
+    const { data, error } = await supabaseAdmin.rpc('latency_stats', { days });
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
+    return reply.send({ days, rows: data ?? [] });
+  });
+
   // GET /admin/tenants/:id/usage — detailed usage for one tenant
   fastify.get('/admin/tenants/:id/usage', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const { id } = request.params as { id: string };

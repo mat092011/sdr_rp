@@ -95,10 +95,12 @@ export async function chatRoutes(fastify: FastifyInstance) {
     const prompts = await getTrainPrompts(tenant.id);
     const messages = buildChatPromptParts(body, prompts);
 
+    const t0 = Date.now();
     const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, messages, {
       temperature: 0.8,
       maxTokens: 300,
     });
+    const llmTotalMs = Date.now() - t0;
 
     const warmthMatch = aiResponse.content.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
     const rawDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
@@ -114,7 +116,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
       tokensOut: aiResponse.tokensOut,
       aiProvider: tenant.aiProvider,
       aiModel: aiResponse.model,
-      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId },
+      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTotalMs },
     });
 
     return reply.send({ prospectResponse, warmthDelta, model: aiResponse.model });
@@ -142,6 +144,9 @@ export async function chatRoutes(fastify: FastifyInstance) {
     let clientGone = false;
     request.raw.on('close', () => { clientGone = true; });
 
+    const t0 = Date.now();
+    let llmTtfbMs: number | undefined;
+
     try {
       for await (const event of chatCompleteStream(tenant.id, tenant.aiProvider, messages, {
         temperature: 0.8,
@@ -149,6 +154,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
       })) {
         if (clientGone) break;
         if (event.type === 'token') {
+          if (llmTtfbMs === undefined) llmTtfbMs = Date.now() - t0;
           fullContent += event.text;
           sseStream.write(`event: token\ndata: ${JSON.stringify({ text: event.text })}\n\n`);
         } else if (event.type === 'done') {
@@ -166,6 +172,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         sseStream.write(`event: done\ndata: ${JSON.stringify({ warmthDelta, prospectResponse, model, tokensIn, tokensOut })}\n\n`);
       }
 
+      const llmTotalMs = Date.now() - t0;
       await track({
         tenantId: tenant.id,
         userId: user.id,
@@ -175,7 +182,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         tokensOut,
         aiProvider: tenant.aiProvider,
         aiModel: model,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId },
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTtfbMs, llmTotalMs },
       });
     } catch (err) {
       if (!clientGone) {

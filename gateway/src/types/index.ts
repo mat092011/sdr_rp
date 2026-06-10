@@ -88,6 +88,13 @@ export interface UsageEventMetadata {
   campaignId?: string;
   leadCount?: number;
   source?: string;
+  // ─── Phase 0 latency metrics (all in ms; see docs/phase0-latency-metrics-plan.md) ───
+  sttMs?: number;
+  audioBytes?: number;
+  llmTtfbMs?: number;
+  llmTotalMs?: number;
+  ttsTtfbMs?: number;
+  aiMs?: number;
 }
 
 export type EventType =

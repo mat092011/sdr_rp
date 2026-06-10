@@ -502,7 +502,20 @@ export const usageApi = {
 
   getTenantUsage: (tenantId: string) =>
     gatewayFetch<UsageDaily[]>(`/admin/tenants/${tenantId}/usage`),
+
+  getLatency: (days = 7) =>
+    gatewayFetch<{ days: number; rows: LatencyRow[] }>(`/admin/latency?days=${days}`),
 };
+
+// One percentile row from latency_stats(): a metric for an event_type × provider.
+export interface LatencyRow {
+  event_type: string;
+  ai_provider: string;
+  metric: string;
+  p50: number | null;
+  p95: number | null;
+  n: number;
+}
 
 // --- Reports endpoints ---
 export const reportsApi = {

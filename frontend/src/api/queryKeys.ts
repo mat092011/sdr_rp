@@ -5,6 +5,7 @@ export const qk = {
   tenantUsers: (id: string) => ['tenant-users', id] as const,
   adminUsers: ['admin-users'] as const,
   adminUsage: ['admin-usage'] as const,
+  adminLatency: (days: number) => ['admin-latency', days] as const,
   usageSummary: ['usage-summary'] as const,
   usageStats: ['usage-stats'] as const,
   callReports: (page: number) => ['call-reports', page] as const,
