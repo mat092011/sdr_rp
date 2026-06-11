@@ -22,7 +22,9 @@
     "profile": "Profile",
     "signOut": "Sign out",
     "languageLabel": "Language",
-    "themeLabel": "Appearance"
+    "themeLabel": "Appearance",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "theme": {
     "toggle": "Toggle light/dark mode",

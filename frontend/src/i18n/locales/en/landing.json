@@ -3,7 +3,7 @@
     "badge": "AI-Native Sales Intelligence",
     "headlineLine1": "Close Deals at the",
     "headlineLine2": "Speed of Thought",
-    "subtitle": "{{brand}} binds neural intelligence to your outbound workflow — generating hyper-personalized emails, researching prospects in seconds, and training your reps with AI-simulated calls.",
+    "subtitle": "{{brand}} binds neural intelligence to your outbound. Generate personalized emails, research prospects in seconds, and train reps with AI-simulated calls.",
     "primaryCta": "Start for Free",
     "secondaryCta": "See How It Works",
     "scroll": "scroll"
@@ -21,6 +21,7 @@
     "headlineLine2": "One neural stack.",
     "generate": {
       "title": "Generate",
+      "tagline": "Cold emails that convert",
       "description": "Craft hyper-personalized cold emails in seconds. Our neural models analyze your prospect's role, company signals, and pain points to produce copy that converts.",
       "capabilities": [
         "Multi-framework email templates",
@@ -31,6 +32,7 @@
     },
     "research": {
       "title": "Research",
+      "tagline": "Know before you reach out",
       "description": "Deep prospect intelligence in under 10 seconds. Surface hiring signals, funding events, tech stack shifts, and competitive triggers — all ranked by relevance.",
       "capabilities": [
         "Real-time company signal scraping",
@@ -41,6 +43,7 @@
     },
     "train": {
       "title": "Train",
+      "tagline": "Practice against an AI buyer",
       "description": "Simulate real sales calls with an AI persona calibrated to your ideal customer profile. Get instant objection handling feedback and coaching after every session.",
       "capabilities": [
         "AI-powered call simulation",
@@ -53,6 +56,7 @@
   "howItWorks": {
     "label": "How It Works",
     "headline": "From zero to pipeline in minutes",
+    "intro": "Three steps from a cold list to booked meetings. No engineering, no ramp-up.",
     "steps": [
       {
         "title": "Connect your workspace",
@@ -93,10 +97,13 @@
     "headlineLine2": "neural speed?",
     "subtitle": "Join 847+ companies already using {{brand}} to scale their outbound without scaling headcount.",
     "cta": "Request Demo Access",
-    "footnote": "No credit card required · 14-day free trial · Cancel anytime"
+    "footnote": "No credit card required · 14-day free trial · Cancel anytime",
+    "footnotes": ["No credit card required", "14-day free trial", "Cancel anytime"]
   },
   "footer": {
-    "copyright": "© 2026 {{brand}}. All rights reserved."
+    "copyright": "© 2026 {{brand}}. All rights reserved.",
+    "tagline": "AI-native sales enablement. Research, write, and rehearse in one neural stack.",
+    "product": "Product"
   },
   "platform": {
     "label": "Platform",

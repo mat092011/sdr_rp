@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 
 export function Counter({ target, suffix = '', prefix = '' }: { target: number; suffix?: string; prefix?: string }) {
   const [val, setVal] = useState(0);
   const ref = useRef<HTMLSpanElement>(null);
   const started = useRef(false);
+  const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
     const el = ref.current;
@@ -11,6 +13,7 @@ export function Counter({ target, suffix = '', prefix = '' }: { target: number; 
     const obs = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting || started.current) return;
       started.current = true;
+      if (reduced) { setVal(target); obs.disconnect(); return; }
       const duration = 1800;
       const start = performance.now();
       const tick = (now: number) => {
@@ -24,7 +27,7 @@ export function Counter({ target, suffix = '', prefix = '' }: { target: number; 
     }, { threshold: 0.3 });
     obs.observe(el);
     return () => obs.disconnect();
-  }, [target]);
+  }, [target, reduced]);
 
   return <span ref={ref}>{prefix}{val.toLocaleString()}{suffix}</span>;
 }

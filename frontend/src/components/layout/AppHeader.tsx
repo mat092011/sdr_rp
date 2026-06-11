@@ -34,11 +34,13 @@ export function AppHeader() {
   const { mobileOpen, toggleMobile } = useSidebar();
   const [scrolled, setScrolled] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [publicMenuOpen, setPublicMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const isPublicPage = PUBLIC_PATHS.includes(location.pathname);
   const isAuthenticated = !!user;
   const hasSidebar = isAuthenticated && !HIDE_CHROME_PATHS.includes(location.pathname);
+  const showPublicMenu = isPublicPage && !isAuthenticated;
 
   const navLinks = [
     { label: t('header.navPlatform'), href: '/platform' },
@@ -61,6 +63,22 @@ export function AppHeader() {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
+  // Close the public mobile menu whenever the route changes.
+  useEffect(() => { setPublicMenuOpen(false); }, [location.pathname]);
+
+  // While the public mobile menu is open: lock body scroll + close on Escape.
+  useEffect(() => {
+    if (!publicMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPublicMenuOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [publicMenuOpen]);
+
   if (HIDE_HEADER_PATHS.includes(location.pathname)) return null;
 
   const handleSignOut = async () => {
@@ -73,6 +91,7 @@ export function AppHeader() {
   const showNavLinks = isPublicPage;
 
   return (
+    <>
     <nav
       style={{
         position: 'fixed',
@@ -103,7 +122,7 @@ export function AppHeader() {
             className="md:hidden flex items-center justify-center rounded-lg flex-shrink-0"
             style={{
               width: 40, height: 40,
-              background: mobileOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgba(255,255,255,0.04)',
+              background: mobileOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.04)',
               border: '1px solid rgb(var(--brand-rgb) / 0.18)',
               color: '#c8d8ff', cursor: 'pointer',
               transition: 'background 0.15s',
@@ -191,8 +210,12 @@ export function AppHeader() {
         {/* Theme toggle — always visible */}
         <ThemeToggle />
 
-        {/* Language switcher — visible for unauthenticated users on public pages */}
-        {!isAuthenticated && <LanguageSwitcher label={t('header.languageLabel')} />}
+        {/* Language switcher — unauthenticated users; hidden on mobile public (lives in menu) */}
+        {!isAuthenticated && (
+          <span className={showPublicMenu ? 'hidden sm:inline-flex' : 'inline-flex'} style={{ alignItems: 'center' }}>
+            <LanguageSwitcher label={t('header.languageLabel')} />
+          </span>
+        )}
 
         {isAuthenticated ? (
           <div ref={dropdownRef} style={{ position: 'relative' }}>
@@ -202,12 +225,12 @@ export function AppHeader() {
                 display: 'flex', alignItems: 'center', gap: 8,
                 fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
                 padding: '0.4rem 0.6rem', borderRadius: 10,
-                background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgba(255,255,255,0.06)',
+                background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.06)',
                 color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--brand-rgb) / 0.2)', cursor: 'pointer',
                 transition: 'all 0.2s ease',
               }}
               onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; }}
-              onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.06)'; }}
+              onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--text-primary) / 0.06)'; }}
             >
               <div style={{
                 width: 22, height: 22, borderRadius: '50%',
@@ -236,7 +259,7 @@ export function AppHeader() {
               <div style={{
                 position: 'absolute', top: 'calc(100% + 8px)', right: 0,
                 minWidth: 200, maxWidth: 'calc(100vw - 1.5rem)', borderRadius: 12,
-                background: 'rgba(8,18,40,0.97)',
+                background: 'rgb(var(--surface-card))',
                 border: '1px solid rgb(var(--brand-rgb) / 0.18)',
                 boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
               }}>
@@ -299,6 +322,7 @@ export function AppHeader() {
         ) : (
           <button
             onClick={() => navigate('/login')}
+            className={showPublicMenu ? 'hidden sm:inline-flex' : undefined}
             style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
               padding: '0.5rem 1rem', borderRadius: 10,
@@ -319,7 +343,104 @@ export function AppHeader() {
             {t('actions.getStarted')}
           </button>
         )}
+
+        {/* Hamburger — public pages, unauthenticated, mobile only */}
+        {showPublicMenu && (
+          <button
+            onClick={() => setPublicMenuOpen(o => !o)}
+            aria-label={publicMenuOpen ? t('header.closeMenu') : t('header.openMenu')}
+            aria-expanded={publicMenuOpen}
+            className="sm:hidden flex items-center justify-center rounded-lg flex-shrink-0"
+            style={{
+              width: 40, height: 40,
+              background: publicMenuOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.04)',
+              border: '1px solid rgb(var(--brand-rgb) / 0.18)',
+              color: 'rgb(var(--text-primary))', cursor: 'pointer',
+              transition: 'background 0.15s',
+            }}
+          >
+            {publicMenuOpen ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            )}
+          </button>
+        )}
       </div>
     </nav>
+
+      {/* Public mobile menu overlay — sibling of <nav> so its position:fixed
+          resolves against the viewport (nav's backdrop-filter would otherwise
+          make nav the containing block and collapse the overlay). */}
+      {showPublicMenu && publicMenuOpen && (
+        <div
+          className="sm:hidden"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPublicMenuOpen(false)}
+          style={{
+            position: 'fixed',
+            top: (isDemo ? DEMO_BANNER_HEIGHT : 0) + 64,
+            left: 0, right: 0, bottom: 0,
+            zIndex: 99,
+            background: 'rgb(var(--surface-page))',
+            display: 'flex', flexDirection: 'column',
+            padding: '1.5rem',
+            gap: '0.5rem',
+            animation: 'fadeIn 0.2s ease both',
+          }}
+        >
+          <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+            {navLinks.map(({ label, href }) => {
+              const active = location.pathname === href;
+              return (
+                <button
+                  key={href}
+                  onClick={() => { setPublicMenuOpen(false); navigate(href); }}
+                  style={{
+                    textAlign: 'left',
+                    fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1.5rem',
+                    color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                    background: 'transparent', border: 'none', cursor: 'pointer',
+                    padding: '0.85rem 0.25rem',
+                    borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '1.1rem 0.25rem',
+              borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
+            }}>
+              <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))' }}>
+                {t('header.languageLabel')}
+              </span>
+              <LanguageSwitcher label={t('header.languageLabel')} />
+            </div>
+
+            <button
+              onClick={() => { setPublicMenuOpen(false); navigate('/login'); }}
+              style={{
+                marginTop: '1.25rem', width: '100%', padding: '1rem',
+                fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1.05rem',
+                borderRadius: 12, border: 'none', cursor: 'pointer', color: '#fff',
+                background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)) 0%, #0066ff 100%)',
+                boxShadow: '0 0 40px rgb(var(--brand-600-rgb) / 0.4)',
+              }}
+            >
+              {t('actions.getStarted')}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

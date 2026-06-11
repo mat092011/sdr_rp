@@ -23,7 +23,7 @@ export function PasswordForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-1">
+        <label htmlFor="email" className="block text-sm font-medium text-content-secondary mb-1">
           {t('password.workEmail')}
         </label>
         <input
@@ -38,7 +38,7 @@ export function PasswordForm({
         />
       </div>
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-1">
+        <label htmlFor="password" className="block text-sm font-medium text-content-secondary mb-1">
           {t('password.password')}
         </label>
         <input

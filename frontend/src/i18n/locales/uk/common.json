@@ -22,7 +22,9 @@
     "profile": "Профіль",
     "signOut": "Вийти",
     "languageLabel": "Мова",
-    "themeLabel": "Оформлення"
+    "themeLabel": "Оформлення",
+    "openMenu": "Відкрити меню",
+    "closeMenu": "Закрити меню"
   },
   "theme": {
     "toggle": "Перемкнути світлу/темну тему",
