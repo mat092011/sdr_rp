@@ -39,6 +39,18 @@
   /* effects */
   --blur-card: 16px;
   --brand-gradient: linear-gradient(135deg, #0033e6, #00b4ff);
+
+  /* ── Landing type scale & rhythm ── */
+  --font-display: 'Outfit', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+  --fs-display: clamp(2.5rem, 6vw, 5rem);
+  --fs-h2: clamp(1.9rem, 3.5vw, 2.9rem);
+  --fs-lead: clamp(1.05rem, 1.6vw, 1.25rem);
+  --lh-display: 1.02;
+  --ls-display: -0.03em;
+  --section-pad: clamp(4.5rem, 9vw, 7.5rem);
+  --container: 1140px;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Light theme — overrides structural surfaces + text only; brand/accent/semantic
@@ -58,6 +70,64 @@
 
 html, body {
   background-color: rgb(var(--surface-page));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* Accessible focus ring — applies to keyboard navigation only */
+:focus-visible {
+  outline: 2px solid rgb(var(--accent-rgb));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── Landing / shared keyframes (global so every route can use them) ── */
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes shimmer {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+/* One-shot gradient sweep used on the hero headline */
+@keyframes sweep {
+  from { background-position: 200% 50%; }
+  to   { background-position: 0% 50%; }
+}
+/* Masked line rise-in for hero text */
+@keyframes riseIn {
+  from { transform: translateY(110%); }
+  to   { transform: translateY(0); }
+}
+/* Seamless logo marquee track */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* Honour reduced-motion globally: kill decorative animation + smooth scroll */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Global scrollbar */

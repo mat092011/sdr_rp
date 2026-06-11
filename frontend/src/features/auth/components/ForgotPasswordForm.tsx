@@ -28,13 +28,13 @@ export function ForgotPasswordForm({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <p className="text-sm font-medium text-white mb-1">{t('forgot.sentTitle')}</p>
-        <p className="text-sm text-gray-400">
+        <p className="text-sm font-medium text-content-primary mb-1">{t('forgot.sentTitle')}</p>
+        <p className="text-sm text-content-muted">
           <Trans
             i18nKey="forgot.sentBody"
             ns="auth"
             values={{ email }}
-            components={{ strong: <span className="font-medium text-gray-200" /> }}
+            components={{ strong: <span className="font-medium text-content-primary" /> }}
           />
         </p>
         <button
@@ -51,7 +51,7 @@ export function ForgotPasswordForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div>
-        <label htmlFor="reset-email" className="block text-sm font-medium text-gray-300 mb-1">
+        <label htmlFor="reset-email" className="block text-sm font-medium text-content-secondary mb-1">
           {t('forgot.workEmail')}
         </label>
         <input
@@ -65,7 +65,7 @@ export function ForgotPasswordForm({
           className={inputClass}
         />
       </div>
-      <p className="text-xs text-gray-500">{t('forgot.hint')}</p>
+      <p className="text-xs text-content-faint">{t('forgot.hint')}</p>
       <button
         type="submit"
         disabled={isLoading}

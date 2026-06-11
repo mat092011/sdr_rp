@@ -23,7 +23,7 @@ export function ThemeToggle() {
         width: 34,
         height: 34,
         borderRadius: 10,
-        background: 'rgba(255,255,255,0.06)',
+        background: 'rgb(var(--text-primary) / 0.06)',
         color: 'rgb(var(--text-primary))',
         border: '1px solid rgb(var(--brand-rgb) / 0.2)',
         cursor: 'pointer',
@@ -34,7 +34,7 @@ export function ThemeToggle() {
         ((e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)')
       }
       onMouseLeave={(e) =>
-        ((e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.06)')
+        ((e.currentTarget as HTMLElement).style.background = 'rgb(var(--text-primary) / 0.06)')
       }
     >
       {isDark ? (
