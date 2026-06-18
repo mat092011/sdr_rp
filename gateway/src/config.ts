@@ -7,6 +7,8 @@ const configSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
+  TRAIN_CHAT_MODEL: z.string().default('gpt-4o-mini'),
+  COACH_MODEL: z.string().default('gpt-4o-mini'),
   PORT: z.coerce.number().default(3001),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   CORS_ORIGIN: z.string().min(1),

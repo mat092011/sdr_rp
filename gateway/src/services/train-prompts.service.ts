@@ -1,4 +1,8 @@
 import { supabaseAdmin } from '../lib/supabase.js';
+import { createTtlCache } from '../lib/cache.js';
+
+// TTL 5 min — busted on prompt writes; short enough to not surprise admins.
+const trainPromptsCache = createTtlCache<string, TrainPrompts>(5 * 60_000);
 
 export const PROMPT_KEYS = [
   'chat_system',
@@ -32,6 +36,9 @@ export type TrainPrompts = Record<PromptKey, string>;
 
 /** Fetch resolved prompts for a tenant: global defaults overridden by tenant-specific rows. */
 export async function getTrainPrompts(tenantId: string): Promise<TrainPrompts> {
+  const cached = trainPromptsCache.get(tenantId);
+  if (cached) return cached;
+
   const { data, error } = await supabaseAdmin
     .from('train_prompts')
     .select('prompt_key, prompt_text, tenant_id')
@@ -51,7 +58,9 @@ export async function getTrainPrompts(tenantId: string): Promise<TrainPrompts> {
     merged[row.prompt_key as PromptKey] = row.prompt_text;
   }
 
-  return merged as TrainPrompts;
+  const result = merged as TrainPrompts;
+  trainPromptsCache.set(tenantId, result);
+  return result;
 }
 
 /** Get only the tenant-specific overrides (not merged with globals). */
@@ -111,6 +120,13 @@ export async function upsertPrompt(
       .insert({ tenant_id: tenantId, prompt_key: promptKey, prompt_text: promptText, updated_at: now });
     if (insertError) throw insertError;
   }
+
+  // Bust: global change invalidates all tenants; tenant change invalidates just that tenant.
+  if (tenantId) {
+    trainPromptsCache.delete(tenantId);
+  } else {
+    trainPromptsCache.clear();
+  }
 }
 
 /** Delete a tenant override (reverts to global). */
@@ -121,6 +137,7 @@ export async function deleteTenantPromptOverride(tenantId: string, promptKey: st
     .eq('tenant_id', tenantId)
     .eq('prompt_key', promptKey);
   if (error) throw error;
+  trainPromptsCache.delete(tenantId);
 }
 
 /** Get all tenant-saved prompt defaults (the tenant's custom baseline, separate from active overrides). */

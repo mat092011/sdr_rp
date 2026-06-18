@@ -26,11 +26,5 @@ gateway/scripts/fixtures/*.txt
 # local QA notes
 BUG_REPORT.md
 
-live_behavior_stress_test_report.md
-
-# Apollo integration feature tracker / handoff (local only)
-Apollo integration plan.md
-
-AUDIT_REPORT.md
-
-docs/
+docs/server-setup-from-scratch.ru.md
+docs/ssh-keys-guide.ru.md

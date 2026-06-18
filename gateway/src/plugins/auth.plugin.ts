@@ -3,7 +3,19 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { config } from '../config.js';
 import { supabaseAdmin } from '../lib/supabase.js';
+import { createTtlCache } from '../lib/cache.js';
 import type { UserRole } from '../types/index.js';
+
+interface CachedUser {
+  id: string;
+  tenant_id: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+}
+
+// Keyed by JWT sub; TTL 45 s — short enough that role/deactivation changes apply quickly.
+export const userCache = createTtlCache<string, CachedUser>(45_000);
 
 const JWKS = createRemoteJWKSet(
   new URL(`${config.SUPABASE_URL}/auth/v1/.well-known/jwks.json`),
@@ -32,11 +44,18 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
       });
     }
 
-    const { data: user } = await supabaseAdmin
-      .from('users')
-      .select('id, tenant_id, email, role, is_active')
-      .eq('id', sub)
-      .single();
+    let user = userCache.get(sub);
+    if (!user) {
+      const { data } = await supabaseAdmin
+        .from('users')
+        .select('id, tenant_id, email, role, is_active')
+        .eq('id', sub)
+        .single();
+      if (data) {
+        user = data as CachedUser;
+        userCache.set(sub, user);
+      }
+    }
 
     if (!user) {
       return reply.status(401).send({

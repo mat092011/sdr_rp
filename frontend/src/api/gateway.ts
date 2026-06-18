@@ -345,7 +345,13 @@ export const aiApi = {
     return res.json() as Promise<{ text: string }>;
   },
 
-  tts: async (text: string, voice: TtsVoice = 'nova', signal?: AbortSignal): Promise<Blob> => {
+  tts: async (
+    text: string,
+    voice: TtsVoice = 'nova',
+    signal?: AbortSignal,
+    personality?: Personality,
+    difficulty?: Difficulty,
+  ): Promise<Blob> => {
     const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
@@ -353,7 +359,7 @@ export const aiApi = {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text, voice }),
+      body: JSON.stringify({ text, voice, personality, difficulty }),
       signal,
     });
 
@@ -361,7 +367,13 @@ export const aiApi = {
     return res.blob();
   },
 
-  ttsFetch: async (text: string, voice: TtsVoice = 'nova', signal?: AbortSignal): Promise<Response> => {
+  ttsFetch: async (
+    text: string,
+    voice: TtsVoice = 'nova',
+    signal?: AbortSignal,
+    personality?: Personality,
+    difficulty?: Difficulty,
+  ): Promise<Response> => {
     const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
@@ -369,7 +381,7 @@ export const aiApi = {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text, voice }),
+      body: JSON.stringify({ text, voice, personality, difficulty }),
       signal,
     });
     if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');

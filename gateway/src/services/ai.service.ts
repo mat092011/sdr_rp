@@ -5,7 +5,29 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { decrypt } from './encryption.js';
 import { config } from '../config.js';
 import { logger } from '../lib/logger.js';
+import { createTtlCache } from '../lib/cache.js';
 import type { AiProvider, AiResponse } from '../types/index.js';
+
+// Keyed by `${tenantId}:${provider}`; holds decrypted API key — avoids repeated DB read + AES decrypt.
+const apiKeyCache = createTtlCache<string, string>(5 * 60_000);
+// Keyed by resolved API key string; holds a reusable SDK client instance.
+const sdkClientCache = createTtlCache<string, OpenAI | Anthropic | GoogleGenerativeAI>(5 * 60_000);
+
+/** OpenAI model used for TTS (`/ai/tts`). Single source of truth for code + usage metadata. */
+export const TTS_MODEL = 'gpt-4o-mini-tts';
+
+/**
+ * Bust cached decrypted keys + SDK clients for a tenant after its AI keys change,
+ * so the next request picks up the new keys. Scoped to this tenant only.
+ */
+export function invalidateTenantAiCache(tenantId: string): void {
+  for (const provider of ['openai', 'gemini', 'anthropic'] as const) {
+    const cacheKey = `${tenantId}:${provider}`;
+    const oldKey = apiKeyCache.get(cacheKey);
+    if (oldKey) sdkClientCache.delete(oldKey);
+    apiKeyCache.delete(cacheKey);
+  }
+}
 
 interface TenantAiKeys {
   openai_key_enc: string | null;
@@ -13,7 +35,17 @@ interface TenantAiKeys {
   anthropic_key_enc: string | null;
 }
 
+const DEFAULT_CHAT_MODELS: Record<AiProvider, string> = {
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-sonnet-4-6',
+  gemini: 'gemini-2.5-flash',
+};
+
 async function resolveApiKey(tenantId: string, provider: AiProvider): Promise<string> {
+  const cacheKey = `${tenantId}:${provider}`;
+  const cached = apiKeyCache.get(cacheKey);
+  if (cached) return cached;
+
   const { data, error } = await supabaseAdmin
     .from('tenant_ai_keys')
     .select('openai_key_enc, gemini_key_enc, anthropic_key_enc')
@@ -45,7 +77,10 @@ async function resolveApiKey(tenantId: string, provider: AiProvider): Promise<st
     logger.warn({ provider }, 'no tenant_ai_keys row, falling back to platform key');
   }
 
-  if (tenantKey) return tenantKey;
+  if (tenantKey) {
+    apiKeyCache.set(cacheKey, tenantKey);
+    return tenantKey;
+  }
 
   // Fall back to platform keys
   const fallbackMap: Record<AiProvider, string | undefined> = {
@@ -61,7 +96,33 @@ async function resolveApiKey(tenantId: string, provider: AiProvider): Promise<st
       `Either set the ${provider.toUpperCase()}_API_KEY env var or configure a tenant key via the admin panel.`,
     );
   }
+  // Cache platform key too — it's stable for the process lifetime.
+  apiKeyCache.set(cacheKey, fallback);
   return fallback;
+}
+
+function getOpenAiClient(apiKey: string): OpenAI {
+  const cached = sdkClientCache.get(apiKey);
+  if (cached instanceof OpenAI) return cached;
+  const client = new OpenAI({ apiKey });
+  sdkClientCache.set(apiKey, client);
+  return client;
+}
+
+function getGeminiClient(apiKey: string): GoogleGenerativeAI {
+  const cached = sdkClientCache.get(apiKey);
+  if (cached instanceof GoogleGenerativeAI) return cached;
+  const client = new GoogleGenerativeAI(apiKey);
+  sdkClientCache.set(apiKey, client);
+  return client;
+}
+
+function getAnthropicClient(apiKey: string): Anthropic {
+  const cached = sdkClientCache.get(apiKey);
+  if (cached instanceof Anthropic) return cached;
+  const client = new Anthropic({ apiKey });
+  sdkClientCache.set(apiKey, client);
+  return client;
 }
 
 export interface ChatMessage {
@@ -73,15 +134,16 @@ export async function chatComplete(
   tenantId: string,
   provider: AiProvider,
   messages: ChatMessage[],
-  options: { temperature?: number; maxTokens?: number; expectJson?: boolean } = {},
+  options: { temperature?: number; maxTokens?: number; expectJson?: boolean; model?: string } = {},
 ): Promise<AiResponse> {
   const apiKey = await resolveApiKey(tenantId, provider);
   const { temperature = 0.7, maxTokens = 2048, expectJson = false } = options;
+  const model = options.model ?? DEFAULT_CHAT_MODELS[provider];
 
   if (provider === 'openai') {
-    const client = new OpenAI({ apiKey });
+    const client = getOpenAiClient(apiKey);
     const response = await client.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model,
       messages: messages.map((m) => ({ role: m.role, content: m.content })),
       temperature,
       max_tokens: maxTokens,
@@ -97,7 +159,7 @@ export async function chatComplete(
   }
 
   if (provider === 'anthropic') {
-    const client = new Anthropic({ apiKey });
+    const client = getAnthropicClient(apiKey);
     const systemMsg = messages.find((m) => m.role === 'system');
     const chatMessages = messages.filter((m) => m.role !== 'system');
 
@@ -110,7 +172,7 @@ export async function chatComplete(
     }
 
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-6',
+      model,
       max_tokens: maxTokens,
       system: systemMsg?.content,
       messages: anthropicMessages,
@@ -127,9 +189,9 @@ export async function chatComplete(
   }
 
   if (provider === 'gemini') {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: 'gemini-1.5-flash',
+    const genAI = getGeminiClient(apiKey);
+    const genModel = genAI.getGenerativeModel({
+      model,
       ...(expectJson
         ? { generationConfig: { responseMimeType: 'application/json' } }
         : {}),
@@ -148,7 +210,7 @@ export async function chatComplete(
       ? `${systemMsg.content}\n\n${lastMessage?.content ?? ''}`
       : (lastMessage?.content ?? '');
 
-    const chat = model.startChat({ history });
+    const chat = genModel.startChat({ history });
     const result = await chat.sendMessage(prompt);
     const text = result.response.text();
     const usage = result.response.usageMetadata;
@@ -157,7 +219,7 @@ export async function chatComplete(
       content: text,
       tokensIn: usage?.promptTokenCount ?? 0,
       tokensOut: usage?.candidatesTokenCount ?? 0,
-      model: 'gemini-1.5-flash',
+      model,
     };
   }
 
@@ -192,7 +254,7 @@ export async function researchWithWebSearch(
 ): Promise<ResearchResponse> {
   const apiKey = await resolveApiKey(tenantId, 'openai');
   const { maxTokens = 4096 } = options;
-  const client = new OpenAI({ apiKey });
+  const client = getOpenAiClient(apiKey);
 
   const response = await client.responses.create({
     model: RESEARCH_MODEL,
@@ -241,15 +303,16 @@ export async function* chatCompleteStream(
   tenantId: string,
   provider: AiProvider,
   messages: ChatMessage[],
-  options: { temperature?: number; maxTokens?: number } = {},
+  options: { temperature?: number; maxTokens?: number; model?: string } = {},
 ): AsyncGenerator<ChatStreamEvent> {
   const apiKey = await resolveApiKey(tenantId, provider);
   const { temperature = 0.7, maxTokens = 2048 } = options;
+  const model = options.model ?? DEFAULT_CHAT_MODELS[provider];
 
   if (provider === 'openai') {
-    const client = new OpenAI({ apiKey });
+    const client = getOpenAiClient(apiKey);
     const stream = await client.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model,
       messages: messages.map((m) => ({ role: m.role, content: m.content })),
       temperature,
       max_tokens: maxTokens,
@@ -259,7 +322,7 @@ export async function* chatCompleteStream(
 
     let tokensIn = 0;
     let tokensOut = 0;
-    let model = 'gpt-4o-mini';
+    let resolvedModel = model;
 
     for await (const chunk of stream) {
       const text = chunk.choices[0]?.delta?.content ?? '';
@@ -268,20 +331,20 @@ export async function* chatCompleteStream(
         tokensIn = chunk.usage.prompt_tokens;
         tokensOut = chunk.usage.completion_tokens;
       }
-      if (chunk.model) model = chunk.model;
+      if (chunk.model) resolvedModel = chunk.model;
     }
 
-    yield { type: 'done', tokensIn, tokensOut, model };
+    yield { type: 'done', tokensIn, tokensOut, model: resolvedModel };
     return;
   }
 
   if (provider === 'anthropic') {
-    const client = new Anthropic({ apiKey });
+    const client = getAnthropicClient(apiKey);
     const systemMsg = messages.find((m) => m.role === 'system');
     const chatMessages = messages.filter((m) => m.role !== 'system');
 
     const stream = await client.messages.create({
-      model: 'claude-sonnet-4-6',
+      model,
       max_tokens: maxTokens,
       system: systemMsg?.content,
       messages: chatMessages.map((m) => ({
@@ -293,7 +356,7 @@ export async function* chatCompleteStream(
 
     let tokensIn = 0;
     let tokensOut = 0;
-    let model = 'claude-sonnet-4-6';
+    let resolvedModel = model;
 
     for await (const event of stream) {
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
@@ -301,20 +364,20 @@ export async function* chatCompleteStream(
       }
       if (event.type === 'message_start') {
         tokensIn = event.message.usage.input_tokens;
-        model = event.message.model;
+        resolvedModel = event.message.model;
       }
       if (event.type === 'message_delta') {
         tokensOut = event.usage.output_tokens;
       }
     }
 
-    yield { type: 'done', tokensIn, tokensOut, model };
+    yield { type: 'done', tokensIn, tokensOut, model: resolvedModel };
     return;
   }
 
   if (provider === 'gemini') {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const genModel = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const genAI = getGeminiClient(apiKey);
+    const genModel = genAI.getGenerativeModel({ model });
 
     const systemMsg = messages.find((m) => m.role === 'system');
     const chatMessages = messages.filter((m) => m.role !== 'system');
@@ -343,7 +406,7 @@ export async function* chatCompleteStream(
       type: 'done',
       tokensIn: usage?.promptTokenCount ?? 0,
       tokensOut: usage?.candidatesTokenCount ?? 0,
-      model: 'gemini-1.5-flash',
+      model,
     };
     return;
   }
@@ -369,13 +432,13 @@ export async function transcribe(
   if (audioBuffer.length < MIN_AUDIO_BYTES) return { text: '' };
 
   const apiKey = await resolveApiKey(tenantId, 'openai');
-  const client = new OpenAI({ apiKey });
+  const client = getOpenAiClient(apiKey);
 
   const file = new File([audioBuffer], filename, { type: 'audio/webm' });
   const response = await client.audio.transcriptions.create({
-    model: 'whisper-1',
+    model: 'gpt-4o-mini-transcribe',
     file,
-    // Language hint stops Whisper drifting into another language on quiet input.
+    // Language hint stops the model drifting into another language on quiet input.
     ...(language ? { language } : {}),
     temperature: 0,
   });
@@ -387,19 +450,48 @@ export async function transcribe(
   return { text };
 }
 
+type TtsPersonality = 'skeptical' | 'friendly' | 'busy' | 'analytical' | 'champion';
+
+function buildTtsInstructions(personality?: TtsPersonality, difficulty?: number): string | undefined {
+  if (!personality || !difficulty) return undefined;
+
+  const base: Record<TtsPersonality, string> = {
+    skeptical: 'doubtful, measured, questioning',
+    friendly: 'warm, open, conversational',
+    busy: 'brisk, slightly distracted, getting to the point',
+    analytical: 'precise, deliberate, data-focused',
+    champion: 'engaged, enthusiastic, collaborative',
+  };
+
+  const tone = base[personality] ?? 'professional';
+
+  if (difficulty === 1) {
+    return `A receptive business contact on a phone call; ${tone}. Approachable and willing to engage.`;
+  }
+  if (difficulty === 3) {
+    return `A pressed, hard-to-impress executive on a phone call; ${tone}. Clipped delivery, flat affect, occasionally impatient.`;
+  }
+  // difficulty 2 — realistic
+  return `A busy professional on a phone call; ${tone}. Neutral, professional tone.`;
+}
+
 export async function textToSpeech(
   tenantId: string,
   text: string,
   voice: 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer' = 'nova',
+  options: { personality?: TtsPersonality; difficulty?: number } = {},
 ): Promise<NodeJS.ReadableStream> {
   const apiKey = await resolveApiKey(tenantId, 'openai');
-  const client = new OpenAI({ apiKey });
+  const client = getOpenAiClient(apiKey);
+
+  const instructions = buildTtsInstructions(options.personality, options.difficulty);
 
   const response = await client.audio.speech.create({
-    model: 'tts-1',
+    model: TTS_MODEL,
     voice,
     input: text,
     response_format: 'mp3',
+    ...(instructions ? { instructions } : {}),
   });
 
   return response.body as unknown as NodeJS.ReadableStream;

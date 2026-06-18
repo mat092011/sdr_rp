@@ -109,7 +109,7 @@ export function TrainPage() {
   });
 
   const audioRef = useRef<HTMLAudioElement>(null);
-  const ttsQueue = useTtsQueue(audioRef);
+  const ttsQueue = useTtsQueue(audioRef, 'nova', session.persona?.personality, session.difficulty);
 
   const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
   const { submitStreamingTurn, streamOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
