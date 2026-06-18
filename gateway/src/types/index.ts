@@ -95,6 +95,11 @@ export interface UsageEventMetadata {
   llmTotalMs?: number;
   ttsTtfbMs?: number;
   aiMs?: number;
+  // ─── Phase 1 metrics ───
+  warmthParsed?: boolean;
+  model?: string;
+  personality?: string;
+  difficulty?: number;
 }
 
 export type EventType =

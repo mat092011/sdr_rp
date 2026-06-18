@@ -6,6 +6,7 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
 import { getAiPrompts, parsePillarLines } from '../../services/ai-prompts.service.js';
+import { config } from '../../config.js';
 
 const turnSchema = z.object({
   role: z.enum(['rep', 'prospect']),
@@ -57,7 +58,12 @@ export async function coachRoutes(fastify: FastifyInstance) {
     const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
-    ], { temperature: 0.3, maxTokens: 1500 });
+    ], {
+      temperature: 0.3,
+      maxTokens: 1500,
+      // Env override is an OpenAI model id; other providers keep their per-provider default.
+      model: tenant.aiProvider === 'openai' ? config.COACH_MODEL : undefined,
+    });
     const aiMs = Date.now() - t0;
 
     let parsed: unknown;

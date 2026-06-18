@@ -1,0 +1,39 @@
+# Test reports
+
+Drop one Markdown file here per **test run / evaluation / benchmark** produced while working the
+[Service Quality Strategy](../service-quality-strategy.md). This is the durable evidence behind the
+result tables in [../testing-and-acceptance.md](../testing-and-acceptance.md) — that file holds the
+**summary rows**; the full write-up lives here.
+
+The existing root-level [../../../live_behavior_stress_test_report.md](../../../live_behavior_stress_test_report.md)
+is the reference example of a good report. New reports go **here**, not in the repo root.
+
+## Naming convention
+
+```
+YYYY-MM-DD-<phase>-<type>-report.md
+```
+
+- `YYYY-MM-DD` — run date (ISO).
+- `<phase>` — `phase0` … `phase3` (use `phase1.5` for the realism/harness phase).
+- `<type>` — `stress-test` · `model-ab` · `tts-audition` · `latency-benchmark` · `resilience` · `manual-qa`.
+
+Examples: `2026-06-20-phase1.5-stress-test-report.md`, `2026-06-22-phase1.5-model-ab-report.md`,
+`2026-07-01-phase3-latency-benchmark-report.md`.
+
+## What a report must contain
+
+1. **Header:** date, author, phase + task IDs covered (e.g. `P15-B1b`), environment (local/prod, models, prompt git ref / dump date).
+2. **Method:** exactly what was run, with the command and any config, so it is reproducible.
+3. **Results:** the numbers, ideally as the relevant scorecard from [../testing-and-acceptance.md](../testing-and-acceptance.md) (eval-harness / model-A/B / TTS-audition).
+4. **Comparison:** vs the baseline (Phase-0 metrics) or the previous run; call out regressions explicitly.
+5. **Verdict + follow-ups:** pass/fail against the phase's success criteria; list concrete next actions.
+
+After writing a report: copy the headline numbers into the matching result row in
+[../testing-and-acceptance.md](../testing-and-acceptance.md) and link back to the report file.
+
+## Index
+
+| Date | Report | Phase | Type | Author |
+|---|---|---|---|---|
+| | | | | |

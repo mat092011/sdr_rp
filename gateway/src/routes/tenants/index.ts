@@ -5,6 +5,9 @@ import * as tenantService from '../../services/tenant.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import { ROLES, assignableRoles, hasRole } from '../../lib/roles.js';
 import { requireRole, requireSameTenant } from '../../plugins/guards.js';
+import { userCache } from '../../plugins/auth.plugin.js';
+import { tenantCache } from '../../plugins/tenant.plugin.js';
+import { invalidateTenantAiCache } from '../../services/ai.service.js';
 import type { UserRole } from '../../types/index.js';
 
 const createTenantSchema = z.object({
@@ -67,6 +70,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
 
     if (error) throw createAppError('DB_ERROR', 'Failed to update organisation', 500);
 
+    tenantCache.delete(request.user.tenantId);
     return reply.send({ success: true });
   });
 
@@ -75,6 +79,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     const { id } = request.params as { id: string };
     const body = updateTenantSchema.parse(request.body);
     const tenant = await tenantService.updateTenant(id, body);
+    tenantCache.delete(id);
     return reply.send(tenant);
   });
 }
@@ -125,6 +130,7 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
 
     const updates = schema.parse(request.body);
     const user = await tenantService.updateUser(id, userId, updates);
+    userCache.delete(userId);
     return reply.send(user);
   });
 }
@@ -189,9 +195,11 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
 
   // DELETE /users/me — delete own account
   fastify.delete('/users/me', async (request, reply) => {
-    await supabaseAdmin.from('users').delete().eq('id', request.user.id);
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(request.user.id);
+    const userId = request.user.id;
+    await supabaseAdmin.from('users').delete().eq('id', userId);
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
     if (error) throw createAppError('DELETE_FAILED', 'Failed to delete account', 500);
+    userCache.delete(userId);
     return reply.status(204).send();
   });
 }
@@ -213,6 +221,7 @@ export async function adminUserRoutes(fastify: FastifyInstance) {
     });
     const body = schema.parse(request.body);
     const user = await tenantService.assignOrphanedUser(userId, body.tenantId, body.role, body.fullName);
+    userCache.delete(userId);
     return reply.status(201).send(user);
   });
 }
@@ -238,6 +247,8 @@ export async function aiKeyRoutes(fastify: FastifyInstance) {
 
     const keys = schema.parse(request.body);
     await tenantService.setTenantAiKeys(id, keys);
+    // Bust cached decrypted keys + SDK clients for this tenant so next request picks up new keys.
+    invalidateTenantAiCache(id);
     return reply.send({ success: true });
   });
 }

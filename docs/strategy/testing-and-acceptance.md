@@ -1,0 +1,217 @@
+# Testing & Acceptance — Service Quality
+
+> Part of [Service Quality Strategy](service-quality-strategy.md). One file per phase holds the implementation
+> detail; **this file is where testing is planned and results are recorded.**
+
+**Audience:** anyone implementing or verifying a phase. Fill the result tables in place (commit your row).
+**Status legend:** ✅ pass · ❌ fail · ⚠️ partial / flaky · ⏭️ skipped · ⬜ not run.
+
+---
+
+## How to use this document
+
+1. Find the phase you're verifying below. Each task has a test row (or rows).
+2. Run the test, then fill: **Result**, **Tester**, **Date**, **Notes** (link logs/screens/scorecards).
+3. For metrics, record the measured number in the [Metric tracking](#metric-tracking) table — always note the
+   **sample size (n)** and **date**, and compare to the **before** column (Phase-0 baselines).
+4. A phase is **accepted** only when every row in its [sign-off](#phase-sign-off) table is ✅ (or a documented ⏭️).
+5. Prompt/model changes additionally require an [eval-harness](#eval-harness-scorecard) run on the affected cells.
+
+## Test environment
+
+| Item | Value / how |
+|---|---|
+| Local run | `npm run dev:gateway` + `npm run dev:frontend`; `npm run supabase:start` |
+| Quality gates | `npm run lint`, `npm run typecheck`, `npm run build` (must be green before sign-off) |
+| Latency data | superadmin → **Latency** tab; or `select * from latency_stats(<days>);` |
+| Browsers | Chrome + Safari at minimum (audio paths differ); test **speakers, not headphones**, for echo/barge-in |
+| Eval harness | `gateway/scripts/stress-test/` (built in Phase 1.5) — the regression instrument |
+| Prod note | code deploy ≠ migration; run `supabase db push` if a phase added schema |
+
+## Test-type glossary
+
+| Type | Meaning |
+|---|---|
+| **Unit / integration** | gateway route/service behavior, mocked deps |
+| **Latency benchmark** | measure a stage before/after vs the Phase-0 baseline |
+| **Manual exploratory** | a human runs a real training call and observes |
+| **Data validation** | query `usage_events` / DB to confirm fields/counts |
+| **RBAC / security** | role-gated access behaves correctly |
+| **Cross-browser** | Chrome + Safari (+ others if relevant) |
+| **i18n smoke** | en / ru / uk render + function |
+| **Fault-injection / chaos** | force a provider stall/5xx/kill to test resilience |
+| **A/B evaluation** | eval-harness scorecards across candidates |
+| **Blind subjective rating** | reps rate audio without knowing the source |
+| **Load / concurrency** | simultaneous calls vs provider/WS limits |
+
+---
+
+## Phase 0
+
+> Status: shipped. These tests **verify it still works** and produce the baselines all later phases compare to.
+
+| ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
+|---|---|---|---|---|---|---|---|---|
+| P0-1 | Timings written | Data validation | Run a training call; query `usage_events` for the call | `sttMs` (if fallback used), `llmTtfbMs`, `llmTotalMs`, `ttsTtfbMs` populated | ⬜ | | | |
+| P0-2 | Percentile fn | Unit (SQL) | `select * from latency_stats(7);` | rows for all 5 metrics with p50/p95/n | ⬜ | | | |
+| P0-3 | RBAC | Security | `GET /admin/latency` as non-superadmin, then superadmin | 403, then 200 | ⬜ | | | |
+| P0-4 | UI i18n | i18n smoke | Open Latency tab on en/ru/uk; switch 24h/7d/30d | renders + period switch works on all three | ⬜ | | | |
+| P0-5 | Baseline lock | Latency benchmark | After ≥1 wk prod, read 7d p50/p95 | filled into [Metric tracking](#metric-tracking) **before** column | ⬜ | | | |
+
+---
+
+## Phase 1
+
+| ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
+|---|---|---|---|---|---|---|---|---|
+| P1-A0a | TTS naturalness | Manual exploratory | Same line, warm vs brutal persona, `gpt-4o-mini-tts` | audibly more natural; tone differs by difficulty | ⬜ | | | |
+| P1-A0b | TTS latency | Latency benchmark | `ttsTtfbMs` before/after swap | not materially worse than tts-1 baseline | ⬜ | | | |
+| P1-A0c | Playback intact | Cross-browser | Full call on Chrome + Safari | streaming + barge-in still work | ⬜ | | | |
+| P1-C4a | STT accuracy | Manual + integration | Force fallback path (disable Web Speech); known clip | ≥ whisper-1 accuracy; guards drop silence/CJK | ⬜ | | | |
+| P1-C4b | STT latency | Latency benchmark | `sttMs` before/after | ≤ baseline | ⬜ | | | |
+| P1-C2 | Hot-path caches | Integration + data validation | Multi-turn call; count user/tenant/prompt/key reads in TTL | ≤ 1 read each per TTL; no repeat `decrypt` | ⬜ | | | |
+| P1-B3a | Cache reads | Data validation | Inspect OpenAI usage across turns of one call | cached-prefix reads after turn 1 | ⬜ | | | |
+| P1-B3b | Warmth unchanged | A/B evaluation | Eval-harness warmth check before/after move | no regression | ⬜ | | | |
+| P1-B1a | Model config | Unit + manual | Change `TRAIN_CHAT_MODEL`; call on each provider; gemini path | model switches via config; gemini works on supported model; defaults unchanged | ⬜ | | | |
+| P1-B2a | Warmth telemetry | Data validation | Run a call; query `call_turn` metadata | `warmthParsed` present; miss-rate computable | ⬜ | | | |
+| P1-D1 | Mic constraints | Manual + cross-browser | Call on speakers (provoke echo) | fewer self-trigger barge-ins; clean capture | ⬜ | | | |
+| P1-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ⬜ | | | |
+
+---
+
+## Phase 1.5
+
+| ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
+|---|---|---|---|---|---|---|---|---|
+| P15-B5a | Harness runs | A/B evaluation | One command runs full matrix on a chosen model | committed scorecard emitted | ⬜ | | | |
+| P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⬜ | | | |
+| P15-B1b | Model A/B | A/B evaluation | Harness on each candidate → [scorecard](#model-ab-scorecard) | a model chosen with break-rate improvement evidence | ⬜ | | | |
+| P15-B6a | Speech-likeness | Manual exploratory | Listen to several replies | no markdown/lists/stage-directions; 1–3 sentences; numbers as words | ⬜ | | | |
+| P15-B6b | Persona consistency | Manual exploratory | Long call; check backstory facts across turns | no cross-turn contradictions | ⬜ | | | |
+| P15-B6c | Anti-drift | A/B evaluation | Harness on long calls | warmth doesn't drift up unearned; duration cap fires | ⬜ | | | |
+| P15-B6d | Coach JSON | Data validation | Trigger a coach report | parses as valid JSON (no `{raw:…}` saved as valid) | ⬜ | | | |
+| P15-B6e | Regression gate | A/B evaluation | Harness on affected cells before each prompt deploy | no regression on untargeted cells | ⬜ | | | |
+| P15-TTS | TTS audition | Blind subjective | [TTS audition](#tts-audition-scorecard) | engine + voice-map chosen | ⬜ | | | |
+
+---
+
+## Phase 2
+
+| ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
+|---|---|---|---|---|---|---|---|---|
+| P2-C1a | Filler perception | Manual A/B | Reps run calls with/without filler | perceived gap noticeably shorter | ⬜ | | | |
+| P2-C1b | No double-talk | Manual + cross-browser | Watch filler→real handoff | filler cancels on first real chunk; never overruns | ⬜ | | | |
+| P2-D2 | AEC barge-in | Manual (speakers) | Call on speakers; count self-triggers | self-triggers ≈ 0; threshold tuned from data | ⬜ | | | |
+| P2-E2a | Timeout | Fault-injection | Mock a stalled provider | turn fails within budget; no infinite hang | ⬜ | | | |
+| P2-E2b | Fallback | Fault-injection | Kill primary mid-call (non-streaming path) | falls back; fallback logged | ⬜ | | | |
+| P2-E2c | Hang rate | Data validation | Read turn-hang counter over traffic | < 0.5 % | ⬜ | | | |
+| P2-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ⬜ | | | |
+
+---
+
+## Phase 3
+
+| ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
+|---|---|---|---|---|---|---|---|---|
+| P3-A1 | Provider abstraction | Integration + fault-injection | Force Cartesia failure | OpenAI fallback serves audio | ⬜ | | | |
+| P3-A2 | Distinct voices | Blind subjective | Listen across personas × languages | personas sound like different people | ⬜ | | | |
+| P3-A3a | de/pl/uk | i18n + manual | Call in German, Polish, Ukrainian | selectable + intelligible | ⬜ | | | |
+| P3-A3b | Telephony profile | Manual A/B | Toggle telephony vs HD | audibly phone-like vs HD; both stream | ⬜ | | | |
+| P3-F1 | Streaming STT | Latency benchmark | record-end → server endpoint | fallback/non-Chrome no longer pays upload latency | ⬜ | | | |
+| P3-F2 | Streaming TTS | Latency benchmark | `ttsTtfbMs` over WS | provider-streaming levels (~40–150 ms) | ⬜ | | | |
+| P3-F3 | True barge-in | Manual | Interrupt vs cough/noise | real interrupts abort; noise doesn't | ⬜ | | | |
+| P3-B4 | History window | A/B + data validation | Long call; token growth + harness | tokens bounded; no behavior regression | ⬜ | | | |
+| P3-LOAD | Concurrency | Load | Simulated simultaneous calls | within Cartesia tier + WS limits; no degradation | ⬜ | | | |
+| P3-E2E | End-to-end latency | Latency benchmark | voice-to-voice over a real call | ~0.8–1.2 s band | ⬜ | | | |
+
+---
+
+## Metric tracking
+
+> The master scorecard. Record measured values with **n** and **date**; compare to **before** (Phase-0 baseline).
+
+| Metric | Source | Before (baseline) | Target | Latest measured | n | Date | By |
+|---|---|---|---|---|---|---|---|
+| voice-to-voice p50 (server-side) | Latency tab | _fill P0_ | ≤1.2 s (P1) → ~0.9 s (P3) | | | | |
+| llmTtfbMs p95 | Latency tab | _fill P0_ | ≤ 1 s | | | | |
+| llmTotalMs p50 | Latency tab | _fill P0_ | — (watch) | | | | |
+| ttsTtfbMs p50 | Latency tab | _fill P0_ (tts-1) | ≤ 300 ms (P1); ~40–150 ms (P3) | | | | |
+| sttMs p50 (fallback) | Latency tab | _fill P0_ | ≤ baseline | | | | |
+| cooperative/host breaks /90 | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none brutal | | | | |
+| warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | | | | |
+| WARMTH parse-miss rate | usage_events | unmeasured | < 1 % | | | | |
+| next-step accept, closing_warm | eval harness | 6/6 | ≤ 2/6 | | | | |
+| voice realism (1–5, blind) | audition | ~2 | ≥ 4 | | | | |
+| turn-hang rate | resilience metrics | unmeasured | < 0.5 % | | | | |
+| AI cost / 5-min call | usage_events | ~$0.02 | ≤ $0.15 | | | | |
+
+---
+
+## Eval-harness scorecard
+
+> Copy this block per run (model + prompt-version + date). The harness emits these numbers; paste + commit them.
+
+```
+Run: <date> | model=<...> | prompts=<git ref / dump date> | seller-tracks=<...>
+Cells: callType(5) × difficulty(3) × seller-track(6) = <N> conversations
+
+Cooperative breaks:        <n>   (target ≤ 2, none in brutal)
+Fake-call breaks:          <n>
+Warmth-flat scenarios:     <n>/<N>   (target ≤ 20/90 scale)
+Next-step accept (closing_warm / closing_realistic): <n>/6, <n>/6
+Markdown / stage-direction leaks: <n>
+Language-correctness failures:    <n>
+Length/format failures (>3 sentences, lists): <n>
+
+By call type:   cold_call=<...> discovery=<...> demo=<...> closing=<...> negotiation=<...>
+By difficulty:  warm=<...> realistic=<...> brutal=<...>
+Notes / worst cells:
+```
+
+| Run date | Model | Prompts ref | Coop breaks | Warmth-flat | Notes | By |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+---
+
+## Model A/B scorecard
+
+> One row per candidate, same harness run (same prompts, same seller tracks). Decide on break-rate + warmth compliance **per dollar**.
+
+| Candidate | Coop breaks | Fake-call breaks | Warmth-flat | Lang/format fails | llmTtfb p50 | $/5-min call | Verdict |
+|---|---|---|---|---|---|---|---|
+| gpt-4o-mini (baseline) | | | | | | ~$0.01 | |
+| gpt-5-mini | | | | | | ~$0.02 | |
+| gpt-4.1-mini | | | | | | ~$0.03 | |
+| claude-haiku-4-5 | | | | | | ~$0.07 | |
+| claude-sonnet-4-6 (ceiling) | | | | | | ~$0.20 | |
+
+**Decision:** _model = ____ · date ____ · by ____ · rationale _____
+
+---
+
+## TTS audition scorecard
+
+> Blind: raters don't know which engine produced which clip. ≥ 2 reps. Score 1–5.
+
+Matrix: engine ∈ {Cartesia Sonic, gpt-4o-mini-tts, Azure} × language ∈ {en, de, pl, uk} × persona × {telephony, HD}.
+
+| Clip ID | Lang | Persona | Profile | Engine (revealed after) | Naturalness 1–5 | "Real phone prospect?" 1–5 | Rater | Notes |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
+
+**Decision:** _primary engine = ____ · voice map locked (link) ____ · default profile = ____ · by ____ · date _____
+
+---
+
+## Phase sign-off
+
+> A phase is **accepted** when every task acceptance criterion (in the phase file) is ✅ here and quality gates pass.
+
+| Phase | All task tests ✅ | Metrics recorded | Quality gates green | Accepted by | Date |
+|---|---|---|---|---|---|
+| 0 — Measurability | ☐ | ☐ (baselines) | ☐ | | |
+| 1 — Quick wins | ☐ | ☐ | ☐ | | |
+| 1.5 — Realism + harness | ☐ | ☐ (scorecards) | ☐ | | |
+| 2 — Perceived latency + resilience | ☐ | ☐ | ☐ | | |
+| 3 — Real-time transport | ☐ | ☐ | ☐ | | |

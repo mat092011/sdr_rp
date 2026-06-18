@@ -1,4 +1,9 @@
 import { supabaseAdmin } from '../lib/supabase.js';
+import { createTtlCache } from '../lib/cache.js';
+
+const AI_PROMPTS_CACHE_KEY = '__all__';
+// Single-entry cache; TTL 5 min — busted on any prompt edit via the admin UI.
+const aiPromptsCache = createTtlCache<string, Record<string, string>>(5 * 60_000);
 
 export const AI_PROMPT_CATEGORIES = [
   'generate',
@@ -48,6 +53,9 @@ export type AiPromptRow = {
 
 /** Fetch every prompt row as a flat `key -> text` map. */
 export async function getAiPrompts(): Promise<Record<string, string>> {
+  const cached = aiPromptsCache.get(AI_PROMPTS_CACHE_KEY);
+  if (cached) return cached;
+
   const { data, error } = await supabaseAdmin
     .from('ai_prompts')
     .select('prompt_key, prompt_text');
@@ -58,6 +66,7 @@ export async function getAiPrompts(): Promise<Record<string, string>> {
   for (const row of (data ?? []) as { prompt_key: string; prompt_text: string }[]) {
     map[row.prompt_key] = row.prompt_text;
   }
+  aiPromptsCache.set(AI_PROMPTS_CACHE_KEY, map);
   return map;
 }
 
@@ -98,6 +107,7 @@ export async function updateAiPrompt(promptKey: string, promptText: string): Pro
   if (!data || data.length === 0) {
     throw new Error(`Unknown ai_prompts key: ${promptKey}`);
   }
+  aiPromptsCache.delete(AI_PROMPTS_CACHE_KEY);
 }
 
 /**

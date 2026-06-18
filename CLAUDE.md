@@ -49,13 +49,10 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │   ├── src/
 │   │   ├── api/               # Gateway API client (typed)
 │   │   ├── components/        # Shared UI components
-│   │   ├── features/          # Feature modules
-│   │   │   ├── auth/
-│   │   │   ├── generate/      # Cold email generation
-│   │   │   ├── research/      # Prospect research
-│   │   │   ├── train/         # Call simulator
-│   │   │   ├── report/        # Post-call coaching
-│   │   │   └── admin/         # Tenant + super-admin dashboards
+│   │   ├── features/          # auth, landing, dashboard, generate, research,
+│   │   │                      # train, report, campaigns, profile, admin
+│   │   ├── contexts/          # Auth, Tenant, Locale contexts
+│   │   ├── i18n/              # locales/<en|ru|uk>/<namespace>.json
 │   │   ├── hooks/             # Shared React hooks
 │   │   ├── lib/               # Supabase client, utils
 │   │   └── types/             # Shared TypeScript types
@@ -63,23 +60,31 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │
 ├── gateway/                   # Fastify API Gateway
 │   ├── src/
-│   │   ├── plugins/           # Fastify plugins (auth, cors, rate-limit)
+│   │   ├── server.ts          # Entry — registers all plugins + routes
+│   │   ├── config.ts          # Zod-validated env; invalid env = exit at startup
+│   │   ├── plugins/           # auth, tenant, demo limits, guards, error handler
 │   │   ├── routes/
-│   │   │   ├── ai/            # /ai/generate, /ai/research, /ai/chat, /ai/tts, /ai/stt
-│   │   │   ├── tenants/       # Tenant CRUD (super-admin)
-│   │   │   ├── users/         # User management within tenant
+│   │   │   ├── ai/            # generate-emails, sequences, research, chat, coach,
+│   │   │   │                  # call-sessions, campaign-chat, transcribe, tts
+│   │   │   ├── ai-prompts/    # Global AI prompt management (superadmin)
+│   │   │   ├── apollo/        # Apollo.io lead search + import
+│   │   │   ├── campaigns/     # Campaign CRUD + leads
+│   │   │   ├── problem-reports/ # User-filed problem reports
+│   │   │   ├── reports/       # Call coaching report history
+│   │   │   ├── tenants/       # Tenant CRUD, user mgmt, tenant AI keys
+│   │   │   ├── train-prompts/ # Train prompt overrides
 │   │   │   └── usage/         # Usage reporting endpoints
-│   │   ├── services/
-│   │   │   ├── ai.service.ts  # Multi-provider AI abstraction
-│   │   │   ├── usage.service.ts # Token/request tracking
-│   │   │   └── tenant.service.ts
+│   │   ├── services/          # ai, research, campaign(+leads), apollo, tenant,
+│   │   │                      # usage, encryption, train-prompts, ai-prompts
+│   │   ├── lib/               # Supabase admin client, logger, roles
 │   │   └── types/
 │   └── tsconfig.json
 │
 ├── supabase/
-│   ├── migrations/            # SQL migration files
+│   ├── migrations/            # SQL migration files (source of truth for schema)
 │   └── seed.sql               # Dev seed data
 │
+├── docs/                      # Specs & implementation plans (watcher, TTS, latency)
 └── CLAUDE.md
 ```
 
@@ -153,6 +158,8 @@ tenant_ai_keys (
 )
 ```
 
+Later migrations add more tables: `campaigns` (+ `campaign_leads`, `campaign_research`, `campaign_emails`), `research_runs`, `call_sessions`, `call_reports`, `train_prompts`, `ai_prompts`, `problem_reports`, Apollo integration tables, `latency_stats`. **`supabase/migrations/` is the source of truth** — check there before assuming a column or table exists.
+
 ### RLS Policy Pattern
 
 Every table has RLS enabled. The pattern:
@@ -170,7 +177,7 @@ Every table has RLS enabled. The pattern:
 
 ### Demo Mode
 - Plan = `'demo'`, `demo_expires_at` set to +14 days from creation
-- Feature restrictions enforced in Gateway middleware:
+- Feature restrictions enforced per-route via `enforceDemoLimit(feature)` from `plugins/demo.plugin.ts` (checks today's `usage_daily` row):
   - Max 3 email generations per day
   - Max 5 prospect researches per day
   - Max 2 call simulations per day
@@ -203,7 +210,8 @@ Every AI route handler calls `usageService.track()` after a successful AI respon
 `ai.service.ts` exposes `chatComplete`, `transcribe`, and `textToSpeech`.
 
 - **Key resolution**: checks `tenant_ai_keys` table first (decrypting with `ENCRYPTION_KEY`), falls back to platform env vars
-- **Current model defaults**: `gpt-4o-mini` (OpenAI), `claude-sonnet-4-6` (Anthropic), `gemini-1.5-flash` (Gemini)
+- **In production the platform env keys are intentionally not set** — each tenant brings their own key via the admin panel. A "No API key for provider" error for a tenant without keys is expected behaviour, not a bug.
+- **Current model defaults**: `gpt-4o-mini` (OpenAI), `claude-sonnet-4-6` (Anthropic), `gemini-1.5-flash` (Gemini); research uses `gpt-4o` (`RESEARCH_MODEL` in `ai.service.ts`)
 - STT (`/ai/transcribe`) and TTS (`/ai/tts`) always use OpenAI regardless of the tenant's configured provider
 
 ### Train Prompts
@@ -214,6 +222,10 @@ AI prompts for the call simulator are stored in the `train_prompts` table and ma
 - `chat_matrix_<call_type>_<warm|realistic|brutal>` — behaviour matrix (call_type × difficulty)
 
 `getTrainPrompts(tenantId)` merges global rows (`tenant_id IS NULL`) with tenant-specific overrides. Use `interpolate(template, vars)` from the same file to substitute `{{placeholder}}` tokens before sending to the AI. Super-admins manage global defaults; tenant owners manage their own overrides.
+
+### AI Prompts (everything except Train)
+
+Prompts for generate/research/sequences/coach/campaign-chat live in the global `ai_prompts` table (no per-tenant overrides; superadmin edits via admin UI). `AI_PROMPT_KEYS` in `services/ai-prompts.service.ts` is the authoritative key list. Coach pillar lists are stored as newline-separated `key|label|description` lines, parsed by `parsePillarLines()` from the same file. `coach_system` stays in `train_prompts`.
 
 ### Error Handling
 All errors follow:
@@ -227,7 +239,7 @@ HTTP status codes: 400 validation, 401 unauthenticated, 403 forbidden/demo limit
 
 ### Internationalisation (i18n)
 - Supported languages: `en` (default), `ru`, `uk` — single source of truth in `src/i18n/index.ts` (`SUPPORTED_LANGUAGES`)
-- 11 namespaces per language: `common, auth, landing, generate, research, train, report, admin, profile, campaigns, dashboard`
+- 12 namespaces per language: `common, auth, landing, generate, research, train, report, admin, profile, campaigns, dashboard, problemReports` — authoritative list is `NAMESPACES` in `src/i18n/index.ts`
 - Locale files: `src/i18n/locales/<lang>/<namespace>.json`
 - `LocaleContext` (`src/contexts/LocaleContext.tsx`) manages language state + DB sync; `LanguageSwitcher` component reads `useLocale().supported`
 - Reconciliation rule on login: local language wins unless local=`'en'` (device default), in which case DB value is applied. On first login with a non-English local pref, it syncs local → DB silently.
@@ -255,12 +267,13 @@ Both are guarded by role check in the router.
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=   # never expose to frontend
 ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
-OPENAI_API_KEY=              # platform-level fallback key
-GEMINI_API_KEY=
-ANTHROPIC_API_KEY=
+OPENAI_API_KEY=              # optional in config; unset in prod (tenants bring own keys)
+GEMINI_API_KEY=              # optional
+ANTHROPIC_API_KEY=           # optional
 PORT=3001
+NODE_ENV=development
 CORS_ORIGIN=http://localhost:5173
-FRONTEND_URL=http://localhost:5173
+FRONTEND_URL=http://localhost:5173   # required — used for invite-email redirect links
 ```
 
 > **Note**: There is no `JWT_SECRET` env var. Auth uses JWKS from Supabase's well-known endpoint (`jose` `createRemoteJWKSet`), not a local secret.
@@ -292,6 +305,13 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+## Production Deployment
+
+- **Production**: https://neurobound.tech — Hetzner Cloud CPX22. Caddy terminates TLS, serves `frontend/dist` static, and proxies API calls to the gateway; PM2 runs the gateway daemon. Full runbook in `README.md`.
+- **Auto-deploy**: push to `main` triggers `.github/workflows/deploy.yml` → SSH to server → `git reset --hard origin/main` → `npm install` + `npm run build` → `pm2 restart gateway` → health check.
+- **Deploy ships code only — migrations are NOT applied automatically.** After merging schema changes, run `npx supabase db push` against prod, otherwise the gateway fails with "schema cache" / table-not-found errors.
+- `compose.yml` at the repo root is an optional Docker dev setup, not used in production.
 
 ## Key Decisions
 
