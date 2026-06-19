@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
+import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
@@ -24,7 +25,12 @@ const schema = z.object({
 });
 
 export async function coachRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/coach', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/coach', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
+    await enforceDemoLimit('calls', request, reply);
+    if (reply.sent) return;
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 

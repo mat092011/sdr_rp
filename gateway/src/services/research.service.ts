@@ -182,24 +182,30 @@ export async function listResearchGroups(
   return { data: all.slice(from, from + limit), total: all.length, page, limit };
 }
 
-export async function getResearchRun(id: string, tenantId: string): Promise<ResearchRun | null> {
+export async function getResearchRun(
+  id: string,
+  tenantId: string,
+  userId: string,
+): Promise<ResearchRun | null> {
   const { data, error } = await supabaseAdmin
     .from('research_runs')
     .select('*')
     .eq('id', id)
     .eq('tenant_id', tenantId)
+    .eq('user_id', userId)
     .single();
 
   if (error || !data) return null;
   return mapRow(data as Record<string, unknown>);
 }
 
-export async function deleteResearchRun(id: string, tenantId: string): Promise<void> {
+export async function deleteResearchRun(id: string, tenantId: string, userId: string): Promise<void> {
   const { error } = await supabaseAdmin
     .from('research_runs')
     .delete()
     .eq('id', id)
-    .eq('tenant_id', tenantId);
+    .eq('tenant_id', tenantId)
+    .eq('user_id', userId);
 
   if (error) throw error;
 }

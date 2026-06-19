@@ -1,8 +1,10 @@
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { researchWithWebSearch, chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
+import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignResearch } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
@@ -108,29 +110,103 @@ function hostOf(url: string): string {
   }
 }
 
+const MAX_REDIRECTS = 3;
+
+/** True if an IPv4/IPv6 literal is loopback, private, link-local, or otherwise non-public. */
+function isPrivateIp(ip: string): boolean {
+  const version = net.isIP(ip);
+  if (version === 4) {
+    const parts = ip.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    const [a, b] = parts as [number, number, number, number];
+    if (a === 0 || a === 127 || a === 10) return true; // unspecified, loopback, private
+    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16/12
+    if (a === 192 && b === 168) return true; // 192.168/16
+    if (a === 169 && b === 254) return true; // link-local + cloud metadata (169.254.169.254)
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10
+    return false;
+  }
+  if (version === 6) {
+    const ip6 = ip.toLowerCase();
+    if (ip6 === '::1' || ip6 === '::') return true; // loopback / unspecified
+    const mapped = ip6.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/); // IPv4-mapped
+    if (mapped?.[1]) return isPrivateIp(mapped[1]);
+    if (/^fe[89ab]/.test(ip6)) return true; // fe80::/10 link-local
+    const head = parseInt(ip6.split(':')[0] || '0', 16);
+    if ((head & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+    return false;
+  }
+  return true; // not a valid IP literal → treat as unsafe
+}
+
+/**
+ * SSRF guard: allow only http(s) on standard ports to a host that resolves
+ * entirely to public IPs. Source URLs are model-generated (or seeded by a
+ * prompt-injected company name) and could otherwise point at cloud metadata
+ * (169.254.169.254) or internal services.
+ */
+async function isPublicHttpUrl(rawUrl: string): Promise<boolean> {
+  let u: URL;
+  try {
+    u = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+  if (u.port && u.port !== '80' && u.port !== '443') return false; // block odd ports
+
+  const host = u.hostname.replace(/^\[|\]$/g, ''); // strip IPv6 brackets
+  if (net.isIP(host)) return !isPrivateIp(host); // literal IP — don't trust DNS
+
+  try {
+    const records = await dns.lookup(host, { all: true });
+    return records.length > 0 && records.every((r) => !isPrivateIp(r.address));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * One guarded request: validates the URL is public before each fetch and follows
+ * redirects manually, re-validating every hop so a redirect can't escape to an
+ * internal address. Returns the final response, or null if blocked/failed.
+ * 4s cap per request via AbortSignal.timeout.
+ */
+async function guardedFetch(url: string, method: 'HEAD' | 'GET', headers: Record<string, string>) {
+  let current = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!(await isPublicHttpUrl(current))) return null;
+    let res: Awaited<ReturnType<typeof fetch>>;
+    try {
+      res = await fetch(current, { method, redirect: 'manual', headers, signal: AbortSignal.timeout(4000) });
+    } catch {
+      return null;
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) return res;
+      current = new URL(loc, current).toString();
+      continue;
+    }
+    return res;
+  }
+  return null;
+}
+
 /**
  * Confirm a URL resolves to a real page (status < 400). HEAD first (cheap); on
  * throw or a method-blocking status (403/405) retry with GET. Any error/timeout
- * counts as not-live. 4s cap per request via AbortSignal.timeout.
+ * — or a URL that fails the SSRF guard — counts as not-live (no request made).
  */
 async function checkUrlLiveness(url: string): Promise<boolean> {
   const headers = { 'user-agent': 'Mozilla/5.0 (compatible; NeuroboundBot/1.0)' };
-  try {
-    const res = await fetch(url, { method: 'HEAD', redirect: 'follow', headers, signal: AbortSignal.timeout(4000) });
-    if (res.status < 400) return true;
-    if (res.status === 403 || res.status === 405) {
-      const get = await fetch(url, { method: 'GET', redirect: 'follow', headers, signal: AbortSignal.timeout(4000) });
-      return get.status < 400;
-    }
-    return false;
-  } catch {
-    try {
-      const get = await fetch(url, { method: 'GET', redirect: 'follow', headers, signal: AbortSignal.timeout(4000) });
-      return get.status < 400;
-    } catch {
-      return false;
-    }
+  const head = await guardedFetch(url, 'HEAD', headers);
+  if (head) {
+    if (head.status < 400) return true;
+    if (head.status !== 403 && head.status !== 405) return false;
   }
+  const get = await guardedFetch(url, 'GET', headers);
+  return get ? get.status < 400 : false;
 }
 
 /**
@@ -174,11 +250,11 @@ function runToResult(run: ResearchRun) {
 }
 
 export async function researchRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/research', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/research', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
+    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id, user.id) : null;
     const campaignCtx = campaign?.context;
 
     // Dedup: serve a recent run (same user + same campaign context) without
@@ -211,6 +287,8 @@ export async function researchRoutes(fastify: FastifyInstance) {
     }
 
     await enforceDemoLimit('researches', request, reply);
+    if (reply.sent) return;
+    await enforceTokenBudget(request, reply);
     if (reply.sent) return;
 
     const contextLines = [
@@ -350,7 +428,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
   // GET /ai/research/:id — single past research run
   fastify.get('/ai/research/:id', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const run = await getResearchRun(id, request.tenant.id);
+    const run = await getResearchRun(id, request.tenant.id, request.user.id);
     if (!run) throw createAppError('NOT_FOUND', 'Research run not found', 404);
     return reply.send(run);
   });
@@ -358,7 +436,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
   // DELETE /ai/research/:id — remove a past research run
   fastify.delete('/ai/research/:id', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    await deleteResearchRun(id, request.tenant.id);
+    await deleteResearchRun(id, request.tenant.id, request.user.id);
     return reply.status(204).send();
   });
 }

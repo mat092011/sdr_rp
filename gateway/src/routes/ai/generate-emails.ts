@@ -8,7 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
+import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
@@ -27,14 +27,16 @@ const schema = z.object({
 });
 
 export async function generateEmailsRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/generate-emails', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/generate-emails', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
     await enforceDemoLimit('emails', request, reply);
+    if (reply.sent) return;
+    await enforceTokenBudget(request, reply);
     if (reply.sent) return;
 
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
+    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id, user.id) : null;
     const campaignCtx = campaign?.context;
 
     const prompts = await getAiPrompts();

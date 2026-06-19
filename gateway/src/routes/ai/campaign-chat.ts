@@ -10,6 +10,8 @@ import {
   type CampaignQuestion,
 } from '../../services/campaign.service.js';
 import { track } from '../../services/usage.service.js';
+import { enforceTokenBudget } from '../../plugins/demo.plugin.js';
+import { requireTenantConsistency } from '../../plugins/guards.js';
 import { createAppError } from '../../types/index.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
@@ -63,10 +65,16 @@ function buildCollectedBlock(context: CampaignContext): string {
 }
 
 export async function campaignChatRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/campaign-chat', async (request, reply) => {
+  fastify.post('/ai/campaign-chat', {
+    preHandler: [requireTenantConsistency()],
+    config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+
     const { campaignId, message } = bodySchema.parse(request.body);
 
-    const campaign = await getCampaign(campaignId, request.tenant.id);
+    const campaign = await getCampaign(campaignId, request.tenant.id, request.user.id);
     if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
 
     // Note: even once the brief is complete (campaign.summary set) we keep processing
@@ -180,7 +188,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     const shouldActivate =
       parsed.isComplete && (campaign.status === 'draft' || campaign.status === 'confirmed');
 
-    await updateCampaign(campaignId, request.tenant.id, {
+    await updateCampaign(campaignId, request.tenant.id, request.user.id, {
       name: campaignName,
       goal: campaign.goal ?? message.slice(0, 500),
       context: mergedContext,

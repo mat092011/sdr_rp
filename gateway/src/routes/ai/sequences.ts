@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { chatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
+import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import type { SequenceEmail, TenantContext } from '../../types/index.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
@@ -45,8 +45,10 @@ ${body.senderName ? `${body.senderName}${body.senderTitle ? `, ${body.senderTitl
 }
 
 export async function sequencesRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/sequences', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/sequences', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
     await enforceDemoLimit('emails', request, reply);
+    if (reply.sent) return;
+    await enforceTokenBudget(request, reply);
     if (reply.sent) return;
 
     const body = schema.parse(request.body);

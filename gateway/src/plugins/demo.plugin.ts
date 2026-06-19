@@ -1,14 +1,30 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
-import { supabaseAdmin } from '../lib/supabase.js';
+import type { EventType } from '../types/index.js';
+import { countEventsToday, sumTokensToday } from '../services/usage.service.js';
 
 type DemoFeature = 'emails' | 'researches' | 'calls';
 
-interface UsageDaily {
-  emails_generated: number;
-  signals_researched: number;
-  calls_completed: number;
-  tokens_in: number;
-  tokens_out: number;
+// Which usage_events count toward each demo feature's daily quota. Sequences
+// share the email quota (sequences.ts also calls enforceDemoLimit('emails')).
+const FEATURE_EVENT_TYPES: Record<DemoFeature, EventType[]> = {
+  emails: ['email_generated', 'sequence_generated'],
+  researches: ['signal_researched'],
+  calls: ['call_completed'],
+};
+
+/** Reject if the tenant's demo has expired. Returns true if a response was sent. */
+function rejectIfExpired(request: FastifyRequest, reply: FastifyReply): boolean {
+  const { demoExpiresAt } = request.tenant;
+  if (demoExpiresAt && new Date(demoExpiresAt) < new Date()) {
+    reply.status(403).send({
+      error: {
+        code: 'DEMO_EXPIRED',
+        message: 'Your demo has expired. Please upgrade to continue.',
+      },
+    });
+    return true;
+  }
+  return false;
 }
 
 export async function enforceDemoLimit(
@@ -17,57 +33,49 @@ export async function enforceDemoLimit(
   reply: FastifyReply,
 ): Promise<void> {
   const tenant = request.tenant;
-
   if (tenant.plan !== 'demo') return;
+  if (rejectIfExpired(request, reply)) return;
 
-  // Check if demo has expired
-  if (tenant.demoExpiresAt) {
-    const expiresAt = new Date(tenant.demoExpiresAt);
-    if (expiresAt < new Date()) {
-      reply.status(403).send({
-        error: {
-          code: 'DEMO_EXPIRED',
-          message: 'Your demo has expired. Please upgrade to continue.',
-        },
-      });
-      return;
-    }
-  }
-
-  const today = new Date().toISOString().slice(0, 10);
-  const { data: usage } = await supabaseAdmin
-    .from('usage_daily')
-    .select('emails_generated, signals_researched, calls_completed, tokens_in, tokens_out')
-    .eq('tenant_id', tenant.id)
-    .eq('date', today)
-    .single<UsageDaily>();
-
+  const used = await countEventsToday(tenant.id, FEATURE_EVENT_TYPES[feature]);
   const limits = tenant.demoLimits;
-
-  const limitsMap: Record<DemoFeature, { used: number; limit: number; label: string }> = {
-    emails: {
-      used: usage?.emails_generated ?? 0,
-      limit: limits.emailsPerDay,
-      label: 'email generations',
-    },
-    researches: {
-      used: usage?.signals_researched ?? 0,
-      limit: limits.researchesPerDay,
-      label: 'prospect researches',
-    },
-    calls: {
-      used: usage?.calls_completed ?? 0,
-      limit: limits.callsPerDay,
-      label: 'call simulations',
-    },
+  const limitMap: Record<DemoFeature, { limit: number; label: string }> = {
+    emails: { limit: limits.emailsPerDay, label: 'email generations' },
+    researches: { limit: limits.researchesPerDay, label: 'prospect researches' },
+    calls: { limit: limits.callsPerDay, label: 'call simulations' },
   };
 
-  const check = limitsMap[feature];
-  if (check.used >= check.limit) {
+  const { limit, label } = limitMap[feature];
+  if (used >= limit) {
     reply.status(403).send({
       error: {
         code: 'DEMO_LIMIT_EXCEEDED',
-        message: `Demo limit reached: ${check.limit} ${check.label} per day. Upgrade to continue.`,
+        message: `Demo limit reached: ${limit} ${label} per day. Upgrade to continue.`,
+        retryAfter: secondsUntilMidnight(),
+      },
+    });
+  }
+}
+
+/**
+ * Cap a demo tenant's daily token spend. Run before expensive AI calls (chat
+ * turns, coach, campaign-chat, generate, research) so a single long call or a
+ * burst can't run up an unbounded bill within the per-feature count limits.
+ */
+export async function enforceTokenBudget(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const tenant = request.tenant;
+  if (tenant.plan !== 'demo') return;
+  if (rejectIfExpired(request, reply)) return;
+
+  const used = await sumTokensToday(tenant.id);
+  const limit = tenant.demoLimits.tokensPerDay;
+  if (used >= limit) {
+    reply.status(403).send({
+      error: {
+        code: 'DEMO_LIMIT_EXCEEDED',
+        message: `Demo limit reached: ${limit} AI tokens per day. Upgrade to continue.`,
         retryAfter: secondsUntilMidnight(),
       },
     });

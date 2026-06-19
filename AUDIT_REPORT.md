@@ -220,3 +220,24 @@
 
 ## Приложение: метод
 Карта кода построена из существующего графа `graphify-out/GRAPH_REPORT.md` (4595 узлов, 387 сообществ), затем прочитаны все файлы `gateway/src/**`, ключевые `supabase/migrations/**` и `frontend/src/api/gateway.ts`. Находки проверены по факту вызовов (`grep` по `enforceDemoLimit`, состояние pg_cron). Динамическое тестирование не проводилось — приоритеты серьёзности основаны на чтении кода.
+
+---
+
+## Исправления безопасности (применено 2026-06-19)
+
+Закрыт весь раздел «Безопасность» (S1–S7) и связанный энфорсмент демо-лимитов (B1, B2). Изменения только в `gateway/src/**`, миграции БД не требуются (S2 читает `usage_events` напрямую). `npm run typecheck` и `npm run lint` (gateway) — чисто.
+
+| ID | Статус | Что сделано |
+|----|--------|-------------|
+| **S2** | ✅ Fixed | `enforceDemoLimit` теперь считает расход реал-тайм из `usage_events` (новый `countEventsToday` в `usage.service.ts`), а не из устаревшего/пустого `usage_daily`. `emails`→`['email_generated','sequence_generated']`, `researches`→`['signal_researched']`, `calls`→`['call_completed']`. Не зависит от pg_cron. |
+| **B2** | ✅ Fixed | Новый `enforceTokenBudget` (`demo.plugin.ts`) + `sumTokensToday` (`usage.service.ts`): дневной потолок `tokensPerDay` проверяется перед дорогими AI-вызовами (generate, sequences, research, chat + stream, coach, campaign-chat). Покрывает «неограниченные ходы звонка». |
+| **S1** | ✅ Fixed | `enforceDemoLimit('calls', …)` + `enforceTokenBudget` вызываются в начале `/ai/coach`. 3-й завершённый звонок за день → `403 DEMO_LIMIT_EXCEEDED`. |
+| **S3** | ✅ Fixed | Модель владения — **персональная** (выбор пользователя). `getCampaign`/`updateCampaign`/`deleteCampaign`, `getResearchRun`/`deleteResearchRun` получили параметр `userId` + `.eq('user_id', …)`. Обновлены все вызовы (campaigns, research, campaign-chat, generate-emails, apollo). Чужой объект по ID → `404`. |
+| **S4** | ✅ Fixed | SSRF-гард в `research.ts`: `isPublicHttpUrl` (только http/s, стандартные порты, DNS-резолв + блок 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10, `::1`, `fc00::/7`, `fe80::/10`, IPv4-mapped). `redirect: 'manual'` с ре-валидацией каждого хопа (≤3). Приватный URL → «не live» без сетевого запроса. |
+| **S5** | ✅ Fixed | `error-handler.ts`: для статусов ≥500 (вкл. `DB_ERROR`) в проде отдаётся обобщённое `"Internal error"`, полная ошибка — только в лог; `code` сохраняется. 4xx без изменений. |
+| **S6** | ✅ Fixed | Per-route `rateLimit` на AI-роутах: 20/мин (generate, sequences, research, coach, campaign-chat, tts*, transcribe*) и 40/мин на горячем пути звонка (chat, chat/stream; tts/transcribe тоже 40/мин — по одному на фразу). **Доп. находка:** `campaign-chat` не имел `requireTenantConsistency()` — добавлен. |
+| **S7** | ✅ Fixed | `createTenant`: при ошибке вставки `users` откатываются и tenant-строка, и auth-пользователь (`auth.admin.deleteUser`) — без осиротевших записей. |
+
+**Вне скоупа этой итерации** (не относятся к безопасности): P1–P6 (производительность), PR1–PR5 (механика промптов), B3/B5/B6 (статусы кампаний, `active_users`, потеря `track`). Остаются открытыми.
+
+**Рекомендуется проверить вручную** (динамических тестов не гонялось): демо-тенант с низкими лимитами — 403 на 4-м письме / 6-м research / 3-м звонке / при превышении токен-бюджета; кросс-юзерный доступ к кампании/research → 404; liveness приватного IP → не-live без запроса; 5xx в проде без текста Postgres; 25-й `/ai/campaign-chat` за минуту → 429.

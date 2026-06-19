@@ -12,7 +12,7 @@ const schema = z.object({
 });
 
 export async function ttsRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/tts', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/tts', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 

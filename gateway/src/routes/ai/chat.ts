@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { chatComplete, chatCompleteStream } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
+import { enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
 import { config } from '../../config.js';
@@ -102,7 +103,10 @@ function buildChatPromptParts(body: ReturnType<typeof schema.parse>, prompts: Aw
 }
 
 export async function chatRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
@@ -138,7 +142,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
     return reply.send({ prospectResponse, warmthDelta, model: aiResponse.model });
   });
 
-  fastify.post('/ai/chat/stream', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/chat/stream', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 

@@ -89,6 +89,10 @@ export async function createTenant(params: CreateTenantParams) {
   });
 
   if (userError) {
+    // Roll back both prior steps so a failed users insert leaves no orphaned
+    // tenant row and no orphaned auth user.
+    await supabaseAdmin.from('tenants').delete().eq('id', tenant.id);
+    await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
     throw createAppError('DB_ERROR', userError.message, 500);
   }
 

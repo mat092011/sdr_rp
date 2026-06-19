@@ -122,12 +122,17 @@ export async function listCampaigns(tenantId: string, userId: string): Promise<C
   return (data ?? []).map((r) => mapRow(r as Record<string, unknown>));
 }
 
-export async function getCampaign(id: string, tenantId: string): Promise<Campaign | null> {
+export async function getCampaign(
+  id: string,
+  tenantId: string,
+  userId: string,
+): Promise<Campaign | null> {
   const { data, error } = await supabaseAdmin
     .from('campaigns')
     .select('*')
     .eq('id', id)
     .eq('tenant_id', tenantId)
+    .eq('user_id', userId)
     .single();
 
   if (error || !data) return null;
@@ -160,6 +165,7 @@ export async function createCampaign(
 export async function updateCampaign(
   id: string,
   tenantId: string,
+  userId: string,
   updates: Partial<{
     name: string;
     status: CampaignStatus;
@@ -190,6 +196,7 @@ export async function updateCampaign(
     .update(row)
     .eq('id', id)
     .eq('tenant_id', tenantId)
+    .eq('user_id', userId)
     .select('*')
     .single();
 
@@ -197,21 +204,24 @@ export async function updateCampaign(
   return mapRow(data as Record<string, unknown>);
 }
 
-export async function deleteCampaign(id: string, tenantId: string): Promise<void> {
+export async function deleteCampaign(id: string, tenantId: string, userId: string): Promise<void> {
   // A campaign's research belongs to the campaign lifecycle: drop the standalone
   // research_runs too (campaign_research cascades via FK) so they don't linger in
-  // "Recent research" as orphans after the campaign is gone.
+  // "Recent research" as orphans after the campaign is gone. Scoped by user_id
+  // (the campaign is personal) so a teammate can't delete another's research.
   await supabaseAdmin
     .from('research_runs')
     .delete()
     .eq('campaign_id', id)
-    .eq('tenant_id', tenantId);
+    .eq('tenant_id', tenantId)
+    .eq('user_id', userId);
 
   const { error } = await supabaseAdmin
     .from('campaigns')
     .delete()
     .eq('id', id)
-    .eq('tenant_id', tenantId);
+    .eq('tenant_id', tenantId)
+    .eq('user_id', userId);
 
   if (error) throw error;
 }

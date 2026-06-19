@@ -46,7 +46,7 @@ export async function apolloRoutes(fastify: FastifyInstance) {
     { preHandler: [requireTenantConsistency()] },
     async (request, reply) => {
       const { id } = request.params as { id: string };
-      const campaign = await getCampaign(id, request.tenant.id);
+      const campaign = await getCampaign(id, request.tenant.id, request.user.id);
       if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
 
       const { leads } = importSchema.parse(request.body);
@@ -70,7 +70,7 @@ export async function apolloRoutes(fastify: FastifyInstance) {
     { preHandler: [requireTenantConsistency()] },
     async (request, reply) => {
       const { id } = request.params as { id: string };
-      const campaign = await getCampaign(id, request.tenant.id);
+      const campaign = await getCampaign(id, request.tenant.id, request.user.id);
       if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
 
       const leads = await listLeads(request.tenant.id, id);
@@ -84,7 +84,7 @@ export async function apolloRoutes(fastify: FastifyInstance) {
     { preHandler: [requireTenantConsistency()] },
     async (request, reply) => {
       const { id, leadId } = request.params as { id: string; leadId: string };
-      const campaign = await getCampaign(id, request.tenant.id);
+      const campaign = await getCampaign(id, request.tenant.id, request.user.id);
       if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
 
       const { researchRunId } = z
