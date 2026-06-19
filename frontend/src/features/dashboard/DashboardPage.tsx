@@ -8,7 +8,8 @@ import { qk } from '../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
 import type { UsageDaily, CallType, Difficulty, CampaignStatus } from '../../types';
 import { CircleGoalMeter } from './components/CircleGoalMeter';
-import { GoalModal, useGoals } from './components/GoalModal';
+import { GoalModal } from './components/GoalModal';
+import { useGoals } from './components/goals';
 import { CallHistorySection } from './components/CallHistorySection';
 import { CampaignCard } from '../campaigns/components/CampaignCard';
 

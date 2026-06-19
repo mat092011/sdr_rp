@@ -6,7 +6,7 @@ import type { CallConfig } from '../useCallSession';
 import { Card } from '../../../components/ui';
 import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
 
-export const ALL_CALL_TYPES: CallType[] = [
+const ALL_CALL_TYPES: CallType[] = [
   'cold_call', 'discovery', 'demo', 'closing', 'negotiation',
 ];
 

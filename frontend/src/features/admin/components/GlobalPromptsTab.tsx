@@ -5,8 +5,8 @@ import { trainPromptsApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useTransientFlag } from '../../../hooks/useTransientFlag';
 import { Spinner } from '../../../components/ui';
-import { SYSTEM_PROMPT_META } from './PromptEditor';
-import { MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './MatrixCellEditor';
+import { SYSTEM_PROMPT_META } from './promptMeta';
+import { MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './matrixOptions';
 import { MAX_TRAIN_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
 
 type GlobalTab = 'system' | 'matrix';

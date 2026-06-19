@@ -5,8 +5,10 @@ import { trainPromptsApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { Spinner } from '../../../components/ui';
 import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../../api/queryDefaults';
-import { PromptEditor, SYSTEM_PROMPT_META } from './PromptEditor';
-import { MatrixCellEditor, MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './MatrixCellEditor';
+import { PromptEditor } from './PromptEditor';
+import { SYSTEM_PROMPT_META } from './promptMeta';
+import { MatrixCellEditor } from './MatrixCellEditor';
+import { MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './matrixOptions';
 
 type TrainTab = 'system' | 'matrix';
 

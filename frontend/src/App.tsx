@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { TenantProvider } from './contexts/TenantContext';
+import { useAuth } from './contexts/AuthContext';
+import { AuthProvider } from './contexts/AuthProvider';
+import { TenantProvider } from './contexts/TenantProvider';
 import { Spinner } from './components/ui';
-import { LocaleProvider } from './contexts/LocaleContext';
-import { ThemeProvider } from './contexts/ThemeContext';
+import { LocaleProvider } from './contexts/LocaleProvider';
+import { ThemeProvider } from './contexts/ThemeProvider';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner, DEMO_BANNER_HEIGHT } from './components/DemoBanner';
@@ -17,7 +18,8 @@ import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
 import { ProblemReportButton } from './components/ProblemReportButton';
-import { SidebarProvider, useSidebar } from './contexts/SidebarContext';
+import { useSidebar } from './contexts/SidebarContext';
+import { SidebarProvider } from './contexts/SidebarProvider';
 
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const ResetPasswordPage = lazy(() => import('./features/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));

@@ -8,7 +8,7 @@ import { WarmthMeter } from './WarmthMeter';
 import { HoldToRecordButton } from './HoldToRecordButton';
 
 export type InputMode = 'auto' | 'walkie' | 'hold';
-export const INPUT_MODES: InputMode[] = ['auto', 'walkie', 'hold'];
+const INPUT_MODES: InputMode[] = ['auto', 'walkie', 'hold'];
 
 interface ActiveCallScreenProps {
   persona: CallSession['persona'];

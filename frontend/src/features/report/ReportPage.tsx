@@ -67,6 +67,9 @@ export function ReportPage() {
       .finally(() => {
         setIsLoading(false);
       });
+    // Generate the coaching report once on mount; callSession/report are read
+    // for their initial values only and must not retrigger the coach call.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!callSession) {

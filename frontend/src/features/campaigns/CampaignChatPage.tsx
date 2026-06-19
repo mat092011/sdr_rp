@@ -47,6 +47,9 @@ export function CampaignChatPage() {
         ]);
       }
     }
+    // Re-hydrate only when the campaign id changes; depending on the whole
+    // `campaign` object would reset the chat on every background refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaign?.id]);
 
   useEffect(() => {

@@ -18,7 +18,8 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: useAuthMock,
 }));
 
-import { TenantProvider, useTenant } from '../contexts/TenantContext';
+import { useTenant } from '../contexts/TenantContext';
+import { TenantProvider } from '../contexts/TenantProvider';
 
 function Consumer({ id }: { id: string }) {
   const { tenant, role, refresh } = useTenant();

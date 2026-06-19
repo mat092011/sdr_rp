@@ -17,7 +17,8 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: useAuthMock,
 }));
 
-import { LocaleProvider, useLocale } from '../contexts/LocaleContext';
+import { useLocale } from '../contexts/LocaleContext';
+import { LocaleProvider } from '../contexts/LocaleProvider';
 import { LOCAL_STORAGE_KEY } from '../i18n';
 import i18n from '../i18n';
 
