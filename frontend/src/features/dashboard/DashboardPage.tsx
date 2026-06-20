@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { usageApi, campaignApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
-import type { UsageDaily, CallType, Difficulty, CampaignStatus } from '../../types';
+import { ConfirmDialog } from '../../components/ui';
+import type { UsageDaily, CallType, Difficulty, CampaignStatus, Campaign } from '../../types';
 import { CircleGoalMeter } from './components/CircleGoalMeter';
 import { GoalModal } from './components/GoalModal';
 import { useGoals } from './components/goals';
@@ -41,13 +42,15 @@ function lastN(rows: UsageDaily[], n: number): UsageDaily[] {
 // ─── Dashboard Page ──────────────────────────────────────────────────────────
 
 export function DashboardPage() {
-  const { t } = useTranslation('dashboard');
+  const { t } = useTranslation(['dashboard', 'campaigns']);
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [callType, setCallType] = useState<CallType>('cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Campaign | null>(null);
 
   const { goals, save: saveGoals } = useGoals(user?.id ?? '');
 
@@ -78,6 +81,14 @@ export function DashboardPage() {
     enabled: !!user,
   });
   const activeCampaigns = campaigns.filter((c) => ACTIVE_CAMPAIGN_STATUSES.includes(c.status)).slice(0, 5);
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => campaignApi.delete(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      setDeleteTarget(null);
+    },
+  });
 
   const today = summary?.today;
   const last30 = summary?.last30Days ?? [];
@@ -128,7 +139,11 @@ export function DashboardPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {activeCampaigns.map((c) => (
-                <CampaignCard key={c.id} campaign={c} onDelete={() => {}} />
+                <CampaignCard
+                  key={c.id}
+                  campaign={c}
+                  onDelete={(id) => setDeleteTarget(campaigns.find((x) => x.id === id) ?? null)}
+                />
               ))}
             </div>
           )}
@@ -263,6 +278,18 @@ export function DashboardPage() {
           goals={goals}
           onSave={saveGoals}
           onClose={() => setGoalModalOpen(false)}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={t('card.deleteConfirm.title', { ns: 'campaigns' })}
+          body={t('card.deleteConfirm.body', { ns: 'campaigns', name: deleteTarget.name })}
+          confirmLabel={t('card.deleteConfirm.confirm', { ns: 'campaigns' })}
+          cancelLabel={t('card.deleteConfirm.cancel', { ns: 'campaigns' })}
+          isPending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+          onCancel={() => setDeleteTarget(null)}
         />
       )}
     </div>
