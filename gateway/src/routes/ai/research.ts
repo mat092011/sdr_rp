@@ -112,6 +112,14 @@ function hostOf(url: string): string {
 
 const MAX_REDIRECTS = 3;
 
+/**
+ * Hard cap on the *total* time spent liveness-checking a research result's
+ * sources. The response no longer waits for every URL: sources confirmed within
+ * the budget get the Verified badge, the rest are treated as unverified (same as
+ * dead URLs). Bounds p95 of /ai/research regardless of slow external hosts.
+ */
+const LIVENESS_TOTAL_BUDGET_MS = 3000;
+
 /** True if an IPv4/IPv6 literal is loopback, private, link-local, or otherwise non-public. */
 function isPrivateIp(ip: string): boolean {
   const version = net.isIP(ip);
@@ -219,14 +227,20 @@ async function checkUrlLiveness(url: string): Promise<boolean> {
 async function verifySignals(result: ResearchResult, citations: { url: string }[]): Promise<ResearchResult> {
   const citationHosts = new Set(citations.map((c) => hostOf(c.url)).filter(Boolean));
 
-  // Liveness-check every unique source URL once, in parallel.
+  // Liveness-check every unique source URL once, in parallel, but cap the total
+  // wait: liveUrls fills in as each check resolves, so whatever confirmed before
+  // the budget elapses still counts; the rest stay unverified.
   const uniqueUrls = [...new Set(result.signals.flatMap((s) => (s.sources ?? []).map((src) => src.url)))];
   const liveUrls = new Set<string>();
-  await Promise.all(
+  const livenessAll = Promise.all(
     uniqueUrls.map(async (url) => {
       if (await checkUrlLiveness(url)) liveUrls.add(normalizeUrl(url));
     }),
   );
+  await Promise.race([
+    livenessAll,
+    new Promise((resolve) => setTimeout(resolve, LIVENESS_TOTAL_BUDGET_MS)),
+  ]);
 
   return {
     ...result,

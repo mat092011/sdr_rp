@@ -124,26 +124,13 @@ export interface ResearchRunGroup {
   latest: ResearchRun;
 }
 
-// Legal suffixes / generic tokens dropped so name variants collapse to one company.
-const COMPANY_NOISE = new Set([
-  'inc', 'llc', 'ltd', 'limited', 'gmbh', 'corp', 'corporation', 'co', 'plc',
-  'sa', 'ag', 'nv', 'group', 'holding', 'holdings', 'technologies', 'technology', 'the',
-]);
-
-/** Normalize a company name for fuzzy grouping (e.g. "Palantir Technologies Inc." → "palantir"). */
-function fuzzyCompanyKey(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w && !COMPANY_NOISE.has(w))
-    .join(' ')
-    .trim();
-}
-
 /**
  * Aggregate a user's research runs into one group per fuzzy company, newest
- * first, with a run count and the latest run (for one-click reopen).
+ * first, with a run count and the latest run (for one-click reopen). Grouping +
+ * pagination run in SQL via the `list_research_groups` RPC, so this no longer
+ * loads a capped 200-row window into memory (P6). The fuzzy-company
+ * normalization lives in the `research_company_key` SQL function (migration
+ * 0032), the single source of truth.
  */
 export async function listResearchGroups(
   tenantId: string,
@@ -153,33 +140,29 @@ export async function listResearchGroups(
   const page = Math.max(1, options.page ?? 1);
   const limit = Math.min(100, Math.max(1, options.limit ?? 20));
 
-  const { data, error } = await supabaseAdmin
-    .from('research_runs')
-    .select('*')
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(200);
+  const { data, error } = await supabaseAdmin.rpc('list_research_groups', {
+    p_tenant_id: tenantId,
+    p_user_id: userId,
+    p_limit: limit,
+    p_offset: (page - 1) * limit,
+  });
 
   if (error) throw error;
 
-  const groups = new Map<string, ResearchRunGroup>();
-  for (const row of data ?? []) {
-    const run = mapRow(row as Record<string, unknown>);
-    const key = fuzzyCompanyKey(run.targetCompany) || run.targetCompany.toLowerCase();
-    const existing = groups.get(key);
-    if (existing) {
-      existing.runCount += 1; // rows are newest-first, so `latest` is already set
-    } else {
-      groups.set(key, { company: run.targetCompany, runCount: 1, latest: run });
-    }
-  }
+  const rows = (data ?? []) as {
+    company: string;
+    run_count: number;
+    latest: Record<string, unknown>;
+    total_groups: number;
+  }[];
 
-  const all = [...groups.values()].sort(
-    (a, b) => new Date(b.latest.createdAt).getTime() - new Date(a.latest.createdAt).getTime(),
-  );
-  const from = (page - 1) * limit;
-  return { data: all.slice(from, from + limit), total: all.length, page, limit };
+  const groups: ResearchRunGroup[] = rows.map((r) => ({
+    company: r.company,
+    runCount: Number(r.run_count),
+    latest: mapRow(r.latest),
+  }));
+
+  return { data: groups, total: Number(rows[0]?.total_groups ?? 0), page, limit };
 }
 
 export async function getResearchRun(
