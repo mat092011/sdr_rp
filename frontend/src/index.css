@@ -18,6 +18,7 @@
   --text-muted: 133 168 255;   /* #85a8ff */
   --text-secondary: 185 205 255; /* #b9cdff */
   --text-faint: 58 82 153;     /* #3a5299 — input placeholder */
+  --brand-text: 165 184 255;   /* #a5b8ff — brand-coloured text on a brand tint (flips in light) */
 
   /* brand-600 / accent */
   --brand-600-rgb: 0 51 230;   /* #0033e6 */
@@ -66,6 +67,7 @@
   --text-secondary: 51 65 85;    /* slate-700 */
   --text-muted: 71 85 105;       /* slate-600 */
   --text-faint: 148 163 184;     /* slate-400 — input placeholder */
+  --brand-text: 0 51 230;        /* #0033e6 (brand-600) — dark enough to read on a light brand tint */
 }
 
 html, body {

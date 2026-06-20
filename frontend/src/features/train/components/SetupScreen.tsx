@@ -124,7 +124,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
                 <span
                   key={pillar}
                   className="text-xs px-2 py-0.5 rounded-md font-medium"
-                  style={{ background: 'rgb(var(--brand-rgb) / 0.15)', color: '#a5b8ff' }}
+                  style={{ background: 'rgb(var(--brand-rgb) / 0.15)', color: 'rgb(var(--brand-text))' }}
                 >
                   {pillar}
                 </span>
