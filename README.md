@@ -291,6 +291,18 @@ npm run update-prompts -- --apply   # write edits to live DB
 `scripts/fixtures/*.txt`, also git-ignored). Always `dump-prompts` first — that file is your
 backup/rollback.
 
+These scripts only read `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` from the environment, so
+the `sb_secret_…` key is a drop-in (no code change). `gateway/.env` points at **local**
+Supabase; to dump/edit **production** prompts, pass prod creds inline (the `--env-file=.env`
+values don't override vars already set in the shell):
+
+```bash
+# from gateway/ — paste the sb_secret_ key blind so it stays out of shell history
+read -rs K; echo
+SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co SUPABASE_SERVICE_ROLE_KEY=$K npm run dump-prompts
+unset K
+```
+
 ---
 
 ## Environment variables
@@ -299,7 +311,7 @@ backup/rollback.
 
 ```
 SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<service-role-jwt>
+SUPABASE_SERVICE_ROLE_KEY=<sb_secret_… key>   # Supabase secret API key (legacy JWT keys disabled)
 ENCRYPTION_KEY=<64-char-hex>             # 32 bytes — hard crash if wrong length
 OPENAI_API_KEY=                          # platform fallback (empty = per-tenant only)
 GEMINI_API_KEY=
@@ -314,7 +326,7 @@ FRONTEND_URL=https://neurobound.tech
 
 ```
 VITE_SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-jwt>        # safe to ship to browser
+VITE_SUPABASE_ANON_KEY=<sb_publishable_… key>   # Supabase publishable key — safe to ship to browser
 VITE_GATEWAY_URL=https://api.neurobound.tech
 ```
 
@@ -330,16 +342,40 @@ pm2 restart gateway --update-env
 
 ## Secrets rotation
 
-### Supabase service role key
+> The project uses Supabase's **new API keys** (`sb_secret_…` for the gateway,
+> `sb_publishable_…` for the frontend). Legacy JWT keys (`anon` / `service_role`) are
+> **disabled** — don't re-enable them. New keys can be rolled individually with no JWT-secret
+> reset and no forced logout, so rotation is zero-downtime: migrate, verify, then revoke the old.
 
-1. Supabase Dashboard → Settings → API → "Generate new" on service_role
-2. Update `gateway/.env` `SUPABASE_SERVICE_ROLE_KEY`
+### Supabase secret key (gateway — `sb_secret_…`)
+
+1. Supabase Dashboard → Settings → API Keys → **Create new** secret key (leave the old one live).
+2. On the server, replace the value in `gateway/.env` `SUPABASE_SERVICE_ROLE_KEY`
+   (the var name stays; the value is the `sb_secret_…` key).
 3. `pm2 restart gateway --update-env`
+4. Verify, then **revoke** the old secret key in the dashboard.
 
-### Supabase anon key
-1. Same place, click "Generate new" on anon
-2. Update `frontend/.env` `VITE_SUPABASE_ANON_KEY`
-3. `npm run build && pm2 restart gateway` (frontend is rebuilt)
+To avoid the secret touching shell history, set it blind from your laptop:
+```bash
+read -rs K; echo            # paste the sb_secret_ key, Enter (input hidden)
+ssh deploy@<server> "sed -i \"s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_ROLE_KEY=$K|\" ~/sdr_rp/gateway/.env"; unset K
+```
+
+### Supabase publishable key (frontend — `sb_publishable_…`)
+
+1. Same place → **Create new** publishable key (it's public, not a secret).
+2. Replace `frontend/.env` `VITE_SUPABASE_ANON_KEY` with the `sb_publishable_…` value.
+3. `cd ~/sdr_rp/frontend && npm run build` (Caddy serves the rebuilt `dist`; no restart needed).
+4. Verify the new key is baked into `dist/assets/*` and the app loads, then revoke the old one.
+
+### Verify a key works / is dead
+
+```bash
+# from the server; prints only the HTTP code
+SB=https://lxpjkfjufpybvdixcwrg.supabase.co
+curl -s -o /dev/null -w "%{http_code}\n" -H "apikey: <key>" -H "Authorization: Bearer <key>" "$SB/rest/v1/tenants?select=id&limit=1"
+# 200 = live secret key with RLS-bypass · 401 = dead/invalid
+```
 
 ### Gateway encryption key
 

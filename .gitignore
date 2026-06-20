@@ -20,6 +20,7 @@ graphify-out/
 
 # live prompt dumps (scripts/dump-prompts.ts)
 train_prompts.dump.*
+prompt-dumps/
 
 # prompt fixture full-texts (local only, used by update-prompts.ts)
 gateway/scripts/fixtures/*.txt

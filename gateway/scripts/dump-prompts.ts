@@ -7,6 +7,7 @@
  * Outputs (repo root, git-ignored):
  *   train_prompts.dump.json  — full rows, machine-readable
  *   train_prompts.dump.md    — human-readable, one section per key
+ *   prompt-dumps/            — one .md per row
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -62,7 +63,7 @@ async function main(): Promise<void> {
 
   // Per-prompt .md files (one per row) in prompt-dumps/. prompt_text is already
   // markdown, so it's written as the body verbatim under a title + scope header.
-  const dumpDir = resolve(REPO_ROOT, '..', 'prompt-dumps');
+  const dumpDir = resolve(REPO_ROOT, 'prompt-dumps');
   mkdirSync(dumpDir, { recursive: true });
   for (const r of rows) {
     const filename = r.tenant_id

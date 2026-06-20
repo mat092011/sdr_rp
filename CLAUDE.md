@@ -265,7 +265,7 @@ Both are guarded by role check in the router.
 ### Gateway (.env)
 ```
 SUPABASE_URL=
-SUPABASE_SERVICE_ROLE_KEY=   # never expose to frontend
+SUPABASE_SERVICE_ROLE_KEY=   # local: local-Supabase service_role; prod: sb_secret_… key — never expose to frontend
 ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
 OPENAI_API_KEY=              # optional in config; unset in prod (tenants bring own keys)
 GEMINI_API_KEY=              # optional
@@ -281,7 +281,7 @@ FRONTEND_URL=http://localhost:5173   # required — used for invite-email redire
 ### Frontend (.env)
 ```
 VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=      # public anon key only
+VITE_SUPABASE_ANON_KEY=      # local: local-Supabase anon; prod: sb_publishable_… key — safe for browser
 VITE_GATEWAY_URL=http://localhost:3001
 ```
 
