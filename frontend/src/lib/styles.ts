@@ -66,9 +66,9 @@ export const gradientBtnStyle: CSSProperties = {
 
 /** Warmth bar + text colours (green/yellow/red at 7/4). Distinct from scoreColor (7/5). */
 export function warmthColor(score: number): { bar: string; text: string } {
-  if (score >= 7) return { bar: '#22c55e', text: '#4ade80' };
-  if (score >= 4) return { bar: '#eab308', text: '#fbbf24' };
-  return { bar: '#ef4444', text: '#f87171' };
+  if (score >= 7) return { bar: '#22c55e', text: 'rgb(var(--ok-text))' };
+  if (score >= 4) return { bar: '#eab308', text: 'rgb(var(--warn-text))' };
+  return { bar: '#ef4444', text: 'rgb(var(--bad-text))' };
 }
 
 // ─── Grades (A–F) ────────────────────────────────────────────────────────────
@@ -80,16 +80,16 @@ export interface ToneStyle {
 }
 
 export const GRADE_STYLES: Record<string, ToneStyle> = {
-  A: { bg: 'rgb(var(--ok-rgb) / 0.15)', text: '#4ade80', border: 'rgb(var(--ok-rgb) / 0.35)' },
-  B: { bg: 'rgb(var(--info-rgb) / 0.15)', text: '#60a5fa', border: 'rgb(var(--info-rgb) / 0.35)' },
-  C: { bg: 'rgb(var(--warn-rgb) / 0.15)', text: '#fbbf24', border: 'rgb(var(--warn-rgb) / 0.35)' },
-  D: { bg: 'rgb(var(--orange-rgb) / 0.15)', text: '#fb923c', border: 'rgb(var(--orange-rgb) / 0.35)' },
-  F: { bg: 'rgb(var(--bad-rgb) / 0.15)', text: '#f87171', border: 'rgb(var(--bad-rgb) / 0.35)' },
+  A: { bg: 'rgb(var(--ok-rgb) / 0.15)', text: 'rgb(var(--ok-text))', border: 'rgb(var(--ok-rgb) / 0.35)' },
+  B: { bg: 'rgb(var(--info-rgb) / 0.15)', text: 'rgb(var(--info-text))', border: 'rgb(var(--info-rgb) / 0.35)' },
+  C: { bg: 'rgb(var(--warn-rgb) / 0.15)', text: 'rgb(var(--warn-text))', border: 'rgb(var(--warn-rgb) / 0.35)' },
+  D: { bg: 'rgb(var(--orange-rgb) / 0.15)', text: 'rgb(var(--orange-text))', border: 'rgb(var(--orange-rgb) / 0.35)' },
+  F: { bg: 'rgb(var(--bad-rgb) / 0.15)', text: 'rgb(var(--bad-text))', border: 'rgb(var(--bad-rgb) / 0.35)' },
 };
 
 export const GRADE_FALLBACK: ToneStyle = {
   bg: 'rgb(var(--brand-rgb) / 0.1)',
-  text: '#85a8ff',
+  text: 'rgb(var(--brand-text))',
   border: 'rgb(var(--brand-rgb) / 0.3)',
 };
 
@@ -114,21 +114,21 @@ export const DIFFICULTY_STYLES: Record<1 | 2 | 3, DifficultyStyle> = {
     activeColor: 'rgb(var(--ok-rgb) / 0.25)',
     borderActive: '2px solid rgb(var(--ok-rgb) / 0.6)',
     borderInactive: '2px solid rgb(var(--ok-rgb) / 0.2)',
-    text: '#4ade80',
+    text: 'rgb(var(--ok-text))',
   },
   2: {
     color: 'rgb(var(--warn-rgb) / 0.12)',
     activeColor: 'rgb(var(--warn-rgb) / 0.25)',
     borderActive: '2px solid rgb(var(--warn-rgb) / 0.6)',
     borderInactive: '2px solid rgb(var(--warn-rgb) / 0.2)',
-    text: '#fbbf24',
+    text: 'rgb(var(--warn-text))',
   },
   3: {
     color: 'rgb(var(--bad-rgb) / 0.12)',
     activeColor: 'rgb(var(--bad-rgb) / 0.25)',
     borderActive: '2px solid rgb(var(--bad-rgb) / 0.6)',
     borderInactive: '2px solid rgb(var(--bad-rgb) / 0.2)',
-    text: '#f87171',
+    text: 'rgb(var(--bad-text))',
   },
 };
 
@@ -142,9 +142,9 @@ export interface StrengthStyle {
 }
 
 export const STRENGTH_STYLES: Record<'strong' | 'medium' | 'weak', StrengthStyle> = {
-  strong: { color: 'rgb(var(--ok-rgb) / 0.15)', border: 'rgb(var(--ok-rgb) / 0.3)', text: '#4ade80', dot: '#22c55e' },
-  medium: { color: 'rgb(var(--warn-rgb) / 0.15)', border: 'rgb(var(--warn-rgb) / 0.3)', text: '#fbbf24', dot: '#eab308' },
-  weak: { color: 'rgb(var(--bad-rgb) / 0.15)', border: 'rgb(var(--bad-rgb) / 0.3)', text: '#f87171', dot: '#ef4444' },
+  strong: { color: 'rgb(var(--ok-rgb) / 0.15)', border: 'rgb(var(--ok-rgb) / 0.3)', text: 'rgb(var(--ok-text))', dot: '#22c55e' },
+  medium: { color: 'rgb(var(--warn-rgb) / 0.15)', border: 'rgb(var(--warn-rgb) / 0.3)', text: 'rgb(var(--warn-text))', dot: '#eab308' },
+  weak: { color: 'rgb(var(--bad-rgb) / 0.15)', border: 'rgb(var(--bad-rgb) / 0.3)', text: 'rgb(var(--bad-text))', dot: '#ef4444' },
 };
 
 // ─── Plans (light pill badges in admin) ──────────────────────────────────────

@@ -124,8 +124,8 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8 space-y-4">
-      <div className="flex items-center justify-between mb-2">
+    <div className="max-w-[min(1100px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-6">
+      <div className="flex items-center justify-between mb-6">
         <h1 className="text-lg font-bold text-content-primary">{t('title')}</h1>
         <button
           onClick={() => navigate(-1)}
@@ -138,243 +138,251 @@ export function ProfilePage() {
         </button>
       </div>
 
-      {/* Info */}
-      <Section title={t('profileSection')}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        {/* Left column — account & settings */}
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label={t('fields.email')} value={user?.email ?? ''} />
-            <Field label={t('fields.role')} value={role ?? '—'} />
-            <Field label={t('fields.workspace')} value={tenant?.name ?? '—'} />
-            <Field label={t('fields.joined')} value={joinedDate} />
-          </div>
+          {/* Info */}
+          <Section title={t('profileSection')}>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label={t('fields.email')} value={user?.email ?? ''} />
+                <Field label={t('fields.role')} value={role ?? '—'} />
+                <Field label={t('fields.workspace')} value={tenant?.name ?? '—'} />
+                <Field label={t('fields.joined')} value={joinedDate} />
+              </div>
 
-          {/* Full name */}
-          <div className="pt-2 border-t border-brand/15">
-            {nameEdit ? (
-              <div className="space-y-2">
-                <label className="text-xs text-content-muted">{t('fields.fullName')}</label>
-                <input
-                  autoFocus
-                  type="text"
-                  value={nameValue}
-                  onChange={e => setNameValue(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && handleNameSave()}
-                  placeholder={t('fields.fullNamePlaceholder')}
-                  className={`w-full ${inputClass}`}
-                />
-                {nameError && <p className="text-xs text-red-400">{nameError}</p>}
+              {/* Full name */}
+              <div className="pt-2 border-t border-brand/15">
+                {nameEdit ? (
+                  <div className="space-y-2">
+                    <label className="text-xs text-content-muted">{t('fields.fullName')}</label>
+                    <input
+                      autoFocus
+                      type="text"
+                      value={nameValue}
+                      onChange={e => setNameValue(e.target.value)}
+                      onKeyDown={e => e.key === 'Enter' && handleNameSave()}
+                      placeholder={t('fields.fullNamePlaceholder')}
+                      className={`w-full ${inputClass}`}
+                    />
+                    {nameError && <p className="text-xs text-red-400">{nameError}</p>}
+                    <div className="flex gap-2">
+                      <button onClick={handleNameSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
+                        {updateMutation.isPending ? t('name.saving') : t('name.save')}
+                      </button>
+                      <button onClick={() => { setNameEdit(false); setNameError(''); }} className={btnXsSecondary}>
+                        {t('name.cancel')}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs text-content-muted">{t('fields.fullName')}</span>
+                      <p className="text-sm font-medium text-content-primary mt-0.5">{profile?.fullName || '—'}</p>
+                    </div>
+                    <button
+                      onClick={() => { setNameEdit(true); setNameValue(profile?.fullName ?? ''); }}
+                      className="text-xs text-content-muted hover:text-content-primary font-medium"
+                    >
+                      {t('name.edit')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </Section>
+
+          {/* Preferences */}
+          <Section title={t('preferences.title')}>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-content-primary">{t('preferences.language')}</p>
+                  <p className="text-xs text-content-muted mt-0.5">{t('preferences.languageHint', { brand: BRAND })}</p>
+                </div>
+                <LanguageSwitcher />
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-content-primary">{t('preferences.theme')}</p>
+                  <p className="text-xs text-content-muted mt-0.5">{t('preferences.themeHint')}</p>
+                </div>
+                <ThemeToggle />
+              </div>
+            </div>
+          </Section>
+
+          {/* Password */}
+          <Section title={t('password.title')}>
+            {pwMode ? (
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  {(['next', 'confirm'] as const).map(k => (
+                    <input
+                      key={k}
+                      type="password"
+                      value={pw[k]}
+                      onChange={e => setPw(p => ({ ...p, [k]: e.target.value }))}
+                      placeholder={k === 'next' ? t('password.newPlaceholder') : t('password.confirmPlaceholder')}
+                      className={`w-full ${inputClass}`}
+                    />
+                  ))}
+                </div>
+                {pwError && <p className="text-xs text-red-400">{pwError}</p>}
+                {pwSuccess && <p className="text-xs text-green-400">{t('password.success')}</p>}
                 <div className="flex gap-2">
-                  <button onClick={handleNameSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
-                    {updateMutation.isPending ? t('name.saving') : t('name.save')}
+                  <button onClick={handlePasswordChange} className={btnXsPrimary}>
+                    {t('password.update')}
                   </button>
-                  <button onClick={() => { setNameEdit(false); setNameError(''); }} className={btnXsSecondary}>
-                    {t('name.cancel')}
+                  <button
+                    onClick={() => { setPwMode(false); setPwError(''); setPw({ current: '', next: '', confirm: '' }); }}
+                    className={btnXsSecondary}
+                  >
+                    {t('password.cancel')}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-content-muted">{t('fields.fullName')}</span>
-                  <p className="text-sm font-medium text-content-primary mt-0.5">{profile?.fullName || '—'}</p>
-                </div>
+                <p className="text-sm text-content-muted">{t('password.masked')}</p>
                 <button
-                  onClick={() => { setNameEdit(true); setNameValue(profile?.fullName ?? ''); }}
+                  onClick={() => setPwMode(true)}
                   className="text-xs text-content-muted hover:text-content-primary font-medium"
                 >
-                  {t('name.edit')}
+                  {t('password.change')}
                 </button>
               </div>
             )}
-          </div>
-        </div>
-      </Section>
+          </Section>
 
-      {/* About me */}
-      <Section title={t('aboutMe.title')}>
-        {aboutMeEdit ? (
-          <div className="space-y-2">
-            <textarea
-              autoFocus
-              rows={4}
-              value={aboutMeValue}
-              onChange={e => setAboutMeValue(e.target.value)}
-              placeholder={t('aboutMe.placeholder')}
-              className={`w-full ${inputClass} resize-none`}
-            />
-            {aboutMeError && <p className="text-xs text-red-400">{aboutMeError}</p>}
-            <div className="flex gap-2">
-              <button onClick={handleAboutMeSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
-                {updateMutation.isPending ? t('aboutMe.saving') : t('aboutMe.save')}
-              </button>
-              <button onClick={() => { setAboutMeEdit(false); setAboutMeError(''); }} className={btnXsSecondary}>
-                {t('aboutMe.cancel')}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-start justify-between gap-4">
-            <p className="text-sm text-content-secondary whitespace-pre-wrap flex-1">
-              {profile?.aboutMe || <span className="text-content-muted italic">{t('aboutMe.empty')}</span>}
-            </p>
-            <button
-              onClick={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
-              className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
-            >
-              {t('aboutMe.edit')}
-            </button>
-          </div>
-        )}
-      </Section>
-
-      {/* About organisation */}
-      <Section title={t('aboutOrg.title')}>
-        {aboutOrgEdit && canEditOrg ? (
-          <div className="space-y-2">
-            <textarea
-              autoFocus
-              rows={4}
-              value={aboutOrgValue}
-              onChange={e => setAboutOrgValue(e.target.value)}
-              placeholder={t('aboutOrg.placeholder')}
-              className={`w-full ${inputClass} resize-none`}
-            />
-            {aboutOrgError && <p className="text-xs text-red-400">{aboutOrgError}</p>}
-            <div className="flex gap-2">
-              <button onClick={handleAboutOrgSave} disabled={aboutOrgSaving} className={btnXsPrimary}>
-                {aboutOrgSaving ? t('aboutOrg.saving') : t('aboutOrg.save')}
-              </button>
-              <button onClick={() => { setAboutOrgEdit(false); setAboutOrgError(''); }} className={btnXsSecondary}>
-                {t('aboutOrg.cancel')}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-start justify-between gap-4">
-            <p className="text-sm text-content-secondary whitespace-pre-wrap flex-1">
-              {tenant?.about || <span className="text-content-muted italic">{t('aboutOrg.empty')}</span>}
-            </p>
-            {canEditOrg && (
-              <button
-                onClick={() => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); }}
-                className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
-              >
-                {t('aboutOrg.edit')}
-              </button>
-            )}
-          </div>
-        )}
-      </Section>
-
-      {/* Preferences */}
-      <Section title={t('preferences.title')}>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-content-primary">{t('preferences.language')}</p>
-              <p className="text-xs text-content-muted mt-0.5">{t('preferences.languageHint', { brand: BRAND })}</p>
-            </div>
-            <LanguageSwitcher />
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-content-primary">{t('preferences.theme')}</p>
-              <p className="text-xs text-content-muted mt-0.5">{t('preferences.themeHint')}</p>
-            </div>
-            <ThemeToggle />
-          </div>
-        </div>
-      </Section>
-
-      {/* Password */}
-      <Section title={t('password.title')}>
-        {pwMode ? (
-          <div className="space-y-3">
-            <div className="space-y-2">
-              {(['next', 'confirm'] as const).map(k => (
+          {/* Danger zone */}
+          <Section title={t('danger.title')}>
+            {!deleteConfirm ? (
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-content-primary font-medium">{t('danger.lead')}</p>
+                  <p className="text-xs text-content-muted mt-0.5">{t('danger.description')}</p>
+                </div>
+                <button
+                  onClick={() => setDeleteConfirm(true)}
+                  className="px-3 py-1.5 bg-red-900/20 text-red-400 text-xs font-medium rounded-lg hover:bg-red-900/40 border border-red-400"
+                >
+                  {t('danger.delete')}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="p-3 bg-red-900/20 border border-red-800 rounded-lg">
+                  <p className="text-sm font-semibold text-red-300">{t('danger.warningTitle')}</p>
+                  <p className="text-xs text-red-400 mt-1">
+                    {t('danger.warningBody')} {t('danger.warningType')}
+                  </p>
+                </div>
                 <input
-                  key={k}
-                  type="password"
-                  value={pw[k]}
-                  onChange={e => setPw(p => ({ ...p, [k]: e.target.value }))}
-                  placeholder={k === 'next' ? t('password.newPlaceholder') : t('password.confirmPlaceholder')}
-                  className={`w-full ${inputClass}`}
+                  autoFocus
+                  type="text"
+                  value={deleteInput}
+                  onChange={e => setDeleteInput(e.target.value)}
+                  placeholder={t('danger.placeholder')}
+                  className="w-full bg-surface-input/70 border border-red-700 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
                 />
-              ))}
-            </div>
-            {pwError && <p className="text-xs text-red-400">{pwError}</p>}
-            {pwSuccess && <p className="text-xs text-green-400">{t('password.success')}</p>}
-            <div className="flex gap-2">
-              <button onClick={handlePasswordChange} className={btnXsPrimary}>
-                {t('password.update')}
-              </button>
-              <button
-                onClick={() => { setPwMode(false); setPwError(''); setPw({ current: '', next: '', confirm: '' }); }}
-                className={btnXsSecondary}
-              >
-                {t('password.cancel')}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-content-muted">{t('password.masked')}</p>
-            <button
-              onClick={() => setPwMode(true)}
-              className="text-xs text-content-muted hover:text-content-primary font-medium"
-            >
-              {t('password.change')}
-            </button>
-          </div>
-        )}
-      </Section>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => deleteMutation.mutate()}
+                    disabled={deleteInput !== 'DELETE' || deleteMutation.isPending}
+                    className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700 disabled:opacity-40"
+                  >
+                    {deleteMutation.isPending ? t('danger.confirming') : t('danger.confirm')}
+                  </button>
+                  <button onClick={() => { setDeleteConfirm(false); setDeleteInput(''); }} className={btnXsSecondary}>
+                    {t('danger.cancel')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </Section>
+        </div>
 
-      {/* Danger zone */}
-      <Section title={t('danger.title')}>
-        {!deleteConfirm ? (
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-content-primary font-medium">{t('danger.lead')}</p>
-              <p className="text-xs text-content-muted mt-0.5">{t('danger.description')}</p>
-            </div>
-            <button
-              onClick={() => setDeleteConfirm(true)}
-              className="px-3 py-1.5 bg-red-900/20 text-red-400 text-xs font-medium rounded-lg hover:bg-red-900/40 border border-red-400"
-            >
-              {t('danger.delete')}
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="p-3 bg-red-900/20 border border-red-800 rounded-lg">
-              <p className="text-sm font-semibold text-red-300">{t('danger.warningTitle')}</p>
-              <p className="text-xs text-red-400 mt-1">
-                {t('danger.warningBody')} {t('danger.warningType')}
-              </p>
-            </div>
-            <input
-              autoFocus
-              type="text"
-              value={deleteInput}
-              onChange={e => setDeleteInput(e.target.value)}
-              placeholder={t('danger.placeholder')}
-              className="w-full bg-surface-input/70 border border-red-700 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={() => deleteMutation.mutate()}
-                disabled={deleteInput !== 'DELETE' || deleteMutation.isPending}
-                className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700 disabled:opacity-40"
-              >
-                {deleteMutation.isPending ? t('danger.confirming') : t('danger.confirm')}
-              </button>
-              <button onClick={() => { setDeleteConfirm(false); setDeleteInput(''); }} className={btnXsSecondary}>
-                {t('danger.cancel')}
-              </button>
-            </div>
-          </div>
-        )}
-      </Section>
+        {/* Right column — bio & organisation context */}
+        <div className="space-y-4">
+          {/* About me */}
+          <Section title={t('aboutMe.title')}>
+            {aboutMeEdit ? (
+              <div className="space-y-2">
+                <textarea
+                  autoFocus
+                  rows={4}
+                  value={aboutMeValue}
+                  onChange={e => setAboutMeValue(e.target.value)}
+                  placeholder={t('aboutMe.placeholder')}
+                  className={`w-full ${inputClass} resize-none`}
+                />
+                {aboutMeError && <p className="text-xs text-red-400">{aboutMeError}</p>}
+                <div className="flex gap-2">
+                  <button onClick={handleAboutMeSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
+                    {updateMutation.isPending ? t('aboutMe.saving') : t('aboutMe.save')}
+                  </button>
+                  <button onClick={() => { setAboutMeEdit(false); setAboutMeError(''); }} className={btnXsSecondary}>
+                    {t('aboutMe.cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-sm text-content-secondary whitespace-pre-wrap flex-1">
+                  {profile?.aboutMe || <span className="text-content-muted italic">{t('aboutMe.empty')}</span>}
+                </p>
+                <button
+                  onClick={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
+                  className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
+                >
+                  {t('aboutMe.edit')}
+                </button>
+              </div>
+            )}
+          </Section>
+
+          {/* About organisation */}
+          <Section title={t('aboutOrg.title')}>
+            {aboutOrgEdit && canEditOrg ? (
+              <div className="space-y-2">
+                <textarea
+                  autoFocus
+                  rows={4}
+                  value={aboutOrgValue}
+                  onChange={e => setAboutOrgValue(e.target.value)}
+                  placeholder={t('aboutOrg.placeholder')}
+                  className={`w-full ${inputClass} resize-none`}
+                />
+                {aboutOrgError && <p className="text-xs text-red-400">{aboutOrgError}</p>}
+                <div className="flex gap-2">
+                  <button onClick={handleAboutOrgSave} disabled={aboutOrgSaving} className={btnXsPrimary}>
+                    {aboutOrgSaving ? t('aboutOrg.saving') : t('aboutOrg.save')}
+                  </button>
+                  <button onClick={() => { setAboutOrgEdit(false); setAboutOrgError(''); }} className={btnXsSecondary}>
+                    {t('aboutOrg.cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-sm text-content-secondary whitespace-pre-wrap flex-1">
+                  {tenant?.about || <span className="text-content-muted italic">{t('aboutOrg.empty')}</span>}
+                </p>
+                {canEditOrg && (
+                  <button
+                    onClick={() => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); }}
+                    className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
+                  >
+                    {t('aboutOrg.edit')}
+                  </button>
+                )}
+              </div>
+            )}
+          </Section>
+        </div>
+      </div>
     </div>
   );
 }

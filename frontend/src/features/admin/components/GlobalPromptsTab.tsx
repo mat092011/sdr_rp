@@ -153,7 +153,7 @@ function GlobalMatrixCellEditor({
           <span className={`font-medium ${difficultyStyle.textColor}`}>{difficultyLabel}</span>
           {currentValue
             ? <span className="text-xs text-content-faint">• set</span>
-            : <span className="text-xs text-red-500">• empty</span>
+            : <span className="text-xs text-bad-text">• empty</span>
           }
         </div>
         <p className="text-content-muted leading-relaxed line-clamp-2">
@@ -248,7 +248,7 @@ export function GlobalPromptsTab() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-amber-900/20 border border-amber-700/40 rounded-lg px-4 py-2.5 text-xs text-amber-300">
+      <div className="bg-warn/10 border border-warn/30 rounded-lg px-4 py-2.5 text-xs text-warn-text">
         Editing global defaults. Changes affect all tenants that have not set their own override.
       </div>
 

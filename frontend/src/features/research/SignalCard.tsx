@@ -53,8 +53,8 @@ export function SignalCard({ signal, onUse }: Props) {
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
             style={
               grounded
-                ? { background: 'rgb(34 197 94 / 0.12)', border: '1px solid rgb(34 197 94 / 0.3)', color: 'rgb(34 197 94)' }
-                : { background: 'rgb(var(--warning-rgb, 234 179 8) / 0.12)', border: '1px solid rgb(var(--warning-rgb, 234 179 8) / 0.3)', color: 'rgb(202 138 4)' }
+                ? { background: 'rgb(var(--ok-rgb) / 0.12)', border: '1px solid rgb(var(--ok-rgb) / 0.3)', color: 'rgb(var(--ok-text))' }
+                : { background: 'rgb(var(--warn-rgb) / 0.12)', border: '1px solid rgb(var(--warn-rgb) / 0.3)', color: 'rgb(var(--warn-text))' }
             }
             title={grounded ? t('signal.groundedHint') : t('signal.unverifiedHint')}
           >

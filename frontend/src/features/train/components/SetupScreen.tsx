@@ -65,7 +65,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   const currentDifficulty = DIFFICULTY_STYLES[difficulty];
 
   return (
-    <div className="max-w-[min(900px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
+    <div className="max-w-[min(1040px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6">
         {campaignId && (
           <Link
@@ -90,7 +90,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
         )}
       </div>
 
-      <Card className="rounded-2xl p-6 space-y-6">
+      <Card className="rounded-2xl p-6 space-y-5">
         {/* Call type */}
         <div>
           <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.callType')}</label>

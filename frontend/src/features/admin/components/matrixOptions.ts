@@ -7,7 +7,7 @@ export const MATRIX_CALL_TYPES: { id: string; label: string }[] = [
 ];
 
 export const MATRIX_DIFFICULTIES: { id: string; label: string; color: string; textColor: string }[] = [
-  { id: 'warm', label: 'Warm', color: 'bg-green-900/30 border-green-700/50', textColor: 'text-green-400' },
-  { id: 'realistic', label: 'Realistic', color: 'bg-yellow-900/30 border-yellow-700/50', textColor: 'text-yellow-400' },
-  { id: 'brutal', label: 'Brutal', color: 'bg-red-900/30 border-red-700/50', textColor: 'text-red-400' },
+  { id: 'warm', label: 'Warm', color: 'bg-ok/10 border-ok/30', textColor: 'text-ok-text' },
+  { id: 'realistic', label: 'Realistic', color: 'bg-warn/10 border-warn/30', textColor: 'text-warn-text' },
+  { id: 'brutal', label: 'Brutal', color: 'bg-bad/10 border-bad/30', textColor: 'text-bad-text' },
 ];

@@ -29,7 +29,7 @@ export function CallHistoryPage() {
   const totalPages = data ? Math.ceil(data.total / LIMIT) : 1;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="max-w-[min(1100px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-content-primary">{t('report:history.title')}</h1>
