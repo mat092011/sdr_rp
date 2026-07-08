@@ -2,7 +2,7 @@
 
 > Part of [Service Quality Strategy](service-quality-strategy.md). Testing & sign-off: [testing-and-acceptance.md](testing-and-acceptance.md).
 
-**Status:** ☐ Not started · ☑ In progress (code complete + reviewed; pending live verification) · ☐ Done
+**Status:** ☐ Not started · ☑ In progress (**merged to `main` via PR #25**; live verification + latency before/after still pending — see Handoff) · ☐ Done
 **Owner:** _TBD_ · **Target window:** ~1 week · **Depends on:** Phase 0 baselines locked (for latency attribution).
 **Expected outcome:** voice-to-voice ~3.5 s → ~2 s; immediate naturalness bump; no architecture change.
 

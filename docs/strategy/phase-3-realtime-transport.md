@@ -15,7 +15,7 @@ true barge-in. **The component pipeline (warmth mechanics, prompt matrix, per-te
 
 The architectural shift that separates this product from Vapi-tier latency, *without* giving up the warmth
 mechanics / matrix / per-tenant model that are its differentiator. Builds on the Phase 1.5 TTS decision and
-the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
+the existing TTS deep-dive (removed from tree; `git show a7904c0^:docs/tts-research-and-plan.md`).
 
 ## Scope
 

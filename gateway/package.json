@@ -10,6 +10,7 @@
     "lint": "eslint src --ext .ts",
     "dump-prompts": "tsx --env-file=.env scripts/dump-prompts.ts",
     "update-prompts": "tsx --env-file=.env scripts/update-prompts.ts",
+    "stress-test": "tsx --env-file=.env scripts/stress-test/run.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src"
   },

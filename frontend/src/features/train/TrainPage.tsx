@@ -77,6 +77,7 @@ export function TrainPage() {
     reset,
     appendUserTurn,
     appendProspectTurn,
+    incrementBargeIn,
     setProcessing,
     setActive,
     setSessionError,
@@ -126,9 +127,10 @@ export function TrainPage() {
     // Ignore if user is already recording — re-triggering would reset the in-progress
     // transcription and discard partials.
     if (isRecording) return;
+    incrementBargeIn();
     abortCurrentTurn();
     void startRecording();
-  }, [isRecording, abortCurrentTurn, startRecording]);
+  }, [isRecording, incrementBargeIn, abortCurrentTurn, startRecording]);
 
   const bargeIn = useBargeIn(handleBargeIn);
 
@@ -264,6 +266,7 @@ export function TrainPage() {
           persona: session.persona,
           difficulty: session.difficulty,
           language: session.language,
+          bargeInCount: session.bargeInCount,
         },
       },
     });

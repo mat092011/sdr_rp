@@ -126,8 +126,8 @@ Tick every box that applies before you call a task done:
   [3](phase-3-realtime-transport.md)
 - Testing & sign-off: [testing-and-acceptance.md](testing-and-acceptance.md)
 - Reports: [test-reports/](test-reports/README.md)
-- External: [../tts-research-and-plan.md](../tts-research-and-plan.md) ·
-  [../phase0-latency-metrics-plan.md](../phase0-latency-metrics-plan.md) ·
-  [../../AUDIT_REPORT.md](../../AUDIT_REPORT.md) ·
-  [../../live_behavior_stress_test_report.md](../../live_behavior_stress_test_report.md)
+- External: [../../AUDIT_REPORT.md](../../AUDIT_REPORT.md) ·
+  [test-reports/live_behavior_stress_test_report.md](test-reports/live_behavior_stress_test_report.md) ·
+  TTS deep-dive + original Phase-0 plan were removed from the tree in `a7904c0`
+  (recover via `git show a7904c0^:docs/tts-research-and-plan.md`)
 - Project root: `CLAUDE.md` (architecture & conventions — always applies)

@@ -2,7 +2,7 @@
 
 > Part of [Service Quality Strategy](service-quality-strategy.md). Testing & sign-off: [testing-and-acceptance.md](testing-and-acceptance.md).
 
-**Status:** ☐ Not started · ☐ In progress · ☐ Done
+**Status:** ☐ Not started · ☑ In progress (E2 code complete; D2 counter shipped, tuning pending; C1 filler not started) · ☐ Done
 **Owner:** _TBD_ · **Target window:** ~1 week · **Depends on:** Phase 1 (mic constraints help barge-in).
 **Expected outcome:** the call *feels* about twice as fast for near-zero real optimization; a slow/hung
 provider no longer hangs the turn.
@@ -82,7 +82,8 @@ audio, and make the AI calls fail gracefully (timeouts + provider fallback + ale
 
 | Date | Who | Task | Result / measurement |
 |---|---|---|---|
-| | | | |
+| 2026-07-08 | Claude | D2 (counter part) | `bargeInCount` now flows session → report → `/ai/coach` → `call_completed` metadata (`useCallSession.ts`, `TrainPage.tsx`, `ReportPage.tsx`, `gateway.ts`, `coach.ts`, `types/index.ts`). Threshold tuning itself stays open — needs real activation data. |
+| 2026-07-08 | Claude | E2 | Implemented in `ai.service.ts`: hard budgets (60 s total per AI call, 10 s stream-TTFB, 120 s research) via AbortSignal passed to all three SDKs; typed `AiTimeoutError` (`AI_TIMEOUT`, 504) through the existing error envelope; Gemini single retry for parity with OpenAI/Anthropic built-in retries; cross-provider fallback on retryable failures for non-streaming `chatComplete` (streaming fails fast per spec); every fallback logged (`ai_provider_fallback`); turn-hang counter = `ai_timeout` log event. Fault-injection (dead OpenAI endpoint): retryable classification + fallback attempt + logging verified; found & fixed `.name`-based detection bug (OpenAI connection errors need `instanceof`). Timeout-path live test + p95 alert wiring still open. |
 
 ## Open questions / backlog
 

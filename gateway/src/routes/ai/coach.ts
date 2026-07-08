@@ -22,6 +22,8 @@ const schema = z.object({
   finalWarmth: z.number().min(0).max(10),
   durationSeconds: z.number().int().min(0),
   campaignId: z.string().uuid().optional(),
+  // D2 telemetry: barge-in activations during the call (for RMS-threshold tuning).
+  bargeInCount: z.number().int().min(0).optional(),
 });
 
 export async function coachRoutes(fastify: FastifyInstance) {
@@ -97,6 +99,7 @@ export async function coachRoutes(fastify: FastifyInstance) {
           finalWarmth: body.finalWarmth,
           grade,
           aiMs,
+          bargeInCount: body.bargeInCount,
         },
       }),
       supabaseAdmin.from('call_reports').insert({

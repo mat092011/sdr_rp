@@ -21,10 +21,10 @@ testing & sign-off lives in the QA file. Implementation plans are built *from* t
 
 ### External companion docs
 
-- [../tts-research-and-plan.md](../tts-research-and-plan.md) — TTS deep-dive (still valid; Phase 1/3 build on it)
-- [../phase0-latency-metrics-plan.md](../phase0-latency-metrics-plan.md) — original Phase-0 plan (**shipped**)
+- TTS deep-dive (`docs/tts-research-and-plan.md`) — **removed from the tree** in `a7904c0`; recover with `git show a7904c0^:docs/tts-research-and-plan.md` (Phase 1/3 still build on its findings)
+- Original Phase-0 plan (`docs/phase0-latency-metrics-plan.md`) — **removed from the tree** (shipped; see [phase-0-measurability.md](phase-0-measurability.md) for what was built)
 - [../../AUDIT_REPORT.md](../../AUDIT_REPORT.md) — security/perf audit (referenced as S*/P*/PR*)
-- [../../live_behavior_stress_test_report.md](../../live_behavior_stress_test_report.md) — 90-call behavior test (2026-06-01)
+- [test-reports/live_behavior_stress_test_report.md](test-reports/live_behavior_stress_test_report.md) — 90-call behavior test (2026-06-01)
 
 > **Phase 0 (latency metrics) is already merged** (commit `8294e9c`). The action is to read it and lock
 > baselines, not build it. See [phase-0-measurability.md](phase-0-measurability.md).
@@ -99,7 +99,7 @@ Voice-to-voice today: ~2.5–4.5 s (estimate; lock real p50/p95 from the Latency
 
 The detailed task breakdown for each item is in the phase files. Summary of *why* each workstream exists:
 
-- **A — Voice realism (TTS):** the weakest link in the illusion. Day-0 engine swap → Cartesia + persona→voice map → telephony profile. Detail in [Phase 1](phase-1-quick-wins.md) (A0) and [Phase 3](phase-3-realtime-transport.md) (A1–A3). See [../tts-research-and-plan.md](../tts-research-and-plan.md).
+- **A — Voice realism (TTS):** the weakest link in the illusion. Day-0 engine swap → Cartesia + persona→voice map → telephony profile. Detail in [Phase 1](phase-1-quick-wins.md) (A0) and [Phase 3](phase-3-realtime-transport.md) (A1–A3). See the TTS deep-dive (removed from tree; recoverable — see External companion docs above).
 - **B — Prospect realism (the brain):** the stress-test failures are partly model capacity, partly prompt mechanics. Model A/B + warmth telemetry + cache fix + history window + prompt-content fixes. Detail in [Phase 1](phase-1-quick-wins.md) (B1a/B2a/B3) and [Phase 1.5](phase-1.5-realism-and-harness.md) (B1b/B5/B6).
 - **C — Latency:** read the dashboard, then caches, cache fix, STT/TTS swaps, filler. Detail across [Phase 1](phase-1-quick-wins.md) and [Phase 2](phase-2-perceived-latency-and-resilience.md).
 - **D — Audio quality:** explicit mic constraints in both sites, smarter barge-in, telephony profile. Detail in [Phase 1](phase-1-quick-wins.md) (D1) and [Phase 2/3](phase-2-perceived-latency-and-resilience.md).
@@ -150,4 +150,4 @@ Headline targets:
 - OpenAI chat: gpt-4o-mini $0.15/$0.60, gpt-4.1-mini $0.40/$1.60, gpt-5-mini $0.25/$2.00 per 1M — [openai.com/api/pricing](https://openai.com/api/pricing/), [costgoat.com](https://costgoat.com/pricing/openai-api)
 - OpenAI STT: whisper-1 & gpt-4o-transcribe $0.006/min; gpt-4o-mini-transcribe $0.003/min — [costgoat.com/pricing/openai-transcription](https://costgoat.com/pricing/openai-transcription)
 - Anthropic: claude-haiku-4-5 $1/$5, claude-sonnet-4-6 $3/$15 per 1M — platform.claude.com pricing docs
-- TTS provider pricing & sources: [../tts-research-and-plan.md §10](../tts-research-and-plan.md) (2026-06-08)
+- TTS provider pricing & sources: TTS deep-dive §10 (2026-06-08; removed from tree — see External companion docs above)

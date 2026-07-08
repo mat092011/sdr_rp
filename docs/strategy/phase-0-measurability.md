@@ -11,7 +11,7 @@
 ## Goal
 
 Make every stage of the voice loop measurable in production, so all later optimizations are verified
-against real p50/p95 numbers instead of guesses. Original design: [../phase0-latency-metrics-plan.md](../phase0-latency-metrics-plan.md).
+against real p50/p95 numbers instead of guesses. (Original design doc `docs/phase0-latency-metrics-plan.md` was removed from the tree — recover via `git show a7904c0^:docs/phase0-latency-metrics-plan.md` if needed.)
 
 ## What was built (reference for implementers of later phases)
 

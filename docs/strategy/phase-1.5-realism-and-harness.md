@@ -2,7 +2,7 @@
 
 > Part of [Service Quality Strategy](service-quality-strategy.md). Testing & sign-off: [testing-and-acceptance.md](testing-and-acceptance.md).
 
-**Status:** ☐ Not started · ☐ In progress · ☐ Done
+**Status:** ☐ Not started · ☑ In progress (B5 harness code complete + dry-run verified; real-model runs pending) · ☐ Done
 **Owner:** _TBD_ · **Target window:** ~1–2 weeks · **Runs in parallel with Phase 1** (touches no infra).
 **Expected outcome:** the prospect stops collapsing under good selling; prompt quality becomes a measured number.
 
@@ -57,7 +57,7 @@ All edits go through the DB prompt system (`train_prompts` / `ai_prompts`) and *
 
 ### Task TTS-audition — engine + voice-map decision  ☐
 - **Depends on:** Phase-1 A0 (so `gpt-4o-mini-tts` is one of the candidates).
-- **Method:** [../tts-research-and-plan.md §7](../tts-research-and-plan.md) — blind side-by-side samples (Cartesia Sonic vs `gpt-4o-mini-tts` vs Azure) across en/de/pl/uk, per persona, telephony vs HD; 2 reps rate naturalness + "sounds like a real phone prospect".
+- **Method:** TTS deep-dive §7 (removed from tree; `git show a7904c0^:docs/tts-research-and-plan.md`) — blind side-by-side samples (Cartesia Sonic vs `gpt-4o-mini-tts` vs Azure) across en/de/pl/uk, per persona, telephony vs HD; 2 reps rate naturalness + "sounds like a real phone prospect".
 - **Acceptance:** a chosen primary engine + a locked per-persona/per-language voice map + default audio profile, recorded for Phase 3 to build.
 - **Tests:** blind subjective scorecard (see [testing-and-acceptance.md → TTS audition](testing-and-acceptance.md#tts-audition-scorecard)).
 
@@ -87,7 +87,7 @@ All edits go through the DB prompt system (`train_prompts` / `ai_prompts`) and *
 
 | Date | Who | Task | Scorecard / result |
 |---|---|---|---|
-| | | | |
+| 2026-07-08 | Claude | B5 | Harness built at `gateway/scripts/stress-test/` (runner, 30 scripted seller tracks, deterministic checks, LLM-judge, scorecard writer). `npm run stress-test -- --dry-run` completes the full 90-cell matrix with zero API calls and emits report + raw JSON. Prompt assembly + warmth parsing shared with `/ai/chat` via new `chat.shared.ts` (no copy-paste drift). Real-model run (P15-B5b re-measure of the 06-10 prompts) **not yet run** — needs API spend sign-off. |
 
 ## Open questions / backlog
 

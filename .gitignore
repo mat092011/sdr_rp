@@ -24,6 +24,8 @@ prompt-dumps/
 
 # prompt fixture full-texts (local only, used by update-prompts.ts)
 gateway/scripts/fixtures/*.txt
+# stress-test harness raw output (scripts/stress-test/run.ts)
+gateway/scripts/stress-test/out/
 # local QA notes
 BUG_REPORT.md
 

@@ -16,6 +16,105 @@ const sdkClientCache = createTtlCache<string, OpenAI | Anthropic | GoogleGenerat
 /** OpenAI model used for TTS (`/ai/tts`). Single source of truth for code + usage metadata. */
 export const TTS_MODEL = 'gpt-4o-mini-tts';
 
+// ---- Resilience (Phase 2, E2): budgets, typed timeout error, provider fallback ----
+
+// Generous on purpose — tune down from latency_stats once real p95s are known.
+const AI_TOTAL_BUDGET_MS = 60_000;
+// Streaming: if no first token within this window the turn is effectively hung.
+const AI_TTFB_BUDGET_MS = 10_000;
+// Research does live web search — needs more headroom than chat.
+const RESEARCH_BUDGET_MS = 120_000;
+
+/** Surfaced through the error-handler envelope as `{ code: 'AI_TIMEOUT' }` with HTTP 504. */
+export class AiTimeoutError extends Error {
+  readonly code = 'AI_TIMEOUT';
+  readonly statusCode = 504;
+  constructor(provider: string, stage: string, budgetMs: number) {
+    super(`AI ${stage} timed out after ${budgetMs}ms (provider: ${provider})`);
+    this.name = 'AiTimeoutError';
+  }
+}
+
+function isRetryableAiError(err: unknown): boolean {
+  if (err instanceof AiTimeoutError) return true;
+  // SDK connection errors don't reliably set `.name` — use instanceof.
+  if (err instanceof OpenAI.APIConnectionError) return true;
+  if (err instanceof Anthropic.APIConnectionError) return true;
+  const e = err as { status?: number; statusCode?: number; code?: string };
+  const status = e.status ?? e.statusCode;
+  if (typeof status === 'number' && status >= 500) return true;
+  return ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EAI_AGAIN', 'ENOTFOUND'].includes(e.code ?? '');
+}
+
+/**
+ * Run one AI call under a hard time budget. On expiry the shared AbortSignal cancels
+ * the in-flight SDK request and a typed AiTimeoutError is thrown.
+ * The `ai_timeout` log event is the turn-hang counter (P2-E2c) — count it in logs.
+ */
+async function withBudget<T>(
+  provider: string,
+  stage: string,
+  budgetMs: number,
+  fn: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), budgetMs);
+  try {
+    return await fn(controller.signal);
+  } catch (err) {
+    if (controller.signal.aborted) {
+      logger.error({ event: 'ai_timeout', provider, stage, budgetMs }, 'AI call exceeded budget');
+      throw new AiTimeoutError(provider, stage, budgetMs);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** First other provider for which a key (tenant or platform) resolves; null if none. */
+async function pickFallbackProvider(tenantId: string, primary: AiProvider): Promise<AiProvider | null> {
+  for (const candidate of ['openai', 'anthropic', 'gemini'] as const) {
+    if (candidate === primary) continue;
+    try {
+      await resolveApiKey(tenantId, candidate);
+      return candidate;
+    } catch {
+      // no key for this candidate — keep looking
+    }
+  }
+  return null;
+}
+
+/**
+ * Messages are assembled provider-specifically upstream (e.g. OpenAI gets a mid-array
+ * system warmth note). When falling back cross-provider, demote every system message
+ * after the first to a user message so non-OpenAI assembly doesn't silently drop them.
+ */
+function adaptMessagesForFallback(messages: ChatMessage[]): ChatMessage[] {
+  let seenSystem = false;
+  const demoted = messages.map((m) => {
+    if (m.role !== 'system') return m;
+    if (!seenSystem) {
+      seenSystem = true;
+      return m;
+    }
+    return { role: 'user' as const, content: m.content };
+  });
+  // Anthropic/Gemini require strictly alternating user/assistant turns — merge
+  // any adjacent same-role messages the demotion may have produced.
+  const merged: ChatMessage[] = [];
+  for (const m of demoted) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.role === m.role && m.role !== 'system') {
+      prev.content = `${prev.content}\n\n${m.content}`;
+    } else {
+      merged.push({ ...m });
+    }
+  }
+  return merged;
+}
+
 /**
  * Bust cached decrypted keys + SDK clients for a tenant after its AI keys change,
  * so the next request picks up the new keys. Scoped to this tenant only.
@@ -130,11 +229,51 @@ export interface ChatMessage {
   content: string;
 }
 
+type ChatOptions = { temperature?: number; maxTokens?: number; expectJson?: boolean; model?: string };
+
+/**
+ * Chat completion with resilience (E2): hard time budget, and on a retryable
+ * failure (timeout / 5xx / network) one attempt on a secondary provider whose
+ * key resolves. Every fallback is logged (`ai_provider_fallback`) so an outage
+ * of the primary is never masked silently.
+ */
 export async function chatComplete(
   tenantId: string,
   provider: AiProvider,
   messages: ChatMessage[],
-  options: { temperature?: number; maxTokens?: number; expectJson?: boolean; model?: string } = {},
+  options: ChatOptions = {},
+): Promise<AiResponse> {
+  try {
+    return await withBudget(provider, 'chatComplete', AI_TOTAL_BUDGET_MS, (signal) =>
+      chatCompleteOnce(tenantId, provider, messages, options, signal));
+  } catch (err) {
+    if (!isRetryableAiError(err)) throw err;
+    const fallback = await pickFallbackProvider(tenantId, provider);
+    if (!fallback) throw err;
+    logger.warn(
+      { event: 'ai_provider_fallback', from: provider, to: fallback, reason: (err as Error).message },
+      'primary AI provider failed; retrying on fallback provider',
+    );
+    try {
+      // options.model is a primary-provider model id — fallback uses its own default.
+      return await withBudget(fallback, 'chatComplete(fallback)', AI_TOTAL_BUDGET_MS, (signal) =>
+        chatCompleteOnce(tenantId, fallback, adaptMessagesForFallback(messages), { ...options, model: undefined }, signal));
+    } catch (fallbackErr) {
+      logger.error(
+        { event: 'ai_fallback_failed', from: provider, to: fallback, reason: (fallbackErr as Error).message },
+        'fallback AI provider also failed',
+      );
+      throw err; // surface the primary error — it describes the real outage
+    }
+  }
+}
+
+async function chatCompleteOnce(
+  tenantId: string,
+  provider: AiProvider,
+  messages: ChatMessage[],
+  options: ChatOptions,
+  signal: AbortSignal,
 ): Promise<AiResponse> {
   const apiKey = await resolveApiKey(tenantId, provider);
   const { temperature = 0.7, maxTokens = 2048, expectJson = false } = options;
@@ -148,7 +287,7 @@ export async function chatComplete(
       temperature,
       max_tokens: maxTokens,
       ...(expectJson ? { response_format: { type: 'json_object' as const } } : {}),
-    });
+    }, { signal });
     const choice = response.choices[0];
     return {
       content: choice?.message?.content ?? '',
@@ -176,7 +315,7 @@ export async function chatComplete(
       max_tokens: maxTokens,
       system: systemMsg?.content,
       messages: anthropicMessages,
-    });
+    }, { signal });
 
     const textBlock = response.content.find((b) => b.type === 'text');
     const rawText = textBlock?.type === 'text' ? textBlock.text : '';
@@ -211,7 +350,16 @@ export async function chatComplete(
       : (lastMessage?.content ?? '');
 
     const chat = genModel.startChat({ history });
-    const result = await chat.sendMessage(prompt);
+    // OpenAI/Anthropic SDKs retry network/5xx internally (2×); the Gemini SDK does not —
+    // add a single equivalent retry here so all providers have retry parity (E2).
+    let result;
+    try {
+      result = await chat.sendMessage(prompt, { signal });
+    } catch (err) {
+      if (signal.aborted || !isRetryableAiError(err)) throw err;
+      logger.warn({ event: 'ai_retry', provider: 'gemini' }, 'retrying gemini call after transient error');
+      result = await chat.sendMessage(prompt, { signal });
+    }
     const text = result.response.text();
     const usage = result.response.usageMetadata;
 
@@ -256,14 +404,15 @@ export async function researchWithWebSearch(
   const { maxTokens = 4096 } = options;
   const client = getOpenAiClient(apiKey);
 
-  const response = await client.responses.create({
-    model: RESEARCH_MODEL,
-    tools: [{ type: 'web_search_preview' }],
-    max_output_tokens: maxTokens,
-    temperature: 0,
-    instructions: systemPrompt,
-    input: userPrompt,
-  });
+  const response = await withBudget('openai', 'research', RESEARCH_BUDGET_MS, (signal) =>
+    client.responses.create({
+      model: RESEARCH_MODEL,
+      tools: [{ type: 'web_search_preview' }],
+      max_output_tokens: maxTokens,
+      temperature: 0,
+      instructions: systemPrompt,
+      input: userPrompt,
+    }, { signal }));
 
   // Collect URL citations from all output_text annotations, de-duplicated by URL.
   const sourceMap = new Map<string, ResearchSource>();
@@ -299,11 +448,53 @@ type StreamToken = { type: 'token'; text: string };
 type StreamDone = { type: 'done'; tokensIn: number; tokensOut: number; model: string };
 export type ChatStreamEvent = StreamToken | StreamDone;
 
+/**
+ * Streaming chat with resilience (E2): a TTFB budget (no first token in time = hung turn)
+ * and an overall budget. No cross-provider fallback on the streaming path — per the phase-2
+ * spec it fails the turn fast with a typed, retryable error instead of hanging.
+ */
 export async function* chatCompleteStream(
   tenantId: string,
   provider: AiProvider,
   messages: ChatMessage[],
   options: { temperature?: number; maxTokens?: number; model?: string } = {},
+): AsyncGenerator<ChatStreamEvent> {
+  const controller = new AbortController();
+  let stage = 'stream-ttfb';
+  let budget = AI_TTFB_BUDGET_MS;
+  let ttfbTimer: NodeJS.Timeout | null = setTimeout(() => controller.abort(), AI_TTFB_BUDGET_MS);
+  const totalTimer = setTimeout(() => {
+    stage = 'stream-total';
+    budget = AI_TOTAL_BUDGET_MS;
+    controller.abort();
+  }, AI_TOTAL_BUDGET_MS);
+
+  try {
+    for await (const event of chatCompleteStreamInner(tenantId, provider, messages, options, controller.signal)) {
+      if (ttfbTimer) {
+        clearTimeout(ttfbTimer);
+        ttfbTimer = null;
+      }
+      yield event;
+    }
+  } catch (err) {
+    if (controller.signal.aborted) {
+      logger.error({ event: 'ai_timeout', provider, stage, budgetMs: budget }, 'AI stream exceeded budget');
+      throw new AiTimeoutError(provider, stage, budget);
+    }
+    throw err;
+  } finally {
+    if (ttfbTimer) clearTimeout(ttfbTimer);
+    clearTimeout(totalTimer);
+  }
+}
+
+async function* chatCompleteStreamInner(
+  tenantId: string,
+  provider: AiProvider,
+  messages: ChatMessage[],
+  options: { temperature?: number; maxTokens?: number; model?: string },
+  signal: AbortSignal,
 ): AsyncGenerator<ChatStreamEvent> {
   const apiKey = await resolveApiKey(tenantId, provider);
   const { temperature = 0.7, maxTokens = 2048 } = options;
@@ -318,7 +509,7 @@ export async function* chatCompleteStream(
       max_tokens: maxTokens,
       stream: true,
       stream_options: { include_usage: true },
-    });
+    }, { signal });
 
     let tokensIn = 0;
     let tokensOut = 0;
@@ -352,7 +543,7 @@ export async function* chatCompleteStream(
         content: m.content,
       })),
       stream: true,
-    });
+    }, { signal });
 
     let tokensIn = 0;
     let tokensOut = 0;
@@ -393,7 +584,7 @@ export async function* chatCompleteStream(
       : (lastMessage?.content ?? '');
 
     const chat = genModel.startChat({ history });
-    const result = await chat.sendMessageStream(prompt);
+    const result = await chat.sendMessageStream(prompt, { signal });
 
     for await (const chunk of result.stream) {
       const text = chunk.text();
@@ -435,13 +626,14 @@ export async function transcribe(
   const client = getOpenAiClient(apiKey);
 
   const file = new File([audioBuffer], filename, { type: 'audio/webm' });
-  const response = await client.audio.transcriptions.create({
-    model: 'gpt-4o-mini-transcribe',
-    file,
-    // Language hint stops the model drifting into another language on quiet input.
-    ...(language ? { language } : {}),
-    temperature: 0,
-  });
+  const response = await withBudget('openai', 'transcribe', AI_TOTAL_BUDGET_MS, (signal) =>
+    client.audio.transcriptions.create({
+      model: 'gpt-4o-mini-transcribe',
+      file,
+      // Language hint stops the model drifting into another language on quiet input.
+      ...(language ? { language } : {}),
+      temperature: 0,
+    }, { signal }));
 
   const text = response.text ?? '';
   // Safety net: non-CJK call but CJK output → hallucination, drop it.
@@ -486,13 +678,16 @@ export async function textToSpeech(
 
   const instructions = buildTtsInstructions(options.personality, options.difficulty);
 
-  const response = await client.audio.speech.create({
-    model: TTS_MODEL,
-    voice,
-    input: text,
-    response_format: 'mp3',
-    ...(instructions ? { instructions } : {}),
-  });
+  // Budget covers time-to-first-byte from the provider; the returned body then
+  // streams to the client at its own pace (do not abort mid-playback).
+  const response = await withBudget('openai', 'tts', AI_TOTAL_BUDGET_MS, (signal) =>
+    client.audio.speech.create({
+      model: TTS_MODEL,
+      voice,
+      input: text,
+      response_format: 'mp3',
+      ...(instructions ? { instructions } : {}),
+    }, { signal }));
 
   return response.body as unknown as NodeJS.ReadableStream;
 }

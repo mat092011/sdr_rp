@@ -50,6 +50,8 @@ export interface CallSession {
   startedAt: number | null;
   campaignContext?: CampaignContext;
   campaignId?: string;
+  /** Barge-in activations this call — D2 telemetry for RMS-threshold tuning. */
+  bargeInCount: number;
 }
 
 const INITIAL_SESSION: CallSession = {
@@ -63,6 +65,7 @@ const INITIAL_SESSION: CallSession = {
   state: 'idle',
   startedAt: null,
   campaignContext: undefined,
+  bargeInCount: 0,
 };
 
 export function useCallSession() {
@@ -87,6 +90,7 @@ export function useCallSession() {
       startedAt: Date.now(),
       campaignContext: config.campaignContext,
       campaignId: config.campaignId,
+      bargeInCount: 0,
     });
   }, []);
 
@@ -109,6 +113,7 @@ export function useCallSession() {
       startedAt: Date.now(),
       campaignContext,
       campaignId: payload.campaignId,
+      bargeInCount: 0,
     });
   }, []);
 
@@ -137,6 +142,10 @@ export function useCallSession() {
     }));
   }, []);
 
+  const incrementBargeIn = useCallback(() => {
+    setSession((prev) => ({ ...prev, bargeInCount: prev.bargeInCount + 1 }));
+  }, []);
+
   const setProcessing = useCallback(() => {
     setSession((prev) => ({ ...prev, state: 'processing' }));
   }, []);
@@ -159,6 +168,7 @@ export function useCallSession() {
     reset,
     appendUserTurn,
     appendProspectTurn,
+    incrementBargeIn,
     setProcessing,
     setActive,
     setSessionError,

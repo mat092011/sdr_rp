@@ -83,7 +83,7 @@
 
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
-| P15-B5a | Harness runs | A/B evaluation | One command runs full matrix on a chosen model | committed scorecard emitted | ⬜ | | | |
+| P15-B5a | Harness runs | A/B evaluation | One command runs full matrix on a chosen model | committed scorecard emitted | ⚠️ | Claude | 2026-07-08 | `--dry-run` full 90-cell matrix + scorecard verified (0 errored); real-model run pending API-spend sign-off |
 | P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⬜ | | | |
 | P15-B1b | Model A/B | A/B evaluation | Harness on each candidate → [scorecard](#model-ab-scorecard) | a model chosen with break-rate improvement evidence | ⬜ | | | |
 | P15-B6a | Speech-likeness | Manual exploratory | Listen to several replies | no markdown/lists/stage-directions; 1–3 sentences; numbers as words | ⬜ | | | |
@@ -101,9 +101,9 @@
 |---|---|---|---|---|---|---|---|---|
 | P2-C1a | Filler perception | Manual A/B | Reps run calls with/without filler | perceived gap noticeably shorter | ⬜ | | | |
 | P2-C1b | No double-talk | Manual + cross-browser | Watch filler→real handoff | filler cancels on first real chunk; never overruns | ⬜ | | | |
-| P2-D2 | AEC barge-in | Manual (speakers) | Call on speakers; count self-triggers | self-triggers ≈ 0; threshold tuned from data | ⬜ | | | |
-| P2-E2a | Timeout | Fault-injection | Mock a stalled provider | turn fails within budget; no infinite hang | ⬜ | | | |
-| P2-E2b | Fallback | Fault-injection | Kill primary mid-call (non-streaming path) | falls back; fallback logged | ⬜ | | | |
+| P2-D2 | AEC barge-in | Manual (speakers) | Call on speakers; count self-triggers | self-triggers ≈ 0; threshold tuned from data | ⬜ | | | `bargeInCount` telemetry now in `call_completed` metadata (2026-07-08); tuning awaits real data |
+| P2-E2a | Timeout | Fault-injection | Mock a stalled provider | turn fails within budget; no infinite hang | ⬜ | | | budgets implemented (60 s total / 10 s stream-TTFB); stall test not yet run |
+| P2-E2b | Fallback | Fault-injection | Kill primary mid-call (non-streaming path) | falls back; fallback logged | ⚠️ | Claude | 2026-07-08 | dead-endpoint injection: retryable classification + fallback attempt + `ai_provider_fallback` log verified; fallback *success* needs a valid secondary key |
 | P2-E2c | Hang rate | Data validation | Read turn-hang counter over traffic | < 0.5 % | ⬜ | | | |
 | P2-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ⬜ | | | |
 

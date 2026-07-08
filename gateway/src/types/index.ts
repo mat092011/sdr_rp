@@ -100,6 +100,8 @@ export interface UsageEventMetadata {
   model?: string;
   personality?: string;
   difficulty?: number;
+  // ─── Phase 2 (D2): barge-in activations per call, for RMS-threshold tuning ───
+  bargeInCount?: number;
 }
 
 export type EventType =

@@ -60,7 +60,8 @@
       "Bash(grep -E \"\\\\.ts$\")",
       "Bash(rtk wc *)",
       "Bash(rtk npm *)",
-      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")"
+      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")",
+      "Bash(codex exec*)"
     ]
   },
   "enabledPlugins": {}

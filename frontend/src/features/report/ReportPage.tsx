@@ -20,6 +20,7 @@ interface CallSessionData {
   persona?: { name: string; title: string; company: string; personality?: Personality };
   difficulty?: Difficulty;
   language?: string;
+  bargeInCount?: number;
 }
 
 interface LocationState {
@@ -54,6 +55,7 @@ export function ReportPage() {
         finalWarmth: callSession.warmthFinal,
         durationSeconds,
         campaignId: callSession.campaignId,
+        bargeInCount: callSession.bargeInCount,
       })
       .then((res) => {
         setReport(res.report);

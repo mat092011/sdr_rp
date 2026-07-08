@@ -321,6 +321,7 @@ export const aiApi = {
     durationSeconds: number;
     language?: string;
     campaignId?: string;
+    bargeInCount?: number;
   }) =>
     gatewayFetch<{ report: CoachingReport; model: string }>('/ai/coach', {
       method: 'POST',
