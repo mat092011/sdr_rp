@@ -21,7 +21,6 @@ const createTenantSchema = z.object({
   ownerEmail: z.string().email(),
   ownerName: z.string().min(2),
   maxUsers: z.number().int().min(1).default(5),
-  aiProvider: z.enum(['openai', 'gemini', 'anthropic']).default('openai'),
   demoExpiresAt: z.string().datetime().optional(),
 });
 
@@ -32,7 +31,6 @@ const updateTenantSchema = z.object({
   isActive: z.boolean().optional(),
   demoExpiresAt: z.string().datetime().nullable().optional(),
   maxUsers: z.number().int().min(1).optional(),
-  aiProvider: z.enum(['openai', 'gemini', 'anthropic']).optional(),
   settings: z.record(z.unknown()).optional(),
   about: z.string().max(2000).nullable().optional(),
 });
@@ -239,13 +237,20 @@ export async function aiKeyRoutes(fastify: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const schema = z.object({
-      openaiKey: z.string().optional(),
-      geminiKey: z.string().optional(),
-      anthropicKey: z.string().optional(),
-      apolloKey: z.string().optional(),
+      chatBaseUrl: z.string().trim().optional().nullable(),
+      chatApiKey: z.string().optional().nullable(),
+      openaiApiKey: z.string().optional().nullable(),
+      apolloKey: z.string().optional().nullable(),
     });
 
-    const keys = schema.parse(request.body);
+    const body = schema.parse(request.body);
+    const keys = {
+      ...body,
+      chatBaseUrl: body.chatBaseUrl === '' ? null : body.chatBaseUrl,
+      chatApiKey: body.chatApiKey === '' ? null : body.chatApiKey,
+      openaiApiKey: body.openaiApiKey === '' ? null : body.openaiApiKey,
+      apolloKey: body.apolloKey === '' ? null : body.apolloKey,
+    };
     await tenantService.setTenantAiKeys(id, keys);
     // Bust cached decrypted keys + SDK clients for this tenant so next request picks up new keys.
     invalidateTenantAiCache(id);

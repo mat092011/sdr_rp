@@ -1,6 +1,5 @@
 export type UserRole = 'owner' | 'admin' | 'user' | 'superadmin';
 export type TenantPlan = 'demo' | 'starter' | 'pro' | 'enterprise';
-export type AiProvider = 'openai' | 'gemini' | 'anthropic';
 export type CampaignStatus = 'draft' | 'confirmed' | 'active' | 'completed';
 export type EmailFramework = 'A' | 'B' | 'C' | 'D';
 export type CallType = 'cold_call' | 'discovery' | 'demo' | 'closing' | 'negotiation';
@@ -30,7 +29,6 @@ export interface Tenant {
   isActive: boolean;
   demoExpiresAt: string | null;
   maxUsers: number;
-  aiProvider: AiProvider;
   settings: TenantSettings;
   demoLimits: DemoLimits;
   about: string | null;

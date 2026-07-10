@@ -104,7 +104,6 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     const t0 = Date.now();
     const aiResponse = await chatComplete(
       request.tenant.id,
-      request.tenant.aiProvider,
       messages,
       { temperature: 0.4, maxTokens: 2048, expectJson: true },
     );
@@ -132,7 +131,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
         {
           tenantId: request.tenant.id,
           campaignId,
-          provider: request.tenant.aiProvider,
+          provider: 'openai',
           model: aiResponse.model,
           rawContent: raw.slice(0, 500),
         },
@@ -204,7 +203,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       feature: 'campaign',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: request.tenant.aiProvider,
+      aiProvider: 'openai',
       aiModel: aiResponse.model,
       metadata: { callType: 'campaign_chat', aiMs },
     });

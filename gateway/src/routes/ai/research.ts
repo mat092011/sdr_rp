@@ -2,7 +2,7 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { researchWithWebSearch, chatComplete } from '../../services/ai.service.js';
+import { researchWithWebSearch, officialChatComplete } from '../../services/ai.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -332,9 +332,8 @@ export async function researchRoutes(fastify: FastifyInstance) {
     }
     let parsed = tryParse(aiResponse.content);
     if (!parsed) {
-      const repairResponse = await chatComplete(
+      const repairResponse = await officialChatComplete(
         tenant.id,
-        'openai',
         [
           {
             role: 'system',

@@ -5,7 +5,7 @@ import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
 import { Modal, TextInput, Select, FormError } from '../../../components/ui';
 import { btnPrimary, btnSecondary } from '../../../lib/styles';
-import type { TenantPlan, AiProvider } from '../../../types';
+import type { TenantPlan } from '../../../types';
 
 interface NewTenantForm {
   name: string;
@@ -14,7 +14,6 @@ interface NewTenantForm {
   ownerEmail: string;
   ownerName: string;
   maxUsers: number;
-  aiProvider: AiProvider;
 }
 
 export function NewTenantModal({ onClose }: { onClose: () => void }) {
@@ -26,7 +25,6 @@ export function NewTenantModal({ onClose }: { onClose: () => void }) {
     ownerEmail: '',
     ownerName: '',
     maxUsers: 5,
-    aiProvider: 'openai',
   });
 
   const set = <K extends keyof NewTenantForm>(key: K, value: NewTenantForm[K]) =>
@@ -78,13 +76,6 @@ export function NewTenantModal({ onClose }: { onClose: () => void }) {
             <option value="enterprise" style={{ background: 'rgb(var(--surface-page))' }}>Enterprise</option>
           </Select>
           <TextInput label="Max users" type="number" min={1} max={500} value={form.maxUsers} onChange={(e) => set('maxUsers', Number(e.target.value))} />
-          <div className="col-span-2">
-            <Select label="AI Provider" value={form.aiProvider} onChange={(e) => set('aiProvider', e.target.value as AiProvider)}>
-              <option value="openai" style={{ background: 'rgb(var(--surface-page))' }}>OpenAI</option>
-              <option value="gemini" style={{ background: 'rgb(var(--surface-page))' }}>Google Gemini</option>
-              <option value="anthropic" style={{ background: 'rgb(var(--surface-page))' }}>Anthropic</option>
-            </Select>
-          </div>
         </div>
 
         <div className="border-t border-brand/15 pt-4">

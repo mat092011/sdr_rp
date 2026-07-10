@@ -36,11 +36,11 @@
       "placeholder": "e.g. We sell a B2B SaaS platform for sales teams. Our ICP is SDR managers at mid-market SaaS companies..."
     },
     "aiSettings": {
-      "intro": "Provide your own AI provider keys. If left blank, the platform default keys will be used. Keys are encrypted at rest.",
+      "intro": "Configure an OpenAI-compatible chat endpoint and an official OpenAI key for web search and audio. If left blank, platform defaults are used. Keys are encrypted at rest.",
       "saved": "API keys saved successfully.",
-      "openai": "OpenAI API Key",
-      "gemini": "Google Gemini API Key",
-      "anthropic": "Anthropic API Key",
+      "chatEndpoint": "Compatible Chat Endpoint",
+      "chatKey": "Compatible Chat API Key",
+      "openai": "Official OpenAI API Key",
       "apollo": "Apollo.io API Key",
       "save": "Save API Keys",
       "saving": "Saving..."

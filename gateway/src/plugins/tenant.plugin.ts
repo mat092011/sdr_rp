@@ -2,7 +2,7 @@ import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { createTtlCache } from '../lib/cache.js';
-import type { TenantContext, TenantPlan, AiProvider } from '../types/index.js';
+import type { TenantContext, TenantPlan } from '../types/index.js';
 import { DEFAULT_DEMO_LIMITS } from '../types/index.js';
 
 // Keyed by tenantId; TTL 45 s — busted on known tenant mutations.
@@ -53,7 +53,6 @@ export const tenantPlugin = fp(async (fastify: FastifyInstance) => {
         isActive: tenant.is_active as boolean,
         demoExpiresAt: tenant.demo_expires_at as string | null,
         maxUsers: tenant.max_users as number,
-        aiProvider: tenant.ai_provider as AiProvider,
         settings,
         demoLimits,
         about: (tenant.about as string | null) ?? null,

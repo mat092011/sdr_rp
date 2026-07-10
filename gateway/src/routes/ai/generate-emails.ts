@@ -61,7 +61,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     });
 
     const t0 = Date.now();
-    const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
+    const aiResponse = await chatComplete(tenant.id, [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
     ]);
@@ -74,7 +74,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       feature: 'generate',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: tenant.aiProvider,
+      aiProvider: 'openai',
       aiModel: aiResponse.model,
       metadata: {
         framework: body.framework,

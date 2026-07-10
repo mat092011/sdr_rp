@@ -142,7 +142,6 @@ export const tenantApi = {
     ownerEmail: string;
     ownerName: string;
     maxUsers?: number;
-    aiProvider?: string;
   }) =>
     gatewayFetch<Tenant>('/tenants', {
       method: 'POST',
@@ -158,7 +157,6 @@ export const tenantApi = {
       isActive: boolean;
       demoExpiresAt: string | null;
       maxUsers: number;
-      aiProvider: string;
       settings: Record<string, unknown>;
       about: string | null;
     }>,
@@ -188,7 +186,7 @@ export const tenantApi = {
 
   setAiKeys: (
     tenantId: string,
-    keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string; apolloKey?: string },
+    keys: { chatBaseUrl?: string | null; chatApiKey?: string | null; openaiApiKey?: string | null; apolloKey?: string | null },
   ) =>
     gatewayFetch<{ success: boolean }>(`/tenants/${tenantId}/ai-keys`, {
       method: 'PUT',
@@ -196,7 +194,11 @@ export const tenantApi = {
     }),
 
   getAiKeyStatus: (tenantId: string) =>
-    gatewayFetch<{ openai: boolean; gemini: boolean; anthropic: boolean; apollo: boolean }>(
+    gatewayFetch<{
+      chat: { baseUrl: string | null; keySet: boolean; source: 'tenant' | 'platform' | 'missing' };
+      openai: { keySet: boolean; source: 'tenant' | 'platform' | 'missing' };
+      apollo: { keySet: boolean };
+    }>(
       `/tenants/${tenantId}/ai-keys`,
     ),
 

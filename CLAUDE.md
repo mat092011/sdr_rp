@@ -37,7 +37,7 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 | Gateway | Node.js 22+, Fastify 5, TypeScript | REST + streaming support |
 | Auth | Supabase Auth | JWT, email/password + magic link |
 | Database | Supabase PostgreSQL | RLS enforced everywhere |
-| AI | OpenAI, Google Gemini, Anthropic | Abstracted behind gateway |
+| AI | OpenAI-compatible Chat Completions + official OpenAI APIs | Gateway only |
 | Audio | OpenAI Whisper (STT), OpenAI TTS | Via gateway proxy |
 | Monitoring | Supabase tables + pg_cron aggregation | No external service needed |
 
@@ -102,7 +102,6 @@ tenants (
   is_active boolean,
   demo_expires_at timestamptz, -- null = unlimited
   max_users int DEFAULT 5,
-  ai_provider text,           -- 'openai' | 'gemini' | 'anthropic'
   settings jsonb,             -- theme, feature flags, etc.
   created_at timestamptz
 )
@@ -151,9 +150,9 @@ usage_daily (
 tenant_ai_keys (
   id uuid PK,
   tenant_id uuid FK tenants UNIQUE,
-  openai_key_enc text,
-  gemini_key_enc text,
-  anthropic_key_enc text,
+  openai_key_enc text,        -- official OpenAI: research + audio
+  chat_base_url text,         -- tenant OpenAI-compatible Chat Completions endpoint
+  chat_api_key_enc text,      -- tenant OpenAI-compatible chat key
   updated_at timestamptz
 )
 ```
@@ -207,12 +206,13 @@ Route-level guards in `plugins/guards.ts`:
 Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws.
 
 ### AI Abstraction
-`ai.service.ts` exposes `chatComplete`, `transcribe`, and `textToSpeech`.
+`ai.service.ts` exposes OpenAI-format `chatComplete`, `transcribe`, and `textToSpeech`.
 
-- **Key resolution**: checks `tenant_ai_keys` table first (decrypting with `ENCRYPTION_KEY`), falls back to platform env vars
+- **Chat key resolution**: uses an atomic tenant `chat_base_url` + `chat_api_key_enc` pair, otherwise `OPENAI_COMPATIBLE_BASE_URL` + `OPENAI_COMPATIBLE_API_KEY`. The default endpoint is official OpenAI.
 - **In production the platform env keys are intentionally not set** — each tenant brings their own key via the admin panel. A "No API key for provider" error for a tenant without keys is expected behaviour, not a bug.
-- **Current model defaults**: `gpt-4o-mini` (OpenAI), `claude-sonnet-4-6` (Anthropic), `gemini-1.5-flash` (Gemini); research uses `gpt-4o` (`RESEARCH_MODEL` in `ai.service.ts`)
-- STT (`/ai/transcribe`) and TTS (`/ai/tts`) always use OpenAI regardless of the tenant's configured provider
+- **Official OpenAI key resolution**: checks `openai_key_enc`, then `OPENAI_API_KEY`; it is used for web search, transcription, and TTS.
+- **Current model defaults**: `gpt-4o-mini` for chat/Train/coach, `gpt-4o` for research, `gpt-4o-mini-transcribe` for STT, and `gpt-4o-mini-tts` for TTS; all are environment-overridable.
+- STT (`/ai/transcribe`) and TTS (`/ai/tts`) always use official OpenAI.
 
 ### Train Prompts
 
@@ -268,8 +268,8 @@ SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=   # local: local-Supabase service_role; prod: sb_secret_… key — never expose to frontend
 ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
 OPENAI_API_KEY=              # optional in config; unset in prod (tenants bring own keys)
-GEMINI_API_KEY=              # optional
-ANTHROPIC_API_KEY=           # optional
+OPENAI_COMPATIBLE_BASE_URL=  # optional; defaults to https://api.openai.com/v1
+OPENAI_COMPATIBLE_API_KEY=   # optional; used with a non-default compatible endpoint
 PORT=3001
 NODE_ENV=development
 CORS_ORIGIN=http://localhost:5173

@@ -5,7 +5,7 @@ import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
 import { Modal, TextInput, Select, FormError } from '../../../components/ui';
 import { btnPrimary, btnSecondary, inputClass } from '../../../lib/styles';
-import type { Tenant, TenantPlan, AiProvider } from '../../../types';
+import type { Tenant, TenantPlan } from '../../../types';
 
 export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -15,7 +15,6 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
   const [isActive, setIsActive] = useState(tenant.isActive);
   const [demoExpiresAt, setDemoExpiresAt] = useState(tenant.demoExpiresAt ? tenant.demoExpiresAt.slice(0, 10) : '');
   const [maxUsers, setMaxUsers] = useState(tenant.maxUsers);
-  const [aiProvider, setAiProvider] = useState<AiProvider>(tenant.aiProvider);
   const [about, setAbout] = useState(tenant.about ?? '');
 
   const { mutate, isPending, errorMessage } = useFormMutation({
@@ -27,7 +26,6 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
         isActive,
         demoExpiresAt: demoExpiresAt ? new Date(demoExpiresAt).toISOString() : null,
         maxUsers,
-        aiProvider,
         about: about.trim() || null,
       }),
     onSuccess: () => {
@@ -57,12 +55,6 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
           </Select>
           <TextInput label="Max users" type="number" min={1} max={500} value={maxUsers} onChange={(e) => setMaxUsers(Number(e.target.value))} />
         </div>
-
-        <Select label="AI Provider" value={aiProvider} onChange={(e) => setAiProvider(e.target.value as AiProvider)}>
-          <option value="openai" style={{ background: 'rgb(var(--surface-page))' }}>OpenAI</option>
-          <option value="gemini" style={{ background: 'rgb(var(--surface-page))' }}>Google Gemini</option>
-          <option value="anthropic" style={{ background: 'rgb(var(--surface-page))' }}>Anthropic</option>
-        </Select>
 
         <TextInput label="Demo expiry" type="date" value={demoExpiresAt} onChange={(e) => setDemoExpiresAt(e.target.value)} />
 

@@ -28,9 +28,9 @@ export function TenantAdminPage() {
   const [aboutOrgError, setAboutOrgError] = useState<string | null>(null);
   const [aboutOrgSaved, setAboutOrgSaved] = useState(false);
 
-  const [openaiKey, setOpenaiKey] = useState('');
-  const [geminiKey, setGeminiKey] = useState('');
-  const [anthropicKey, setAnthropicKey] = useState('');
+  const [chatBaseUrl, setChatBaseUrl] = useState('');
+  const [chatApiKey, setChatApiKey] = useState('');
+  const [openaiApiKey, setOpenaiApiKey] = useState('');
   const [apolloKey, setApolloKey] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [keysSaved, setKeysSaved] = useState(false);
@@ -90,9 +90,9 @@ export function TenantAdminPage() {
   const saveKeysMutation = useMutation({
     mutationFn: () =>
       tenantApi.setAiKeys(tenantId, {
-        openaiKey: openaiKey || undefined,
-        geminiKey: geminiKey || undefined,
-        anthropicKey: anthropicKey || undefined,
+        chatBaseUrl: chatBaseUrl || undefined,
+        chatApiKey: chatApiKey || undefined,
+        openaiApiKey: openaiApiKey || undefined,
         apolloKey: apolloKey || undefined,
       }),
     onSuccess: () => {
@@ -283,10 +283,19 @@ export function TenantAdminPage() {
           {keysSaved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">{t('tenantAdmin.aiSettings.saved')}</div>}
 
           <div className="space-y-5">
+            <div>
+              <label className="block text-sm font-medium text-content-secondary mb-1">{t('tenantAdmin.aiSettings.chatEndpoint')}</label>
+              <input
+                type="url"
+                value={chatBaseUrl}
+                onChange={(e) => setChatBaseUrl(e.target.value)}
+                placeholder="https://api.openai.com/v1"
+                className="w-full px-3 py-2.5 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
+              />
+            </div>
             {[
-              { id: 'openai', label: t('tenantAdmin.aiSettings.openai'), value: openaiKey, set: setOpenaiKey, placeholder: 'sk-...' },
-              { id: 'gemini', label: t('tenantAdmin.aiSettings.gemini'), value: geminiKey, set: setGeminiKey, placeholder: 'AIza...' },
-              { id: 'anthropic', label: t('tenantAdmin.aiSettings.anthropic'), value: anthropicKey, set: setAnthropicKey, placeholder: 'sk-ant-...' },
+              { id: 'chat', label: t('tenantAdmin.aiSettings.chatKey'), value: chatApiKey, set: setChatApiKey, placeholder: 'API key' },
+              { id: 'openai', label: t('tenantAdmin.aiSettings.openai'), value: openaiApiKey, set: setOpenaiApiKey, placeholder: 'sk-...' },
               { id: 'apollo', label: t('tenantAdmin.aiSettings.apollo'), value: apolloKey, set: setApolloKey, placeholder: 'Apollo API key' },
             ].map(({ id, label, value, set, placeholder }) => (
               <div key={id}>

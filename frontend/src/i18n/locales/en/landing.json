@@ -177,7 +177,7 @@
     "items": [
       {
         "title": "API keys server-side only",
-        "body": "All AI calls originate from the gateway — never the browser. API keys for OpenAI, Gemini, and Anthropic live only in server environment variables."
+        "body": "All AI calls originate from the gateway — never the browser. Compatible chat credentials and official OpenAI keys live only on the server."
       },
       {
         "title": "Full tenant isolation",
@@ -221,7 +221,7 @@
         "description": "For growing sales teams that need unlimited volume and full AI control.",
         "badge": "Most popular",
         "cta": "Start Free Trial",
-        "providerNote": "OpenAI, Gemini, Anthropic"
+        "providerNote": "OpenAI-compatible"
       },
       "enterprise": {
         "name": "Enterprise",
@@ -256,7 +256,7 @@
     "faqHeadline": "Common questions",
     "faqs": [
       { "q": "What's included in the 14-day free trial?", "a": "Full access to all Starter features — no credit card required. You get 3 email generations/day, 5 researches/day, and 2 call simulations/day during the trial period." },
-      { "q": "Can I bring my own OpenAI or Anthropic key?", "a": "Yes — Pro and Enterprise plans let you configure your own AI provider keys. Your keys are encrypted at rest and never exposed to the browser." },
+      { "q": "Can I bring my own API keys?", "a": "Yes — Pro and Enterprise plans let you configure compatible chat credentials and an official OpenAI key. Keys are encrypted at rest and never exposed to the browser." },
       { "q": "How does multi-user billing work?", "a": "Plans are priced per workspace, not per seat. Starter covers 5 users, Pro covers 20. Enterprise pricing is scoped to your team size and usage patterns." },
       { "q": "Can I switch plans mid-cycle?", "a": "Yes. Upgrades take effect immediately and are prorated. Downgrades apply at the next billing cycle." },
       { "q": "Is my data isolated from other tenants?", "a": "Completely. Every workspace is isolated via row-level security in the database. Your data never touches another tenant's workspace." }

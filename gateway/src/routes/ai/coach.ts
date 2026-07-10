@@ -61,14 +61,13 @@ export async function coachRoutes(fastify: FastifyInstance) {
     });
 
     const t0 = Date.now();
-    const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
+    const aiResponse = await chatComplete(tenant.id, [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
     ], {
       temperature: 0.3,
       maxTokens: 1500,
-      // Env override is an OpenAI model id; other providers keep their per-provider default.
-      model: tenant.aiProvider === 'openai' ? config.COACH_MODEL : undefined,
+      model: config.COACH_MODEL,
     });
     const aiMs = Date.now() - t0;
 
@@ -89,7 +88,7 @@ export async function coachRoutes(fastify: FastifyInstance) {
         feature: 'train',
         tokensIn: aiResponse.tokensIn,
         tokensOut: aiResponse.tokensOut,
-        aiProvider: tenant.aiProvider,
+        aiProvider: 'openai',
         aiModel: aiResponse.model,
         metadata: {
           callType: body.callType,

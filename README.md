@@ -314,8 +314,8 @@ SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<sb_secret_… key>   # Supabase secret API key (legacy JWT keys disabled)
 ENCRYPTION_KEY=<64-char-hex>             # 32 bytes — hard crash if wrong length
 OPENAI_API_KEY=                          # platform fallback (empty = per-tenant only)
-GEMINI_API_KEY=
-ANTHROPIC_API_KEY=
+OPENAI_COMPATIBLE_BASE_URL=https://api.openai.com/v1
+OPENAI_COMPATIBLE_API_KEY=
 PORT=3001
 NODE_ENV=production
 CORS_ORIGIN=https://neurobound.tech

@@ -58,14 +58,13 @@ export function TenantsTab() {
         <div className="text-center py-16 text-sm text-content-faint">No tenants yet. Create the first one.</div>
       ) : (
         <div className="bg-surface-card rounded-xl border border-brand/15 overflow-x-auto">
-          <table className="w-full min-w-[820px] text-sm">
+          <table className="w-full min-w-[700px] text-sm">
             <thead className="bg-surface-input/60 border-b border-brand/15">
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Name</th>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Slug</th>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Plan</th>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Status</th>
-                <th className="text-left px-4 py-3 font-medium text-content-muted">Provider</th>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Users</th>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Created</th>
                 <th className="px-4 py-3" />
@@ -78,7 +77,6 @@ export function TenantsTab() {
                   <td className="px-4 py-3 text-content-muted font-mono text-xs">{tenant.slug}</td>
                   <td className="px-4 py-3"><PlanBadge plan={tenant.plan} /></td>
                   <td className="px-4 py-3"><StatusBadge active={tenant.isActive} /></td>
-                  <td className="px-4 py-3 text-content-muted capitalize">{tenant.aiProvider}</td>
                   <td className="px-4 py-3 text-content-muted text-xs">
                     {Array.isArray((tenant as unknown as { users: { count: number }[] }).users)
                       ? (tenant as unknown as { users: { count: number }[] }).users[0]?.count ?? 0

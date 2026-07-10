@@ -65,7 +65,6 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     const t0 = Date.now();
     const aiResponse = await chatComplete(
       tenant.id,
-      tenant.aiProvider,
       [
         { role: 'system' as const, content: systemPrompt },
         { role: 'user' as const, content: userPrompt },
@@ -102,7 +101,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       feature: 'sequences',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: tenant.aiProvider,
+      aiProvider: 'openai',
       aiModel: aiResponse.model,
       metadata: {
         prospectCompany: body.prospectCompany,
