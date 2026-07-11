@@ -1,0 +1,111 @@
+{
+  "tenantAdmin": {
+    "title": "Workspace Admin",
+    "tabs": {
+      "users": "Users",
+      "organisation": "Organisation",
+      "aiSettings": "AI Settings",
+      "trainPrompts": "Train Prompts"
+    },
+    "users": {
+      "seats": "{{used}} of {{max}} seats used",
+      "invite": "Invite User",
+      "empty": "No users yet. Invite your first team member.",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "lastSeen": "Last seen"
+      },
+      "active": "Active",
+      "inactive": "Inactive",
+      "never": "Never",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "protected": "protected"
+    },
+    "organisation": {
+      "intro": "Describe your company, product, ideal customer profile, and value proposition. This context will be used by AI features to personalise generated emails and call simulations.",
+      "saved": "Saved successfully.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "add": "Add description",
+      "empty": "No organisation description yet.",
+      "placeholder": "e.g. We sell a B2B SaaS platform for sales teams. Our ICP is SDR managers at mid-market SaaS companies..."
+    },
+    "aiSettings": {
+      "intro": "Configure an OpenAI-compatible chat endpoint and an official OpenAI key for web search and audio. If left blank, platform defaults are used. Keys are encrypted at rest.",
+      "saved": "API keys saved successfully.",
+      "chatEndpoint": "Compatible Chat Endpoint",
+      "chatKey": "Compatible Chat API Key",
+      "openai": "Official OpenAI API Key",
+      "apollo": "Apollo.io API Key",
+      "save": "Save API Keys",
+      "saving": "Saving..."
+    },
+    "trainPrompts": {
+      "matrixTab": "Behavior Matrix",
+      "systemTab": "System Prompts",
+      "matrixDesc": "One prompt per cell (call type × difficulty). Click any cell to view or override for this workspace.",
+      "systemDesc": "Override the wrapper system prompts. These apply to all call types and difficulties.",
+      "callTypeColumn": "Call type"
+    }
+  },
+  "superAdmin": {
+    "title": "Super Admin",
+    "subtitle": "Platform administration",
+    "tabs": {
+      "tenants": "Tenants",
+      "users": "Users",
+      "usage": "Usage",
+      "latency": "Latency",
+      "prompts": "Prompts",
+      "problemReports": "Problem Reports"
+    },
+    "latency": {
+      "intro": "Server-side timing of AI stages (p50/p95, in ms). Network, mic capture and audio playback are not measured.",
+      "period": { "24h": "24h", "7d": "7d", "30d": "30d" },
+      "columns": {
+        "stage": "Stage",
+        "provider": "Provider",
+        "p50": "p50 (ms)",
+        "p95": "p95 (ms)",
+        "samples": "Samples"
+      },
+      "stages": {
+        "sttMs": "STT (transcription)",
+        "llmTtfbMs": "LLM first token",
+        "llmTotalMs": "LLM full response",
+        "ttsTtfbMs": "TTS first byte",
+        "aiMs": "Other AI calls"
+      },
+      "empty": "No latency data for this period.",
+      "loadError": "Failed to load latency stats."
+    },
+    "promptCategories": {
+      "train": "Train",
+      "generate": "Generate",
+      "research": "Research",
+      "sequences": "Sequences",
+      "coach": "Coach",
+      "campaignChat": "Campaign Chat"
+    },
+    "aiPrompts": {
+      "intro": "Edit globally-applied prompts for this feature. Changes take effect on the next request — no restart needed.",
+      "empty": "No prompts defined for this category.",
+      "clickToEdit": "Empty — click to add",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saved": "Saved.",
+      "validation": {
+        "empty": "Prompt cannot be empty",
+        "tooLong": "Prompt too long — max {{max}} characters, got {{actual}}",
+        "invalidChars": "Prompt contains an invalid control character at position {{position}}",
+        "charCount": "{{count}} / {{max}}"
+      }
+    }
+  }
+}

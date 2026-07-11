@@ -3,37 +3,41 @@ import { useTranslation } from 'react-i18next';
 import { TenantsTab } from './components/TenantsTab';
 import { UsersTab } from './components/UsersTab';
 import { UsageTab } from './components/UsageTab';
-import { GlobalPromptsTab } from './components/GlobalPromptsTab';
+import { LatencyTab } from './components/LatencyTab';
+import { PromptsTab } from './components/PromptsTab';
+import { ProblemReportsTab } from './components/ProblemReportsTab';
 
-type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'prompts';
+type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'latency' | 'prompts' | 'problemReports';
 
 export function SuperAdminPage() {
+  const { t } = useTranslation('admin');
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('tenants');
-  const { t } = useTranslation();
 
   const tabs: { id: SuperAdminTab; label: string }[] = [
-    { id: 'tenants', label: t('admin.tabs.tenants') },
-    { id: 'users', label: t('admin.tabs.users') },
-    { id: 'usage', label: t('admin.tabs.usage') },
-    { id: 'prompts', label: t('admin.tabs.prompts') },
+    { id: 'tenants', label: t('superAdmin.tabs.tenants') },
+    { id: 'users', label: t('superAdmin.tabs.users') },
+    { id: 'usage', label: t('superAdmin.tabs.usage') },
+    { id: 'latency', label: t('superAdmin.tabs.latency') },
+    { id: 'prompts', label: t('superAdmin.tabs.prompts') },
+    { id: 'problemReports', label: t('superAdmin.tabs.problemReports') },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">{t('admin.superAdmin')}</h1>
-        <p className="text-sm text-gray-400 mt-1">{t('admin.platformAdmin')}</p>
+        <h1 className="text-2xl font-bold text-content-primary">{t('superAdmin.title')}</h1>
+        <p className="text-sm text-content-muted mt-1">{t('superAdmin.subtitle')}</p>
       </div>
 
-      <div className="border-b border-gray-700 mb-6">
-        <nav className="flex gap-6">
-          {tabs.map((tabItem) => (
+      <div className="border-b border-brand/15 mb-6 -mx-4 px-4 overflow-x-auto">
+        <nav className="flex gap-6 min-w-max">
+          {tabs.map((tab) => (
             <button
-              key={tabItem.id}
-              onClick={() => setActiveTab(tabItem.id)}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === tabItem.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-gray-400 hover:text-white'}`}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-content-muted hover:text-content-primary'}`}
             >
-              {tabItem.label}
+              {tab.label}
             </button>
           ))}
         </nav>
@@ -42,7 +46,9 @@ export function SuperAdminPage() {
       {activeTab === 'tenants' && <TenantsTab />}
       {activeTab === 'users' && <UsersTab />}
       {activeTab === 'usage' && <UsageTab />}
-      {activeTab === 'prompts' && <GlobalPromptsTab />}
+      {activeTab === 'latency' && <LatencyTab />}
+      {activeTab === 'prompts' && <PromptsTab />}
+      {activeTab === 'problemReports' && <ProblemReportsTab />}
     </div>
   );
 }

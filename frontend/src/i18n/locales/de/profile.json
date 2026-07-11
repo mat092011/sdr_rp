@@ -1,0 +1,77 @@
+{
+  "title": "Konto",
+  "back": "Zurück",
+  "loading": "Wird geladen...",
+  "profileSection": "Profil",
+  "fields": {
+    "email": "E-Mail",
+    "role": "Rolle",
+    "workspace": "Arbeitsbereich",
+    "joined": "Beigetreten",
+    "fullName": "Vollständiger Name",
+    "fullNamePlaceholder": "Ihr Name"
+  },
+  "name": {
+    "emptyError": "Name darf nicht leer sein.",
+    "updateError": "Name konnte nicht aktualisiert werden.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "empty": "—"
+  },
+  "aboutMe": {
+    "title": "Über mich",
+    "placeholder": "Erzählen Sie Ihrem Team etwas über sich, Ihre Rolle und was Sie verkaufen...",
+    "empty": "Noch keine Bio.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "error": "Speichern fehlgeschlagen."
+  },
+  "aboutOrg": {
+    "title": "Über die Organisation",
+    "placeholder": "Beschreiben Sie Ihr Unternehmen, Produkt, ICP, Wertversprechen...",
+    "empty": "Noch keine Organisationsbeschreibung.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "error": "Speichern fehlgeschlagen."
+  },
+  "password": {
+    "title": "Passwort",
+    "newPlaceholder": "Neues Passwort",
+    "confirmPlaceholder": "Neues Passwort bestätigen",
+    "errors": {
+      "tooShort": "Passwort muss mindestens 8 Zeichen lang sein.",
+      "mismatch": "Passwörter stimmen nicht überein."
+    },
+    "success": "Passwort aktualisiert.",
+    "update": "Passwort aktualisieren",
+    "cancel": "Abbrechen",
+    "change": "Ändern",
+    "masked": "••••••••"
+  },
+  "preferences": {
+    "title": "Einstellungen",
+    "language": "Oberflächensprache",
+    "languageHint": "Sprache für die {{brand}}-Oberfläche.",
+    "theme": "Erscheinungsbild",
+    "themeHint": "Zwischen hellem und dunklem Modus umschalten."
+  },
+  "danger": {
+    "title": "Gefahrenzone",
+    "lead": "Konto löschen",
+    "description": "Ihr Konto und alle Daten dauerhaft entfernen.",
+    "delete": "Löschen",
+    "warningTitle": "Dies kann nicht rückgängig gemacht werden.",
+    "warningBody": "Ihr Konto, Ihr Nutzungsverlauf und Ihr Zugriff werden dauerhaft gelöscht.",
+    "warningType": "Geben Sie DELETE zur Bestätigung ein.",
+    "placeholder": "DELETE zur Bestätigung eingeben",
+    "confirm": "Endgültig löschen",
+    "confirming": "Wird gelöscht…",
+    "cancel": "Abbrechen"
+  }
+}

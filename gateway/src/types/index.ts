@@ -1,7 +1,29 @@
 export type UserRole = 'owner' | 'admin' | 'user' | 'superadmin';
 export type TenantPlan = 'demo' | 'starter' | 'pro' | 'enterprise';
-export type AiProvider = 'openai' | 'gemini' | 'anthropic';
-export type CampaignStatus = 'draft' | 'confirmed' | 'active';
+export type CampaignStatus = 'draft' | 'confirmed' | 'active' | 'completed';
+
+export interface CampaignResearchEntry {
+  id: string;
+  campaignId: string;
+  targetCompany: string;
+  prospectUrl: string | null;
+  overview: string | null;
+  signals: unknown[];
+  isPrimary: boolean;
+  researchRunId: string | null;
+  createdAt: string;
+}
+
+export interface CampaignEmail {
+  id: string;
+  campaignId: string;
+  prospectName: string | null;
+  prospectTitle: string | null;
+  prospectCompany: string | null;
+  framework: string | null;
+  content: string;
+  createdAt: string;
+}
 
 export interface UserContext {
   id: string;
@@ -31,7 +53,6 @@ export interface TenantContext {
   isActive: boolean;
   demoExpiresAt: string | null;
   maxUsers: number;
-  aiProvider: AiProvider;
   settings: TenantSettings;
   demoLimits: DemoLimits;
   about: string | null;
@@ -62,6 +83,24 @@ export interface UsageEventMetadata {
   durationSeconds?: number;
   charCount?: number;
   voice?: string;
+  campaignId?: string;
+  leadCount?: number;
+  source?: string;
+  // ─── Phase 0 latency metrics (all in ms; see docs/phase0-latency-metrics-plan.md) ───
+  sttMs?: number;
+  audioBytes?: number;
+  llmTtfbMs?: number;
+  llmTotalMs?: number;
+  ttsTtfbMs?: number;
+  aiMs?: number;
+  // ─── Phase 1 metrics ───
+  warmthParsed?: boolean;
+  model?: string;
+  personality?: string;
+  difficulty?: number;
+  mode?: 'realtime' | 'http' | 'text' | 'web_search';
+  durationMs?: number;
+  warmthToolCalls?: number;
 }
 
 export type EventType =
@@ -73,9 +112,52 @@ export type EventType =
   | 'call_completed'
   | 'transcription'
   | 'tts_generated'
-  | 'campaign_chat';
+  | 'campaign_chat'
+  | 'leads_imported'
+  | 'assistant_session_started'
+  | 'assistant_turn';
 
-export type FeatureType = 'generate' | 'sequences' | 'research' | 'train' | 'campaign';
+export type FeatureType = 'generate' | 'sequences' | 'research' | 'train' | 'campaign' | 'apollo' | 'assistant';
+
+// ─── Apollo.io integration ──────────────────────────────────────────────────
+
+// A person candidate returned from Apollo people search, normalized to the
+// fields we need for import + research. No email/phone reveal at MVP.
+export interface ApolloLeadCandidate {
+  apolloPersonId: string | null;
+  fullName: string | null;
+  title: string | null;
+  company: string | null;
+  companyDomain: string | null;
+  linkedinUrl: string | null;
+  location: string | null;
+}
+
+// A persisted Apollo lead inside a campaign (campaign_leads table).
+export interface CampaignLead extends ApolloLeadCandidate {
+  id: string;
+  campaignId: string;
+  researchRunId: string | null;
+  createdAt: string;
+}
+
+export interface ApolloSearchFilters {
+  titles?: string[];
+  industries?: string[];
+  companySizes?: string[];
+  locations?: string[];
+  domains?: string[];
+  page?: number;
+  perPage?: number;
+}
+
+export interface ApolloSearchResult {
+  leads: ApolloLeadCandidate[];
+  page: number;
+  perPage: number;
+  totalEntries: number;
+  totalPages: number;
+}
 
 export interface SequenceEmail {
   email: number;

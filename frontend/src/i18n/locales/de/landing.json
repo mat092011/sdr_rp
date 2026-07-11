@@ -1,0 +1,268 @@
+{
+  "hero": {
+    "badge": "KI-native Sales-Intelligenz",
+    "headlineLine1": "Deals abschließen mit der",
+    "headlineLine2": "Geschwindigkeit des Denkens",
+    "subtitle": "{{brand}} verbindet neuronale Intelligenz mit Ihrem Outbound. Generieren Sie personalisierte E-Mails, recherchieren Sie Prospects in Sekunden und trainieren Sie Reps mit KI-simulierten Anrufen.",
+    "primaryCta": "Kostenlos starten",
+    "secondaryCta": "So funktioniert es",
+    "scroll": "scrollen"
+  },
+  "trustedBy": "Vertraut von zukunftsorientierten Sales-Teams",
+  "stats": {
+    "companies": "Onboardete Unternehmen",
+    "emails": "Generierte E-Mails",
+    "satisfaction": "Zufriedenheitsrate",
+    "replyLift": "Durchschnittliche Steigerung der Antwortrate"
+  },
+  "features": {
+    "label": "Plattform",
+    "headlineLine1": "Drei Tools.",
+    "headlineLine2": "Ein neuronaler Stack.",
+    "generate": {
+      "title": "Generieren",
+      "tagline": "Kalt-E-Mails, die konvertieren",
+      "description": "Erstellen Sie in Sekunden hyperpersonalisierte Kalt-E-Mails. Unsere neuronalen Modelle analysieren die Rolle, Unternehmenssignale und Schmerzpunkte Ihres Prospects, um Texte zu produzieren, die konvertieren.",
+      "capabilities": [
+        "Multi-Framework-E-Mail-Vorlagen",
+        "Tonalitäts- und Längenkalibrierung",
+        "Signalbewusste Personalisierung",
+        "Ein-Klick-Regenerierung"
+      ]
+    },
+    "research": {
+      "title": "Recherche",
+      "tagline": "Wissen Sie Bescheid, bevor Sie sich melden",
+      "description": "Tiefgehende Prospect-Intelligence in unter 10 Sekunden. Decken Sie Hiring-Signale, Finanzierungsereignisse, Tech-Stack-Änderungen und Wettbewerbsimpulse auf — alle nach Relevanz geordnet.",
+      "capabilities": [
+        "Echtzeit-Unternehmenssignal-Scraping",
+        "Hiring- & Finanzierungs-Trigger",
+        "Tech-Stack-Intelligenz",
+        "Signalstärken-Bewertung"
+      ]
+    },
+    "train": {
+      "title": "Training",
+      "tagline": "Üben gegen einen KI-Käufer",
+      "description": "Simulieren Sie echte Sales-Anrufe mit einer KI-Persona, die auf Ihr ideales Kundenprofil kalibriert ist. Erhalten Sie sofortiges Feedback zur Einwandbehandlung und Coaching nach jeder Session.",
+      "capabilities": [
+        "KI-gestützte Anrufsimulation",
+        "Übung zur Einwandbehandlung",
+        "Echtzeit-Anrufcoaching",
+        "Performance-Bericht nach dem Anruf"
+      ]
+    }
+  },
+  "howItWorks": {
+    "label": "So funktioniert es",
+    "headline": "Von Null zur Pipeline in Minuten",
+    "intro": "Drei Schritte von einer kalten Liste zu gebuchten Meetings. Kein Engineering, keine Einarbeitung.",
+    "steps": [
+      {
+        "title": "Arbeitsbereich verbinden",
+        "body": "Ihr Team ist in Minuten onboardet. Rollen, Berechtigungen und KI-Anbieter-Konfiguration werden von Ihrem Admin festgelegt — kein Engineering erforderlich."
+      },
+      {
+        "title": "Recherchieren und generieren",
+        "body": "Fügen Sie eine LinkedIn-URL oder einen Firmennamen ein. {{brand}} deckt Live-Signale auf und schreibt dann maßgeschneiderte E-Mails mit bewährten Frameworks — SPIN, AIDA, PAS und mehr."
+      },
+      {
+        "title": "Trainieren und abschließen",
+        "body": "Führen Sie Anrufsimulationen gegen einen KI-Käufer durch. Erhalten Sie Coaching nach jeder Session. Schnellere, bessere Reps."
+      }
+    ]
+  },
+  "testimonials": {
+    "headline": "Was Sales-Teams sagen",
+    "items": [
+      {
+        "quote": "Wir sind von 200 personalisierten E-Mails pro Woche auf über 2.000 gekommen — ohne zusätzliche Mitarbeiter. {{brand}} hat komplett verändert, was unser SDR-Team für möglich hielt.",
+        "name": "Sarah Chen",
+        "role": "VP of Sales, Meridian AI"
+      },
+      {
+        "quote": "Der Anruf-Simulator ist der Wahnsinn. Meine neuen Reps handhaben am 5. Tag Einwände, für die man früher Monate brauchte. Das Coaching-Feedback nach jedem Anruf ist chirurgisch präzise.",
+        "name": "Marcus Webb",
+        "role": "Head of Growth, Stackline"
+      },
+      {
+        "quote": "Recherche bedeutete früher 30 Minuten pro Account. Jetzt sind es 8 Sekunden und ich weiß tatsächlich, was ich sagen soll. Unsere Antwortraten haben sich im ersten Monat verdreifacht.",
+        "name": "Priya Nair",
+        "role": "Senior SDR, Vaultex"
+      }
+    ]
+  },
+  "finalCta": {
+    "headlineLine1": "Bereit für Outbound in",
+    "headlineLine2": "neuronaler Geschwindigkeit?",
+    "subtitle": "Schließen Sie sich 847+ Unternehmen an, die {{brand}} bereits nutzen, um ihr Outbound zu skalieren, ohne Mitarbeiter aufzubauen.",
+    "cta": "Demo-Zugang anfordern",
+    "footnote": "Keine Kreditkarte erforderlich · 14 Tage kostenlos · Jederzeit kündbar",
+    "footnotes": ["Keine Kreditkarte erforderlich", "14 Tage kostenlos", "Jederzeit kündbar"]
+  },
+  "footer": {
+    "copyright": "© 2026 {{brand}}. Alle Rechte vorbehalten.",
+    "tagline": "KI-natives Sales-Enablement. Recherchieren, schreiben und üben in einem neuronalen Stack.",
+    "product": "Produkt"
+  },
+  "platform": {
+    "label": "Plattform",
+    "headlineLine1": "Jedes Tool, das Ihr Sales-Team",
+    "headlineLine2": "braucht — in einem neuronalen Stack",
+    "subtitle": "{{brand}} verbindet KI mit jeder Phase Ihres Outbound-Prozesses — von Recherche über E-Mails bis zum Anrufcoaching — in einer einzigen, sicheren Plattform.",
+    "pills": {
+      "research": "Prospect-Recherche",
+      "replyRate": "Verbesserung der Antwortrate",
+      "serverSide": "serverseitige KI-Aufrufe",
+      "soc2": "konforme Architektur"
+    },
+    "rows": {
+      "generate": {
+        "label": "Generieren",
+        "title": "Hyperpersonalisierte Kalt-E-Mails in Sekunden",
+        "subtitle": "Die Generierungs-Engine von {{brand}} analysiert die Rolle des Prospects, Unternehmenssignale und Branchen-Trigger und schreibt dann maßgeschneiderte Kalt-E-Mails mit erprobten Frameworks. Jeder Entwurf ist anders. Jeder Entwurf trifft ins Schwarze.",
+        "caps": [
+          "SPIN · AIDA · PAS · STAR-Frameworks",
+          "Tonalitäts- und Längenkalibrierung",
+          "Signalbewusste Personalisierung",
+          "Ein-Klick-Regenerierung",
+          "Multi-Provider-KI-Backbone"
+        ]
+      },
+      "research": {
+        "label": "Recherche",
+        "title": "Tiefgehende Prospect-Intelligence in unter 10 Sekunden",
+        "subtitle": "Verbringen Sie nicht mehr 30 Minuten pro Account. {{brand}} deckt Echtzeit-Hiring-Signale, Finanzierungsereignisse, Tech-Stack-Änderungen und Wettbewerbstrigger auf — geordnet nach Signalstärke, sodass Sie genau wissen, womit Sie anfangen.",
+        "caps": [
+          "Echtzeit-Signalerkennung",
+          "Finanzierungs- & Hiring-Trigger",
+          "Tech-Stack-Intelligenz",
+          "Stärke-Scoring (Hoch/Mittel/Niedrig)",
+          "Signal-zu-E-Mail-Auto-Verlinkung"
+        ]
+      },
+      "train": {
+        "label": "Training",
+        "title": "KI-Anrufsimulation mit echtem Coaching-Feedback",
+        "subtitle": "Ihre Reps üben gegen einen KI-Käufer, der auf Ihr ICP kalibriert ist — Branche, Rolle, typische Einwände, sogar Persönlichkeit. Nach jeder Session erhalten sie einen Coaching-Bericht, der aufschlüsselt, was funktioniert hat, was nicht und was sie beim nächsten Mal sagen sollten.",
+        "caps": [
+          "ICP-kalibrierte KI-Personas",
+          "Einwandsimulation",
+          "Echtzeit-Gesprächsbewertung",
+          "Coaching-Berichte nach dem Anruf",
+          "Individuelle Anrufszenarien"
+        ]
+      },
+      "admin": {
+        "label": "Admin",
+        "title": "Vollständige Tenant-Kontrolle und Nutzungstransparenz",
+        "subtitle": "Arbeitsbereich-Admins erhalten ein vollständiges Bild der Teamnutzung — generierte E-Mails, durchgeführte Recherchen, abgeschlossene Anrufe — plus Benutzerverwaltung und rollenbasierter Zugriff. Super-Admins können alle Tenants aus einem einzigen Dashboard verwalten und überwachen.",
+        "caps": [
+          "Nutzungs-Dashboards pro Tenant",
+          "Benutzerverwaltung & Rollen",
+          "Demo-Modus mit Ablauf",
+          "KI-Anbieter-Konfiguration",
+          "Globale Super-Admin-Ansicht"
+        ]
+      }
+    },
+    "ctaTitle": "Sehen Sie es in Ihrem eigenen Arbeitsbereich",
+    "ctaSubtitle": "14 Tage kostenlos, keine Karte, voller Plattformzugriff.",
+    "ctaStart": "Kostenlose Testversion starten",
+    "ctaPricing": "Preise anzeigen"
+  },
+  "security": {
+    "label": "Sicherheit & Infrastruktur",
+    "headline": "Von Anfang an sicher gebaut",
+    "items": [
+      {
+        "title": "API-Schlüssel nur serverseitig",
+        "body": "Alle KI-Aufrufe stammen vom Gateway — niemals vom Browser. Kompatible Chat-Zugangsdaten und offizielle OpenAI-Schlüssel leben nur auf dem Server."
+      },
+      {
+        "title": "Vollständige Tenant-Isolation",
+        "body": "Row-Level Security auf jeder Datenbanktabelle. Die Daten jedes Arbeitsbereichs sind vollständig isoliert — auf Datenbankebene durchgesetzt, nicht nur im Anwendungscode."
+      },
+      {
+        "title": "JWT-basierte Auth",
+        "body": "Von Supabase ausgestellte JWTs tragen tenant_id-Claims. Jede Gateway-Route validiert das Token und extrahiert die Identität — kein Session-State serverseitig."
+      },
+      {
+        "title": "Append-only Nutzungslogs",
+        "body": "Nutzungsereignisse werden niemals mutiert — nur angehängt. Vollständige Audit-Spur jedes KI-Aufrufs, Token-Zählers und jeder Feature-Interaktion in Ihrem Arbeitsbereich."
+      },
+      {
+        "title": "Verschlüsselte KI-Schlüssel",
+        "body": "Vom Tenant bereitgestellte KI-Schlüssel werden im Ruhezustand mit AES-256 verschlüsselt. Entschlüsselt nur zur Aufrufzeit im Gateway, niemals geloggt oder offengelegt."
+      },
+      {
+        "title": "Rate-Limiting & Quotas",
+        "body": "Gateway-durchgesetzte Rate-Limits und Demo-Quotas verhindern unkontrollierte Nutzung. Alle Limits sind pro Plan konfigurierbar und werden vor jedem KI-Aufruf durchgesetzt."
+      }
+    ]
+  },
+  "pricing": {
+    "label": "Preise",
+    "headlineLine1": "Skalieren Sie Ihr Outbound.",
+    "headlineLine2": "Nicht Ihre Mitarbeiterzahl.",
+    "subtitle": "Alle Pläne beinhalten eine 14-tägige kostenlose Testversion. Keine Kreditkarte erforderlich.",
+    "plans": {
+      "starter": {
+        "name": "Starter",
+        "price": "79 $",
+        "period": "/Monat",
+        "description": "Für kleine Teams, die ihre ersten KI-Outbound-Workflows einrichten.",
+        "cta": "Kostenlose Testversion starten"
+      },
+      "pro": {
+        "name": "Pro",
+        "price": "249 $",
+        "period": "/Monat",
+        "description": "Für wachsende Sales-Teams, die unbegrenztes Volumen und volle KI-Kontrolle brauchen.",
+        "badge": "Beliebteste",
+        "cta": "Kostenlose Testversion starten",
+        "providerNote": "OpenAI-kompatibel"
+      },
+      "enterprise": {
+        "name": "Enterprise",
+        "price": "Individuell",
+        "description": "Für Organisationen mit komplexen Anforderungen, Compliance-Bedürfnissen oder großen Teams.",
+        "cta": "Vertrieb kontaktieren"
+      }
+    },
+    "features": {
+      "users5": "Bis zu 5 Benutzer",
+      "users20": "Bis zu 20 Benutzer",
+      "usersUnlimited": "Unbegrenzte Benutzer",
+      "emails500": "500 generierte E-Mails/Monat",
+      "emailsUnlimited": "Unbegrenzt generierte E-Mails",
+      "research200": "200 Prospect-Recherchen/Monat",
+      "researchUnlimited": "Unbegrenzte Prospect-Recherche",
+      "calls50": "50 Anrufsimulationen/Monat",
+      "callsUnlimited": "Unbegrenzte Anrufsimulationen",
+      "everythingUnlimited": "Alles unbegrenzt",
+      "frameworkLibrary": "E-Mail-Framework-Bibliothek",
+      "signalScoring": "Signal-Scoring",
+      "coachingReports": "Coaching-Berichte nach dem Anruf",
+      "byoKey": "Eigenen KI-Schlüssel mitbringen",
+      "customProvider": "Individuelle KI-Anbieter-Konfiguration",
+      "usageDashboard": "Nutzungsanalyse-Dashboard",
+      "prioritySupport": "Priority-Support",
+      "dedicatedSla": "Dedizierter Support + SLA",
+      "ssoSaml": "SSO / SAML",
+      "securityReview": "Individuelles Sicherheits-Review",
+      "onPrem": "On-Prem-Deployment-Option"
+    },
+    "faqHeadline": "Häufige Fragen",
+    "faqs": [
+      { "q": "Was ist in der 14-tägigen kostenlosen Testversion enthalten?", "a": "Voller Zugriff auf alle Starter-Funktionen — keine Kreditkarte erforderlich. Sie erhalten während der Testphase 3 E-Mail-Generierungen/Tag, 5 Recherchen/Tag und 2 Anrufsimulationen/Tag." },
+      { "q": "Kann ich meine eigenen API-Schlüssel mitbringen?", "a": "Ja — Pro- und Enterprise-Pläne erlauben Ihnen, kompatible Chat-Zugangsdaten und einen offiziellen OpenAI-Schlüssel zu konfigurieren. Schlüssel werden im Ruhezustand verschlüsselt und nie im Browser offengelegt." },
+      { "q": "Wie funktioniert die Abrechnung für mehrere Benutzer?", "a": "Pläne werden pro Arbeitsbereich abgerechnet, nicht pro Platz. Starter deckt 5 Benutzer ab, Pro deckt 20 ab. Enterprise-Preise richten sich nach Ihrer Teamgröße und Ihren Nutzungsmustern." },
+      { "q": "Kann ich mitten im Zyklus den Plan wechseln?", "a": "Ja. Upgrades treten sofort in Kraft und werden anteilig berechnet. Downgrades gelten im nächsten Abrechnungszyklus." },
+      { "q": "Sind meine Daten von anderen Tenants isoliert?", "a": "Vollständig. Jeder Arbeitsbereich ist über Row-Level Security in der Datenbank isoliert. Ihre Daten kommen nie mit dem Arbeitsbereich eines anderen Tenants in Berührung." }
+    ],
+    "ctaTitle": "Starten Sie noch heute Ihre kostenlose Testversion",
+    "ctaSubtitle": "14 Tage. Keine Karte nötig. Jederzeit kündbar.",
+    "ctaButton": "Kostenlos loslegen"
+  }
+}

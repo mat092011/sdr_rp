@@ -1,0 +1,84 @@
+{
+  "title": "Generate Emails",
+  "subtitle": "Create personalised cold outreach in seconds.",
+  "demoUsage": "{{used}}/{{limit}} emails used today",
+  "demoLimit": "Demo limit",
+  "campaignActive": "Campaign context active — {{name}}",
+  "campaignDescription": "Emails will be written for {{product}}.",
+  "campaignDefaultProduct": "your campaign product",
+  "signalPrefilled": "Signal context pre-filled",
+  "form": {
+    "prospectHeader": "Prospect",
+    "fullName": "Full name",
+    "title": "Title",
+    "company": "Company",
+    "required": "*",
+    "fullNamePlaceholder": "Sarah Chen",
+    "titlePlaceholder": "VP of Sales",
+    "companyPlaceholder": "Acme Corp",
+    "triggerSignal": "Trigger signal",
+    "triggerSignalPlaceholder": "What triggered this outreach? e.g. They just raised a Series B, posted a job for SDR Manager...",
+    "socialProof": "Social proof / case study",
+    "socialProofPlaceholder": "e.g. We helped HubSpot increase reply rate by 40%",
+    "optional": "(optional)",
+    "style": "Email style",
+    "recommended": "Recommended",
+    "otherStyles": "Other styles",
+    "sender": "Sender",
+    "senderName": "Your name",
+    "senderTitle": "Your title",
+    "senderNamePlaceholder": "Alex Johnson",
+    "senderTitlePlaceholder": "Account Executive",
+    "submit": "Generate Emails",
+    "submitting": "Generating emails..."
+  },
+  "errors": {
+    "prospectName": "Prospect name is required",
+    "prospectTitle": "Prospect title is required",
+    "company": "Company is required"
+  },
+  "options": {
+    "sequence": {
+      "name": "Email Sequence",
+      "tagline": "5-touch follow-up",
+      "description": "A full 5-email outreach sequence with escalating touches — best for cold prospects."
+    },
+    "A": {
+      "name": "Direct Insight",
+      "tagline": "Single email",
+      "description": "Short, insight-led email that opens with a sharp observation about their business."
+    },
+    "B": {
+      "name": "Problem · Agitate · Solve",
+      "tagline": "Single email",
+      "description": "Names the problem, amplifies the cost of inaction, then offers your solution."
+    },
+    "C": {
+      "name": "Social Proof",
+      "tagline": "Single email",
+      "description": "Leads with a relevant win or case study, then connects it to their situation."
+    }
+  },
+  "preview": {
+    "crafting": "Crafting your emails...",
+    "placeholder": "Your generated email will appear here",
+    "header": "Generated Email",
+    "copy": "Copy",
+    "copied": "Copied",
+    "openInGmail": "Open in Gmail"
+  },
+  "sequencePreview": {
+    "header": "{{count}}-Email Sequence",
+    "emailLabel": "Email {{index}}",
+    "sendDay": "Day {{day}}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "types": {
+      "problem": "Problem Email",
+      "bubbleUp": "Bubble Up",
+      "makeItReal": "Make It Real",
+      "secondProblem": "Second Problem",
+      "breakup": "Breakup"
+    }
+  }
+}

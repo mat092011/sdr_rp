@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranscriptTurn } from '../../../types';
+import { MessageBubble, Spinner } from '../../../components/ui';
 
 export function TranscriptPanel({
   transcript,
@@ -11,17 +12,18 @@ export function TranscriptPanel({
   streamingContent?: string;
   interimTranscript?: string;
 }) {
+  const { t } = useTranslation('train');
   const bottomRef = useRef<HTMLDivElement>(null);
-  const { t } = useTranslation();
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current?.scrollIntoView({ behavior: 'auto' });
   }, [transcript.length, streamingContent, interimTranscript]);
 
   if (transcript.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center text-sm text-[#4d78ff] py-8">
-        {t('train.connecting')}
+      <div className="flex-1 flex items-center justify-center gap-2 text-sm text-brand py-8">
+        <Spinner size="sm" />
+        {t('session.connecting')}
       </div>
     );
   }
@@ -30,59 +32,28 @@ export function TranscriptPanel({
     <div className="flex-1 overflow-y-auto space-y-3 p-4">
       {transcript.map((turn, i) => (
         <div
-          key={i}
+          key={`${turn.timestamp}-${turn.role}-${i}`}
           className={`flex gap-2 ${turn.role === 'rep' ? 'flex-row-reverse' : 'flex-row'}`}
         >
-          <div
-            className="max-w-[80%] px-3 py-2 rounded-xl text-sm leading-relaxed"
-            style={
-              turn.role === 'rep'
-                ? {
-                    background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-                    color: '#fff',
-                    borderTopRightRadius: 4,
-                  }
-                : {
-                    background: 'rgba(77, 120, 255, 0.12)',
-                    border: '1px solid rgba(77, 120, 255, 0.2)',
-                    color: '#b9cdff',
-                    borderTopLeftRadius: 4,
-                  }
-            }
-          >
+          <MessageBubble role={turn.role === 'rep' ? 'rep' : 'prospect'}>
             {turn.content}
-          </div>
+          </MessageBubble>
         </div>
       ))}
       {streamingContent && (
         <div className="flex gap-2 flex-row">
-          <div
-            className="max-w-[80%] px-3 py-2 rounded-xl text-sm leading-relaxed"
-            style={{
-              background: 'rgba(77, 120, 255, 0.12)',
-              border: '1px solid rgba(77, 120, 255, 0.2)',
-              color: '#b9cdff',
-              borderTopLeftRadius: 4,
-            }}
-          >
+          <MessageBubble role="prospect">
             {streamingContent}
-            <span className="inline-block w-0.5 h-3.5 bg-[#85a8ff] ml-0.5 animate-pulse align-middle" />
-          </div>
+            <span className="inline-block w-0.5 h-3.5 bg-content-muted ml-0.5 animate-pulse align-middle" />
+          </MessageBubble>
         </div>
       )}
       {interimTranscript && (
         <div className="flex gap-2 flex-row-reverse">
-          <div
-            className="max-w-[80%] px-3 py-2 rounded-xl text-sm leading-relaxed opacity-70"
-            style={{
-              background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-              color: '#fff',
-              borderTopRightRadius: 4,
-            }}
-          >
+          <MessageBubble role="rep" className="opacity-70">
             {interimTranscript}
             <span className="inline-block w-0.5 h-3.5 bg-white/70 ml-0.5 animate-pulse align-middle" />
-          </div>
+          </MessageBubble>
         </div>
       )}
       <div ref={bottomRef} />

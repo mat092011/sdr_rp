@@ -32,6 +32,48 @@ export async function track(params: TrackParams): Promise<void> {
   }
 }
 
+/** Start of the current UTC day as an ISO timestamp (the demo-limit window). */
+function startOfUtcDayISO(): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+}
+
+/**
+ * Count a tenant's usage events of the given type(s) since the start of the UTC
+ * day. Source of truth for real-time demo limits — reads `usage_events` directly
+ * (indexed by idx_usage_events_tenant_type) instead of the hourly `usage_daily`
+ * aggregate, which is empty until pg_cron runs (and pg_cron is disabled in prod).
+ */
+export async function countEventsToday(
+  tenantId: string,
+  eventTypes: EventType[],
+): Promise<number> {
+  const { count, error } = await supabaseAdmin
+    .from('usage_events')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId)
+    .in('event_type', eventTypes)
+    .gte('created_at', startOfUtcDayISO());
+
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** Sum of tokens_in + tokens_out a tenant has spent since the start of the UTC day. */
+export async function sumTokensToday(tenantId: string): Promise<number> {
+  const { data, error } = await supabaseAdmin
+    .from('usage_events')
+    .select('tokens_in, tokens_out')
+    .eq('tenant_id', tenantId)
+    .gte('created_at', startOfUtcDayISO());
+
+  if (error) throw error;
+  return (data ?? []).reduce(
+    (sum, r) => sum + ((r.tokens_in as number) ?? 0) + ((r.tokens_out as number) ?? 0),
+    0,
+  );
+}
+
 export async function getDailyUsage(
   tenantId: string,
   date: string,

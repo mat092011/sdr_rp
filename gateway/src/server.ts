@@ -15,13 +15,19 @@ import { sequencesRoutes } from './routes/ai/sequences.js';
 import { researchRoutes } from './routes/ai/research.js';
 import { chatRoutes } from './routes/ai/chat.js';
 import { coachRoutes } from './routes/ai/coach.js';
+import { callSessionRoutes } from './routes/ai/call-sessions.js';
 import { transcribeRoutes } from './routes/ai/transcribe.js';
 import { ttsRoutes } from './routes/ai/tts.js';
+import { realtimeRoutes } from './routes/ai/realtime.js';
+import { assistantRoutes } from './routes/ai/assistant.js';
 import { usageRoutes } from './routes/usage/index.js';
 import { reportsRoutes } from './routes/reports/index.js';
 import { trainPromptRoutes } from './routes/train-prompts/index.js';
+import { aiPromptRoutes } from './routes/ai-prompts/index.js';
 import { campaignRoutes } from './routes/campaigns/index.js';
 import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
+import { apolloRoutes } from './routes/apollo/index.js';
+import { problemReportsRoutes } from './routes/problem-reports/index.js';
 
 const fastify = Fastify({
   logger: {
@@ -71,13 +77,19 @@ async function buildApp() {
   await fastify.register(researchRoutes);
   await fastify.register(chatRoutes);
   await fastify.register(coachRoutes);
+  await fastify.register(callSessionRoutes);
   await fastify.register(transcribeRoutes);
   await fastify.register(ttsRoutes);
+  await fastify.register(realtimeRoutes);
+  await fastify.register(assistantRoutes);
   await fastify.register(usageRoutes);
   await fastify.register(reportsRoutes);
   await fastify.register(trainPromptRoutes);
+  await fastify.register(aiPromptRoutes);
   await fastify.register(campaignRoutes);
   await fastify.register(campaignChatRoutes);
+  await fastify.register(problemReportsRoutes);
+  await fastify.register(apolloRoutes);
 
   return fastify;
 }

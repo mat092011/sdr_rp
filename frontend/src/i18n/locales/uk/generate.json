@@ -1,0 +1,84 @@
+{
+  "title": "Генерація листів",
+  "subtitle": "Створюйте персоналізовані холодні листи за секунди.",
+  "demoUsage": "{{used}}/{{limit}} листів сьогодні",
+  "demoLimit": "Ліміт демо",
+  "campaignActive": "Активна кампанія — {{name}}",
+  "campaignDescription": "Листи будуть написані для {{product}}.",
+  "campaignDefaultProduct": "продукту вашої кампанії",
+  "signalPrefilled": "Сигнал передзаповнено",
+  "form": {
+    "prospectHeader": "Клієнт",
+    "fullName": "Повне ім'я",
+    "title": "Посада",
+    "company": "Компанія",
+    "required": "*",
+    "fullNamePlaceholder": "Sarah Chen",
+    "titlePlaceholder": "VP of Sales",
+    "companyPlaceholder": "Acme Corp",
+    "triggerSignal": "Тригерний сигнал",
+    "triggerSignalPlaceholder": "Що стало тригером? Наприклад: підняли Series B, відкрили вакансію SDR Manager...",
+    "socialProof": "Кейс / соц. доказ",
+    "socialProofPlaceholder": "Наприклад: HubSpot збільшив частку відповідей на 40%",
+    "optional": "(необов'язково)",
+    "style": "Тип листа",
+    "recommended": "Рекомендуємо",
+    "otherStyles": "Інші типи",
+    "sender": "Відправник",
+    "senderName": "Ваше ім'я",
+    "senderTitle": "Ваша посада",
+    "senderNamePlaceholder": "Alex Johnson",
+    "senderTitlePlaceholder": "Account Executive",
+    "submit": "Згенерувати листи",
+    "submitting": "Генерація листів..."
+  },
+  "errors": {
+    "prospectName": "Ім'я клієнта обов'язкове",
+    "prospectTitle": "Посада клієнта обов'язкова",
+    "company": "Компанія обов'язкова"
+  },
+  "options": {
+    "sequence": {
+      "name": "Ланцюжок листів",
+      "tagline": "5 дотиків",
+      "description": "Повна серія з 5 листів зі зростаючою терміновістю — найкращий варіант для холодних клієнтів."
+    },
+    "A": {
+      "name": "Прямий інсайт",
+      "tagline": "Один лист",
+      "description": "Короткий лист з гострим спостереженням про бізнес клієнта."
+    },
+    "B": {
+      "name": "Проблема · Підсилення · Рішення",
+      "tagline": "Один лист",
+      "description": "Називаємо проблему, підсилюємо ціну бездіяльності, пропонуємо рішення."
+    },
+    "C": {
+      "name": "Соціальний доказ",
+      "tagline": "Один лист",
+      "description": "Спочатку релевантний результат, потім зв'язок із ситуацією клієнта."
+    }
+  },
+  "preview": {
+    "crafting": "Створюємо ваші листи...",
+    "placeholder": "Згенерований лист з'явиться тут",
+    "header": "Згенерований лист",
+    "copy": "Копіювати",
+    "copied": "Скопійовано",
+    "openInGmail": "Відкрити в Gmail"
+  },
+  "sequencePreview": {
+    "header": "Ланцюжок з {{count}} листів",
+    "emailLabel": "Лист {{index}}",
+    "sendDay": "День {{day}}",
+    "copy": "Копіювати",
+    "copied": "Скопійовано",
+    "types": {
+      "problem": "Лист-проблема",
+      "bubbleUp": "Нагадування",
+      "makeItReal": "Конкретика",
+      "secondProblem": "Друга проблема",
+      "breakup": "Прощальний лист"
+    }
+  }
+}

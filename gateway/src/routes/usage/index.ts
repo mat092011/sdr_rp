@@ -61,13 +61,21 @@ export async function usageRoutes(fastify: FastifyInstance) {
     const tenantId = request.user.tenantId;
     const userId = request.user.id;
 
-    const [eventsResult, successResult] = await Promise.all([
+    // Count-only queries (head: true) so response size stays O(1) regardless of
+    // how much usage history the user has accumulated.
+    const [callsResult, emailsResult, successResult] = await Promise.all([
       supabaseAdmin
         .from('usage_events')
-        .select('event_type')
+        .select('id', { count: 'exact', head: true })
         .eq('tenant_id', tenantId)
         .eq('user_id', userId)
-        .in('event_type', ['call_completed', 'email_generated']),
+        .eq('event_type', 'call_completed'),
+      supabaseAdmin
+        .from('usage_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId)
+        .eq('user_id', userId)
+        .eq('event_type', 'email_generated'),
       supabaseAdmin
         .from('call_reports')
         .select('id', { count: 'exact', head: true })
@@ -76,12 +84,12 @@ export async function usageRoutes(fastify: FastifyInstance) {
         .in('grade', ['A', 'B']),
     ]);
 
-    if (eventsResult.error) throw createAppError('DB_ERROR', eventsResult.error.message, 500);
+    if (callsResult.error) throw createAppError('DB_ERROR', callsResult.error.message, 500);
+    if (emailsResult.error) throw createAppError('DB_ERROR', emailsResult.error.message, 500);
     if (successResult.error) throw createAppError('DB_ERROR', successResult.error.message, 500);
 
-    const rows = eventsResult.data ?? [];
-    const totalCalls = rows.filter((r: { event_type: string }) => r.event_type === 'call_completed').length;
-    const totalEmails = rows.filter((r: { event_type: string }) => r.event_type === 'email_generated').length;
+    const totalCalls = callsResult.count ?? 0;
+    const totalEmails = emailsResult.count ?? 0;
     const successfulCalls = successResult.count ?? 0;
 
     return reply.send({ totalCalls, successfulCalls, totalEmails });
@@ -101,6 +109,17 @@ export async function usageRoutes(fastify: FastifyInstance) {
 
     if (error) throw createAppError('DB_ERROR', error.message, 500);
     return reply.send(data);
+  });
+
+  // GET /admin/latency — super-admin: p50/p95 of AI-stage timings (Phase 0 metrics)
+  fastify.get('/admin/latency', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const query = request.query as { days?: string };
+    const parsed = parseInt(query.days ?? '7', 10);
+    const days = Number.isNaN(parsed) ? 7 : Math.min(90, Math.max(1, parsed));
+
+    const { data, error } = await supabaseAdmin.rpc('latency_stats', { days });
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
+    return reply.send({ days, rows: data ?? [] });
   });
 
   // GET /admin/tenants/:id/usage — detailed usage for one tenant

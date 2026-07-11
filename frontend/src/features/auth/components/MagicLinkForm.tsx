@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 interface MagicLinkFormProps {
   email: string;
@@ -19,8 +19,7 @@ export function MagicLinkForm({
   onReset,
   inputClass,
 }: MagicLinkFormProps) {
-  const { t } = useTranslation();
-
+  const { t } = useTranslation('auth');
   if (magicSent) {
     return (
       <div className="text-center py-4">
@@ -29,16 +28,21 @@ export function MagicLinkForm({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <p className="text-sm font-medium text-white mb-1">{t('auth.checkInbox')}</p>
-        <p className="text-sm text-gray-400">
-          {t('auth.sentMagic')} <span className="font-medium text-gray-200">{email}</span>
+        <p className="text-sm font-medium text-content-primary mb-1">{t('magic.sentTitle')}</p>
+        <p className="text-sm text-content-muted">
+          <Trans
+            i18nKey="magic.sentBody"
+            ns="auth"
+            values={{ email }}
+            components={{ strong: <span className="font-medium text-content-primary" /> }}
+          />
         </p>
         <button
           type="button"
           onClick={onReset}
-          className="mt-4 text-sm text-brand-400 hover:text-brand-300"
+          className="mt-4 text-sm text-brand hover:text-content-muted"
         >
-          {t('auth.useDifferentEmail')}
+          {t('magic.tryAnother')}
         </button>
       </div>
     );
@@ -47,8 +51,8 @@ export function MagicLinkForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div>
-        <label htmlFor="magic-email" className="block text-sm font-medium text-gray-300 mb-1">
-          {t('auth.workEmail')}
+        <label htmlFor="magic-email" className="block text-sm font-medium text-content-secondary mb-1">
+          {t('magic.workEmail')}
         </label>
         <input
           id="magic-email"
@@ -57,17 +61,17 @@ export function MagicLinkForm({
           required
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
-          placeholder={t('auth.emailPlaceholder')}
+          placeholder={t('magic.emailPlaceholder')}
           className={inputClass}
         />
       </div>
-      <p className="text-xs text-gray-500">{t('auth.magicLinkNote')}</p>
+      <p className="text-xs text-content-faint">{t('magic.hint')}</p>
       <button
         type="submit"
         disabled={isLoading}
         className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors"
       >
-        {isLoading ? t('auth.sending') : t('auth.sendMagicLink')}
+        {isLoading ? t('magic.submitting') : t('magic.submit')}
       </button>
     </form>
   );

@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 import { usageApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY } from '../../../api/queryDefaults';
+import { Spinner } from '../../../components/ui';
+import { formatNumber } from '../../../lib/format';
 import { PlanBadge } from './shared';
 
 interface UsageRow {
@@ -31,7 +32,6 @@ interface TenantUsageSummary {
 }
 
 export function UsageTab() {
-  const { t } = useTranslation();
   const { data: rawUsage = [], isLoading } = useQuery({
     queryKey: qk.adminUsage,
     queryFn: () => usageApi.getAdminUsage(),
@@ -78,48 +78,48 @@ export function UsageTab() {
 
   return (
     <div>
-      <div className="flex gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
         {[
-          { label: t('admin.usage.emailsGenerated'), value: totals.emails },
-          { label: t('admin.usage.researches'), value: totals.researches },
-          { label: t('admin.usage.callsCompleted'), value: totals.calls },
-          { label: t('admin.usage.totalTokens'), value: totals.tokens.toLocaleString() },
+          { label: 'Emails generated', value: totals.emails },
+          { label: 'Researches', value: totals.researches },
+          { label: 'Calls completed', value: totals.calls },
+          { label: 'Total tokens', value: formatNumber(totals.tokens) },
         ].map(({ label, value }) => (
-          <div key={label} className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3 flex-1">
-            <p className="text-xs text-gray-400">{label} {t('admin.usage.last30d')}</p>
-            <p className="text-2xl font-bold text-white">{value}</p>
+          <div key={label} className="bg-surface-card border border-brand/15 rounded-xl px-3 sm:px-5 py-3">
+            <p className="text-xs text-content-muted">{label} (30d)</p>
+            <p className="text-2xl font-bold text-content-primary">{value}</p>
           </div>
         ))}
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
+        <div className="flex justify-center py-16"><Spinner /></div>
       ) : summaries.length === 0 ? (
-        <div className="text-center py-16 text-sm text-gray-500">{t('admin.usage.noData')}</div>
+        <div className="text-center py-16 text-sm text-content-faint">No usage data in the last 30 days.</div>
       ) : (
-        <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-800 border-b border-gray-700">
+        <div className="bg-surface-card rounded-xl border border-brand/15 overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="bg-surface-input/60 border-b border-brand/15">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.usage.colTenant')}</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.usage.colPlan')}</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colEmails')}</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colResearches')}</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colCalls')}</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colTokens')}</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colActiveUsers')}</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Tenant</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Plan</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Emails</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Researches</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Calls</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Tokens (in+out)</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">Peak active users</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-700/50">
+            <tbody className="divide-y divide-brand/10">
               {summaries.map((s) => (
-                <tr key={s.tenantId} className="hover:bg-gray-800/40">
-                  <td className="px-4 py-3 font-medium text-white">{s.tenantName}</td>
+                <tr key={s.tenantId} className="hover:bg-brand/5">
+                  <td className="px-4 py-3 font-medium text-content-primary">{s.tenantName}</td>
                   <td className="px-4 py-3"><PlanBadge plan={s.tenantPlan} /></td>
-                  <td className="px-4 py-3 text-right text-gray-300">{s.emails}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{s.researches}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{s.calls}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{(s.tokensIn + s.tokensOut).toLocaleString()}</td>
-                  <td className="px-4 py-3 text-right text-gray-300">{s.activeUsers}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{s.emails}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{s.researches}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{s.calls}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{formatNumber(s.tokensIn + s.tokensOut)}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{s.activeUsers}</td>
                 </tr>
               ))}
             </tbody>

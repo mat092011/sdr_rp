@@ -1,17 +1,18 @@
 import { PassThrough } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete, chatCompleteStream } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
+import { enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
-import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
+import { getTrainPrompts } from '../../services/train-prompts.service.js';
+import { config } from '../../config.js';
+import { buildChatPromptParts } from '../../services/train-prompt-builder.js';
 
 const messageSchema = z.object({
   role: z.enum(['user', 'assistant']),
   content: z.string(),
 });
-
-const DIFFICULTY_LABELS = { 1: 'warm', 2: 'realistic', 3: 'brutal' } as const;
 
 const campaignContextSchema = z.object({
   productName: z.string().nullable().optional(),
@@ -23,10 +24,11 @@ const campaignContextSchema = z.object({
     titles: z.array(z.string()).optional(),
     geographies: z.array(z.string()).optional(),
   }).optional(),
+  userNotes: z.string().nullable().optional(),
 }).optional();
 
 const schema = z.object({
-  callType: z.enum(['cold_call', 'discovery', 'demo', 'objection_handling', 'closing', 'negotiation']),
+  callType: z.enum(['cold_call', 'discovery', 'demo', 'closing', 'negotiation']),
   persona: z.object({
     name: z.string(),
     title: z.string(),
@@ -35,63 +37,36 @@ const schema = z.object({
   }),
   language: z.string().default('en'),
   difficulty: z.number().int().min(1).max(3).default(2),
+  currentWarmth: z.number().min(0).max(10).default(5),
   history: z.array(messageSchema),
   userMessage: z.string().min(1),
   turnIndex: z.number().int().min(0),
   campaignContext: campaignContextSchema,
+  campaignId: z.string().uuid().optional(),
 });
 
-function buildChatPromptParts(body: ReturnType<typeof schema.parse>, prompts: Awaited<ReturnType<typeof getTrainPrompts>>) {
-  const difficultyLabel = DIFFICULTY_LABELS[body.difficulty as 1 | 2 | 3] ?? 'realistic';
-  const matrixKey = `chat_matrix_${body.callType}_${difficultyLabel}` as keyof typeof prompts;
-  const difficultyPrompt = prompts[matrixKey] ?? '';
-
-  const personalityKey = body.persona.personality
-    ? (`chat_personality_${body.persona.personality}` as keyof typeof prompts)
-    : null;
-  const personalityNote = personalityKey ? (prompts[personalityKey] ?? '') : '';
-
-  const cc = body.campaignContext;
-  const campaignNote = cc?.productName
-    ? `\n\n## Campaign context (for realism — do NOT reveal this unprompted)\nThe rep is selling ${cc.productName}${cc.productDescription ? `, which ${cc.productDescription}` : ''}. You (the prospect) are not yet aware of their product — react naturally as they pitch it. You fit the profile of their ideal customer: ${[cc.icp?.industries?.join(', '), cc.icp?.companySizes?.join(', ')].filter(Boolean).join(' companies, ')}. ${cc.painPoints?.length ? `Your organisation likely feels these pressures: ${cc.painPoints.slice(0, 3).join('; ')}.` : ''}`
-    : '';
-
-  const systemPrompt =
-    interpolate(prompts.chat_system, {
-      name: body.persona.name,
-      title: body.persona.title,
-      company: body.persona.company,
-      callType: body.callType.replace(/_/g, ' '),
-      language: body.language,
-      difficultyLabel,
-      difficultyPrompt,
-      personalityNote,
-    }) + campaignNote;
-
-  const messages = [
-    { role: 'system' as const, content: systemPrompt },
-    ...body.history.map((m) => ({ role: m.role, content: m.content })),
-    { role: 'user' as const, content: body.userMessage },
-  ];
-
-  return messages;
-}
-
 export async function chatRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
     const prompts = await getTrainPrompts(tenant.id);
     const messages = buildChatPromptParts(body, prompts);
 
-    const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, messages, {
+    const t0 = Date.now();
+    const aiResponse = await aiApi.generateText(tenant.id, messages, {
       temperature: 0.8,
       maxTokens: 300,
+      model: config.AI_TRAIN_MODEL,
     });
+    const llmTotalMs = Date.now() - t0;
 
     const warmthMatch = aiResponse.content.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
-    const warmthDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
+    const rawDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
+    const warmthDelta = Math.max(-3, Math.min(3, rawDelta));
     const prospectResponse = aiResponse.content.replace(/\s*WARMTH_DELTA:.*$/m, '').trim();
 
     await track({
@@ -101,15 +76,18 @@ export async function chatRoutes(fastify: FastifyInstance) {
       feature: 'train',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: tenant.aiProvider,
+      aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
-      metadata: { turnIndex: body.turnIndex, callType: body.callType },
+      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTotalMs, warmthParsed: warmthMatch !== null },
     });
 
     return reply.send({ prospectResponse, warmthDelta, model: aiResponse.model });
   });
 
-  fastify.post('/ai/chat/stream', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/chat/stream', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
@@ -128,32 +106,43 @@ export async function chatRoutes(fastify: FastifyInstance) {
     let tokensIn = 0;
     let tokensOut = 0;
     let model = '';
+    let provider = aiApi.providerFor('text');
     let clientGone = false;
+    let warmthParsed = false;
     request.raw.on('close', () => { clientGone = true; });
 
+    const t0 = Date.now();
+    let llmTtfbMs: number | undefined;
+
     try {
-      for await (const event of chatCompleteStream(tenant.id, tenant.aiProvider, messages, {
+      for await (const event of aiApi.streamText(tenant.id, messages, {
         temperature: 0.8,
         maxTokens: 300,
+        model: config.AI_TRAIN_MODEL,
       })) {
         if (clientGone) break;
         if (event.type === 'token') {
+          if (llmTtfbMs === undefined) llmTtfbMs = Date.now() - t0;
           fullContent += event.text;
           sseStream.write(`event: token\ndata: ${JSON.stringify({ text: event.text })}\n\n`);
         } else if (event.type === 'done') {
           tokensIn = event.tokensIn;
           tokensOut = event.tokensOut;
           model = event.model;
+          provider = event.provider;
         }
       }
 
       if (!clientGone) {
         const warmthMatch = fullContent.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
-        const warmthDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
+        warmthParsed = warmthMatch !== null;
+        const rawDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
+        const warmthDelta = Math.max(-3, Math.min(3, rawDelta));
         const prospectResponse = fullContent.replace(/\s*WARMTH_DELTA:.*$/m, '').trim();
         sseStream.write(`event: done\ndata: ${JSON.stringify({ warmthDelta, prospectResponse, model, tokensIn, tokensOut })}\n\n`);
       }
 
+      const llmTotalMs = Date.now() - t0;
       await track({
         tenantId: tenant.id,
         userId: user.id,
@@ -161,9 +150,9 @@ export async function chatRoutes(fastify: FastifyInstance) {
         feature: 'train',
         tokensIn,
         tokensOut,
-        aiProvider: tenant.aiProvider,
+        aiProvider: provider,
         aiModel: model,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType },
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTtfbMs, llmTotalMs, warmthParsed },
       });
     } catch (err) {
       if (!clientGone) {

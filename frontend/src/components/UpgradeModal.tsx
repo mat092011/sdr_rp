@@ -2,10 +2,17 @@ import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/ui.store';
 
 export function UpgradeModal() {
+  const { t } = useTranslation('common');
   const { isUpgradeModalOpen, upgradeModalMessage, closeUpgradeModal } = useUiStore();
-  const { t } = useTranslation();
 
   if (!isUpgradeModalOpen) return null;
+
+  const perks = [
+    t('upgradeModal.perks.emails'),
+    t('upgradeModal.perks.research'),
+    t('upgradeModal.perks.calls'),
+    t('upgradeModal.perks.support'),
+  ];
 
   return (
     <div
@@ -29,12 +36,12 @@ export function UpgradeModal() {
 
         <div className="bg-gray-50 rounded-xl p-4 mb-6">
           <ul className="space-y-2 text-sm text-gray-700">
-            {[1, 2, 3, 4].map((i) => (
-              <li key={i} className="flex items-center gap-2">
+            {perks.map((perk) => (
+              <li key={perk} className="flex items-center gap-2">
                 <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-                {t(`upgradeModal.feature${i}`)}
+                {perk}
               </li>
             ))}
           </ul>

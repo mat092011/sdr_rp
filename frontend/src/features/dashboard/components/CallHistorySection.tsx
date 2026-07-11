@@ -1,136 +1,97 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { reportsApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../../api/queryDefaults';
+import { GradeBadge, PillarBar, Spinner, Card } from '../../../components/ui';
 import type { CallReport, CallType, CoachingReport } from '../../../types';
 
 // ─── Call History (for stats tab) ────────────────────────────────────────────
 
-export const GRADE_STYLES: Record<string, { bg: string; text: string; border: string }> = {
-  A: { bg: 'rgba(34,197,94,0.15)', text: '#4ade80', border: 'rgba(34,197,94,0.35)' },
-  B: { bg: 'rgba(59,130,246,0.15)', text: '#60a5fa', border: 'rgba(59,130,246,0.35)' },
-  C: { bg: 'rgba(234,179,8,0.15)', text: '#fbbf24', border: 'rgba(234,179,8,0.35)' },
-  D: { bg: 'rgba(249,115,22,0.15)', text: '#fb923c', border: 'rgba(249,115,22,0.35)' },
-  F: { bg: 'rgba(239,68,68,0.15)', text: '#f87171', border: 'rgba(239,68,68,0.35)' },
-};
-
-export function GradeBadge({ grade }: { grade: string }) {
-  const s = GRADE_STYLES[grade] ?? { bg: 'rgba(77,120,255,0.1)', text: '#85a8ff', border: 'rgba(77,120,255,0.3)' };
-  return (
-    <div
-      className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold flex-shrink-0"
-      style={{ background: s.bg, border: `1px solid ${s.border}`, color: s.text }}
-    >
-      {grade}
-    </div>
-  );
-}
-
-export function PillarBar({ label, score }: { label: string; score: number }) {
-  const pct = Math.round(score * 10);
-  const color = score >= 7 ? '#4ade80' : score >= 5 ? '#fbbf24' : '#f87171';
-  return (
-    <div className="space-y-1">
-      <div className="flex justify-between text-xs">
-        <span style={{ color: '#85a8ff' }}>{label}</span>
-        <span className="font-medium" style={{ color: '#f0f4ff' }}>{score.toFixed(1)}</span>
-      </div>
-      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(77,120,255,0.15)' }}>
-        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
-      </div>
-    </div>
-  );
-}
-
-const PILLAR_KEYS = [
-  'hook', 'permissionToTalk', 'qualification', 'valueTeaser', 'nextStepBooking',
-  'questionQuality', 'activeListening', 'painUncovering', 'stakeholderMapping', 'nextSteps',
-  'personalization', 'storytelling', 'featureBenefit', 'handlingQuestions', 'callToAction',
-  'trialClose', 'urgency', 'objectionHandling', 'valueReaffirmation', 'commitment',
-  'anchoring', 'concessionManagement', 'valueVsPrice', 'walkAwayDiscipline', 'dealStructure',
-  'listensFirst', 'acknowledgment', 'reframe', 'evidence', 'moveForward',
-];
-
 export function ReportDetail({ report }: { report: CoachingReport }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['report', 'dashboard']);
   const pillars = Object.entries(report.pillars).map(([key, data]) => ({
-    label: PILLAR_KEYS.includes(key) ? t(`report.pillar.${key}`) : key,
+    label: t(`report:pillars.${key}`, { defaultValue: key }),
     score: data.score,
     feedback: data.feedback,
   }));
   return (
-    <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgba(77,120,255,0.12)' }}>
-      <p className="text-sm leading-relaxed" style={{ color: '#b9cdff' }}>{report.summary}</p>
+    <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
+      <p className="text-sm leading-relaxed" style={{ color: 'rgb(var(--text-secondary))' }}>{report.summary}</p>
       <div className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#85a8ff' }}>{t('report.pillarScores')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.pillarScores')}</p>
         {pillars.map((p) => (
           <div key={p.label}>
             <PillarBar label={p.label} score={p.score} />
-            <p className="text-xs mt-1 leading-relaxed" style={{ color: '#4d78ff' }}>{p.feedback}</p>
+            <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--brand)' }}>{p.feedback}</p>
           </div>
         ))}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.2)' }}>
-          <p className="text-xs font-semibold text-green-400">{t('report.bestMoment')}</p>
-          <p className="text-xs italic" style={{ color: '#b9cdff' }}>"{report.bestMoment.quote}"</p>
-          <p className="text-xs" style={{ color: '#85a8ff' }}>{report.bestMoment.why}</p>
+        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.2)' }}>
+          <p className="text-xs font-semibold text-green-400">{t('dashboard:history.bestMoment')}</p>
+          <p className="text-xs italic" style={{ color: 'rgb(var(--text-secondary))' }}>"{report.bestMoment.quote}"</p>
+          <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{report.bestMoment.why}</p>
         </div>
-        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)' }}>
-          <p className="text-xs font-semibold text-red-400">{t('report.worstMoment')}</p>
-          <p className="text-xs italic" style={{ color: '#b9cdff' }}>"{report.worstMoment.quote}"</p>
-          <p className="text-xs" style={{ color: '#85a8ff' }}>{report.worstMoment.why}</p>
+        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.2)' }}>
+          <p className="text-xs font-semibold text-red-400">{t('dashboard:history.worstMoment')}</p>
+          <p className="text-xs italic" style={{ color: 'rgb(var(--text-secondary))' }}>"{report.worstMoment.quote}"</p>
+          <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{report.worstMoment.why}</p>
         </div>
       </div>
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#85a8ff' }}>{t('report.topImprovements')}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.topImprovements')}</p>
         {report.topImprovements.map((item, i) => (
-          <div key={i} className="flex gap-2 text-sm" style={{ color: '#b9cdff' }}>
-            <span className="font-bold flex-shrink-0" style={{ color: '#4d78ff' }}>{i + 1}.</span>
+          <div key={i} className="flex gap-2 text-sm" style={{ color: 'rgb(var(--text-secondary))' }}>
+            <span className="font-bold flex-shrink-0" style={{ color: 'var(--brand)' }}>{i + 1}.</span>
             <span>{item}</span>
           </div>
         ))}
       </div>
-      <div className="rounded-xl p-3" style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)' }}>
-        <p className="text-xs font-semibold mb-1" style={{ color: '#85a8ff' }}>{t('report.nextDrillLabel', { name: report.nextDrill.name })}</p>
-        <p className="text-xs" style={{ color: '#b9cdff' }}>{report.nextDrill.description}</p>
+      <div className="rounded-xl p-3" style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}>
+        <p className="text-xs font-semibold mb-1" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.nextDrill')}: {report.nextDrill.name}</p>
+        <p className="text-xs" style={{ color: 'rgb(var(--text-secondary))' }}>{report.nextDrill.description}</p>
       </div>
     </div>
   );
 }
 
 export function HistoryCard({ report: r }: { report: CallReport }) {
+  const { t, i18n } = useTranslation('dashboard');
   const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language?.startsWith('de') ? 'de-DE' : 'en-US';
-  const date = new Date(r.createdAt).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
-  const time = new Date(r.createdAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const date = new Date(r.createdAt).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
+  const time = new Date(r.createdAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' });
   const turns = r.transcript?.length ?? 0;
-  const callLabel = t(`callType.${r.callType as CallType}`, { defaultValue: r.callType });
+  const callLabel = t(`callTypes.${r.callType as CallType}`, { defaultValue: r.callType });
 
   return (
-    <div
-      className="rounded-2xl p-4"
-      style={{ background: 'rgba(8,16,48,0.6)', border: '1px solid rgba(77,120,255,0.15)', backdropFilter: 'blur(16px)' }}
-    >
+    <Card className="rounded-2xl p-4">
       <div className="flex items-center gap-3">
         <GradeBadge grade={r.grade ?? '?'} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{callLabel}</span>
-            <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(77,120,255,0.12)', color: '#85a8ff', border: '1px solid rgba(77,120,255,0.2)' }}>
+            <span className="text-sm font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>{callLabel}</span>
+            <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgb(var(--brand-rgb) / 0.12)', color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}>
               {r.language?.toUpperCase() ?? 'EN'}
             </span>
+            {r.campaign && (
+              <Link
+                to={`/campaigns/${r.campaign.id}`}
+                className="text-xs px-2 py-0.5 rounded-full hover:opacity-80 transition-opacity"
+                style={{ background: 'rgba(167,139,250,0.15)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.3)' }}
+              >
+                {r.campaign.name}
+              </Link>
+            )}
           </div>
           <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-            <span className="text-xs" style={{ color: '#4d78ff' }}>{date} · {time}</span>
-            <span className="text-xs" style={{ color: '#4d78ff' }}>{t('dashboard.history.turns', { count: turns })}</span>
-            <span className="text-xs" style={{ color: '#85a8ff' }}>
-              {t('dashboard.history.warmth')} <span className="font-semibold" style={{ color: r.warmthFinal >= 7 ? '#4ade80' : r.warmthFinal >= 4 ? '#fbbf24' : '#f87171' }}>
+            <span className="text-xs" style={{ color: 'var(--brand)' }}>{date} · {time}</span>
+            <span className="text-xs" style={{ color: 'var(--brand)' }}>{t('history.turns', { count: turns })}</span>
+            <span className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
+              {t('history.warmth')}: <span className="font-semibold" style={{ color: r.warmthFinal >= 7 ? 'rgb(var(--ok-text))' : r.warmthFinal >= 4 ? 'rgb(var(--warn-text))' : 'rgb(var(--bad-text))' }}>
                 {Number(r.warmthFinal).toFixed(1)}/10
               </span>
             </span>
@@ -140,28 +101,28 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
           <button
             onClick={() => navigate('/train')}
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
-            style={{ border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(77,120,255,0.06)', color: '#85a8ff' }}
+            style={{ border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgb(var(--brand-rgb) / 0.06)', color: 'rgb(var(--text-muted))' }}
           >
-            {t('dashboard.history.practice')}
+            {t('history.practice')}
           </button>
           <button
             onClick={() => setExpanded((v) => !v)}
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
-            style={{ background: expanded ? 'rgba(0,51,230,0.2)' : 'rgba(0,51,230,0.12)', border: '1px solid rgba(0,120,255,0.3)', color: '#f0f4ff' }}
+            style={{ background: expanded ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--accent-rgb) / 0.3)', color: 'rgb(var(--text-primary))' }}
           >
-            {expanded ? t('dashboard.history.hide') : t('dashboard.history.viewReport')}
+            {expanded ? t('history.hide') : t('history.viewReport')}
           </button>
         </div>
       </div>
       {expanded && r.report && <ReportDetail report={r.report} />}
-    </div>
+    </Card>
   );
 }
 
 export function CallHistorySection({ limit = 10 }: { limit?: number }) {
+  const { t } = useTranslation('dashboard');
   const [page, setPage] = useState(1);
   const LIMIT = limit;
-  const { t } = useTranslation();
   const { data, isLoading, error } = useQuery({
     queryKey: qk.callReports(page),
     queryFn: () => reportsApi.getAll({ page, limit: LIMIT }),
@@ -173,15 +134,15 @@ export function CallHistorySection({ limit = 10 }: { limit?: number }) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="w-7 h-7 border-2 border-[#4d78ff] border-t-transparent rounded-full animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-xl px-4 py-3 text-sm text-red-300" style={{ background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.25)' }}>
-        {t('dashboard.history.loadFailed')}
+      <div className="rounded-xl px-4 py-3 text-sm text-red-300" style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}>
+        {t('history.failed')}
       </div>
     );
   }
@@ -190,20 +151,20 @@ export function CallHistorySection({ limit = 10 }: { limit?: number }) {
     return (
       <div
         className="rounded-2xl py-14 flex flex-col items-center gap-3"
-        style={{ background: 'rgba(8,16,48,0.6)', border: '1px solid rgba(77,120,255,0.15)' }}
+        style={{ background: 'rgb(var(--surface-card) / 0.6)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
       >
-        <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)' }}>
-          <svg className="w-6 h-6" style={{ color: '#4d78ff' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}>
+          <svg className="w-6 h-6" style={{ color: 'var(--brand)' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
         </div>
-        <p className="text-sm" style={{ color: '#85a8ff' }}>{t('dashboard.history.noCalls')}</p>
+        <p className="text-sm" style={{ color: 'rgb(var(--text-muted))' }}>{t('history.empty')}</p>
         <button
           onClick={() => window.location.href = '/train'}
           className="text-xs transition-colors"
-          style={{ color: '#4d78ff' }}
+          style={{ color: 'var(--brand)' }}
         >
-          {t('dashboard.history.startCall')}
+          {t('history.emptyCta')}
         </button>
       </div>
     );
@@ -218,18 +179,18 @@ export function CallHistorySection({ limit = 10 }: { limit?: number }) {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
             className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 transition-colors"
-            style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
+            style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: 'rgb(var(--text-muted))' }}
           >
-            {t('common.prev')}
+            ← Prev
           </button>
-          <span className="text-xs" style={{ color: '#4d78ff' }}>{page} / {totalPages}</span>
+          <span className="text-xs" style={{ color: 'var(--brand)' }}>{page} / {totalPages}</span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
             className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 transition-colors"
-            style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
+            style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: 'rgb(var(--text-muted))' }}
           >
-            {t('common.next')}
+            Next →
           </button>
         </div>
       )}

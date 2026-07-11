@@ -1,75 +1,110 @@
-import { useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState, useRef, useEffect } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
+import { SequencePreview } from './SequencePreview';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
-import type { EmailFramework, Signal } from '../../types';
-import type { ProspectFormData } from './ProspectForm';
+import { qk } from '../../api/queryKeys';
+import { cardClass } from '../../lib/styles';
+import { DemoUsagePill } from '../../components/ui';
+import type { SequenceEmail, Signal } from '../../types';
+import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
 interface LocationState {
   signal?: Signal;
   campaignId?: string;
+  company?: string;
+  assistantPrefill?: Partial<ProspectFormData> & { campaignId?: string };
+  autoRun?: boolean;
 }
 
-const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgba(77, 120, 255, 0.15)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-};
+type GenerateResult =
+  | { kind: 'sequence'; sequence: SequenceEmail[] }
+  | { kind: 'single'; content: string };
 
 export function GeneratePage() {
+  const { t } = useTranslation('generate');
   const { tenant, isDemo } = useTenant();
-  const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const locationState = location.state as LocationState | null;
-  const campaignId = locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
+  const assistantPrefillRef = useRef(locationState?.assistantPrefill);
+  const autoRunRef = useRef(locationState?.autoRun === true);
+  const consumedRef = useRef(false);
+  const campaignId = assistantPrefillRef.current?.campaignId ?? locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
 
   const { data: campaign } = useQuery({
-    queryKey: ['campaign', campaignId],
+    queryKey: qk.campaign(campaignId!),
     queryFn: () => campaignApi.get(campaignId!),
     enabled: !!campaignId,
   });
 
-  const [result, setResult] = useState<{ content: string; framework: EmailFramework } | null>(null);
+  const [result, setResult] = useState<GenerateResult | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   const { data: usageSummary } = useQuery({
-    queryKey: ['usage-summary'],
+    queryKey: qk.usageSummary,
     queryFn: () => usageApi.getSummary(),
     enabled: isDemo,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
-  const emailsUsedToday = (usageSummary?.today as { emailsGenerated?: number } | null)?.emailsGenerated ?? 0;
+  const emailsUsedToday = (usageSummary?.today as { emails_generated?: number } | null)?.emails_generated ?? 0;
   const demoEmailLimit = tenant?.demoLimits?.emailsPerDay ?? 3;
 
-  const defaultValues: Partial<ProspectFormData> = locationState?.signal
-    ? {
-        signal: locationState.signal.summary,
-        framework: locationState.signal.suggestedFramework,
-      }
-    : {};
+  const suggested = locationState?.signal?.suggestedFramework;
+  const suggestedOption: GenerateOption | undefined = suggested === 'D' ? 'sequence' : suggested;
+
+  const defaultValues: Partial<ProspectFormData> = {
+    ...(locationState?.company ? { prospectCompany: locationState.company } : {}),
+    ...(locationState?.signal ? { signal: locationState.signal.summary } : {}),
+    ...(suggestedOption ? { option: suggestedOption } : {}),
+    ...assistantPrefillRef.current,
+  };
+
+  useEffect(() => {
+    if (!autoRunRef.current || consumedRef.current) return;
+    consumedRef.current = true;
+    navigate(location.pathname, { replace: true });
+  }, [location.pathname, navigate]);
 
   const generateMutation = useMutation({
-    mutationFn: (data: ProspectFormData) =>
-      aiApi.generateEmails({
+    mutationFn: async (data: ProspectFormData): Promise<GenerateResult> => {
+      const shared = {
         prospectName: data.prospectName,
         prospectTitle: data.prospectTitle,
         prospectCompany: data.prospectCompany,
         signal: data.signal || undefined,
         socialProof: data.socialProof || undefined,
-        framework: data.framework,
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
-        campaignId,
-      }),
+      };
+
+      if (data.option === 'sequence') {
+        const res = await aiApi.sequences(shared);
+        return { kind: 'sequence', sequence: res.sequence };
+      }
+
+      const res = await aiApi.generateEmails({ ...shared, framework: data.option, campaignId });
+      return { kind: 'single', content: res.content };
+    },
     onSuccess: (data) => {
-      setResult({ content: data.content, framework: data.framework });
+      setResult(data);
+      void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
     },
   });
+
+  useEffect(() => {
+    if (result && !generateMutation.isPending) {
+      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [result, generateMutation.isPending]);
 
   const handleSubmit = (data: ProspectFormData) => {
     setResult(null);
@@ -77,35 +112,22 @@ export function GeneratePage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      <div className="mb-6 flex items-start justify-between">
+    <div className="max-w-[min(960px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('generate.title')}</h1>
-          <p className="text-sm text-[#85a8ff] mt-1">
-            {t('generate.subtitle')}
-          </p>
+          <h1 className="text-2xl font-bold text-content-primary">{t('title')}</h1>
+          <p className="text-sm text-content-muted mt-1">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
-          <div className="flex-shrink-0 ml-4 text-right">
-            <div
-              className={`text-sm font-medium px-3 py-1.5 rounded-lg ${
-                emailsUsedToday >= demoEmailLimit
-                  ? 'text-red-300'
-                  : 'text-amber-300'
-              }`}
-              style={{
-                background: emailsUsedToday >= demoEmailLimit
-                  ? 'rgba(220, 38, 38, 0.15)'
-                  : 'rgba(217, 119, 6, 0.15)',
-                border: emailsUsedToday >= demoEmailLimit
-                  ? '1px solid rgba(220, 38, 38, 0.3)'
-                  : '1px solid rgba(217, 119, 6, 0.3)',
-              }}
-            >
-              {t('demo.emailsUsed', { used: emailsUsedToday, limit: demoEmailLimit })}
-            </div>
-            <p className="text-xs text-[#4d78ff] mt-1">{t('demo.demoLimit')}</p>
+          <div className="flex-shrink-0 sm:ml-4 sm:text-right">
+            <DemoUsagePill
+              used={emailsUsedToday}
+              limit={demoEmailLimit}
+              className="font-medium"
+              label={t('demoUsage', { used: emailsUsedToday, limit: demoEmailLimit })}
+              hint={t('demoLimit')}
+            />
           </div>
         )}
       </div>
@@ -113,13 +135,13 @@ export function GeneratePage() {
       {campaign && (
         <div
           className="mb-4 rounded-xl px-4 py-3"
-          style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.3)' }}
+          style={{ background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.3)' }}
         >
-          <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
-            {t('generate.campaignContextActive', { name: campaign.name })}
+          <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
+            {t('campaignActive', { name: campaign.name })}
           </p>
-          <p className="text-sm text-[#b9cdff]">
-            {t('generate.campaignContextDesc', { product: campaign.context.productName || t('generate.yourCampaignProduct') })}
+          <p className="text-sm text-content-secondary">
+            {t('campaignDescription', { product: campaign.context.productName || t('campaignDefaultProduct') })}
           </p>
         </div>
       )}
@@ -128,69 +150,56 @@ export function GeneratePage() {
         <div
           className="mb-6 rounded-xl px-4 py-3"
           style={{
-            background: 'rgba(0, 51, 230, 0.12)',
-            border: '1px solid rgba(0, 51, 230, 0.3)',
+            background: 'rgb(var(--brand-600-rgb) / 0.12)',
+            border: '1px solid rgb(var(--brand-600-rgb) / 0.3)',
           }}
         >
-          <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
-            {t('generate.signalContextPrefilled')}
+          <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
+            {t('signalPrefilled')}
           </p>
-          <p className="text-sm text-[#b9cdff]">{locationState.signal.summary}</p>
+          <p className="text-sm text-content-secondary">{locationState.signal.summary}</p>
         </div>
       )}
 
       {generateMutation.error && (
         <div
           className="mb-6 rounded-xl px-4 py-3 text-sm text-red-300"
-          style={{ background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)' }}
+          style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
         >
           {(generateMutation.error as Error).message}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="rounded-2xl p-6" style={CARD_STYLE}>
-          <ProspectForm
-            onSubmit={handleSubmit}
-            isLoading={generateMutation.isPending}
-            defaultValues={defaultValues}
-          />
-        </div>
+      <div className={`${cardClass} rounded-2xl p-6`}>
+        <ProspectForm
+          onSubmit={handleSubmit}
+          isLoading={generateMutation.isPending}
+          defaultValues={defaultValues}
+          autoSubmit={autoRunRef.current}
+        />
+      </div>
 
-        <div>
+      {(generateMutation.isPending || result) && (
+        <div ref={resultRef} className="mt-8">
           {generateMutation.isPending && (
-            <div
-              className="rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3"
-              style={CARD_STYLE}
-            >
+            <div className={`${cardClass} rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3`}>
               <div
                 className="w-8 h-8 rounded-full animate-spin"
-                style={{ border: '3px solid rgba(77, 120, 255, 0.2)', borderTopColor: '#00b4ff' }}
+                style={{ border: '3px solid rgb(var(--brand-rgb) / 0.2)', borderTopColor: '#00b4ff' }}
               />
-              <p className="text-sm text-[#85a8ff]">{t('generate.crafting')}</p>
+              <p className="text-sm text-content-muted">{t('preview.crafting')}</p>
             </div>
           )}
 
           {result && !generateMutation.isPending && (
-            <EmailDraftPreview content={result.content} framework={result.framework} />
-          )}
-
-          {!result && !generateMutation.isPending && (
-            <div
-              className="rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-2 h-full min-h-[200px]"
-              style={{
-                background: 'rgba(3, 11, 26, 0.4)',
-                border: '1px dashed rgba(77, 120, 255, 0.25)',
-              }}
-            >
-              <svg className="w-8 h-8 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-              <p className="text-sm text-[#4d78ff]">{t('generate.placeholderResult')}</p>
-            </div>
+            result.kind === 'sequence' ? (
+              <SequencePreview sequence={result.sequence} />
+            ) : (
+              <EmailDraftPreview content={result.content} />
+            )
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

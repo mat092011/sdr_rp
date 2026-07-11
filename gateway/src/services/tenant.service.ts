@@ -2,6 +2,8 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { encrypt } from './encryption.js';
 import { createAppError } from '../types/index.js';
 import { config } from '../config.js';
+import { validateProviderBaseUrl } from './ai/endpoint-security.js';
+import type { AiProviderId } from './ai/contracts.js';
 
 function mapTenant(t: Record<string, unknown>) {
   return {
@@ -12,7 +14,6 @@ function mapTenant(t: Record<string, unknown>) {
     isActive: t.is_active,
     demoExpiresAt: t.demo_expires_at,
     maxUsers: t.max_users,
-    aiProvider: t.ai_provider,
     settings: t.settings,
     about: t.about ?? null,
     createdAt: t.created_at,
@@ -40,13 +41,11 @@ export interface CreateTenantParams {
   ownerEmail: string;
   ownerName: string;
   maxUsers?: number;
-  aiProvider?: 'openai' | 'gemini' | 'anthropic';
   demoExpiresAt?: string;
 }
 
 export async function createTenant(params: CreateTenantParams) {
-  const { name, slug, plan = 'demo', ownerEmail, ownerName, maxUsers = 5, aiProvider = 'openai' } =
-    params;
+  const { name, slug, plan = 'demo', ownerEmail, ownerName, maxUsers = 5 } = params;
 
   const demoExpiresAt =
     plan === 'demo'
@@ -56,7 +55,7 @@ export async function createTenant(params: CreateTenantParams) {
   // Create tenant
   const { data: tenant, error: tenantError } = await supabaseAdmin
     .from('tenants')
-    .insert({ name, slug, plan, max_users: maxUsers, ai_provider: aiProvider, demo_expires_at: demoExpiresAt })
+    .insert({ name, slug, plan, max_users: maxUsers, demo_expires_at: demoExpiresAt })
     .select()
     .single();
 
@@ -89,6 +88,10 @@ export async function createTenant(params: CreateTenantParams) {
   });
 
   if (userError) {
+    // Roll back both prior steps so a failed users insert leaves no orphaned
+    // tenant row and no orphaned auth user.
+    await supabaseAdmin.from('tenants').delete().eq('id', tenant.id);
+    await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
     throw createAppError('DB_ERROR', userError.message, 500);
   }
 
@@ -114,7 +117,6 @@ export async function updateTenant(
     isActive: boolean;
     demoExpiresAt: string | null;
     maxUsers: number;
-    aiProvider: string;
     settings: Record<string, unknown>;
     about: string | null;
   }>,
@@ -126,7 +128,6 @@ export async function updateTenant(
   if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
   if (updates.demoExpiresAt !== undefined) dbUpdates.demo_expires_at = updates.demoExpiresAt;
   if (updates.maxUsers !== undefined) dbUpdates.max_users = updates.maxUsers;
-  if (updates.aiProvider !== undefined) dbUpdates.ai_provider = updates.aiProvider;
   if (updates.settings !== undefined) dbUpdates.settings = updates.settings;
   if (updates.about !== undefined) dbUpdates.about = updates.about;
 
@@ -153,6 +154,29 @@ export async function listTenantUsers(tenantId: string) {
 }
 
 export async function inviteUser(tenantId: string, email: string, fullName: string, role: string) {
+  const { data: tenantRow, error: tenantErr } = await supabaseAdmin
+    .from('tenants')
+    .select('max_users')
+    .eq('id', tenantId)
+    .single();
+  if (tenantErr) throw createAppError('DB_ERROR', tenantErr.message, 500);
+
+  const { count: seatCount, error: countErr } = await supabaseAdmin
+    .from('users')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId)
+    .not('is_active', 'is', false);
+  if (countErr) throw createAppError('DB_ERROR', countErr.message, 500);
+
+  const maxUsers = (tenantRow as { max_users: number }).max_users;
+  if (seatCount !== null && seatCount >= maxUsers) {
+    throw createAppError(
+      'MAX_USERS_REACHED',
+      `Seat limit reached (${seatCount}/${maxUsers}). Deactivate a user or upgrade the plan.`,
+      403,
+    );
+  }
+
   const { data: authUser, error: authError } =
     await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${config.FRONTEND_URL}/accept-invite`,
@@ -193,17 +217,34 @@ export async function updateUser(
 }
 
 export async function getTenantAiKeyStatus(tenantId: string) {
-  const { data, error } = await supabaseAdmin
-    .from('tenant_ai_keys')
-    .select('openai_key_enc, gemini_key_enc, anthropic_key_enc')
+  const [{ data, error }, { data: apolloData, error: apolloError }] = await Promise.all([
+    supabaseAdmin
+    .from('tenant_ai_provider_credentials')
+    .select('provider, base_url')
     .eq('tenant_id', tenantId)
-    .maybeSingle();
+    .returns<Array<{ provider: AiProviderId; base_url: string | null }>>(),
+    supabaseAdmin.from('tenant_ai_keys').select('apollo_key_enc').eq('tenant_id', tenantId).maybeSingle(),
+  ]);
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
+  if (apolloError) throw createAppError('DB_ERROR', apolloError.message, 500);
+  const rows = data ?? [];
+  const byProvider = new Map(rows.map((row) => [row.provider, row]));
+  const platformOpenAi = !!config.AI_OPENAI_API_KEY;
+  const platformCompatible = !!config.AI_OPENAI_COMPATIBLE_API_KEY ||
+    (config.AI_OPENAI_COMPATIBLE_BASE_URL === 'https://api.openai.com/v1' && platformOpenAi);
   return {
-    openai: !!(data as Record<string, unknown> | null)?.openai_key_enc,
-    gemini: !!(data as Record<string, unknown> | null)?.gemini_key_enc,
-    anthropic: !!(data as Record<string, unknown> | null)?.anthropic_key_enc,
+    providers: (['openai', 'openai-compatible'] as const).map((provider) => {
+      const row = byProvider.get(provider);
+      const platformSet = provider === 'openai' ? platformOpenAi : platformCompatible;
+      return {
+        provider,
+        baseUrl: row?.base_url ?? (provider === 'openai-compatible' ? config.AI_OPENAI_COMPATIBLE_BASE_URL : null),
+        keySet: !!row,
+        source: row ? 'tenant' as const : platformSet ? 'platform' as const : 'missing' as const,
+      };
+    }),
+    apollo: { keySet: !!(apolloData as { apollo_key_enc?: string } | null)?.apollo_key_enc },
   };
 }
 
@@ -275,19 +316,38 @@ export async function assignOrphanedUser(
 
 export async function setTenantAiKeys(
   tenantId: string,
-  keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string },
+  keys: {
+    providers?: Array<{ provider: AiProviderId; apiKey?: string | null; baseUrl?: string | null }>;
+    apolloKey?: string | null;
+  },
 ) {
-  const updates: Record<string, string | null> = {};
-  if (keys.openaiKey !== undefined)
-    updates.openai_key_enc = keys.openaiKey ? encrypt(keys.openaiKey) : null;
-  if (keys.geminiKey !== undefined)
-    updates.gemini_key_enc = keys.geminiKey ? encrypt(keys.geminiKey) : null;
-  if (keys.anthropicKey !== undefined)
-    updates.anthropic_key_enc = keys.anthropicKey ? encrypt(keys.anthropicKey) : null;
+  for (const providerInput of keys.providers ?? []) {
+    if (providerInput.apiKey === undefined) continue;
+    if (providerInput.apiKey === null) {
+      const { error } = await supabaseAdmin.from('tenant_ai_provider_credentials')
+        .delete().eq('tenant_id', tenantId).eq('provider', providerInput.provider);
+      if (error) throw createAppError('DB_ERROR', error.message, 500);
+      continue;
+    }
+    const baseUrl = providerInput.provider === 'openai-compatible'
+      ? await validateProviderBaseUrl(providerInput.baseUrl ?? '')
+      : null;
+    const { error } = await supabaseAdmin.from('tenant_ai_provider_credentials').upsert({
+      tenant_id: tenantId,
+      provider: providerInput.provider,
+      api_key_enc: encrypt(providerInput.apiKey),
+      base_url: baseUrl,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'tenant_id,provider' });
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
+  }
 
-  const { error } = await supabaseAdmin
-    .from('tenant_ai_keys')
-    .upsert({ tenant_id: tenantId, ...updates, updated_at: new Date().toISOString() }, { onConflict: 'tenant_id' });
-
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  if (keys.apolloKey !== undefined) {
+    const { error } = await supabaseAdmin.from('tenant_ai_keys').upsert({
+      tenant_id: tenantId,
+      apollo_key_enc: keys.apolloKey ? encrypt(keys.apolloKey) : null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'tenant_id' });
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
+  }
 }

@@ -1,0 +1,52 @@
+{
+  "$comment": "train-eval skill configuration. NEVER put credentials in this file. Fill them in config.local.json (gitignored), which shallow-merges over this file. The empty credentials fields below are intentional - they are meant to be filled locally for the live instance.",
+  "environments": {
+    "local": {
+      "frontendUrl": "http://localhost:5173",
+      "gatewayUrl": "http://localhost:3001"
+    },
+    "live": {
+      "frontendUrl": "https://neurobound.tech",
+      "gatewayUrl": ""
+    }
+  },
+  "credentials": {
+    "email": "",
+    "password": ""
+  },
+  "defaults": {
+    "environment": "local",
+    "scenario": {
+      "callType": "cold_call",
+      "difficulty": 2,
+      "language": "en"
+    },
+    "prospect": {
+      "name": "Alex Morgan",
+      "title": "VP of Sales",
+      "company": "Prospect Corp"
+    },
+    "voice": "nova"
+  },
+  "thresholds": {
+    "tts": {
+      "ttfbP50WarnMs": 300,
+      "ttfbFailMs": 2500,
+      "minBytes": 1024,
+      "maxProbesPerReply": 2
+    },
+    "chat": {
+      "maxSentencesPerReply": 3,
+      "turnTimeoutMs": 30000
+    }
+  },
+  "safety": {
+    "maxTurnsPerCall": 8,
+    "maxCallsPerPersona": 3,
+    "maxTotalChatRequests": 80,
+    "chatPacingMs": 2500,
+    "coachEnabled": true,
+    "maxCoachRequestsPerRun": 4,
+    "estimatedTokensPerTurn": 2000
+  }
+}

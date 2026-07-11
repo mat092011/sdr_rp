@@ -4,47 +4,49 @@ import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../types';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useCallSession } from './useCallSession';
-import type { CallConfig } from './useCallSession';
+import type { CallConfig, ResumePayload } from './useCallSession';
 import { useBargeIn } from './useBargeIn';
 import { useTtsQueue } from './useTtsQueue';
 import { useStreamingTurn } from './useStreamingTurn';
+import { useOpenerLoading } from './useOpenerLoading';
+import { useBargeInController } from './useBargeInController';
+import { useRecordButtonHandlers } from './useRecordButtonHandlers';
+import { useRealtimeCall } from './realtime/useRealtimeCall';
 import { useTenant } from '../../contexts/TenantContext';
-import { useQuery } from '@tanstack/react-query';
-import { usageApi, campaignApi } from '../../api/gateway';
-import { SetupScreen, CARD_STYLE } from './components/SetupScreen';
-import { TranscriptPanel } from './components/TranscriptPanel';
-import { WarmthMeter } from './components/WarmthMeter';
-import { HoldToRecordButton } from './components/HoldToRecordButton';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { usageApi, campaignApi, aiApi, trainSessionApi } from '../../api/gateway';
+import { qk } from '../../api/queryKeys';
+import { DemoUsagePill } from '../../components/ui';
+import { SetupScreen } from './components/SetupScreen';
+import { CompletedScreen } from './components/CompletedScreen';
+import { ResumeCallBanner } from './components/ResumeCallBanner';
+import { ActiveCallScreen, type InputMode } from './components/ActiveCallScreen';
 
-// Translate error codes emitted by hooks (see useAudioRecorder / useCallSession).
-// Codes: MIC_DENIED, NO_MIC, CALL_NOT_CONFIGURED, GENERIC_ERROR, MIC_UNEXPECTED, MIC_START:<message>
-function useTranslateError() {
-  const { t } = useTranslation();
-  return (msg: string | null | undefined): string | null => {
-    if (!msg) return null;
-    if (msg.startsWith('MIC_START:')) {
-      return t('error.MIC_START', { message: msg.slice('MIC_START:'.length) });
-    }
-    if (['MIC_DENIED', 'NO_MIC', 'CALL_NOT_CONFIGURED', 'GENERIC_ERROR', 'MIC_UNEXPECTED'].includes(msg)) {
-      return t(`error.${msg}`);
-    }
-    return msg;
-  };
-}
+// Map platform language codes → BCP-47 tags for the Web Speech API (rec.lang).
+// Bare 2-letter codes are unreliable for non-English recognition.
+const SPEECH_LANG: Record<string, string> = {
+  en: 'en-US',
+  ru: 'ru-RU',
+  uk: 'uk-UA',
+};
 
-// --- Main Train Page ---
 export function TrainPage() {
+  const { t } = useTranslation('train');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const { t } = useTranslation();
-  const translateError = useTranslateError();
-  const locationState = location.state as { callType?: CallType; difficulty?: Difficulty } | null;
+  const locationState = location.state as {
+    callType?: CallType;
+    difficulty?: Difficulty;
+    resume?: ResumePayload;
+  } | null;
+  const resumePayload = locationState?.resume;
   const campaignId = searchParams.get('campaignId');
   const { isDemo, tenant } = useTenant();
+  const [realtimeFallbackNotice, setRealtimeFallbackNotice] = useState<string | null>(null);
 
   const { data: campaign } = useQuery({
-    queryKey: ['campaign', campaignId],
+    queryKey: qk.campaign(campaignId!),
     queryFn: () => campaignApi.get(campaignId!),
     enabled: !!campaignId,
   });
@@ -63,59 +65,136 @@ export function TrainPage() {
         productDescription: campaign.context.productDescription,
         painPoints: campaign.context.painPoints,
         icp: campaign.context.icp,
+        userNotes: campaign.context.userNotes,
       }
     : undefined;
+
   const {
     session,
     sessionRef,
     error: sessionError,
-    initiateCall,
+    configureSession,
+    resumeSession,
     endCall,
     reset,
     appendUserTurn,
     appendProspectTurn,
+    applyWarmthDelta,
     setProcessing,
     setActive,
     setSessionError,
   } = useCallSession();
-  const { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error: recorderError, startRecording, stopRecording } = useAudioRecorder({
-    lang: session.language ?? 'en-US',
-  });
-  const [isProcessing, setIsProcessing] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isHoldModeRef = useRef(false);
+  const realtimeEnabled = tenant?.settings.features?.realtimeTrain === true
+    && typeof RTCPeerConnection !== 'undefined'
+    && typeof navigator !== 'undefined'
+    && !!navigator.mediaDevices?.getUserMedia;
 
-  const ttsQueue = useTtsQueue(audioRef);
+  // Input mode: 'auto' = hands-free (barge-in + silence auto-stop, button disabled),
+  // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
+  const [inputMode, setInputMode] = useState<InputMode>('auto');
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Fallback live transcription source (used when browser Web Speech is unavailable).
+  const transcribeChunk = useCallback(
+    (blob: Blob) => aiApi.transcribe(blob, sessionRef.current.language).then((r) => r.text),
+    [sessionRef],
+  );
+
+  const {
+    isRecording,
+    isProcessingAudio,
+    audioBlob,
+    transcriptionResult,
+    interimTranscript,
+    error: recorderError,
+    startRecording,
+    stopRecording,
+  } = useAudioRecorder({
+    lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
+    silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
+    transcribeChunk,
+  });
+
+  const ttsQueue = useTtsQueue(audioRef, 'nova', session.persona?.personality, session.difficulty);
 
   const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
-  const { submitStreamingTurn, streamingContent, abortCurrentTurn } = useStreamingTurn(
+  const { submitStreamingTurn, streamOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
     sessionRef,
     mutations,
     ttsQueue,
   );
 
+  const realtime = useRealtimeCall({
+    audioRef,
+    sessionRef,
+    appendUserTurn,
+    appendProspectTurn,
+    applyWarmthDelta,
+    setActive,
+    setProcessing,
+    onFatal: () => setRealtimeFallbackNotice(t('session.realtimeConnectionError')),
+  });
+
+  const { openerLoading, startOpenerLoading, armWatchdog, stopOpenerLoading } = useOpenerLoading(
+    ttsQueue.isPlaying,
+  );
+
   const handleBargeIn = useCallback(() => {
+    // Ignore if user is already recording — re-triggering would reset the in-progress
+    // transcription and discard partials.
+    if (isRecording) return;
     abortCurrentTurn();
     void startRecording();
-  }, [abortCurrentTurn, startRecording]);
+  }, [isRecording, abortCurrentTurn, startRecording]);
 
   const bargeIn = useBargeIn(handleBargeIn);
 
+  const queryClient = useQueryClient();
   const { data: usageSummary } = useQuery({
-    queryKey: ['usage-summary'],
+    queryKey: qk.usageSummary,
     queryFn: () => usageApi.getSummary(),
     enabled: isDemo,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
-  const callsUsedToday = (usageSummary?.today as { callsCompleted?: number } | null)?.callsCompleted ?? 0;
+  const callsUsedToday = (usageSummary?.today as { calls_completed?: number } | null)?.calls_completed ?? 0;
   const demoCallLimit = tenant?.demoLimits?.callsPerDay ?? 2;
 
-  useEffect(() => {
-    if (audioBlob && session.state === 'active') {
-      void handleSubmitTurn(audioBlob, transcriptionResult);
-    }
-  }, [audioBlob]);
+  // Unfinished call draft (persisted live, per phrase) — surfaced as a resume banner on setup.
+  const showResumeQuery = (session.state === 'idle' || session.state === 'setup') && !resumePayload;
+  const { data: activeDraft } = useQuery({
+    queryKey: qk.trainActiveSession,
+    queryFn: () => trainSessionApi.getActiveSession(),
+    enabled: showResumeQuery,
+  });
+  const draft = activeDraft?.session ?? null;
+
+  // Resume an unfinished draft: navigate with a resume payload so the existing resume effect
+  // (and campaign-context gating) picks it up — same path as the report's "Practice now".
+  const handleResumeDraft = () => {
+    if (!draft) return;
+    const path = draft.campaignId ? `/train?campaignId=${draft.campaignId}` : '/train';
+    navigate(path, {
+      state: {
+        resume: {
+          callType: draft.callType,
+          persona: draft.persona,
+          difficulty: draft.difficulty,
+          language: draft.language,
+          transcript: draft.transcript,
+          warmthScore: draft.warmthScore,
+          campaignId: draft.campaignId ?? undefined,
+        } satisfies ResumePayload,
+      },
+    });
+  };
+
+  const handleDiscardDraft = async () => {
+    await trainSessionApi.completeSession().catch(() => {});
+    void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
+  };
 
   const handleSubmitTurn = async (blob: Blob, preTranscript?: string | null) => {
     bargeIn.stopMonitoring();
@@ -127,12 +206,69 @@ export function TrainPage() {
     } finally {
       setIsProcessing(false);
     }
-    // Start barge-in monitoring once state returns to active (TTS queue may still be playing)
-    void bargeIn.startMonitoring();
+    // Barge-in re-arms via the controller once the prospect's TTS finishes.
   };
 
+  // When the recorder yields a blob, submit it as the user's turn.
+  useEffect(() => {
+    if (audioBlob && session.state === 'active') {
+      void handleSubmitTurn(audioBlob, transcriptionResult);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioBlob]);
+
+  // Persist the call after every phrase (rep + prospect both push to transcript) so an
+  // interrupted call can be resumed with full context. Fire-and-forget; never blocks the UI.
+  useEffect(() => {
+    const s = sessionRef.current;
+    if (s.state !== 'active' && s.state !== 'processing') return;
+    if (!s.persona || s.transcript.length === 0) return;
+    void trainSessionApi
+      .saveSession({
+        callType: s.callType ?? 'cold_call',
+        persona: s.persona,
+        language: s.language,
+        difficulty: s.difficulty,
+        transcript: s.transcript,
+        warmthScore: s.warmthScore,
+        turnIndex: s.turnIndex,
+        campaignId: s.campaignId,
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.transcript]);
+
+  // Arm/disarm hands-free barge-in based on the current call/recording state.
+  useBargeInController({
+    inputMode: realtime.isRealtimeActive ? 'hold' : inputMode,
+    sessionState: session.state,
+    isRecording,
+    isProcessing,
+    isPlaying: ttsQueue.isPlaying,
+    bargeIn,
+  });
+
+  const { onPointerDown, onPointerUp } = useRecordButtonHandlers({
+    inputMode,
+    isRecording,
+    bargeIn,
+    startRecording,
+    stopRecording,
+  });
+
   const handleEndCall = () => {
+    // Tear down all live audio so the user can't be pulled back into the call.
+    bargeIn.stopMonitoring();
+    abortCurrentTurn();
+    if (isRecording) stopRecording();
+    ttsQueue.reset();
+    const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
+    stopOpenerLoading();
     endCall();
+    // Finalize the persisted draft so it no longer surfaces as resumable.
+    void trainSessionApi.completeSession(realtimeUsage).catch(() => {});
+    void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+    void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
   };
 
   const handleGoToReport = () => {
@@ -143,31 +279,80 @@ export function TrainPage() {
           transcript: session.transcript,
           warmthFinal: session.warmthScore,
           startedAt: session.startedAt,
+          campaignId: session.campaignId ?? campaignId ?? undefined,
+          persona: session.persona,
+          difficulty: session.difficulty,
+          language: session.language,
         },
       },
     });
   };
+
+  const handleStart = async (config: CallConfig) => {
+    setIsProcessing(true);
+    setRealtimeFallbackNotice(null);
+    let usedRealtime = false;
+    try {
+      configureSession(config);
+      if (realtimeEnabled) {
+        try {
+          await realtime.start(config);
+          usedRealtime = true;
+          return;
+        } catch {
+          realtime.stop();
+          setRealtimeFallbackNotice(t('session.realtimeFallback'));
+        }
+      }
+      startOpenerLoading();
+      await streamOpener(config);
+    } catch {
+      // error shown via sessionError
+      stopOpenerLoading();
+    } finally {
+      setIsProcessing(false);
+      // Safety net: if TTS never yields audio, don't leave the loader spinning.
+      if (!usedRealtime) armWatchdog();
+    }
+  };
+
+  // Resume from a report's "Practice now": seed the prior transcript and jump straight into an
+  // active call. Gated on the campaign query so campaignContext is ready when resuming a
+  // campaign-based call. Runs once — resumeSession flips state off 'idle'.
+  useEffect(() => {
+    if (!resumePayload || session.state !== 'idle') return;
+    if (resumePayload.campaignId && !campaign) return;
+    resumeSession(resumePayload, campaignContext);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumePayload, session.state, campaign]);
+
+  if (session.state === 'idle' && resumePayload) {
+    // Brief gap while the resume effect runs (or campaign context loads).
+    return null;
+  }
 
   if (session.state === 'idle' || session.state === 'setup') {
     return (
       <>
         {isDemo && (
           <div className="max-w-2xl mx-auto px-4 pt-4">
-            <div
-              className={`text-sm px-3 py-2 rounded-lg ${
-                callsUsedToday >= demoCallLimit ? 'text-red-300' : 'text-amber-300'
-              }`}
-              style={{
-                background: callsUsedToday >= demoCallLimit
-                  ? 'rgba(220, 38, 38, 0.15)'
-                  : 'rgba(217, 119, 6, 0.15)',
-                border: callsUsedToday >= demoCallLimit
-                  ? '1px solid rgba(220, 38, 38, 0.3)'
-                  : '1px solid rgba(217, 119, 6, 0.3)',
-              }}
-            >
-              {t('demo.callsUsed', { used: callsUsedToday, limit: demoCallLimit })}
-            </div>
+            <DemoUsagePill
+              used={callsUsedToday}
+              limit={demoCallLimit}
+              label={t('demoUsage', { used: callsUsedToday, limit: demoCallLimit })}
+            />
+          </div>
+        )}
+        {draft && (
+          <div className="max-w-2xl mx-auto px-4 pt-4">
+            <ResumeCallBanner
+              callTypeLabel={t(`callTypes.${draft.callType}`, {
+                defaultValue: draft.callType.replace(/_/g, ' '),
+              })}
+              turnCount={draft.transcript.length}
+              onResume={handleResumeDraft}
+              onDiscard={handleDiscardDraft}
+            />
           </div>
         )}
         <SetupScreen
@@ -176,164 +361,53 @@ export function TrainPage() {
           initialDifficulty={locationState?.difficulty}
           campaignName={campaign?.name}
           campaignContext={campaignContext}
-          onStart={async (config: CallConfig) => {
-          setIsProcessing(true);
-          try {
-            const result = await initiateCall(config);
-            ttsQueue.enqueue(result.prospectResponse);
-            void bargeIn.startMonitoring();
-          } catch {
-            // error shown via sessionError
-          } finally {
-            setIsProcessing(false);
-          }
-        }} />
+          campaignId={campaignId ?? undefined}
+          onStart={handleStart}
+        />
       </>
     );
   }
 
   if (session.state === 'completed') {
     return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center">
-        <div
-          className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-          style={{ background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.3)' }}
-        >
-          <svg className="w-8 h-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <h2 className="text-xl font-bold text-[#f0f4ff] mb-2">{t('train.callEnded')}</h2>
-        <p className="text-sm text-[#85a8ff] mb-6">
-          {t('train.callSummary', { turns: session.transcript.length, warmth: session.warmthScore.toFixed(1) })}
-        </p>
-        <div className="flex gap-3 justify-center">
-          <button
-            onClick={reset}
-            className="px-4 py-2 text-sm font-medium text-[#85a8ff] rounded-lg transition-all"
-            style={{ background: 'rgba(77, 120, 255, 0.1)', border: '1px solid rgba(77, 120, 255, 0.2)' }}
-          >
-            {t('train.newCall')}
-          </button>
-          <button
-            onClick={handleGoToReport}
-            className="px-4 py-2 text-sm font-medium text-white rounded-lg transition-all"
-            style={{
-              background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-              boxShadow: '0 4px 16px rgba(0, 51, 230, 0.3)',
-            }}
-          >
-            {t('train.viewReport')}
-          </button>
-        </div>
-      </div>
+      <CompletedScreen
+        turnCount={session.transcript.length}
+        warmthScore={session.warmthScore}
+        onNewCall={reset}
+        onViewReport={handleGoToReport}
+      />
     );
   }
 
-  // Active / processing call
-  const isProcessingState = session.state === 'processing' || isProcessing || isProcessingAudio;
-  const errorMessage = translateError(sessionError) ?? translateError(recorderError);
+  // Active / processing call. openerLoading keeps the loader up through the gap between the
+  // opener text finishing and its TTS audio actually playing.
+  const hideOpenerText = openerLoading && !ttsQueue.isPlaying;
+  const isProcessingState =
+    session.state === 'processing' || isProcessing || isProcessingAudio || hideOpenerText;
+  const callTypeLabel = session.callType
+    ? t(`callTypes.${session.callType}`, { defaultValue: session.callType.replace(/_/g, ' ') })
+    : '';
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-sm font-semibold text-[#f0f4ff]">
-            {session.persona?.name} — {session.persona?.title}, {session.persona?.company}
-          </h2>
-          <p className="text-xs text-[#85a8ff]">
-            {session.callType ? t(`callType.${session.callType}`) : ''}
-          </p>
-        </div>
-        <button
-          onClick={handleEndCall}
-          className="px-3 py-1.5 text-xs font-medium text-red-400 rounded-lg transition-colors hover:text-red-300"
-          style={{ border: '1px solid rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.08)' }}
-        >
-          {t('train.endCall')}
-        </button>
-      </div>
-
-      {/* Warmth meter */}
-      <div className="mb-4">
-        <WarmthMeter score={session.warmthScore} />
-      </div>
-
-      {/* Error */}
-      {errorMessage && (
-        <div
-          className="mb-4 rounded-lg px-3 py-2 text-sm text-red-300"
-          style={{ background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)' }}
-        >
-          {errorMessage}
-        </div>
-      )}
-
-      {/* Transcript */}
-      <div
-        className="rounded-2xl flex flex-col min-h-[400px] max-h-[500px] mb-6 overflow-hidden"
-        style={CARD_STYLE}
-      >
-        <div
-          className="px-4 py-3"
-          style={{ borderBottom: '1px solid rgba(77, 120, 255, 0.12)', background: 'rgba(3, 11, 26, 0.4)' }}
-        >
-          <span className="text-xs font-medium text-[#85a8ff]">{t('train.transcript')}</span>
-        </div>
-        <TranscriptPanel
-          transcript={session.transcript}
-          streamingContent={streamingContent || undefined}
-          interimTranscript={isRecording ? interimTranscript : undefined}
-        />
-      </div>
-
-      {/* Controls */}
-      <div className="flex flex-col items-center gap-3">
-        <HoldToRecordButton
-          onPointerDown={() => {
-            if (isRecording) {
-              // tap-to-stop (toggle mode)
-              if (holdTimerRef.current) {
-                clearTimeout(holdTimerRef.current);
-                holdTimerRef.current = null;
-              }
-              stopRecording();
-              return;
-            }
-            isHoldModeRef.current = false;
-            void startRecording();
-            holdTimerRef.current = setTimeout(() => {
-              isHoldModeRef.current = true;
-            }, 300);
-          }}
-          onPointerUp={() => {
-            if (holdTimerRef.current) {
-              clearTimeout(holdTimerRef.current);
-              holdTimerRef.current = null;
-            }
-            if (isHoldModeRef.current) {
-              // held long enough → stop on release
-              stopRecording();
-            }
-            // else: tap mode, keep recording until next tap
-          }}
-          isRecording={isRecording}
-          isProcessing={isProcessingState}
-          disabled={isProcessingState}
-        />
-        <p className="text-xs text-[#4d78ff]">
-          {isProcessingState
-            ? session.transcript.length === 0
-              ? t('train.prospectAnswering')
-              : t('train.processingResponse')
-            : isRecording
-            ? t('train.recording')
-            : t('train.holdToSpeak')}
-        </p>
-      </div>
-
-      <audio ref={audioRef} className="hidden" />
-    </div>
+    <ActiveCallScreen
+      persona={session.persona}
+      callTypeLabel={callTypeLabel}
+      warmthScore={session.warmthScore}
+      transcript={session.transcript}
+      streamingContent={realtime.isRealtimeActive ? realtime.streamingContent : streamingContent}
+      interimTranscript={interimTranscript}
+      isRecording={isRecording}
+      hideOpenerText={hideOpenerText}
+      isProcessingState={isProcessingState}
+      inputMode={realtime.isRealtimeActive ? 'auto' : inputMode}
+      setInputMode={setInputMode}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      errorMessage={realtimeFallbackNotice ?? sessionError ?? recorderError}
+      onEndCall={handleEndCall}
+      audioRef={audioRef}
+      isResumed={!!resumePayload}
+      handsFreeOnly={realtime.isRealtimeActive}
+    />
   );
 }

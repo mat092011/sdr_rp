@@ -7,7 +7,7 @@ const CHECK = (
 );
 
 const CROSS = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(133,168,255,0.25)" strokeWidth="2" strokeLinecap="round">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--text-muted) / 0.25)" strokeWidth="2" strokeLinecap="round">
     <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
   </svg>
 );
@@ -29,23 +29,23 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
       <div style={{
         borderRadius: 20,
         background: plan.highlight
-          ? 'linear-gradient(160deg, rgba(0,51,230,0.22) 0%, rgba(0,180,255,0.08) 100%)'
-          : 'rgba(8,16,48,0.55)',
+          ? 'linear-gradient(160deg, rgb(var(--brand-600-rgb) / 0.22) 0%, rgba(0,180,255,0.08) 100%)'
+          : 'rgb(var(--surface-card) / 0.55)',
         border: plan.highlight
           ? '1px solid rgba(0,100,255,0.5)'
-          : '1px solid rgba(77,120,255,0.12)',
+          : '1px solid rgb(var(--brand-rgb) / 0.12)',
         padding: '2rem',
         position: 'relative',
-        boxShadow: plan.highlight ? '0 0 60px rgba(0,51,230,0.18)' : 'none',
+        boxShadow: plan.highlight ? '0 0 60px rgb(var(--brand-600-rgb) / 0.18)' : 'none',
       }}>
         {plan.badge && (
           <div style={{
             position: 'absolute', top: -14, left: '50%', transform: 'translateX(-50%)',
-            background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+            background: 'var(--brand-gradient)',
             color: 'white', fontSize: '0.72rem', fontFamily: 'Outfit, sans-serif',
             fontWeight: 600, padding: '0.25rem 0.9rem', borderRadius: 999,
             letterSpacing: '0.06em', textTransform: 'uppercase',
-            boxShadow: '0 0 20px rgba(0,51,230,0.4)',
+            boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.4)',
             whiteSpace: 'nowrap',
           }}>
             {plan.badge}
@@ -53,18 +53,18 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
         )}
 
         <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.1rem', color: '#f0f4ff', marginBottom: '0.4rem' }}>
+          <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.1rem', color: 'rgb(var(--text-primary))', marginBottom: '0.4rem' }}>
             {plan.name}
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: '0.75rem' }}>
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '2.75rem', color: '#f0f4ff', letterSpacing: '-0.03em' }}>
+            <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '2.75rem', color: 'rgb(var(--text-primary))', letterSpacing: '-0.03em' }}>
               {plan.price}
             </span>
             {plan.period && (
-              <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: '#85a8ff' }}>{plan.period}</span>
+              <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: 'rgb(var(--text-muted))' }}>{plan.period}</span>
             )}
           </div>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: '#b0c8ff', lineHeight: 1.6, margin: 0 }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: 'rgb(var(--text-muted))', lineHeight: 1.6, margin: 0 }}>
             {plan.description}
           </p>
         </div>
@@ -77,23 +77,23 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
             cursor: 'pointer', marginBottom: '1.75rem',
             border: 'none', transition: 'all 0.2s ease',
             background: plan.highlight
-              ? 'linear-gradient(135deg, #0033e6, #0066ff)'
-              : 'rgba(77,120,255,0.1)',
-            color: plan.highlight ? 'white' : '#85a8ff',
-            boxShadow: plan.highlight ? '0 0 30px rgba(0,51,230,0.35)' : 'none',
-            outline: plan.highlight ? 'none' : '1px solid rgba(77,120,255,0.2)',
+              ? 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0066ff)'
+              : 'rgb(var(--brand-rgb) / 0.1)',
+            color: plan.highlight ? 'white' : 'rgb(var(--text-muted))',
+            boxShadow: plan.highlight ? '0 0 30px rgb(var(--brand-600-rgb) / 0.35)' : 'none',
+            outline: plan.highlight ? 'none' : '1px solid rgb(var(--brand-rgb) / 0.2)',
           }}
           onMouseEnter={e => {
             const el = e.currentTarget as HTMLElement;
             el.style.transform = 'translateY(-2px)';
-            if (plan.highlight) el.style.boxShadow = '0 0 50px rgba(0,51,230,0.5)';
-            else { el.style.background = 'rgba(77,120,255,0.18)'; el.style.color = '#f0f4ff'; }
+            if (plan.highlight) el.style.boxShadow = '0 0 50px rgb(var(--brand-600-rgb) / 0.5)';
+            else { el.style.background = 'rgb(var(--brand-rgb) / 0.18)'; el.style.color = 'rgb(var(--text-primary))'; }
           }}
           onMouseLeave={e => {
             const el = e.currentTarget as HTMLElement;
             el.style.transform = 'none';
-            if (plan.highlight) el.style.boxShadow = '0 0 30px rgba(0,51,230,0.35)';
-            else { el.style.background = 'rgba(77,120,255,0.1)'; el.style.color = '#85a8ff'; }
+            if (plan.highlight) el.style.boxShadow = '0 0 30px rgb(var(--brand-600-rgb) / 0.35)';
+            else { el.style.background = 'rgb(var(--brand-rgb) / 0.1)'; el.style.color = 'rgb(var(--text-muted))'; }
           }}
         >
           {plan.cta}
@@ -105,10 +105,10 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
               <span style={{ flexShrink: 0 }}>{f.included ? CHECK : CROSS}</span>
               <span style={{
                 fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem',
-                color: f.included ? '#d0e0ff' : 'rgba(133,168,255,0.45)',
+                color: f.included ? 'rgb(var(--text-secondary))' : 'rgb(var(--text-muted) / 0.45)',
               }}>
                 {f.label}
-                {f.note && <span style={{ color: 'rgba(133,168,255,0.45)', fontSize: '0.78rem', marginLeft: 6 }}>({f.note})</span>}
+                {f.note && <span style={{ color: 'rgb(var(--text-muted) / 0.45)', fontSize: '0.78rem', marginLeft: 6 }}>({f.note})</span>}
               </span>
             </div>
           ))}

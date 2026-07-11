@@ -1,0 +1,77 @@
+{
+  "title": "Account",
+  "back": "Back",
+  "loading": "Loading...",
+  "profileSection": "Profile",
+  "fields": {
+    "email": "Email",
+    "role": "Role",
+    "workspace": "Workspace",
+    "joined": "Joined",
+    "fullName": "Full name",
+    "fullNamePlaceholder": "Your name"
+  },
+  "name": {
+    "emptyError": "Name cannot be empty.",
+    "updateError": "Failed to update name.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "empty": "—"
+  },
+  "aboutMe": {
+    "title": "About me",
+    "placeholder": "Tell your team a bit about yourself, your role, what you sell...",
+    "empty": "No bio yet.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "error": "Failed to save."
+  },
+  "aboutOrg": {
+    "title": "About organisation",
+    "placeholder": "Describe your company, product, ICP, value proposition...",
+    "empty": "No organisation description yet.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "error": "Failed to save."
+  },
+  "password": {
+    "title": "Password",
+    "newPlaceholder": "New password",
+    "confirmPlaceholder": "Confirm new password",
+    "errors": {
+      "tooShort": "Password must be at least 8 characters.",
+      "mismatch": "Passwords do not match."
+    },
+    "success": "Password updated.",
+    "update": "Update password",
+    "cancel": "Cancel",
+    "change": "Change",
+    "masked": "••••••••"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "language": "Interface language",
+    "languageHint": "Language for the {{brand}} interface.",
+    "theme": "Appearance",
+    "themeHint": "Switch between light and dark mode."
+  },
+  "danger": {
+    "title": "Danger zone",
+    "lead": "Delete account",
+    "description": "Permanently remove your account and all data.",
+    "delete": "Delete",
+    "warningTitle": "This cannot be undone.",
+    "warningBody": "Your account, usage history, and access will be permanently deleted.",
+    "warningType": "Type DELETE to confirm.",
+    "placeholder": "Type DELETE to confirm",
+    "confirm": "Permanently delete",
+    "confirming": "Deleting…",
+    "cancel": "Cancel"
+  }
+}

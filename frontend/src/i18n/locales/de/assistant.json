@@ -1,0 +1,11 @@
+{
+  "launcher": { "label": "Sprachassistent", "tooltip": "Sprachassistent öffnen (Strg+Leertaste)" },
+  "status": { "idle": "Bereit", "connecting": "Verbindung wird hergestellt...", "listening": "Hört zu...", "thinking": "Denkt nach...", "speaking": "Spricht...", "docked": "Assistent ist aktiv", "error": "Ein Fehler ist aufgetreten" },
+  "mode": { "text": "Text", "voice": "Sprache", "toggleLabel": "Assistent-Modus" },
+  "overlay": { "close": "Sprachassistent schließen" },
+  "dock": { "expand": "Zurück zum Assistenten" },
+  "actions": { "navigate": "Seite wird geöffnet", "get_context": "Kontext wird geprüft", "create_campaign": "Kampagne wird erstellt", "start_call_simulation": "Anrufsimulation wird gestartet", "generate_email": "E-Mail-Generierung wird vorbereitet", "run_research": "Recherche wird vorbereitet", "search_web": "Web wird durchsucht" },
+  "error": { "unavailable": "Sprachassistent ist derzeit nicht verfügbar.", "micDenied": "Mikrofonzugriff ist erforderlich, um den Sprachassistenten zu verwenden.", "generic": "Sprachassistent kann nicht gestartet werden. Bitte versuchen Sie es erneut.", "reconnect": "Sprachverbindung wurde unterbrochen." },
+  "input": { "placeholder": "Fragen Sie den Assistenten...", "send": "Senden" },
+  "notice": { "textFallback": "Sprache nicht verfügbar - Fortsetzung im Textmodus." }
+}

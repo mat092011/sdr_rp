@@ -1,35 +1,8 @@
 import { useState, useRef, useCallback } from 'react';
 import { trimSilence } from './audioUtils';
-
-const SILENCE_RMS_THRESHOLD = 0.015;
-const SILENCE_CHECK_INTERVAL_MS = 100;
-const MIN_RECORDING_BEFORE_SILENCE_MS = 500;
-
-interface SpeechRecognitionResult {
-  isFinal: boolean;
-  [index: number]: { transcript: string } | undefined;
-}
-interface SpeechRecognitionResultList {
-  length: number;
-  [index: number]: SpeechRecognitionResult | undefined;
-}
-interface SpeechRecognitionEventLike extends Event {
-  resultIndex: number;
-  results: SpeechRecognitionResultList;
-}
-interface SpeechRecognitionLike extends EventTarget {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((ev: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((ev: Event) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-}
-interface SpeechRecognitionCtor {
-  new(): SpeechRecognitionLike;
-}
+import { useWebSpeech } from './recording/useWebSpeech';
+import { useSilenceDetector } from './recording/useSilenceDetector';
+import { useWhisperInterim } from './recording/useWhisperInterim';
 
 interface AudioRecorderState {
   isRecording: boolean;
@@ -38,6 +11,7 @@ interface AudioRecorderState {
   transcriptionResult: string | null;
   interimTranscript: string;
   error: string | null;
+  speechStatus: string | null;
 }
 
 interface AudioRecorderActions {
@@ -45,10 +19,25 @@ interface AudioRecorderActions {
   stopRecording: () => void;
 }
 
+/**
+ * Captures mic audio and produces a final blob + best-effort live transcript. It composes three
+ * independent subsystems over a single MediaRecorder:
+ *  - {@link useWebSpeech}      — primary client-side transcription (low latency)
+ *  - {@link useWhisperInterim} — server-side fallback when Web Speech yields nothing
+ *  - {@link useSilenceDetector} — auto-stop after a quiet gap (auto mode only)
+ */
 export function useAudioRecorder(
-  options: { silenceTimeoutMs?: number; lang?: string } = {},
+  options: {
+    // silenceTimeoutMs null/0/undefined → no silence auto-stop (walkie/hold modes).
+    silenceTimeoutMs?: number | null;
+    lang?: string;
+    // Fallback live transcription: when Web Speech yields nothing (e.g. network-blocked),
+    // the growing audio is sent here every ~interimMs to show live-ish interim text.
+    transcribeChunk?: (blob: Blob) => Promise<string>;
+    interimMs?: number;
+  } = {},
 ): AudioRecorderState & AudioRecorderActions {
-  const { silenceTimeoutMs = 2000, lang = 'en-US' } = options;
+  const { silenceTimeoutMs = 1200, lang = 'en-US', transcribeChunk, interimMs = 1200 } = options;
 
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessingAudio, setIsProcessingAudio] = useState(false);
@@ -56,59 +45,46 @@ export function useAudioRecorder(
   const [transcriptionResult, setTranscriptionResult] = useState<string | null>(null);
   const [interimTranscript, setInterimTranscript] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  // Diagnostic: last Web Speech recognition state/error (null = working or idle).
+  const [speechStatus, setSpeechStatus] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
+  const mimeTypeRef = useRef<string>('audio/webm');
 
-  const silenceCtxRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const silenceIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastSpeechAtRef = useRef<number>(0);
-  const recordingStartedAtRef = useRef<number>(0);
+  const isActive = useCallback(() => mediaRecorderRef.current?.state === 'recording', []);
 
-  const speechRecRef = useRef<SpeechRecognitionLike | null>(null);
-  const speechTranscriptRef = useRef<string>('');
-
-  const cleanupSilenceDetection = useCallback(() => {
-    if (silenceIntervalRef.current !== null) {
-      clearInterval(silenceIntervalRef.current);
-      silenceIntervalRef.current = null;
-    }
-    analyserRef.current = null;
-    silenceCtxRef.current?.close().catch(() => {});
-    silenceCtxRef.current = null;
-  }, []);
-
-  const stopSpeechRecognition = useCallback(() => {
-    if (speechRecRef.current) {
-      speechRecRef.current.onresult = null;
-      speechRecRef.current.onerror = null;
-      speechRecRef.current.onend = null;
-      try { speechRecRef.current.stop(); } catch { /* ignore */ }
-      speechRecRef.current = null;
-    }
-  }, []);
+  const webSpeech = useWebSpeech({
+    onInterim: setInterimTranscript,
+    onStatus: setSpeechStatus,
+    isActive,
+  });
+  const silenceDetector = useSilenceDetector();
+  const whisperInterim = useWhisperInterim();
 
   const stopRecording = useCallback(() => {
-    cleanupSilenceDetection();
-    stopSpeechRecognition();
+    silenceDetector.stop();
+    webSpeech.stop();
+    whisperInterim.stop();
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
-  }, [cleanupSilenceDetection, stopSpeechRecognition]);
+  }, [silenceDetector, webSpeech, whisperInterim]);
 
   const startRecording = useCallback(async () => {
     setError(null);
     setAudioBlob(null);
     setTranscriptionResult(null);
     setInterimTranscript('');
-    speechTranscriptRef.current = '';
+    setSpeechStatus(null);
     chunksRef.current = [];
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      });
       streamRef.current = stream;
 
       const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
@@ -116,6 +92,7 @@ export function useAudioRecorder(
         : MediaRecorder.isTypeSupported('audio/webm')
         ? 'audio/webm'
         : '';
+      mimeTypeRef.current = mimeType || 'audio/webm';
 
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       mediaRecorderRef.current = recorder;
@@ -125,18 +102,25 @@ export function useAudioRecorder(
       };
 
       recorder.onstop = () => {
-        const rawBlob = new Blob(chunksRef.current, { type: mimeType || 'audio/webm' });
+        whisperInterim.stop();
+        const rawBlob = new Blob(chunksRef.current, { type: mimeTypeRef.current });
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
 
-        const capturedTranscript = speechTranscriptRef.current.trim() || null;
+        const capturedTranscript = webSpeech.transcriptRef.current.trim() || null;
         setInterimTranscript('');
         setTranscriptionResult(capturedTranscript);
 
+        // Web Speech already produced a transcript → Whisper is skipped downstream, so
+        // skip silence trimming (audio decode) entirely and submit immediately. The raw
+        // blob is unused since preTranscript wins in submitStreamingTurn.
+        if (capturedTranscript) {
+          setAudioBlob(rawBlob);
+          return;
+        }
+
         setIsProcessingAudio(true);
-        const timeout = new Promise<Blob>((resolve) =>
-          setTimeout(() => resolve(rawBlob), 3000),
-        );
+        const timeout = new Promise<Blob>((resolve) => setTimeout(() => resolve(rawBlob), 3000));
         void Promise.race([trimSilence(rawBlob).catch(() => rawBlob), timeout]).then((blob) => {
           setIsProcessingAudio(false);
           setAudioBlob(blob);
@@ -146,74 +130,28 @@ export function useAudioRecorder(
       recorder.start(100);
       setIsRecording(true);
 
-      // Web Speech API — client-side transcription (Whisper fallback if unsupported/empty)
-      const win = window as unknown as { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor };
-      const SpeechRecognitionClass = win.SpeechRecognition ?? win.webkitSpeechRecognition;
-      if (SpeechRecognitionClass) {
-        const rec = new SpeechRecognitionClass();
-        rec.lang = lang;
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.onresult = (event: SpeechRecognitionEventLike) => {
-          let interim = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const result = event.results[i];
-            if (!result) continue;
-            if (result.isFinal) {
-              speechTranscriptRef.current += (speechTranscriptRef.current ? ' ' : '') +
-                (result[0]?.transcript ?? '');
-            } else {
-              interim += result[0]?.transcript ?? '';
-            }
-          }
-          setInterimTranscript(
-            (speechTranscriptRef.current ? speechTranscriptRef.current + ' ' : '') + interim,
-          );
-        };
-        rec.onerror = () => { /* silent — Whisper will handle */ };
-        rec.onend = () => {
-          // Restart if still recording (browser stops recognition on silence)
-          if (mediaRecorderRef.current?.state === 'recording') {
-            try { rec.start(); } catch { /* ignore */ }
-          }
-        };
-        try { rec.start(); } catch { /* ignore */ }
-        speechRecRef.current = rec;
+      // Primary client-side transcription (Whisper fallback if unsupported/empty).
+      webSpeech.start(lang);
+
+      // Chunked-Whisper interim fallback — live-ish text when Web Speech yields nothing.
+      if (transcribeChunk) {
+        whisperInterim.start({
+          buildBlob: () =>
+            chunksRef.current.length > 0
+              ? new Blob(chunksRef.current.slice(), { type: mimeTypeRef.current })
+              : null,
+          transcribe: transcribeChunk,
+          isSpeechWorking: () => webSpeech.isWorkingRef.current,
+          isActive,
+          onText: setInterimTranscript,
+          interimMs,
+        });
       }
 
-      // Silence detection via AnalyserNode
-      const silenceCtx = new AudioContext();
-      silenceCtxRef.current = silenceCtx;
-      const source = silenceCtx.createMediaStreamSource(stream);
-      const analyser = silenceCtx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyserRef.current = analyser;
-
-      const data = new Float32Array(analyser.fftSize);
-      recordingStartedAtRef.current = Date.now();
-      lastSpeechAtRef.current = Date.now();
-
-      silenceIntervalRef.current = setInterval(() => {
-        const an = analyserRef.current;
-        if (!an) return;
-
-        an.getFloatTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
-        const rms = Math.sqrt(sum / data.length);
-
-        if (rms > SILENCE_RMS_THRESHOLD) {
-          lastSpeechAtRef.current = Date.now();
-        }
-
-        const elapsed = Date.now() - recordingStartedAtRef.current;
-        const silenceDuration = Date.now() - lastSpeechAtRef.current;
-
-        if (elapsed > MIN_RECORDING_BEFORE_SILENCE_MS && silenceDuration >= silenceTimeoutMs) {
-          stopRecording();
-        }
-      }, SILENCE_CHECK_INTERVAL_MS);
+      // Silence auto-stop — only in auto mode (positive timeout).
+      if (silenceTimeoutMs && silenceTimeoutMs > 0) {
+        silenceDetector.start(stream, silenceTimeoutMs, stopRecording);
+      }
     } catch (err) {
       if (err instanceof DOMException) {
         if (err.name === 'NotAllowedError') {
@@ -227,7 +165,17 @@ export function useAudioRecorder(
         setError('MIC_UNEXPECTED');
       }
     }
-  }, [silenceTimeoutMs, lang, stopRecording]);
+  }, [silenceTimeoutMs, lang, transcribeChunk, interimMs, isActive, webSpeech, silenceDetector, whisperInterim, stopRecording]);
 
-  return { isRecording, isProcessingAudio, audioBlob, transcriptionResult, interimTranscript, error, startRecording, stopRecording };
+  return {
+    isRecording,
+    isProcessingAudio,
+    audioBlob,
+    transcriptionResult,
+    interimTranscript,
+    error,
+    speechStatus,
+    startRecording,
+    stopRecording,
+  };
 }

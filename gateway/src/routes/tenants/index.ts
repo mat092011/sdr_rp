@@ -5,6 +5,9 @@ import * as tenantService from '../../services/tenant.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import { ROLES, assignableRoles, hasRole } from '../../lib/roles.js';
 import { requireRole, requireSameTenant } from '../../plugins/guards.js';
+import { userCache } from '../../plugins/auth.plugin.js';
+import { tenantCache } from '../../plugins/tenant.plugin.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import type { UserRole } from '../../types/index.js';
 
 const createTenantSchema = z.object({
@@ -18,7 +21,6 @@ const createTenantSchema = z.object({
   ownerEmail: z.string().email(),
   ownerName: z.string().min(2),
   maxUsers: z.number().int().min(1).default(5),
-  aiProvider: z.enum(['openai', 'gemini', 'anthropic']).default('openai'),
   demoExpiresAt: z.string().datetime().optional(),
 });
 
@@ -29,7 +31,6 @@ const updateTenantSchema = z.object({
   isActive: z.boolean().optional(),
   demoExpiresAt: z.string().datetime().nullable().optional(),
   maxUsers: z.number().int().min(1).optional(),
-  aiProvider: z.enum(['openai', 'gemini', 'anthropic']).optional(),
   settings: z.record(z.unknown()).optional(),
   about: z.string().max(2000).nullable().optional(),
 });
@@ -67,6 +68,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
 
     if (error) throw createAppError('DB_ERROR', 'Failed to update organisation', 500);
 
+    tenantCache.delete(request.user.tenantId);
     return reply.send({ success: true });
   });
 
@@ -75,6 +77,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     const { id } = request.params as { id: string };
     const body = updateTenantSchema.parse(request.body);
     const tenant = await tenantService.updateTenant(id, body);
+    tenantCache.delete(id);
     return reply.send(tenant);
   });
 }
@@ -125,6 +128,7 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
 
     const updates = schema.parse(request.body);
     const user = await tenantService.updateUser(id, userId, updates);
+    userCache.delete(userId);
     return reply.send(user);
   });
 }
@@ -134,7 +138,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
   fastify.get('/users/me', async (request, reply) => {
     const { data } = await supabaseAdmin
       .from('users')
-      .select('id, tenant_id, email, full_name, role, about_me, created_at')
+      .select('id, tenant_id, email, full_name, role, about_me, language, created_at')
       .eq('id', request.user.id)
       .single();
 
@@ -146,6 +150,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: request.user.tenantId,
       fullName: row?.full_name ?? null,
       aboutMe: row?.about_me ?? null,
+      language: row?.language ?? 'en',
       createdAt: row?.created_at ?? null,
     });
   });
@@ -155,18 +160,20 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
     const schema = z.object({
       fullName: z.string().min(1).max(100).optional(),
       aboutMe: z.string().max(2000).nullable().optional(),
+      language: z.enum(['en', 'de', 'ru', 'uk']).optional(),
     });
-    const { fullName, aboutMe } = schema.parse(request.body);
+    const { fullName, aboutMe, language } = schema.parse(request.body);
 
     const updates: Record<string, unknown> = {};
     if (fullName !== undefined) updates.full_name = fullName;
     if (aboutMe !== undefined) updates.about_me = aboutMe;
+    if (language !== undefined) updates.language = language;
 
     const { data, error } = await supabaseAdmin
       .from('users')
       .update(updates)
       .eq('id', request.user.id)
-      .select('id, tenant_id, email, full_name, role, about_me, created_at')
+      .select('id, tenant_id, email, full_name, role, about_me, language, created_at')
       .single();
 
     if (error) throw createAppError('DB_ERROR', 'Failed to update profile', 500);
@@ -179,15 +186,18 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: row.tenant_id,
       fullName: row.full_name,
       aboutMe: row.about_me,
+      language: row.language ?? 'en',
       createdAt: row.created_at,
     });
   });
 
   // DELETE /users/me — delete own account
   fastify.delete('/users/me', async (request, reply) => {
-    await supabaseAdmin.from('users').delete().eq('id', request.user.id);
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(request.user.id);
+    const userId = request.user.id;
+    await supabaseAdmin.from('users').delete().eq('id', userId);
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
     if (error) throw createAppError('DELETE_FAILED', 'Failed to delete account', 500);
+    userCache.delete(userId);
     return reply.status(204).send();
   });
 }
@@ -209,6 +219,7 @@ export async function adminUserRoutes(fastify: FastifyInstance) {
     });
     const body = schema.parse(request.body);
     const user = await tenantService.assignOrphanedUser(userId, body.tenantId, body.role, body.fullName);
+    userCache.delete(userId);
     return reply.status(201).send(user);
   });
 }
@@ -226,13 +237,26 @@ export async function aiKeyRoutes(fastify: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const schema = z.object({
-      openaiKey: z.string().optional(),
-      geminiKey: z.string().optional(),
-      anthropicKey: z.string().optional(),
+      providers: z.array(z.object({
+        provider: z.enum(['openai', 'openai-compatible']),
+        apiKey: z.string().optional().nullable(),
+        baseUrl: z.string().trim().optional().nullable(),
+      })).optional(),
+      apolloKey: z.string().optional().nullable(),
     });
 
-    const keys = schema.parse(request.body);
+    const body = schema.parse(request.body);
+    const keys = {
+      providers: body.providers?.map((provider) => ({
+        ...provider,
+        apiKey: provider.apiKey === '' ? null : provider.apiKey,
+        baseUrl: provider.baseUrl === '' ? null : provider.baseUrl,
+      })),
+      apolloKey: body.apolloKey === '' ? null : body.apolloKey,
+    };
     await tenantService.setTenantAiKeys(id, keys);
+    // Bust cached decrypted keys + SDK clients for this tenant so next request picks up new keys.
+    aiApi.invalidateTenant(id);
     return reply.send({ success: true });
   });
 }

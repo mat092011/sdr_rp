@@ -1,37 +1,106 @@
 import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import type { EmailFramework } from '../../types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { inputStyle as INPUT_STYLE } from '../../lib/styles';
 
-const schema = z.object({
-  prospectName: z.string().min(1),
-  prospectTitle: z.string().min(1),
-  prospectCompany: z.string().min(1),
-  signal: z.string().optional(),
-  socialProof: z.string().optional(),
-  framework: z.enum(['A', 'B', 'C', 'D'] as const),
-  senderName: z.string().optional(),
-  senderTitle: z.string().optional(),
-});
-
-export type ProspectFormData = z.infer<typeof schema>;
+export type GenerateOption = 'sequence' | 'A' | 'B' | 'C';
 
 interface Props {
   onSubmit: (data: ProspectFormData) => void;
   isLoading: boolean;
   defaultValues?: Partial<ProspectFormData>;
+  autoSubmit?: boolean;
 }
 
-const FRAMEWORK_IDS: EmailFramework[] = ['A', 'B', 'C', 'D'];
-
-const INPUT_STYLE = {
-  background: 'rgba(3, 11, 26, 0.7)',
-  border: '1px solid rgba(77, 120, 255, 0.3)',
-  color: '#f0f4ff',
+export type ProspectFormData = {
+  prospectName: string;
+  prospectTitle: string;
+  prospectCompany: string;
+  signal?: string;
+  socialProof?: string;
+  option: GenerateOption;
+  senderName?: string;
+  senderTitle?: string;
 };
 
-export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
-  const { t } = useTranslation();
+const SINGLE_OPTIONS: GenerateOption[] = ['A', 'B', 'C'];
+
+function OptionCard({
+  selected,
+  name,
+  tagline,
+  description,
+  recommended,
+  onClick,
+}: {
+  selected: boolean;
+  name: string;
+  tagline: string;
+  description: string;
+  recommended?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-left p-4 rounded-xl transition-all w-full"
+      style={{
+        background: selected ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
+        border: selected
+          ? '1px solid rgb(var(--accent-rgb) / 0.5)'
+          : '1px solid rgb(var(--brand-rgb) / 0.15)',
+      }}
+    >
+      <div className="flex items-center justify-between mb-1 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm font-semibold text-content-primary">{name}</span>
+          {recommended && (
+            <span
+              className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full flex-shrink-0"
+              style={{ background: 'rgb(var(--accent-rgb) / 0.2)', color: 'var(--accent)' }}
+            >
+              {recommended}
+            </span>
+          )}
+        </div>
+        <span
+          className="text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0"
+          style={{
+            background: selected ? 'rgb(var(--brand-600-rgb) / 0.3)' : 'rgb(var(--brand-rgb) / 0.1)',
+            color: selected ? 'rgb(var(--text-muted))' : 'var(--brand)',
+          }}
+        >
+          {tagline}
+        </span>
+      </div>
+      <p className="text-xs text-content-muted leading-relaxed">{description}</p>
+    </button>
+  );
+}
+
+export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = false }: Props) {
+  const { t } = useTranslation('generate');
+  const [showOtherStyles, setShowOtherStyles] = useState(
+    !!defaultValues?.option && defaultValues.option !== 'sequence',
+  );
+
+  const schema = useMemo(
+    () =>
+      z.object({
+        prospectName: z.string().min(1, t('errors.prospectName')),
+        prospectTitle: z.string().min(1, t('errors.prospectTitle')),
+        prospectCompany: z.string().min(1, t('errors.company')),
+        signal: z.string().optional(),
+        socialProof: z.string().optional(),
+        option: z.enum(['sequence', 'A', 'B', 'C'] as const),
+        senderName: z.string().optional(),
+        senderTitle: z.string().optional(),
+      }),
+    [t],
+  );
+
   const {
     register,
     handleSubmit,
@@ -40,70 +109,77 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
     formState: { errors },
   } = useForm<ProspectFormData>({
     defaultValues: {
-      framework: 'A',
+      option: 'sequence',
       ...defaultValues,
     },
   });
 
-  const selectedFramework = watch('framework');
+  const selectedOption = watch('option');
+  const autoSubmittedRef = useRef(false);
 
-  const handleFormSubmit = (raw: ProspectFormData) => {
+  const handleFormSubmit = useCallback((raw: ProspectFormData) => {
     try {
       const validated = schema.parse(raw);
-      onSubmit(validated);
+      onSubmit(validated as ProspectFormData);
     } catch (err) {
       if (err instanceof z.ZodError) {
         console.error('Validation error', err.errors);
       }
     }
-  };
+  }, [onSubmit, schema]);
+
+  useEffect(() => {
+    if (!autoSubmit || autoSubmittedRef.current) return;
+    autoSubmittedRef.current = true;
+    void handleSubmit(handleFormSubmit)();
+  }, [autoSubmit, handleFormSubmit, handleSubmit]);
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
       {/* Prospect info */}
       <div>
-        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">{t('generate.prospect')}</h3>
+        <h3 className="text-sm font-semibold text-content-primary mb-3">{t('form.prospectHeader')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-              {t('generate.fullName')} <span className="text-red-400">*</span>
+            <label className="block text-xs font-medium text-content-muted mb-1">
+              {t('form.fullName')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
               {...register('prospectName')}
-              placeholder={t('generate.prospectNamePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              placeholder={t('form.fullNamePlaceholder')}
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectName && (
-              <p className="text-xs text-red-400 mt-1">{t('generate.prospectNameRequired')}</p>
+              <p className="text-xs text-red-400 mt-1">{errors.prospectName.message}</p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-              {t('generate.titleLabel')} <span className="text-red-400">*</span>
+            <label className="block text-xs font-medium text-content-muted mb-1">
+              {t('form.title')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
               {...register('prospectTitle')}
-              placeholder={t('generate.prospectTitlePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              placeholder={t('form.titlePlaceholder')}
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectTitle && (
-              <p className="text-xs text-red-400 mt-1">{t('generate.prospectTitleRequired')}</p>
+              <p className="text-xs text-red-400 mt-1">{errors.prospectTitle.message}</p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-              {t('generate.company')} <span className="text-red-400">*</span>
+            <label className="block text-xs font-medium text-content-muted mb-1">
+              {t('form.company')} <span className="text-red-400">{t('form.required')}</span>
             </label>
             <input
               {...register('prospectCompany')}
-              placeholder={t('generate.prospectCompanyPlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              placeholder={t('form.companyPlaceholder')}
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectCompany && (
-              <p className="text-xs text-red-400 mt-1">{t('generate.companyRequired')}</p>
+              <p className="text-xs text-red-400 mt-1">{errors.prospectCompany.message}</p>
             )}
           </div>
         </div>
@@ -111,92 +187,99 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
 
       {/* Signal */}
       <div>
-        <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-          {t('generate.triggerSignal')} <span className="text-[#3a5299] font-normal">{t('train.optional')}</span>
+        <label className="block text-xs font-medium text-content-muted mb-1">
+          {t('form.triggerSignal')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
         </label>
         <textarea
           {...register('signal')}
           rows={2}
-          placeholder={t('generate.triggerSignalPlaceholder')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] resize-none placeholder-[#3a5299]"
+          placeholder={t('form.triggerSignalPlaceholder')}
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 resize-none placeholder-content-faint"
           style={INPUT_STYLE}
         />
       </div>
 
       {/* Social Proof */}
       <div>
-        <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-          {t('generate.socialProof')} <span className="text-[#3a5299] font-normal">{t('train.optional')}</span>
+        <label className="block text-xs font-medium text-content-muted mb-1">
+          {t('form.socialProof')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
         </label>
         <input
           {...register('socialProof')}
-          placeholder={t('generate.socialProofPlaceholder')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+          placeholder={t('form.socialProofPlaceholder')}
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
           style={INPUT_STYLE}
         />
       </div>
 
-      {/* Framework */}
+      {/* Email style */}
       <div>
-        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">{t('generate.emailFramework')}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {FRAMEWORK_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setValue('framework', id)}
-              className="text-left p-4 rounded-xl transition-all"
-              style={{
-                background: selectedFramework === id
-                  ? 'rgba(0, 51, 230, 0.2)'
-                  : 'rgba(3, 11, 26, 0.5)',
-                border: selectedFramework === id
-                  ? '1px solid rgba(0, 120, 255, 0.5)'
-                  : '1px solid rgba(77, 120, 255, 0.15)',
-              }}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-semibold text-[#f0f4ff]">{t(`generate.framework.${id}.name`)}</span>
-                <span
-                  className="text-xs font-medium px-2 py-0.5 rounded-full"
-                  style={{
-                    background: selectedFramework === id
-                      ? 'rgba(0, 51, 230, 0.3)'
-                      : 'rgba(77, 120, 255, 0.1)',
-                    color: selectedFramework === id ? '#85a8ff' : '#4d78ff',
-                  }}
-                >
-                  {t(`generate.framework.${id}.tagline`)}
-                </span>
-              </div>
-              <p className="text-xs text-[#4d78ff] leading-relaxed">{t(`generate.framework.${id}.description`)}</p>
-            </button>
-          ))}
-        </div>
-        <input type="hidden" {...register('framework')} />
+        <h3 className="text-sm font-semibold text-content-primary mb-3">{t('form.style')}</h3>
+
+        <OptionCard
+          selected={selectedOption === 'sequence'}
+          name={t('options.sequence.name')}
+          tagline={t('options.sequence.tagline')}
+          description={t('options.sequence.description')}
+          recommended={t('form.recommended')}
+          onClick={() => setValue('option', 'sequence')}
+        />
+
+        <button
+          type="button"
+          onClick={() => setShowOtherStyles((v) => !v)}
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brand transition-colors"
+        >
+          <svg
+            className={`w-3.5 h-3.5 transition-transform ${showOtherStyles ? 'rotate-180' : ''}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+          {t('form.otherStyles')}
+        </button>
+
+        {showOtherStyles && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            {SINGLE_OPTIONS.map((id) => (
+              <OptionCard
+                key={id}
+                selected={selectedOption === id}
+                name={t(`options.${id}.name`)}
+                tagline={t(`options.${id}.tagline`)}
+                description={t(`options.${id}.description`)}
+                onClick={() => setValue('option', id)}
+              />
+            ))}
+          </div>
+        )}
+
+        <input type="hidden" {...register('option')} />
       </div>
 
       {/* Sender info */}
       <div>
-        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">
-          {t('generate.sender')} <span className="text-[#3a5299] font-normal text-xs">{t('train.optional')}</span>
+        <h3 className="text-sm font-semibold text-content-primary mb-3">
+          {t('form.sender')} <span className="text-content-faint font-normal text-xs">{t('form.optional')}</span>
         </h3>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">{t('generate.yourName')}</label>
+            <label className="block text-xs font-medium text-content-muted mb-1">{t('form.senderName')}</label>
             <input
               {...register('senderName')}
-              placeholder={t('generate.senderNamePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              placeholder={t('form.senderNamePlaceholder')}
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">{t('generate.yourTitle')}</label>
+            <label className="block text-xs font-medium text-content-muted mb-1">{t('form.senderTitle')}</label>
             <input
               {...register('senderTitle')}
-              placeholder={t('generate.senderTitlePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
+              placeholder={t('form.senderTitlePlaceholder')}
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
           </div>
@@ -208,17 +291,17 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
         disabled={isLoading}
         className="w-full disabled:opacity-50 text-white font-semibold py-3 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
         style={{
-          background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-          boxShadow: isLoading ? 'none' : '0 4px 20px rgba(0, 51, 230, 0.35)',
+          background: 'var(--brand-gradient)',
+          boxShadow: isLoading ? 'none' : '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
         }}
       >
         {isLoading ? (
           <>
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            {t('generate.generating')}
+            {t('form.submitting')}
           </>
         ) : (
-          t('generate.generateEmails')
+          t('form.submit')
         )}
       </button>
     </form>

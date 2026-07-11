@@ -1,8 +1,12 @@
 import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { supabaseAdmin } from '../lib/supabase.js';
-import type { TenantContext, TenantPlan, AiProvider } from '../types/index.js';
+import { createTtlCache } from '../lib/cache.js';
+import type { TenantContext, TenantPlan } from '../types/index.js';
 import { DEFAULT_DEMO_LIMITS } from '../types/index.js';
+
+// Keyed by tenantId; TTL 45 s — busted on known tenant mutations.
+export const tenantCache = createTtlCache<string, TenantContext>(45_000);
 
 export const tenantPlugin = fp(async (fastify: FastifyInstance) => {
   fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -13,42 +17,50 @@ export const tenantPlugin = fp(async (fastify: FastifyInstance) => {
     // Super-admin resolves against their assigned tenant (platform tenant)
     // Falls through to the normal tenant lookup below
 
-    const { data: tenant, error } = await supabaseAdmin
-      .from('tenants')
-      .select('*')
-      .eq('id', request.user.tenantId)
-      .single();
+    const tenantId = request.user.tenantId;
+    let tenantCtx = tenantCache.get(tenantId);
 
-    if (error || !tenant) {
-      return reply.status(403).send({
-        error: { code: 'TENANT_NOT_FOUND', message: 'Tenant not found or inactive' },
-      });
+    if (!tenantCtx) {
+      const { data: tenant, error } = await supabaseAdmin
+        .from('tenants')
+        .select('*')
+        .eq('id', tenantId)
+        .single();
+
+      if (error || !tenant) {
+        return reply.status(403).send({
+          error: { code: 'TENANT_NOT_FOUND', message: 'Tenant not found or inactive' },
+        });
+      }
+
+      if (!tenant.is_active) {
+        return reply.status(403).send({
+          error: { code: 'TENANT_INACTIVE', message: 'Tenant account is inactive' },
+        });
+      }
+
+      const settings = (tenant.settings as TenantContext['settings']) ?? {};
+      const demoLimits = {
+        ...DEFAULT_DEMO_LIMITS,
+        ...settings.demoLimits,
+      };
+
+      tenantCtx = {
+        id: tenant.id as string,
+        name: tenant.name as string,
+        slug: tenant.slug as string,
+        plan: tenant.plan as TenantPlan,
+        isActive: tenant.is_active as boolean,
+        demoExpiresAt: tenant.demo_expires_at as string | null,
+        maxUsers: tenant.max_users as number,
+        settings,
+        demoLimits,
+        about: (tenant.about as string | null) ?? null,
+      };
+
+      tenantCache.set(tenantId, tenantCtx);
     }
 
-    if (!tenant.is_active) {
-      return reply.status(403).send({
-        error: { code: 'TENANT_INACTIVE', message: 'Tenant account is inactive' },
-      });
-    }
-
-    const settings = (tenant.settings as TenantContext['settings']) ?? {};
-    const demoLimits = {
-      ...DEFAULT_DEMO_LIMITS,
-      ...settings.demoLimits,
-    };
-
-    request.tenant = {
-      id: tenant.id as string,
-      name: tenant.name as string,
-      slug: tenant.slug as string,
-      plan: tenant.plan as TenantPlan,
-      isActive: tenant.is_active as boolean,
-      demoExpiresAt: tenant.demo_expires_at as string | null,
-      maxUsers: tenant.max_users as number,
-      aiProvider: tenant.ai_provider as AiProvider,
-      settings,
-      demoLimits,
-      about: (tenant.about as string | null) ?? null,
-    };
+    request.tenant = tenantCtx;
   });
 });

@@ -18,7 +18,8 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: useAuthMock,
 }));
 
-import { TenantProvider, useTenant } from '../contexts/TenantContext';
+import { useTenant } from '../contexts/TenantContext';
+import { TenantProvider } from '../contexts/TenantProvider';
 
 function Consumer({ id }: { id: string }) {
   const { tenant, role, refresh } = useTenant();
@@ -52,7 +53,7 @@ beforeEach(() => {
   tenantGetMeMock.mockReset();
   useAuthMock.mockReset();
   useAuthMock.mockReturnValue({ session: { user: { id: 'u1' } } });
-  getMeMock.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'owner', tenantId: 't1', fullName: null, aboutMe: null, createdAt: null });
+  getMeMock.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'owner', tenantId: 't1', fullName: null, aboutMe: null, language: 'en', createdAt: null });
   tenantGetMeMock.mockResolvedValue({ id: 't1', name: 'Acme', plan: 'pro' });
 });
 

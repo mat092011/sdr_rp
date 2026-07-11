@@ -1,0 +1,176 @@
+{
+  "chat": {
+    "choice": {
+      "selectMulti": "Wählen Sie alle zutreffenden aus",
+      "selectSingle": "Wählen Sie eine",
+      "customPlaceholder": "Eigene hinzufügen…",
+      "addCustom": "Hinzufügen",
+      "send": "Senden"
+    },
+    "composer": {
+      "placeholderDefault": "Antwort eingeben… (Enter zum Senden, Shift+Enter für neue Zeile)",
+      "placeholderWithQuestion": "Oder eine andere Antwort eingeben…"
+    },
+    "complete": {
+      "ready": "Kontext bereit",
+      "banner": "Der Kampagnenkontext ist bereit — verfeinern Sie ihn unten weiter oder gehen Sie zurück.",
+      "backToCampaign": "Zurück zur Kampagne"
+    }
+  },
+  "title": "Kampagnen",
+  "subtitle": "Jede Kampagne ist ein Projekt: Zielgruppe recherchieren, Anrufe trainieren und E-Mails schreiben — alles in einem Kontext.",
+  "newCampaign": "+ Neue Kampagne",
+  "newPrompt": "Was möchten Sie mit dieser Kampagne erreichen?",
+  "goalPlaceholder": "z. B. Wir expandieren nach LatAm und möchten unsere erste zielgerichtete Outbound-Kampagne für die Region aufbauen.",
+  "start": "Erstellung starten",
+  "starting": "Wird erstellt…",
+  "cancel": "Abbrechen",
+  "loading": "Kampagnen werden geladen…",
+  "empty": {
+    "title": "Noch keine Kampagnen",
+    "body": "Starten Sie Ihre erste Kampagne — recherchieren Sie ein Unternehmen, setzen Sie ein Ziel, und alles andere folgt.",
+    "cta": "Erste Kampagne erstellen"
+  },
+  "tabs": {
+    "active": "Aktiv",
+    "history": "Verlauf"
+  },
+  "historyEmpty": "Noch keine abgeschlossenen Kampagnen.",
+  "status": {
+    "draft": "Entwurf",
+    "confirmed": "Bestätigt",
+    "active": "Aktiv",
+    "completed": "Abgeschlossen"
+  },
+  "outcome": {
+    "successful": "Erfolgreich",
+    "failed": "Fehlgeschlagen"
+  },
+  "card": {
+    "continueBuilding": "Erstellung fortsetzen",
+    "continueSetup": "Kampagne öffnen",
+    "viewCampaign": "Kampagne anzeigen",
+    "delete": "Löschen",
+    "deleteConfirm": {
+      "title": "Diese Kampagne löschen?",
+      "body": "\"{{name}}\" und alle Recherchen, E-Mails und Anrufe werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "confirm": "Löschen",
+      "cancel": "Abbrechen"
+    }
+  },
+  "wizard": {
+    "step1Title": "Worum geht es in dieser Kampagne?",
+    "step1Subtitle": "Nennen Sie uns das Ziel und das Unternehmen, das Sie erreichen möchten.",
+    "goalLabel": "Kampagnenziel",
+    "targetCompany": "Zielunternehmen",
+    "targetCompanyPlaceholder": "z. B. Stripe",
+    "prospectUrl": "LinkedIn / Website (optional)",
+    "prospectUrlPlaceholder": "https://…",
+    "continue": "Weiter",
+    "step2Title": "Zielrecherche",
+    "step2Subtitle": "Wir sammeln Signale zu {{company}}. Das dauert einige Sekunden.",
+    "step2Failed": "Recherche fehlgeschlagen. Sie können erneut versuchen oder überspringen.",
+    "step2Retry": "Recherche wiederholen",
+    "step2Skip": "Recherche überspringen",
+    "step3Title": "Überprüfen und starten",
+    "step3Subtitle": "Bestätigen Sie die Grundlagen — den Kontext können Sie später verfeinern.",
+    "campaignName": "Kampagnenname",
+    "campaignNamePlaceholder": "z. B. Stripe Q3 Outreach",
+    "createCampaign": "Kampagne erstellen",
+    "creating": "Wird erstellt…"
+  },
+  "detail": {
+    "backToCampaigns": "Alle Kampagnen",
+    "viewChat": "KI-Chat anzeigen",
+    "refineWithAI": "Kontext mit KI verfeinern",
+    "refineWithAISubtitle": "Optional: Lassen Sie sich von der KI durch ICP, Tonalität und Einwände führen.",
+    "talkToAI": {
+      "title": "Diese Kampagne mit KI schärfen",
+      "subtitle": "Chatten Sie über Ihr ICP, Ihre Tonalität und Einwände, um den Kontext anzureichern.",
+      "cta": "Chat starten"
+    },
+    "notes": {
+      "title": "Ihre Notizen",
+      "placeholder": "Notieren Sie alles Nützliche — Kontext, Erinnerungen, Ansätze. Diese fließen auch in die KI ein.",
+      "save": "Notizen speichern",
+      "saving": "Wird gespeichert…"
+    },
+    "closedSummary": "Abschließende Notizen",
+    "close": {
+      "title": "Diese Kampagne schließen",
+      "outcomeLabel": "Wie ist es gelaufen?",
+      "successful": "Erfolgreich",
+      "failed": "Fehlgeschlagen",
+      "commentLabel": "Kommentar",
+      "commentPlaceholder": "Was hat funktioniert, was nicht, wichtige Erkenntnisse…",
+      "confirm": "Kampagne schließen",
+      "cancel": "Abbrechen"
+    },
+    "campaignBrief": "Kampagnen-Briefing",
+    "campaignContext": "Kampagnenkontext",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "findProspects": "Prospects finden",
+    "findProspectsSubtitle": "Unternehmen & Signale recherchieren",
+    "practice": "Diese Kampagne üben",
+    "practiceSubtitle": "Mit ICP-passendem Prospect trainieren",
+    "generateEmail": "E-Mail generieren",
+    "generateEmailSubtitle": "E-Mail mit Kampagnenkontext schreiben",
+    "markComplete": "Als abgeschlossen markieren",
+    "marking": "Wird markiert…",
+    "reopen": "Kampagne wieder öffnen",
+    "reopening": "Wird geöffnet…",
+    "miniDashboard": {
+      "calls": "Abgeschlossene Anrufe",
+      "emails": "Generierte E-Mails",
+      "latestGrade": "Neueste Bewertung",
+      "none": "—"
+    },
+    "research": {
+      "title": "Recherche",
+      "primary": "Primär",
+      "history": "Vergangene Recherche",
+      "refresh": "Recherche aktualisieren",
+      "viewFull": "Vollständige Recherche anzeigen",
+      "deleteEntry": "Recherche löschen",
+      "deleteConfirm": {
+        "title": "Diese Recherche löschen?",
+        "body": "Dies entfernt den gespeicherten Recherche-Eintrag aus der Kampagne. Dies kann nicht rückgängig gemacht werden.",
+        "confirm": "Löschen",
+        "cancel": "Abbrechen"
+      },
+      "noEntries": "Noch keine Recherche gespeichert. Klicken Sie oben auf \"Prospects finden\", um eine Recherche für diese Kampagne durchzuführen."
+    },
+    "apollo": {
+      "title": "Apollo-Leads",
+      "intro": "Suchen Sie in Apollo.io nach Personen nach Ihrem ICP und importieren Sie sie als Leads, dann recherchieren Sie zu jedem. Erfordert einen Apollo-API-Schlüssel in Admin → KI-Einstellungen.",
+      "titles": "Positionen",
+      "industries": "Branchen / Stichwörter",
+      "locations": "Standorte",
+      "domains": "Firmendomains",
+      "companySize": "Unternehmensgröße",
+      "search": "Apollo durchsuchen",
+      "searching": "Suche läuft…",
+      "searchError": "Apollo-Suche fehlgeschlagen.",
+      "resultsCount": "{{count}} Personen gefunden",
+      "importSelected": "Auswahl importieren ({{count}})",
+      "importError": "Import fehlgeschlagen.",
+      "imported": "Importierte Leads",
+      "noLeads": "Noch keine Leads importiert.",
+      "research": "Recherche",
+      "researching": "Recherche läuft…",
+      "researched": "Recherchiert",
+      "researchError": "Recherche fehlgeschlagen."
+    },
+    "calls": {
+      "title": "Anrufe in dieser Kampagne",
+      "empty": "Noch keine Anrufe. Klicken Sie auf \"Diese Kampagne üben\", um mit dem Training zu beginnen."
+    },
+    "emails": {
+      "title": "Gespeicherte E-Mails",
+      "empty": "Noch keine E-Mails gespeichert.",
+      "framework": "Framework"
+    }
+  }
+}

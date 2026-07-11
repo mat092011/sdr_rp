@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { useTenant } from '../contexts/TenantContext';
 
+export const DEMO_BANNER_HEIGHT = 36;
+
 export function DemoBanner() {
+  const { t } = useTranslation('common');
   const { tenant, isDemo } = useTenant();
-  const { t } = useTranslation();
 
   if (!isDemo) return null;
 
@@ -16,25 +18,36 @@ export function DemoBanner() {
       )
     : null;
 
-  const message = daysLeft !== null
-    ? daysLeft > 0
-      ? t('demo.expiresIn', { count: daysLeft })
-      : t('demo.expired')
-    : t('demo.limitedUsage');
+  const expiryText =
+    daysLeft !== null
+      ? daysLeft > 0
+        ? t('demoBanner.expiresIn', { count: daysLeft })
+        : t('demoBanner.expired')
+      : t('demoBanner.limited');
 
   return (
-    <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between text-sm">
+    <div
+      className="bg-amber-50 border-b border-amber-200 px-4 flex items-center justify-between text-sm"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 101,
+        height: DEMO_BANNER_HEIGHT,
+      }}
+    >
       <div className="flex items-center gap-2">
         <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium text-xs">
-          {t('demo.modeLabel')}
+          {t('demoBanner.badge')}
         </span>
-        <span className="text-amber-700">{message}</span>
+        <span className="text-amber-700">{expiryText}</span>
       </div>
       <a
         href="mailto:sales@sdrplatform.com?subject=Upgrade%20from%20Demo"
         className="text-amber-800 font-semibold hover:underline"
       >
-        {t('demo.upgrade')}
+        {t('demoBanner.upgrade')}
       </a>
     </div>
   );

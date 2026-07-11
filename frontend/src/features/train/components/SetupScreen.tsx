@@ -1,46 +1,20 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../../types';
 import type { CallConfig } from '../useCallSession';
+import { Card } from '../../../components/ui';
+import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
 
-export const CARD_STYLE = {
-  background: 'rgba(8, 16, 48, 0.6)',
-  border: '1px solid rgba(77, 120, 255, 0.15)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-};
-
-export const INPUT_STYLE = {
-  background: 'rgba(3, 11, 26, 0.7)',
-  border: '1px solid rgba(77, 120, 255, 0.3)',
-  color: '#f0f4ff',
-};
-
-export const CALL_TYPE_IDS: CallType[] = ['cold_call', 'discovery', 'demo', 'closing', 'negotiation', 'objection_handling'];
-
-// Map call type ids to their pillars (pillar key set stays code-driven; translated in UI)
-export const CALL_TYPE_PILLARS: Record<CallType, string[]> = {
-  cold_call: ['hook', 'permission', 'qualification', 'valueTeaser', 'nextStep'],
-  discovery: ['questionQuality', 'activeListening', 'painUncovering', 'stakeholderMapping', 'nextSteps'],
-  demo: ['personalization', 'storytelling', 'featureBenefit', 'handlingQuestions', 'callToAction'],
-  closing: ['trialClose', 'urgency', 'objectionHandling', 'valueReaffirmation', 'commitment'],
-  negotiation: ['anchoring', 'concessions', 'valueVsPrice', 'walkAway', 'dealStructure'],
-  objection_handling: ['listensFirst', 'acknowledgment', 'reframe', 'evidence', 'moveForward'],
-};
-
-export const DIFFICULTY_IDS: { id: Difficulty; key: 'warm' | 'realistic' | 'brutal'; color: string; activeColor: string }[] = [
-  { id: 1, key: 'warm', color: 'rgba(34,197,94,0.12)', activeColor: 'rgba(34,197,94,0.25)' },
-  { id: 2, key: 'realistic', color: 'rgba(234,179,8,0.12)', activeColor: 'rgba(234,179,8,0.25)' },
-  { id: 3, key: 'brutal', color: 'rgba(239,68,68,0.12)', activeColor: 'rgba(239,68,68,0.25)' },
+const ALL_CALL_TYPES: CallType[] = [
+  'cold_call', 'discovery', 'demo', 'closing', 'negotiation',
 ];
 
-export const DIFFICULTY_BORDER: Record<Difficulty, { active: string; inactive: string; text: string }> = {
-  1: { active: '2px solid rgba(34,197,94,0.6)', inactive: '2px solid rgba(34,197,94,0.2)', text: '#4ade80' },
-  2: { active: '2px solid rgba(234,179,8,0.6)', inactive: '2px solid rgba(234,179,8,0.2)', text: '#fbbf24' },
-  3: { active: '2px solid rgba(239,68,68,0.6)', inactive: '2px solid rgba(239,68,68,0.2)', text: '#f87171' },
+const DIFFICULTY_KEY: Record<Difficulty, 'warm' | 'realistic' | 'brutal'> = {
+  1: 'warm',
+  2: 'realistic',
+  3: 'brutal',
 };
-
-const LANGUAGE_OPTIONS = ['en', 'fr', 'es', 'de', 'pt'] as const;
 
 interface SetupScreenProps {
   onStart: (config: CallConfig) => void;
@@ -49,10 +23,11 @@ interface SetupScreenProps {
   initialDifficulty?: Difficulty;
   campaignName?: string;
   campaignContext?: CallConfig['campaignContext'];
+  campaignId?: string;
 }
 
-export function SetupScreen({ onStart, initialPersona, initialCallType, initialDifficulty, campaignName, campaignContext }: SetupScreenProps) {
-  const { t } = useTranslation();
+export function SetupScreen({ onStart, initialPersona, initialCallType, initialDifficulty, campaignName, campaignContext, campaignId }: SetupScreenProps) {
+  const { t } = useTranslation('train');
   const [callType, setCallType] = useState<CallType>(initialCallType ?? 'cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty ?? 2);
   const [language, setLanguage] = useState('en');
@@ -61,27 +36,47 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   const [personaCompany, setPersonaCompany] = useState(initialPersona?.company ?? '');
 
   const handleStart = () => {
+    // Defensive: state is already constrained by the pickers, but guard before sending upstream.
+    const safeCallType = ALL_CALL_TYPES.includes(callType) ? callType : 'cold_call';
+    const safeDifficulty = ([1, 2, 3] as Difficulty[]).includes(difficulty) ? difficulty : 2;
     onStart({
-      callType,
+      callType: safeCallType,
       persona: {
         name: personaName || 'Alex Morgan',
         title: personaTitle || 'VP of Sales',
         company: personaCompany || 'Prospect Corp',
       },
       language,
-      difficulty,
+      difficulty: safeDifficulty,
       campaignContext,
+      campaignId,
     });
   };
 
-  const currentDifficulty = DIFFICULTY_IDS.find((d) => d.id === difficulty)!;
-  const currentBorders = DIFFICULTY_BORDER[difficulty];
+  const currentCallInfo = useMemo(
+    () => t(`callTypeInfo.${callType}`, { returnObjects: true }) as { description: string; pillars: string[] },
+    [t, callType],
+  );
+  const currentDifficultyTips = useMemo(
+    () => t(`difficulty.${DIFFICULTY_KEY[difficulty]}.tips`, { returnObjects: true }) as string[],
+    [t, difficulty],
+  );
+  const currentDifficultyDesc = useMemo(() => t(`difficulty.${DIFFICULTY_KEY[difficulty]}.desc`), [t, difficulty]);
+  const currentDifficulty = DIFFICULTY_STYLES[difficulty];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
+    <div className="max-w-[min(1040px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('train.title')}</h1>
-        <p className="text-sm text-[#85a8ff] mt-1">{t('train.subtitle')}</p>
+        {campaignId && (
+          <Link
+            to={`/campaigns/${campaignId}`}
+            className="inline-flex items-center gap-1 text-sm text-content-muted hover:text-content-primary mb-3 transition-colors"
+          >
+            ← {t('setup.backToCampaign', { defaultValue: 'Back to campaign' })}
+          </Link>
+        )}
+        <h1 className="text-2xl font-bold text-content-primary">{t('setup.title')}</h1>
+        <p className="text-sm text-content-muted mt-1">{t('setup.subtitle')}</p>
         {campaignName && (
           <div
             style={{ background: 'rgba(0,180,100,0.08)', border: '1px solid rgba(0,180,100,0.2)' }}
@@ -90,48 +85,48 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
-            {t('train.practising', { name: campaignName })}
+            {t('setup.practising', { name: campaignName })}
           </div>
         )}
       </div>
 
-      <div className="rounded-2xl p-6 space-y-6" style={CARD_STYLE}>
+      <Card className="rounded-2xl p-6 space-y-5">
         {/* Call type */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">{t('train.callType')}</label>
+          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.callType')}</label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {CALL_TYPE_IDS.map((ctId) => (
+            {ALL_CALL_TYPES.map((ct) => (
               <button
-                key={ctId}
+                key={ct}
                 type="button"
-                onClick={() => setCallType(ctId)}
+                onClick={() => setCallType(ct)}
                 className="py-2 px-3 rounded-lg text-sm font-medium transition-all"
                 style={{
-                  background: callType === ctId ? 'rgba(0, 51, 230, 0.2)' : 'rgba(3, 11, 26, 0.5)',
-                  border: callType === ctId
-                    ? '2px solid rgba(0, 120, 255, 0.5)'
-                    : '2px solid rgba(77, 120, 255, 0.15)',
-                  color: callType === ctId ? '#f0f4ff' : '#85a8ff',
+                  background: callType === ct ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
+                  border: callType === ct
+                    ? '2px solid rgb(var(--accent-rgb) / 0.5)'
+                    : '2px solid rgb(var(--brand-rgb) / 0.15)',
+                  color: callType === ct ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                 }}
               >
-                {t(`callType.${ctId}`)}
+                {t(`callTypes.${ct}`)}
               </button>
             ))}
           </div>
           {/* Call type info */}
           <div
             className="mt-3 rounded-xl px-4 py-3 space-y-2"
-            style={{ background: 'rgba(0, 51, 230, 0.08)', border: '1px solid rgba(77, 120, 255, 0.15)' }}
+            style={{ background: 'rgb(var(--brand-600-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
           >
-            <p className="text-xs text-[#85a8ff]">{t(`callTypeInfo.${callType}.description`)}</p>
+            <p className="text-xs text-content-muted">{currentCallInfo.description}</p>
             <div className="flex flex-wrap gap-1.5">
-              {CALL_TYPE_PILLARS[callType].map((pillar) => (
+              {currentCallInfo.pillars.map((pillar) => (
                 <span
                   key={pillar}
                   className="text-xs px-2 py-0.5 rounded-md font-medium"
-                  style={{ background: 'rgba(77, 120, 255, 0.15)', color: '#a5b8ff' }}
+                  style={{ background: 'rgb(var(--brand-rgb) / 0.15)', color: 'rgb(var(--brand-text))' }}
                 >
-                  {t(`callTypeInfo.${callType}.pillars.${pillar}`)}
+                  {pillar}
                 </span>
               ))}
             </div>
@@ -140,27 +135,28 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
 
         {/* Difficulty */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">{t('train.difficulty')}</label>
-          <div className="grid grid-cols-3 gap-2">
-            {DIFFICULTY_IDS.map((d) => {
-              const borders = DIFFICULTY_BORDER[d.id];
-              const isActive = difficulty === d.id;
+          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.difficulty')}</label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {([1, 2, 3] as Difficulty[]).map((id) => {
+              const d = DIFFICULTY_STYLES[id];
+              const isActive = difficulty === id;
+              const key = DIFFICULTY_KEY[id];
               return (
                 <button
-                  key={d.id}
+                  key={id}
                   type="button"
-                  onClick={() => setDifficulty(d.id)}
+                  onClick={() => setDifficulty(id)}
                   className="text-left px-3 py-2.5 rounded-lg transition-all"
                   style={{
                     background: isActive ? d.activeColor : d.color,
-                    border: isActive ? borders.active : borders.inactive,
+                    border: isActive ? d.borderActive : d.borderInactive,
                   }}
                 >
-                  <p className="text-sm font-semibold" style={{ color: isActive ? '#f0f4ff' : borders.text }}>
-                    {t(`difficulty.${d.key}.label`)}
+                  <p className="text-sm font-semibold" style={{ color: isActive ? 'rgb(var(--text-primary))' : d.text }}>
+                    {t(`difficulty.${key}.label`)}
                   </p>
-                  <p className="text-xs mt-0.5" style={{ color: isActive ? 'rgba(240,244,255,0.7)' : 'rgba(133,168,255,0.7)' }}>
-                    {t(`difficulty.${d.key}.desc`)}
+                  <p className="text-xs mt-0.5" style={{ color: isActive ? 'rgb(var(--text-primary) / 0.7)' : 'rgb(var(--text-muted) / 0.7)' }}>
+                    {t(`difficulty.${key}.desc`)}
                   </p>
                 </button>
               );
@@ -169,13 +165,14 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           {/* Difficulty tips */}
           <div
             className="mt-3 rounded-xl px-4 py-3"
-            style={{ background: currentDifficulty.color, border: `1px solid ${currentBorders.inactive}` }}
+            style={{ background: currentDifficulty.color, border: currentDifficulty.borderInactive }}
+            data-desc={currentDifficultyDesc}
           >
             <ul className="space-y-1">
-              {[1, 2, 3].map((tipNum) => (
-                <li key={tipNum} className="flex items-start gap-2 text-xs" style={{ color: 'rgba(240,244,255,0.65)' }}>
-                  <span style={{ color: currentBorders.text }} className="mt-0.5 flex-shrink-0">›</span>
-                  {t(`difficulty.${currentDifficulty.key}.tip${tipNum}`)}
+              {currentDifficultyTips.map((tip) => (
+                <li key={tip} className="flex items-start gap-2 text-xs" style={{ color: 'rgb(var(--text-primary) / 0.65)' }}>
+                  <span style={{ color: currentDifficulty.text }} className="mt-0.5 flex-shrink-0">›</span>
+                  {tip}
                 </li>
               ))}
             </ul>
@@ -184,51 +181,45 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
 
         {/* Prospect details */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">
-            {t('train.prospectDetails')} <span className="text-[#3a5299] font-normal">{t('train.optional')}</span>
+          <label className="block text-sm font-semibold text-content-primary mb-2">
+            {t('setup.prospectDetails')} <span className="text-content-faint font-normal">{t('setup.optional')}</span>
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
               type="text"
-              placeholder={t('train.namePlaceholder')}
+              placeholder={t('setup.namePlaceholder')}
               value={personaName}
               onChange={(e) => setPersonaName(e.target.value)}
-              className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
-              style={INPUT_STYLE}
+              className={inputClass}
             />
             <input
               type="text"
-              placeholder={t('train.titlePlaceholder')}
+              placeholder={t('setup.titlePlaceholder')}
               value={personaTitle}
               onChange={(e) => setPersonaTitle(e.target.value)}
-              className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
-              style={INPUT_STYLE}
+              className={inputClass}
             />
             <input
               type="text"
-              placeholder={t('train.companyPlaceholder')}
+              placeholder={t('setup.companyPlaceholder')}
               value={personaCompany}
               onChange={(e) => setPersonaCompany(e.target.value)}
-              className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
-              style={INPUT_STYLE}
+              className={inputClass}
             />
           </div>
         </div>
 
         {/* Language */}
         <div>
-          <label className="block text-sm font-semibold text-[#f0f4ff] mb-2">{t('common.language')}</label>
+          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.language')}</label>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            className="px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6]"
-            style={INPUT_STYLE}
+            className={inputClass}
           >
-            {LANGUAGE_OPTIONS.map((lang) => (
-              <option key={lang} value={lang} style={{ background: '#030b1a' }}>
-                {t(`train.language.${lang}`)}
-              </option>
-            ))}
+            <option value="en" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.en')}</option>
+            <option value="ru" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.ru')}</option>
+            <option value="uk" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.uk')}</option>
           </select>
         </div>
 
@@ -236,13 +227,13 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           onClick={handleStart}
           className="w-full text-white font-semibold py-3 rounded-xl text-sm transition-all"
           style={{
-            background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-            boxShadow: '0 4px 20px rgba(0, 51, 230, 0.35)',
+            background: 'var(--brand-gradient)',
+            boxShadow: '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
           }}
         >
-          {t('train.startCall')}
+          {t('setup.start')}
         </button>
-      </div>
+      </Card>
     </div>
   );
 }

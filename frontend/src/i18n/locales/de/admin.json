@@ -1,0 +1,111 @@
+{
+  "tenantAdmin": {
+    "title": "Arbeitsbereich-Admin",
+    "tabs": {
+      "users": "Benutzer",
+      "organisation": "Organisation",
+      "aiSettings": "KI-Einstellungen",
+      "trainPrompts": "Training-Prompts"
+    },
+    "users": {
+      "seats": "{{used}} von {{max}} Plätzen belegt",
+      "invite": "Benutzer einladen",
+      "empty": "Noch keine Benutzer. Laden Sie Ihr erstes Teammitglied ein.",
+      "columns": {
+        "name": "Name",
+        "email": "E-Mail",
+        "role": "Rolle",
+        "status": "Status",
+        "lastSeen": "Zuletzt gesehen"
+      },
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "never": "Nie",
+      "deactivate": "Deaktivieren",
+      "activate": "Aktivieren",
+      "protected": "geschützt"
+    },
+    "organisation": {
+      "intro": "Beschreiben Sie Ihr Unternehmen, Produkt, Ihr ideales Kundenprofil und Ihr Wertversprechen. Dieser Kontext wird von KI-Funktionen verwendet, um generierte E-Mails und Anrufsimulationen zu personalisieren.",
+      "saved": "Erfolgreich gespeichert.",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "edit": "Bearbeiten",
+      "add": "Beschreibung hinzufügen",
+      "empty": "Noch keine Organisationsbeschreibung.",
+      "placeholder": "z. B. Wir verkaufen eine B2B-SaaS-Plattform für Sales-Teams. Unser ICP sind SDR-Manager in mittelständischen SaaS-Unternehmen..."
+    },
+    "aiSettings": {
+      "intro": "Konfigurieren Sie einen OpenAI-kompatiblen Chat-Endpoint und einen offiziellen OpenAI-Schlüssel für Web-Suche und Audio. Wenn leer, werden Plattform-Standards verwendet. Schlüssel werden im Ruhezustand verschlüsselt.",
+      "saved": "API-Schlüssel erfolgreich gespeichert.",
+      "chatEndpoint": "Kompatibler Chat-Endpoint",
+      "chatKey": "Kompatibler Chat-API-Schlüssel",
+      "openai": "Offizieller OpenAI-API-Schlüssel",
+      "apollo": "Apollo.io-API-Schlüssel",
+      "save": "API-Schlüssel speichern",
+      "saving": "Wird gespeichert..."
+    },
+    "trainPrompts": {
+      "matrixTab": "Verhaltensmatrix",
+      "systemTab": "System-Prompts",
+      "matrixDesc": "Ein Prompt pro Zelle (Anruftyp × Schwierigkeit). Klicken Sie auf eine Zelle, um sie anzuzeigen oder für diesen Arbeitsbereich zu überschreiben.",
+      "systemDesc": "Überschreiben Sie die Wrapper-System-Prompts. Diese gelten für alle Anruftypen und Schwierigkeiten.",
+      "callTypeColumn": "Anruftyp"
+    }
+  },
+  "superAdmin": {
+    "title": "Super-Admin",
+    "subtitle": "Plattform-Administration",
+    "tabs": {
+      "tenants": "Tenants",
+      "users": "Benutzer",
+      "usage": "Nutzung",
+      "latency": "Latenz",
+      "prompts": "Prompts",
+      "problemReports": "Problemberichte"
+    },
+    "latency": {
+      "intro": "Serverseitiges Timing der KI-Stufen (p50/p95, in ms). Netzwerk, Mikrofonaufnahme und Audiowiedergabe werden nicht gemessen.",
+      "period": { "24h": "24h", "7d": "7T", "30d": "30T" },
+      "columns": {
+        "stage": "Stufe",
+        "provider": "Anbieter",
+        "p50": "p50 (ms)",
+        "p95": "p95 (ms)",
+        "samples": "Samples"
+      },
+      "stages": {
+        "sttMs": "STT (Transkription)",
+        "llmTtfbMs": "LLM erstes Token",
+        "llmTotalMs": "LLM vollständige Antwort",
+        "ttsTtfbMs": "TTS erstes Byte",
+        "aiMs": "Andere KI-Aufrufe"
+      },
+      "empty": "Keine Latenzdaten für diesen Zeitraum.",
+      "loadError": "Latenz-Statistiken konnten nicht geladen werden."
+    },
+    "promptCategories": {
+      "train": "Training",
+      "generate": "Generieren",
+      "research": "Recherche",
+      "sequences": "Sequenzen",
+      "coach": "Coach",
+      "campaignChat": "Kampagnen-Chat"
+    },
+    "aiPrompts": {
+      "intro": "Bearbeiten Sie global angewendete Prompts für diese Funktion. Änderungen treten bei der nächsten Anfrage in Kraft — kein Neustart erforderlich.",
+      "empty": "Keine Prompts für diese Kategorie definiert.",
+      "clickToEdit": "Leer — klicken zum Hinzufügen",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "cancel": "Abbrechen",
+      "saved": "Gespeichert.",
+      "validation": {
+        "empty": "Prompt darf nicht leer sein",
+        "tooLong": "Prompt zu lang — max. {{max}} Zeichen, erhalten {{actual}}",
+        "invalidChars": "Prompt enthält ein ungültiges Steuerzeichen an Position {{position}}",
+        "charCount": "{{count}} / {{max}}"
+      }
+    }
+  }
+}

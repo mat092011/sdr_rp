@@ -1,0 +1,37 @@
+{
+  "button": {
+    "label": "Report a problem"
+  },
+  "modal": {
+    "title": "Report a problem",
+    "subtitle": "Tell us what went wrong — a screenshot of this page is attached automatically.",
+    "categoryLabel": "What kind of problem?",
+    "descriptionLabel": "Describe the problem",
+    "descriptionPlaceholder": "What happened, and what did you expect to see?",
+    "screenshotAttached": "A screenshot of this page will be attached.",
+    "screenshotMissing": "Couldn't capture a screenshot — sending without it.",
+    "send": "Send",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "success": "Thanks! Your report has been sent."
+  },
+  "categories": {
+    "technical": "Technical / Bug",
+    "ai_behavior": "AI response quality",
+    "visual": "UI / Visual",
+    "language": "Translation / Text"
+  },
+  "admin": {
+    "empty": "No problem reports yet.",
+    "user": "User",
+    "tenant": "Organisation",
+    "page": "Page",
+    "submitted": "Submitted",
+    "description": "Description",
+    "screenshot": "Screenshot",
+    "noScreenshot": "No screenshot attached.",
+    "delete": "Delete",
+    "prev": "Previous",
+    "next": "Next"
+  }
+}

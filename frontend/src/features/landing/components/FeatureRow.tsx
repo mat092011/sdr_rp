@@ -25,25 +25,25 @@ export function FeatureRow({
         <div style={{ direction: 'ltr' }}>
           <div style={{
             width: 44, height: 44, borderRadius: 11,
-            background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
+            background: 'var(--brand-gradient)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 4px 20px rgba(0,51,230,0.35)',
+            boxShadow: '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
             marginBottom: '1.25rem',
           }}>
             {icon}
           </div>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: '#4d78ff', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: 'var(--brand)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
             {label}
           </div>
           <h3 style={{
             fontFamily: 'Outfit, sans-serif', fontWeight: 700,
             fontSize: 'clamp(1.6rem, 3vw, 2.25rem)',
-            color: '#f0f4ff', letterSpacing: '-0.025em', lineHeight: 1.15,
+            color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', lineHeight: 1.15,
             marginBottom: '1rem',
           }}>
             {title}
           </h3>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: '#b0c8ff', lineHeight: 1.75, marginBottom: '1.5rem' }}>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', lineHeight: 1.75, marginBottom: '1.5rem' }}>
             {subtitle}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>

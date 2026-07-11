@@ -1,0 +1,119 @@
+# Phase 3 — Real-time transport (the quarterly bet)
+
+> Part of [Service Quality Strategy](service-quality-strategy.md). Testing & sign-off: [testing-and-acceptance.md](testing-and-acceptance.md).
+
+**Status:** ☐ Not started · ☐ In progress · ☐ Done
+**Owner:** _TBD_ · **Target window:** ~3–5 weeks · **Start only after Phase 1 is measured** and Phase 1.5 has
+chosen the TTS engine + voice map.
+**Expected outcome:** voice-to-voice into the ~0.8–1.2 s band; each prospect sounds like a distinct person;
+true barge-in. **The component pipeline (warmth mechanics, prompt matrix, per-tenant providers) is preserved
+— only the transport and the TTS engine change.**
+
+---
+
+> **Decision note — 2026-07-11:** The earlier decision to keep OpenAI Realtime speech-to-speech outside
+> the production path is reversed for the feature-flagged Train path. Warmth is preserved through the
+> `report_warmth` function tool, and the gateway still resolves an official OpenAI key before minting a
+> short-lived browser secret. Tenants using compatible-only chat providers remain on the existing HTTP
+> pipeline, which is also the fallback when Realtime is unavailable. The former Realtime comparison-only
+> scope and the related “do not put it on the production path” backlog item are superseded by this decision.
+
+## Goal
+
+The architectural shift that separates this product from Vapi-tier latency, *without* giving up the warmth
+mechanics / matrix / per-tenant model that are its differentiator. Builds on the Phase 1.5 TTS decision and
+the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
+
+## Scope
+
+- **In:** `TtsProvider` abstraction + Cartesia, persona→voice map, de/pl/uk wiring, WebSocket audio channel,
+  streaming STT, streaming TTS over WebSocket, STT-partials barge-in, history window.
+- **Out:** Replacing the HTTP Train pipeline. The feature-flagged Realtime path uses WebRTC when an official
+  OpenAI key is resolvable; HTTP remains the default, compatible-provider path, and failure fallback.
+
+---
+
+## Tasks
+
+### Task A1 — `TtsProvider` abstraction + Cartesia Sonic  ☐
+- **Files:** extend `gateway/src/services/ai/` with a Cartesia speech adapter; `gateway/src/config.ts` (provider selector + Cartesia credential); `frontend/src/api/gateway.ts` + `useTtsQueue.ts` only if the wire format changes.
+- **Design:** implement the existing provider-neutral `synthesizeSpeech` contract. Provider selection is explicit per capability; an unsupported or failed provider returns a normalized error and never silently sends tenant data to another provider.
+- **Acceptance:** TTS routes through the abstraction; Cartesia primary, OpenAI fallback on failure; frontend playback unchanged for the MP3/Opus path.
+- **Tests:** integration (provider selection + forced-failure fallback); manual call on Cartesia; `ttsTtfbMs` before/after.
+
+### Task A2 — Persona → voice map  ☐
+- **Files:** a config table `personality × gender × language → voiceId` per provider; resolve in `textToSpeech()` from the call's persona when the request doesn't pin a voice.
+- **Input:** the locked voice map from the Phase-1.5 audition.
+- **Acceptance:** different personas produce audibly different voices; language switches the voice correctly.
+- **Tests:** manual matrix listen (personas × languages); blind "distinct person?" check.
+
+### Task A3 — de/pl/uk wiring + telephony profile  ☐
+- **Files:** `frontend/src/features/train/TrainPage.tsx` (`SPEECH_LANG` ~L26-30) + setup selector; gateway `audioProfile: 'telephony' | 'hd'` (8kHz μ-law re-encoded in gateway, optional subtle line noise), default per tenant, overridable per call.
+- **Acceptance:** German + Polish + Ukrainian selectable and intelligible; telephony profile audibly "phone-like" vs HD; both stream via the existing `MediaSource` path.
+- **Tests:** manual per-language call; A/B telephony vs HD; barge-in still works under telephony.
+
+### Task F1 — WebSocket audio channel + streaming STT  ☐
+- **Files:** new gateway WS endpoint; `frontend/src/features/train/recording/*` (stream chunks instead of record→upload); a streaming-STT provider (Deepgram streaming or OpenAI Realtime transcription) behind an interface.
+- **Design:** mic streams chunks immediately; gateway proxies to streaming STT; partials arrive while the rep is still talking; server-side endpointing determines end-of-turn.
+- **Honest scoping:** Web Speech already gives ~0 ms STT on the happy path, so this mainly wins on the **fallback path, non-Chrome browsers, and de/pl/uk** where Web Speech is weak — real, but not the common case. Keep Web-Speech-first as an option; the streaming path is the robust universal fallback + the source of partials for barge-in.
+- **Acceptance:** end-of-turn detected server-side; partials available; fallback/non-Chrome path no longer pays record+upload latency.
+- **Tests:** latency benchmark (record-end → endpoint) vs Phase-0 baseline; cross-browser; de/pl/uk accuracy.
+
+### Task F2 — Streaming TTS over WebSocket  ☐
+- **Files:** Cartesia/ElevenLabs WS in the `TtsProvider`; `useTtsQueue.ts` playback via WebAudio chunks (the **sentence-queue logic stays — only the transport changes**).
+- **Design:** sentences leave as the LLM generates them; audio chunks play as they arrive. This is the unambiguous half of the latency win.
+- **Acceptance:** `ttsTtfbMs` drops to provider-streaming levels (~40–150 ms target); sentence ordering + barge-in preserved.
+- **Tests:** `ttsTtfbMs` before/after; manual call (ordering, interrupt); cross-browser WebAudio smoke.
+
+### Task F3 — True barge-in on STT partials  ☐
+- **Files:** `useBargeIn.ts` (keep RMS as the cheap first filter) + the streaming-STT partials; `abortCurrentTurn` already aborts TTS+LLM.
+- **Design:** RMS gate triggers candidate interrupt; confirm it's *speech* (not a cough/noise) via an STT partial before aborting. Abort TTS + LLM on confirmed interrupt.
+- **Acceptance:** real interruptions abort fast; coughs/background noise don't; no spurious aborts mid-sentence.
+- **Tests:** manual interrupt vs noise trials; false-abort rate (manual log); latency from speech-onset to abort.
+
+### Task B4 — History window  ☐
+- **Files:** `gateway/src/routes/ai/chat.ts` (history schema `z.array(messageSchema)` ~L40; `buildChatPromptParts`).
+- **Design:** cap at the last ~16 turns with a zod `.max()`, plus a short generated **summary of the call opening** so early context isn't lost.
+- **Acceptance:** input tokens per turn stop growing unbounded with call length; behavior unaffected on long calls.
+- **Tests:** token-growth check over a long call; eval-harness no-regression run.
+
+---
+
+## Recommended testing for this phase (summary)
+
+| Test type | Applies to | Notes |
+|---|---|---|
+| Latency benchmark (end-to-end) | F1, F2 | the headline ~0.8–1.2 s target; vs Phase-0/Phase-1 baselines |
+| Integration + fault-injection | A1, F1, F2 | provider fallback, WS drop/reconnect |
+| Manual exploratory (live call) | A2, A3, F3 | distinct voices, telephony, real barge-in |
+| Cross-browser audio | F2, F3 | WebAudio + WS on Chrome + Safari |
+| Blind subjective rating | A2, A3 | "distinct person?", telephony realism |
+| Load / concurrency | A1, F1, F2 | **Cartesia concurrency caps** + WS connection limits under simultaneous calls |
+| Eval-harness regression | B4 | history window doesn't change behavior |
+| i18n | A3 | de/pl/uk selectable + intelligible |
+
+## Success criteria (phase DoD)
+
+- [ ] Speech provider abstraction live; Cartesia selectable with explicit failure behavior; persona→voice map producing distinct voices.
+- [ ] de/pl/uk selectable and intelligible; telephony vs HD profile working, both stream + play.
+- [ ] WebSocket audio channel + streaming STT; endpointing server-side; partials available.
+- [ ] Streaming TTS over WS; `ttsTtfbMs` at provider-streaming levels.
+- [ ] True barge-in (STT-confirmed); spurious aborts near zero.
+- [ ] History window bounded; eval-harness shows no behavior regression.
+- [ ] **End-to-end voice-to-voice in the ~0.8–1.2 s band** (record vs baselines).
+- [ ] Concurrency validated against expected simultaneous-call volume (Cartesia tier + WS limits).
+- [ ] `lint` / `typecheck` / `build` green; `graphify update .`; prod migrations applied (`supabase db push`) if any schema changed.
+
+## Work log
+
+| Date | Who | Task | Result / measurement |
+|---|---|---|---|
+| 2026-07-11 | Codex | AI provider foundation | Added capability registry, OpenAI and OpenAI-compatible adapters, normalized credentials/errors, and migrated every gateway AI route. Focused tests 4/4 and full lint/typecheck/build pass. |
+| | | | |
+
+## Open questions / backlog
+
+- **Cartesia concurrency caps (2→15→custom)** are the main scale risk — size the tier to peak simultaneous calls; the `TtsProvider` abstraction enables overflow/fallback to OpenAI/Azure.
+- Streaming STT vendor (Deepgram vs OpenAI Realtime transcription) — decide during F1 on cost + de/pl/uk accuracy.
+- The old Realtime comparison-only decision is superseded by the 2026-07-11 decision note above.
+- Telephony "phone sound" defaults per tenant — confirm with stakeholders.

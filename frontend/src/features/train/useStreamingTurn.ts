@@ -1,10 +1,25 @@
 import { useRef, useState, useCallback } from 'react';
 import type { RefObject } from 'react';
 import { aiApi } from '../../api/gateway';
-import type { CallSession } from './useCallSession';
+import type { CallSession, CallConfig } from './useCallSession';
 import type { useTtsQueue } from './useTtsQueue';
+import {
+  stripStageDirections,
+  stripWarmthDelta,
+  hasSpeakableContent,
+  splitIntoSentences,
+} from './streamParsing';
+
+type ChatStream = ReturnType<typeof aiApi.chatStream>;
 
 type TtsQueue = ReturnType<typeof useTtsQueue>;
+
+// i18n key surfaced as a soft hint (not a hard error) when STT returns nothing.
+export const NO_SPEECH_KEY = 'session.noSpeech';
+
+// Sentinel thrown when transcription is empty, so runStream can skip the turn silently
+// (no empty bubble, no rejected request) and just prompt the user to speak again.
+class EmptyTranscriptError extends Error {}
 
 interface SessionMutations {
   appendUserTurn: (text: string) => void;
@@ -12,25 +27,6 @@ interface SessionMutations {
   setProcessing: () => void;
   setActive: () => void;
   setSessionError: (msg: string | null) => void;
-}
-
-function splitIntoSentences(buffer: string): { sentences: string[]; remainder: string } {
-  const sentences: string[] = [];
-  // Split on sentence-ending punctuation followed by whitespace + uppercase
-  const re = /[.!?]+(?=\s+[A-Z])/g;
-  let lastIndex = 0;
-  let match;
-
-  while ((match = re.exec(buffer)) !== null) {
-    const end = match.index + match[0].length;
-    const sentence = buffer.slice(lastIndex, end).trim();
-    if (sentence.length >= 10) {
-      sentences.push(sentence);
-      lastIndex = end;
-    }
-  }
-
-  return { sentences, remainder: buffer.slice(lastIndex) };
 }
 
 export function useStreamingTurn(
@@ -50,23 +46,45 @@ export function useStreamingTurn(
     mutations.setActive();
   }, [ttsQueue, mutations]);
 
-  const submitStreamingTurn = useCallback(
-    async (audioBlob: Blob, preTranscript?: string | null) => {
-      const {
-        persona,
-        callType,
-        language,
-        difficulty,
-        transcript: prevTranscript,
-        turnIndex,
-        campaignContext,
-      } = sessionRef.current;
+  // Shared stream consumer: accumulates tokens, streams each completed sentence
+  // to TTS, and invokes onProspectTurn once the stream signals 'done'.
+  const consumeChatStream = useCallback(
+    async (stream: ChatStream, onProspectTurn: (text: string, warmthDelta: number) => void) => {
+      let accumulatedText = '';
+      let sentenceBuffer = '';
 
-      if (!persona) throw new Error('CALL_NOT_CONFIGURED');
+      for await (const event of stream) {
+        if (event.type === 'token') {
+          accumulatedText += event.text;
+          sentenceBuffer += event.text;
 
-      // Clear any leftover audio from previous turn
+          // Strip WARMTH_DELTA annotation + stage directions from display (gateway strips
+          // WARMTH_DELTA in the done event, but raw tokens include it).
+          setStreamingContent(stripStageDirections(stripWarmthDelta(accumulatedText)).trimEnd());
+
+          // Also strip from the sentence buffer before sending to TTS.
+          const { sentences, remainder } = splitIntoSentences(stripWarmthDelta(sentenceBuffer));
+          sentenceBuffer = remainder;
+          for (const s of sentences) if (hasSpeakableContent(s)) ttsQueue.enqueue(s);
+        } else if (event.type === 'done') {
+          const remaining = stripStageDirections(sentenceBuffer).trim();
+          if (remaining.length >= 3 && hasSpeakableContent(remaining)) ttsQueue.enqueue(remaining);
+          onProspectTurn(event.prospectResponse, event.warmthDelta);
+          return;
+        } else if (event.type === 'error') {
+          throw new Error(event.message);
+        }
+      }
+    },
+    [ttsQueue],
+  );
+
+  // Shared lifecycle for both the opener and a normal turn: reset TTS, flip streaming
+  // flags, open a fresh AbortController, consume the stream, and handle abort/errors.
+  // `openStream` does any per-turn prep (e.g. transcription) and returns the chat stream.
+  const runStream = useCallback(
+    async (openStream: (signal: AbortSignal) => Promise<ChatStream>) => {
       ttsQueue.reset();
-
       mutations.setSessionError(null);
       mutations.setProcessing();
       setIsStreaming(true);
@@ -74,9 +92,56 @@ export function useStreamingTurn(
       abortCtrlRef.current = new AbortController();
 
       try {
+        const stream = await openStream(abortCtrlRef.current.signal);
+        await consumeChatStream(stream, (text, warmthDelta) => {
+          mutations.appendProspectTurn(text, warmthDelta);
+          mutations.setActive();
+        });
+        setStreamingContent('');
+        setIsStreaming(false);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        // No speech captured: skip the turn, return to active (auto-mode re-arms the mic),
+        // and show a soft hint instead of a hard error.
+        if (err instanceof EmptyTranscriptError) {
+          ttsQueue.reset();
+          setStreamingContent('');
+          setIsStreaming(false);
+          mutations.setSessionError(NO_SPEECH_KEY);
+          mutations.setActive();
+          return;
+        }
+        ttsQueue.reset();
+        setStreamingContent('');
+        setIsStreaming(false);
+        mutations.setActive();
+        mutations.setSessionError(err instanceof Error ? err.message : 'An error occurred');
+      }
+    },
+    [mutations, ttsQueue, consumeChatStream],
+  );
+
+  const submitStreamingTurn = useCallback(
+    (audioBlob: Blob, preTranscript?: string | null) =>
+      runStream(async (signal) => {
+        const {
+          persona,
+          callType,
+          language,
+          difficulty,
+          transcript: prevTranscript,
+          turnIndex,
+          warmthScore,
+          campaignContext,
+          campaignId,
+        } = sessionRef.current;
+
+        if (!persona) throw new Error('Call not configured');
+
         const userText = preTranscript?.trim()
           ? preTranscript.trim()
-          : (await aiApi.transcribe(audioBlob)).text;
+          : (await aiApi.transcribe(audioBlob, language)).text.trim();
+        if (!userText) throw new EmptyTranscriptError();
         mutations.appendUserTurn(userText);
 
         const history = prevTranscript.map((turn) => ({
@@ -84,62 +149,50 @@ export function useStreamingTurn(
           content: turn.content,
         }));
 
-        const stream = aiApi.chatStream(
+        return aiApi.chatStream(
           {
             callType: callType ?? 'cold_call',
             persona,
             language,
             difficulty,
+            currentWarmth: warmthScore,
             history,
             userMessage: userText,
             turnIndex,
             campaignContext,
+            campaignId,
           },
-          abortCtrlRef.current.signal,
+          signal,
         );
-
-        let accumulatedText = '';
-        let sentenceBuffer = '';
-
-        for await (const event of stream) {
-          if (event.type === 'token') {
-            accumulatedText += event.text;
-            sentenceBuffer += event.text;
-
-            // Strip WARMTH_DELTA annotation from display (gateway strips it in done event,
-            // but raw tokens include it)
-            const displayText = accumulatedText.replace(/\s*WARMTH_DELTA:[\s\S]*$/, '').trimEnd();
-            setStreamingContent(displayText);
-
-            // Also strip from sentence buffer before sending to TTS
-            const cleanBuffer = sentenceBuffer.replace(/\s*WARMTH_DELTA:[\s\S]*$/, '');
-            const { sentences, remainder } = splitIntoSentences(cleanBuffer);
-            sentenceBuffer = remainder;
-            for (const s of sentences) ttsQueue.enqueue(s);
-          } else if (event.type === 'done') {
-            const remaining = sentenceBuffer.trim();
-            if (remaining.length >= 3) ttsQueue.enqueue(remaining);
-
-            mutations.appendProspectTurn(event.prospectResponse, event.warmthDelta);
-            mutations.setActive();
-            setStreamingContent('');
-            setIsStreaming(false);
-            return;
-          } else if (event.type === 'error') {
-            throw new Error(event.message);
-          }
-        }
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        ttsQueue.reset();
-        setStreamingContent('');
-        setIsStreaming(false);
-        mutations.setActive();
-        mutations.setSessionError(err instanceof Error ? err.message : 'GENERIC_ERROR');
-      }
-    },
-    [sessionRef, mutations, ttsQueue],
+      }),
+    [sessionRef, mutations, runStream],
   );
 
-  return { submitStreamingTurn, isStreaming, streamingContent, abortCurrentTurn };
+  // Streams the AI prospect's opener line (first turn) — mirrors submitStreamingTurn but
+  // without a user message / transcription step (warmth 5, turnIndex 0, empty history).
+  const streamOpener = useCallback(
+    (config: CallConfig) =>
+      runStream((signal) =>
+        Promise.resolve(
+          aiApi.chatStream(
+            {
+              callType: config.callType,
+              persona: config.persona,
+              language: config.language,
+              difficulty: config.difficulty,
+              currentWarmth: 5,
+              history: [],
+              userMessage: '[CALL_CONNECTED]',
+              turnIndex: 0,
+              campaignContext: config.campaignContext,
+              campaignId: config.campaignId,
+            },
+            signal,
+          ),
+        ),
+      ),
+    [runStream],
+  );
+
+  return { submitStreamingTurn, streamOpener, isStreaming, streamingContent, abortCurrentTurn };
 }

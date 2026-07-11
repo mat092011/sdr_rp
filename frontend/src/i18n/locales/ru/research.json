@@ -1,0 +1,90 @@
+{
+  "title": "Исследование клиента",
+  "subtitle": "Находите сигналы покупки и углы для outreach по любой компании.",
+  "demoUsage": "{{used}}/{{limit}} исследований сегодня",
+  "demoLimit": "Лимит демо",
+  "campaignActive": "Активна кампания — {{name}}",
+  "campaignDescription": "Сигналы будут подобраны под {{product}}.",
+  "campaignDefaultProduct": "вашу кампанию",
+  "campaignSelling": "продажу {{product}}",
+  "form": {
+    "company": "Название компании",
+    "companyPlaceholder": "Acme Corp",
+    "prospectName": "Имя клиента",
+    "prospectNamePlaceholder": "Иван Иванов",
+    "prospectUrl": "LinkedIn клиента",
+    "prospectUrlPlaceholder": "https://linkedin.com/in/...",
+    "optional": "(необязательно)",
+    "required": "*",
+    "submit": "Исследовать компанию",
+    "submitting": "Исследую...",
+    "refresh": "Обновить"
+  },
+  "stage": {
+    "searching": "Поиск в интернете...",
+    "reading": "Чтение источников...",
+    "analyzing": "Анализ сигналов...",
+    "scoring": "Оценка релевантности..."
+  },
+  "history": {
+    "title": "Недавние исследования",
+    "delete": "Удалить исследование",
+    "signalCount_one": "{{count}} сигнал",
+    "signalCount_few": "{{count}} сигнала",
+    "signalCount_many": "{{count}} сигналов",
+    "signalCount_other": "{{count}} сигналов",
+    "researchCount_one": "{{count}} исследование",
+    "researchCount_few": "{{count}} исследования",
+    "researchCount_many": "{{count}} исследований",
+    "researchCount_other": "{{count}} исследований"
+  },
+  "result": {
+    "back": "Назад к недавним исследованиям",
+    "delete": "Удалить",
+    "recommendedAngle": "Рекомендуемый угол",
+    "asOf": "по состоянию на {{date}}",
+    "signalsFound_one": "Найден {{count}} сигнал покупки",
+    "signalsFound_few": "Найдено {{count}} сигнала покупки",
+    "signalsFound_many": "Найдено {{count}} сигналов покупки",
+    "signalsFound_other": "Найдено {{count}} сигналов покупки",
+    "noSignals": "Сигналы покупки по этой компании не найдены."
+  },
+  "deleteConfirm": {
+    "title": "Удалить это исследование?",
+    "body": "Исследование и его сигналы будут удалены безвозвратно. Это действие нельзя отменить.",
+    "confirm": "Удалить",
+    "cancel": "Отмена"
+  },
+  "empty": "Введите название компании выше, чтобы найти сигналы покупки",
+  "signal": {
+    "useInGenerate": "Использовать в генерации",
+    "grounded": "Проверено",
+    "unverified": "Не проверено",
+    "groundedHint": "Подтверждено реальным веб-источником",
+    "unverifiedHint": "Источник не найден — относитесь с осторожностью",
+    "sourcesLabel": "Источники:",
+    "allSources": "Все источники",
+    "types": {
+      "hiring": "Найм",
+      "funding": "Финансирование",
+      "expansion": "Расширение",
+      "new_product": "Новый продукт",
+      "leadership_change": "Смена руководства",
+      "layoffs": "Сокращения",
+      "competitive": "Конкуренция",
+      "other": "Другое"
+    },
+    "frameworkLabel": "Фреймворк {{letter}} — {{name}}",
+    "strength": {
+      "strong": "Сильный",
+      "medium": "Средний",
+      "weak": "Слабый"
+    },
+    "frameworks": {
+      "A": "Прямой инсайт",
+      "B": "Проблема-Усиление-Решение",
+      "C": "Социальное доказательство",
+      "D": "Последовательность из 5 касаний"
+    }
+  }
+}

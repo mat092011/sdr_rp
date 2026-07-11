@@ -1,0 +1,49 @@
+name: Deploy to Hetzner
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.SSH_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh -o BatchMode=yes -o ConnectTimeout=15 "$SSH_USER@$SSH_HOST" bash -s <<'REMOTE'
+          set -euo pipefail
+          cd ~/sdr_rp
+          echo "=== git pull ==="
+          git fetch --prune
+          git reset --hard origin/main
+          echo "=== npm install ==="
+          npm install --no-audit --no-fund
+          echo "=== build ==="
+          export NODE_ENV=production
+          npm run build
+          echo "=== restart gateway ==="
+          pm2 restart gateway --update-env
+          pm2 save
+          echo "=== health check ==="
+          sleep 3
+          curl -fsS http://localhost:3001/health
+          echo ""
+          echo "=== deploy ok ==="
+          REMOTE

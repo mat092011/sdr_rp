@@ -19,15 +19,15 @@ export function TagsField({
 
   return (
     <div>
-      <label className="text-xs font-medium text-[#85a8ff] uppercase tracking-wide block mb-1">
+      <label className="text-xs font-medium text-content-muted uppercase tracking-wide block mb-1">
         {label}
       </label>
       <div className="flex flex-wrap gap-1.5 mb-2">
         {tags.map((t) => (
           <span
             key={t}
-            style={{ background: 'rgba(77,120,255,0.15)', border: '1px solid rgba(77,120,255,0.25)' }}
-            className="text-xs text-[#85a8ff] px-2 py-0.5 rounded-full flex items-center gap-1"
+            style={{ background: 'rgb(var(--brand-rgb) / 0.15)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
+            className="text-xs text-content-muted px-2 py-0.5 rounded-full flex items-center gap-1"
           >
             {t}
             <button
@@ -47,12 +47,12 @@ export function TagsField({
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
           placeholder="Add and press Enter"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(77,120,255,0.18)' }}
-          className="flex-1 rounded-lg px-3 py-1.5 text-sm text-[#f0f4ff] placeholder-[#4a6080] outline-none focus:border-[rgba(77,120,255,0.45)] transition-colors"
+          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
+          className="flex-1 rounded-lg px-3 py-1.5 text-sm text-content-primary placeholder-content-faint outline-none focus:border-brand-400/[45%] transition-colors"
         />
         <button
           onClick={addTag}
-          className="px-3 py-1.5 text-xs text-[#85a8ff] hover:text-[#f0f4ff] border border-[rgba(77,120,255,0.2)] rounded-lg transition-colors"
+          className="px-3 py-1.5 text-xs text-content-muted hover:text-content-primary border border-brand-400/20 rounded-lg transition-colors"
         >
           Add
         </button>

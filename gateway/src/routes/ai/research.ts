@@ -1,71 +1,368 @@
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
+import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
-import { getCampaign } from '../../services/campaign.service.js';
+import { getCampaign, saveCampaignResearch } from '../../services/campaign.service.js';
+import { getAiPrompts } from '../../services/ai-prompts.service.js';
+import { interpolate } from '../../services/train-prompts.service.js';
+import {
+  saveResearchRun,
+  listResearchRuns,
+  listResearchGroups,
+  getResearchRun,
+  deleteResearchRun,
+  getRecentResearchForCompany,
+  type ResearchRun,
+} from '../../services/research.service.js';
+import { createAppError } from '../../types/index.js';
 
 const schema = z.object({
   company: z.string().min(1),
   prospectName: z.string().optional(),
   prospectUrl: z.string().url().optional(),
   campaignId: z.string().uuid().optional(),
+  language: z.string().default('en'),
+  forceRefresh: z.boolean().optional(),
 });
 
-export async function researchRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/research', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
-    await enforceDemoLimit('researches', request, reply);
-    if (reply.sent) return;
+// How long a cached run stays "fresh" enough to skip a new (paid) AI call.
+const DEDUP_WINDOW_DAYS = 7;
 
+const sourceSchema = z.object({ title: z.string(), url: z.string() });
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const researchResultSchema = z.object({
+  company: z.string(),
+  companyOverview: z.string().default(''),
+  outreachAngle: z.string().default(''),
+  asOf: isoDate.optional().catch(undefined),
+  signals: z
+    .array(
+      z.object({
+        type: z.enum([
+          'hiring',
+          'funding',
+          'expansion',
+          'new_product',
+          'leadership_change',
+          'layoffs',
+          'competitive',
+          'other',
+        ]).catch('other'),
+        strength: z.enum(['strong', 'medium', 'weak']).catch('medium'),
+        summary: z.string(),
+        suggestedFramework: z.enum(['A', 'B', 'C', 'D']).catch('A'),
+        relevance: z.string().default(''),
+        sources: z.array(sourceSchema).optional(),
+        verified: z.boolean().optional(),
+      }),
+    )
+    .default([]),
+});
+
+type ResearchResult = z.infer<typeof researchResultSchema>;
+
+const languageDisplay = new Intl.DisplayNames(['en'], { type: 'language' });
+
+/** Strip markdown code fences a model may wrap JSON in despite instructions. */
+function stripFences(text: string): string {
+  return text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+}
+
+function tryParse(text: string): ResearchResult | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(stripFences(text));
+  } catch {
+    return null;
+  }
+  const parsed = researchResultSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Normalize a URL to host + pathname for citation matching. Drops query (OpenAI
+ * citations carry a `?utm_source=openai` suffix the model doesn't echo), hash,
+ * `www.`, and trailing slash so a clean model URL matches the real citation URL.
+ */
+function normalizeUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const path = u.pathname.replace(/\/$/, '');
+    return `${host}${path}`;
+  } catch {
+    const bare = url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '');
+    return (bare.split(/[?#]/)[0] ?? bare).replace(/\/$/, '');
+  }
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+const MAX_REDIRECTS = 3;
+
+/**
+ * Hard cap on the *total* time spent liveness-checking a research result's
+ * sources. The response no longer waits for every URL: sources confirmed within
+ * the budget get the Verified badge, the rest are treated as unverified (same as
+ * dead URLs). Bounds p95 of /ai/research regardless of slow external hosts.
+ */
+const LIVENESS_TOTAL_BUDGET_MS = 3000;
+
+/** True if an IPv4/IPv6 literal is loopback, private, link-local, or otherwise non-public. */
+function isPrivateIp(ip: string): boolean {
+  const version = net.isIP(ip);
+  if (version === 4) {
+    const parts = ip.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    const [a, b] = parts as [number, number, number, number];
+    if (a === 0 || a === 127 || a === 10) return true; // unspecified, loopback, private
+    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16/12
+    if (a === 192 && b === 168) return true; // 192.168/16
+    if (a === 169 && b === 254) return true; // link-local + cloud metadata (169.254.169.254)
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10
+    return false;
+  }
+  if (version === 6) {
+    const ip6 = ip.toLowerCase();
+    if (ip6 === '::1' || ip6 === '::') return true; // loopback / unspecified
+    const mapped = ip6.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/); // IPv4-mapped
+    if (mapped?.[1]) return isPrivateIp(mapped[1]);
+    if (/^fe[89ab]/.test(ip6)) return true; // fe80::/10 link-local
+    const head = parseInt(ip6.split(':')[0] || '0', 16);
+    if ((head & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+    return false;
+  }
+  return true; // not a valid IP literal → treat as unsafe
+}
+
+/**
+ * SSRF guard: allow only http(s) on standard ports to a host that resolves
+ * entirely to public IPs. Source URLs are model-generated (or seeded by a
+ * prompt-injected company name) and could otherwise point at cloud metadata
+ * (169.254.169.254) or internal services.
+ */
+async function isPublicHttpUrl(rawUrl: string): Promise<boolean> {
+  let u: URL;
+  try {
+    u = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+  if (u.port && u.port !== '80' && u.port !== '443') return false; // block odd ports
+
+  const host = u.hostname.replace(/^\[|\]$/g, ''); // strip IPv6 brackets
+  if (net.isIP(host)) return !isPrivateIp(host); // literal IP — don't trust DNS
+
+  try {
+    const records = await dns.lookup(host, { all: true });
+    return records.length > 0 && records.every((r) => !isPrivateIp(r.address));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * One guarded request: validates the URL is public before each fetch and follows
+ * redirects manually, re-validating every hop so a redirect can't escape to an
+ * internal address. Returns the final response, or null if blocked/failed.
+ * 4s cap per request via AbortSignal.timeout.
+ */
+async function guardedFetch(url: string, method: 'HEAD' | 'GET', headers: Record<string, string>) {
+  let current = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!(await isPublicHttpUrl(current))) return null;
+    let res: Awaited<ReturnType<typeof fetch>>;
+    try {
+      res = await fetch(current, { method, redirect: 'manual', headers, signal: AbortSignal.timeout(4000) });
+    } catch {
+      return null;
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) return res;
+      current = new URL(loc, current).toString();
+      continue;
+    }
+    return res;
+  }
+  return null;
+}
+
+/**
+ * Confirm a URL resolves to a real page (status < 400). HEAD first (cheap); on
+ * throw or a method-blocking status (403/405) retry with GET. Any error/timeout
+ * — or a URL that fails the SSRF guard — counts as not-live (no request made).
+ */
+async function checkUrlLiveness(url: string): Promise<boolean> {
+  const headers = { 'user-agent': 'Mozilla/5.0 (compatible; NeuroboundBot/1.0)' };
+  const head = await guardedFetch(url, 'HEAD', headers);
+  if (head) {
+    if (head.status < 400) return true;
+    if (head.status !== 403 && head.status !== 405) return false;
+  }
+  const get = await guardedFetch(url, 'GET', headers);
+  return get ? get.status < 400 : false;
+}
+
+/**
+ * Mark each signal `verified` when ≥1 of its sources is real: either the URL
+ * resolves live (server-side liveness check) or its host matches a real OpenAI
+ * url_citation (bonus, covers pages that block bots). Sources are kept either
+ * way so chips + the "All sources" footer still render; only the green
+ * "Verified" badge depends on a real source, so fabricated/dead URLs can't earn it.
+ */
+async function verifySignals(result: ResearchResult, citations: { url: string }[]): Promise<ResearchResult> {
+  const citationHosts = new Set(citations.map((c) => hostOf(c.url)).filter(Boolean));
+
+  // Liveness-check every unique source URL once, in parallel, but cap the total
+  // wait: liveUrls fills in as each check resolves, so whatever confirmed before
+  // the budget elapses still counts; the rest stay unverified.
+  const uniqueUrls = [...new Set(result.signals.flatMap((s) => (s.sources ?? []).map((src) => src.url)))];
+  const liveUrls = new Set<string>();
+  const livenessAll = Promise.all(
+    uniqueUrls.map(async (url) => {
+      if (await checkUrlLiveness(url)) liveUrls.add(normalizeUrl(url));
+    }),
+  );
+  await Promise.race([
+    livenessAll,
+    new Promise((resolve) => setTimeout(resolve, LIVENESS_TOTAL_BUDGET_MS)),
+  ]);
+
+  return {
+    ...result,
+    signals: result.signals.map((sig) => {
+      const sources = sig.sources ?? [];
+      const verified = sources.some((s) => liveUrls.has(normalizeUrl(s.url)) || citationHosts.has(hostOf(s.url)));
+      return { ...sig, sources, verified };
+    }),
+  };
+}
+
+/** Shape a persisted run into the result envelope the frontend expects. */
+function runToResult(run: ResearchRun) {
+  return {
+    company: run.targetCompany,
+    companyOverview: run.overview ?? '',
+    outreachAngle: run.outreachAngle ?? '',
+    signals: run.signals,
+    asOf: run.asOf ?? undefined,
+  };
+}
+
+export async function researchRoutes(fastify: FastifyInstance) {
+  fastify.post('/ai/research', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id) : null;
+    const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id, user.id) : null;
     const campaignCtx = campaign?.context;
 
-    const systemPrompt = `You are a B2B sales intelligence analyst. When given a company name or prospect, you identify sales signals and score them. Return structured JSON only.`;
-
-    const userPrompt = `
-Research this prospect for B2B outreach:
-Company: ${body.company}
-${body.prospectName ? `Prospect: ${body.prospectName}` : ''}
-${body.prospectUrl ? `Profile URL: ${body.prospectUrl}` : ''}
-${campaignCtx?.productName ? `\nProduct being sold: ${campaignCtx.productName}` : ''}
-${campaignCtx?.productDescription ? `Product description: ${campaignCtx.productDescription}` : ''}
-${campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join(', ')}` : ''}
-${campaignCtx?.icp?.industries?.length ? `Target industries: ${campaignCtx.icp.industries.join(', ')}` : ''}
-${campaignCtx ? '\nFocus signals that are most relevant to selling this specific product to this type of buyer.' : ''}
-Return a JSON object with this exact structure:
-{
-  "company": "company name",
-  "signals": [
-    {
-      "type": "signal type (e.g. hiring, funding, expansion, new_product, leadership_change)",
-      "strength": "strong|medium|weak",
-      "summary": "one sentence describing the signal",
-      "suggestedFramework": "A|B|C|D",
-      "relevance": "why this signal matters for outreach"
+    // Dedup: serve a recent run (same user + same campaign context) without
+    // spending an AI call or a demo credit.
+    if (!body.forceRefresh) {
+      const cached = await getRecentResearchForCompany(
+        tenant.id,
+        user.id,
+        body.company,
+        campaign?.id ?? null,
+        DEDUP_WINDOW_DAYS,
+      );
+      if (cached) {
+        // Replay campaign persistence so the campaign still receives the asset.
+        if (campaign) {
+          try {
+            await saveCampaignResearch(tenant.id, campaign.id, {
+              targetCompany: cached.targetCompany,
+              prospectUrl: cached.prospectUrl,
+              overview: cached.overview,
+              signals: cached.signals,
+              researchRunId: cached.id,
+            });
+          } catch (err) {
+            request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign research (cache hit)');
+          }
+        }
+        return reply.send({ data: runToResult(cached), model: cached.model, cached: true, runId: cached.id });
+      }
     }
-  ],
-  "companyOverview": "2-3 sentence company description",
-  "outreachAngle": "best overall angle for cold outreach"
-}
 
-Include 3-6 signals. Be specific and actionable. Return only valid JSON, no markdown.
-`;
+    await enforceDemoLimit('researches', request, reply);
+    if (reply.sent) return;
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
 
-    const aiResponse = await chatComplete(tenant.id, tenant.aiProvider, [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ]);
+    const contextLines = [
+      `Company: ${body.company}`,
+      body.prospectName ? `Prospect: ${body.prospectName}` : '',
+      body.prospectUrl ? `Profile URL: ${body.prospectUrl}` : '',
+      campaignCtx?.productName ? `\nProduct being sold: ${campaignCtx.productName}` : '',
+      campaignCtx?.productDescription ? `Product description: ${campaignCtx.productDescription}` : '',
+      campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join(', ')}` : '',
+      campaignCtx?.icp?.industries?.length ? `Target industries: ${campaignCtx.icp.industries.join(', ')}` : '',
+      campaignCtx ? '\nFocus signals that are most relevant to selling this specific product to this type of buyer.' : '',
+    ].filter(Boolean).join('\n');
 
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(aiResponse.content);
-    } catch {
-      parsed = { raw: aiResponse.content };
+    const prompts = await getAiPrompts();
+    const today = new Date().toISOString().slice(0, 10);
+    const systemPrompt = interpolate(prompts.research_system ?? '', { today });
+    const languageName = languageDisplay.of(body.language) ?? 'English';
+    const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys, source URLs, and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs) in English.`;
+    const baseUserPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines, today }) + languageInstruction;
+
+    // One paid web search. On bad/truncated JSON, repair cheaply with CHAT_MODEL
+    // (no second web search) — reformat only, never add facts.
+    const t0 = Date.now();
+    const aiResponse = await aiApi.research(tenant.id, systemPrompt, baseUserPrompt);
+    if (aiResponse.incomplete) {
+      request.log.warn({ company: body.company }, 'research response truncated (max_output_tokens) — attempting repair');
     }
+    let parsed = tryParse(aiResponse.content);
+    if (!parsed) {
+      const repairResponse = await aiApi.generateText(
+        tenant.id,
+        [
+          {
+            role: 'system',
+            content:
+              'You reformat text into valid JSON. Do NOT add, remove, or invent any facts or sources — only restructure the given content into the required JSON object.',
+          },
+          { role: 'user', content: `${baseUserPrompt}\n\nReformat the following into the required JSON object only:\n\n${aiResponse.content}` },
+        ],
+        { expectJson: true, temperature: 0, maxTokens: 4096 },
+      );
+      parsed = tryParse(repairResponse.content);
+    }
+    const aiMs = Date.now() - t0;
+
+    if (!parsed) {
+      throw createAppError('AI_BAD_OUTPUT', 'The AI returned an unexpected response. Please try again.', 502);
+    }
+
+    // Mark signals backed by a real (live or cited) source as verified.
+    parsed = await verifySignals(parsed, aiResponse.sources);
+    request.log.info(
+      {
+        company: body.company,
+        citationCount: aiResponse.sources.length,
+        signalCount: parsed.signals.length,
+        verifiedCount: parsed.signals.filter((s) => s.verified).length,
+      },
+      'research citations collected',
+    );
 
     await track({
       tenantId: tenant.id,
@@ -74,16 +371,85 @@ Include 3-6 signals. Be specific and actionable. Return only valid JSON, no mark
       feature: 'research',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: tenant.aiProvider,
+      aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: {
         prospectCompany: body.company,
-        signalCount: Array.isArray((parsed as { signals?: unknown[] })?.signals)
-          ? (parsed as { signals: unknown[] }).signals.length
-          : 0,
+        signalCount: parsed.signals.length,
+        strongSignals: parsed.signals.filter((s) => s.strength === 'strong').length,
+        aiMs,
       },
     });
 
-    return reply.send({ data: parsed, model: aiResponse.model });
+    // Persist standalone history (always) + campaign asset (when in a campaign).
+    let savedRunId: string | null = null;
+    try {
+      const savedRun = await saveResearchRun(tenant.id, user.id, {
+        targetCompany: parsed.company || body.company,
+        prospectUrl: body.prospectUrl ?? null,
+        prospectName: body.prospectName ?? null,
+        overview: parsed.companyOverview || null,
+        outreachAngle: parsed.outreachAngle || null,
+        signals: parsed.signals,
+        sources: aiResponse.sources,
+        campaignId: campaign?.id ?? null,
+        model: aiResponse.model,
+        asOf: parsed.asOf ?? null,
+      });
+      savedRunId = savedRun.id;
+    } catch (err) {
+      request.log.error({ err }, 'failed to persist research run');
+    }
+
+    if (campaign) {
+      try {
+        await saveCampaignResearch(tenant.id, campaign.id, {
+          targetCompany: parsed.company || body.company,
+          prospectUrl: body.prospectUrl ?? null,
+          overview: parsed.companyOverview || null,
+          signals: parsed.signals,
+          researchRunId: savedRunId,
+        });
+      } catch (err) {
+        request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign research');
+      }
+    }
+
+    return reply.send({ data: parsed, model: aiResponse.model, sources: aiResponse.sources, runId: savedRunId ?? undefined });
+  });
+
+  // GET /ai/research/history — current user's past research runs, newest first
+  fastify.get('/ai/research/history', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const { tenant, user } = request;
+    const query = request.query as { page?: string; limit?: string };
+    const page = Math.max(1, parseInt(query.page ?? '1', 10));
+    const limit = Math.min(parseInt(query.limit ?? '20', 10), 100);
+    const result = await listResearchRuns(tenant.id, user.id, { page, limit });
+    return reply.send(result);
+  });
+
+  // GET /ai/research/history/grouped — runs aggregated into one group per company
+  fastify.get('/ai/research/history/grouped', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const { tenant, user } = request;
+    const query = request.query as { page?: string; limit?: string };
+    const page = Math.max(1, parseInt(query.page ?? '1', 10));
+    const limit = Math.min(parseInt(query.limit ?? '20', 10), 100);
+    const result = await listResearchGroups(tenant.id, user.id, { page, limit });
+    return reply.send(result);
+  });
+
+  // GET /ai/research/:id — single past research run
+  fastify.get('/ai/research/:id', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const run = await getResearchRun(id, request.tenant.id, request.user.id);
+    if (!run) throw createAppError('NOT_FOUND', 'Research run not found', 404);
+    return reply.send(run);
+  });
+
+  // DELETE /ai/research/:id — remove a past research run
+  fastify.delete('/ai/research/:id', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    await deleteResearchRun(id, request.tenant.id, request.user.id);
+    return reply.status(204).send();
   });
 }

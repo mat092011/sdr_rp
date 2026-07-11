@@ -1,3 +1,7 @@
+import { useMemo } from 'react';
+import { BRAND_GRADIENT } from '../../../lib/styles';
+import { Spinner } from '../../../components/ui';
+
 export function HoldToRecordButton({
   onPointerDown,
   onPointerUp,
@@ -11,11 +15,15 @@ export function HoldToRecordButton({
   isProcessing: boolean;
   disabled: boolean;
 }) {
-  const btnStyle = isProcessing
-    ? { background: 'rgba(77, 120, 255, 0.2)', border: '2px solid rgba(77, 120, 255, 0.3)', cursor: 'wait' }
-    : isRecording
-    ? { background: 'rgba(239, 68, 68, 0.9)', border: '2px solid rgba(239, 68, 68, 0.5)', boxShadow: '0 0 30px rgba(239, 68, 68, 0.4)' }
-    : { background: 'linear-gradient(135deg, #0033e6, #00b4ff)', border: '2px solid rgba(0, 120, 255, 0.4)', boxShadow: '0 4px 20px rgba(0, 51, 230, 0.4)' };
+  const btnStyle = useMemo(
+    () =>
+      isProcessing
+        ? { background: 'rgb(var(--brand-rgb) / 0.2)', border: '2px solid rgb(var(--brand-rgb) / 0.3)', cursor: 'wait' }
+        : isRecording
+        ? { background: 'rgb(var(--bad-rgb) / 0.9)', border: '2px solid rgb(var(--bad-rgb) / 0.5)', boxShadow: '0 0 30px rgb(var(--bad-rgb) / 0.4)' }
+        : { background: BRAND_GRADIENT, border: '2px solid rgb(var(--accent-rgb) / 0.4)', boxShadow: '0 4px 20px rgb(var(--brand-600-rgb) / 0.4)' },
+    [isProcessing, isRecording],
+  );
 
   return (
     <button
@@ -30,7 +38,7 @@ export function HoldToRecordButton({
       style={btnStyle}
     >
       {isProcessing ? (
-        <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+        <Spinner tone="white" />
       ) : isRecording ? (
         <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
           <rect x="6" y="6" width="12" height="12" rx="2" />

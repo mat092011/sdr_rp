@@ -1,9 +1,8 @@
 export type UserRole = 'owner' | 'admin' | 'user' | 'superadmin';
 export type TenantPlan = 'demo' | 'starter' | 'pro' | 'enterprise';
-export type AiProvider = 'openai' | 'gemini' | 'anthropic';
-export type CampaignStatus = 'draft' | 'confirmed' | 'active';
+export type CampaignStatus = 'draft' | 'confirmed' | 'active' | 'completed';
 export type EmailFramework = 'A' | 'B' | 'C' | 'D';
-export type CallType = 'cold_call' | 'discovery' | 'demo' | 'objection_handling' | 'closing' | 'negotiation';
+export type CallType = 'cold_call' | 'discovery' | 'demo' | 'closing' | 'negotiation';
 export type Difficulty = 1 | 2 | 3;
 export type Personality = 'skeptical' | 'friendly' | 'busy' | 'analytical' | 'champion';
 export type TtsVoice = 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer';
@@ -30,7 +29,6 @@ export interface Tenant {
   isActive: boolean;
   demoExpiresAt: string | null;
   maxUsers: number;
-  aiProvider: AiProvider;
   settings: TenantSettings;
   demoLimits: DemoLimits;
   about: string | null;
@@ -59,12 +57,20 @@ export interface UsageDaily {
   activeUsers: number;
 }
 
+export interface SignalSource {
+  title: string;
+  url: string;
+}
+
 export interface Signal {
   type: string;
   strength: SignalStrength;
   summary: string;
   suggestedFramework: EmailFramework;
   relevance: string;
+  sources?: SignalSource[];
+  /** True when ≥1 source matched a real web-search citation (server-verified). */
+  verified?: boolean;
 }
 
 export interface ResearchResult {
@@ -72,6 +78,30 @@ export interface ResearchResult {
   signals: Signal[];
   companyOverview: string;
   outreachAngle: string;
+  asOf?: string;
+}
+
+export interface ResearchRun {
+  id: string;
+  tenantId: string;
+  userId: string;
+  targetCompany: string;
+  prospectUrl: string | null;
+  prospectName: string | null;
+  overview: string | null;
+  outreachAngle: string | null;
+  signals: Signal[];
+  sources: SignalSource[];
+  campaignId: string | null;
+  model: string | null;
+  asOf: string | null;
+  createdAt: string;
+}
+
+export interface ResearchRunGroup {
+  company: string;
+  runCount: number;
+  latest: ResearchRun;
 }
 
 export interface TranscriptTurn {
@@ -117,6 +147,18 @@ export interface CampaignContext {
   commonObjections: string[];
   competitiveLandscape: string | null;
   toneStyle: string | null;
+  userNotes: string | null;
+}
+
+export type CampaignOutcome = 'successful' | 'failed';
+
+export type CampaignQuestionKind = 'single' | 'multi';
+
+export interface CampaignQuestion {
+  field: string;
+  kind: CampaignQuestionKind;
+  choices: string[];
+  allowCustom: boolean;
 }
 
 export interface Campaign {
@@ -130,16 +172,78 @@ export interface Campaign {
   chatHistory: { role: 'user' | 'assistant'; content: string }[];
   summary: string | null;
   confirmedAt: string | null;
-  researchData: unknown | null;
-  researchTriggeredAt: string | null;
+  outcome: CampaignOutcome | null;
+  closeComment: string | null;
+  closedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CampaignResearchEntry {
+  id: string;
+  campaignId: string;
+  targetCompany: string;
+  prospectUrl: string | null;
+  overview: string | null;
+  signals: Signal[];
+  isPrimary: boolean;
+  researchRunId: string | null;
+  createdAt: string;
+}
+
+export interface CampaignEmail {
+  id: string;
+  campaignId: string;
+  prospectName: string | null;
+  prospectTitle: string | null;
+  prospectCompany: string | null;
+  framework: EmailFramework | null;
+  content: string;
+  createdAt: string;
+}
+
+// --- Apollo.io integration ---
+export interface ApolloLeadCandidate {
+  apolloPersonId: string | null;
+  fullName: string | null;
+  title: string | null;
+  company: string | null;
+  companyDomain: string | null;
+  linkedinUrl: string | null;
+  location: string | null;
+}
+
+export interface CampaignLead extends ApolloLeadCandidate {
+  id: string;
+  campaignId: string;
+  researchRunId: string | null;
+  createdAt: string;
+}
+
+export interface ApolloSearchResult {
+  leads: ApolloLeadCandidate[];
+  page: number;
+  perPage: number;
+  totalEntries: number;
+  totalPages: number;
+}
+
+export type SequenceEmailType = 'Problem Email' | 'Bubble Up' | 'Make It Real' | 'Second Problem' | 'Breakup';
+
+export interface SequenceEmail {
+  email: number;
+  sendDay: number;
+  type: SequenceEmailType;
+  subject: string;
+  body: string;
 }
 
 export interface CallReport {
   id: string;
   tenantId: string;
   userId: string;
+  campaignId?: string | null;
+  campaign?: { id: string; name: string } | null;
   callType: CallType;
   language: string;
   transcript: TranscriptTurn[];

@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify';
-import { transcribe } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 
 export async function transcribeRoutes(fastify: FastifyInstance) {
-  fastify.post('/ai/transcribe', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+  fastify.post('/ai/transcribe', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
     const { tenant, user } = request;
 
     const data = await request.file();
@@ -21,7 +21,17 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
     const audioBuffer = Buffer.concat(chunks);
     const filename = data.filename || 'audio.webm';
 
-    const result = await transcribe(tenant.id, audioBuffer, filename);
+    // Optional language hint (sent before the file in the multipart body) — biases Whisper
+    // to the call language so it doesn't hallucinate stock phrases in other languages.
+    const langField = data.fields?.language;
+    const language =
+      langField && !Array.isArray(langField) && langField.type === 'field'
+        ? String(langField.value)
+        : undefined;
+
+    const t0 = Date.now();
+    const result = await aiApi.transcribe(tenant.id, audioBuffer, filename, language);
+    const sttMs = Date.now() - t0;
     const durationSeconds = Math.round(audioBuffer.length / 16000); // rough estimate
 
     await track({
@@ -29,7 +39,9 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
       userId: user.id,
       eventType: 'transcription',
       feature: 'train',
-      metadata: { durationSeconds },
+      aiProvider: result.provider,
+      aiModel: result.model,
+      metadata: { durationSeconds, sttMs, audioBytes: audioBuffer.length },
     });
 
     return reply.send({ text: result.text });

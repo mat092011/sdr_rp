@@ -1,18 +1,25 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { useTranslation } from 'react-i18next';
-import { aiApi } from '../../api/gateway';
-import type { CoachingReport, TranscriptTurn, CallType } from '../../types';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { aiApi, trainSessionApi } from '../../api/gateway';
+import type { CoachingReport, TranscriptTurn, CallType, Difficulty, Personality } from '../../types';
 import { ScoreBar } from './components/ScoreBar';
 import { OverallGauge } from './components/OverallGauge';
 import { TalkRatioBar } from './components/TalkRatioBar';
+import { TranscriptView } from './components/TranscriptView';
+import { Spinner } from '../../components/ui';
+import { findWorstRepTurn } from './findWorstRepTurn';
 
 interface CallSessionData {
   callType: CallType;
   transcript: TranscriptTurn[];
   warmthFinal: number;
   startedAt: number | null;
+  campaignId?: string;
+  persona?: { name: string; title: string; company: string; personality?: Personality };
+  difficulty?: Difficulty;
+  language?: string;
 }
 
 interface LocationState {
@@ -21,19 +28,10 @@ interface LocationState {
 
 const PILLAR_COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#f59e0b', '#10b981'];
 
-const PILLAR_KEYS = new Set([
-  'hook', 'permissionToTalk', 'qualification', 'valueTeaser', 'nextStepBooking',
-  'questionQuality', 'activeListening', 'painUncovering', 'stakeholderMapping', 'nextSteps',
-  'personalization', 'storytelling', 'featureBenefit', 'handlingQuestions', 'callToAction',
-  'trialClose', 'urgency', 'objectionHandling', 'valueReaffirmation', 'commitment',
-  'anchoring', 'concessionManagement', 'valueVsPrice', 'walkAwayDiscipline', 'dealStructure',
-  'listensFirst', 'acknowledgment', 'reframe', 'evidence', 'moveForward',
-]);
-
 export function ReportPage() {
+  const { t } = useTranslation(['report', 'train']);
   const location = useLocation();
   const navigate = useNavigate();
-  const { t } = useTranslation();
   const locationState = location.state as LocationState | null;
   const callSession = locationState?.session;
 
@@ -55,9 +53,13 @@ export function ReportPage() {
         transcript: callSession.transcript,
         finalWarmth: callSession.warmthFinal,
         durationSeconds,
+        campaignId: callSession.campaignId,
       })
       .then((res) => {
         setReport(res.report);
+        // Coach report saved → finalize any lingering in-progress draft (belt-and-suspenders;
+        // End Call already completes it, but this clears it if that call failed).
+        void trainSessionApi.completeSession().catch(() => {});
       })
       .catch((err: Error) => {
         setError(err.message);
@@ -65,17 +67,20 @@ export function ReportPage() {
       .finally(() => {
         setIsLoading(false);
       });
+    // Generate the coaching report once on mount; callSession/report are read
+    // for their initial values only and must not retrigger the coach call.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!callSession) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <p className="text-gray-500 text-sm mb-4">{t('report.noCallData')}</p>
+        <p className="text-content-muted text-sm mb-4">{t('report:empty')}</p>
         <button
           onClick={() => navigate('/train')}
-          className="text-sm font-medium text-brand-600 hover:underline"
+          className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
         >
-          {t('report.startACall')}
+          {t('report:startCall')}
         </button>
       </div>
     );
@@ -84,9 +89,9 @@ export function ReportPage() {
   if (isLoading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 flex flex-col items-center gap-4 text-center">
-        <div className="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-gray-500">{t('report.analysing')}</p>
-        <p className="text-xs text-gray-400">{t('report.analyzingHint')}</p>
+        <Spinner size="lg" />
+        <p className="text-sm text-content-muted">{t('report:loading')}</p>
+        <p className="text-xs text-brand">{t('report:loadingHint')}</p>
       </div>
     );
   }
@@ -94,14 +99,17 @@ export function ReportPage() {
   if (error) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-sm text-red-700 mb-4">
+        <div
+          className="rounded-xl p-6 text-sm text-red-300 mb-4"
+          style={{ background: 'rgb(var(--bad-rgb) / 0.08)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
+        >
           {error}
         </div>
         <button
           onClick={() => navigate('/train')}
-          className="text-sm font-medium text-brand-600 hover:underline"
+          className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
         >
-          {t('report.backToTraining')}
+          {t('report:backToTraining')}
         </button>
       </div>
     );
@@ -111,51 +119,92 @@ export function ReportPage() {
 
   const pillars = Object.entries(report.pillars).map(([key, data]) => ({
     key,
-    label: PILLAR_KEYS.has(key) ? t(`report.pillar.${key}`) : key,
+    label: t(`report:pillars.${key}`, { defaultValue: key }),
     data,
   }));
 
   const chartData = pillars.map((p) => ({ name: p.label, score: p.data.score }));
 
+  const callTypeLabel = t(`train:callTypes.${callSession.callType}`, { defaultValue: callSession.callType.replace(/_/g, ' ') });
+
+  // "Practice now": restart the call from just before the rep's worst line, seeding all prior
+  // turns as context. Needs persona/difficulty (threaded from the live session); falls back to a
+  // plain new call if those are missing.
+  const handlePracticeFromWorst = () => {
+    if (!callSession.persona || callSession.difficulty == null) {
+      navigate('/train');
+      return;
+    }
+    const badIdx = findWorstRepTurn(callSession.transcript, report.worstMoment?.quote);
+    const prefix = callSession.transcript.slice(0, badIdx);
+    const path = callSession.campaignId ? `/train?campaignId=${callSession.campaignId}` : '/train';
+    navigate(path, {
+      state: {
+        resume: {
+          callType: callSession.callType,
+          persona: callSession.persona,
+          difficulty: callSession.difficulty,
+          language: callSession.language ?? 'en',
+          transcript: prefix,
+          warmthScore: 5,
+          campaignId: callSession.campaignId,
+        },
+      },
+    });
+  };
+
+  const CARD_STYLE = {
+    background: 'rgba(255,255,255,0.02)',
+    border: '1px solid rgb(var(--brand-rgb) / 0.12)',
+  } as const;
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('report.coachingReport')}</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {t('report.callSubtitle', { callType: t(`callType.${callSession.callType}`), turns: callSession.transcript.length })}
+          <h1 className="text-2xl font-bold text-content-primary">{t('report:title')}</h1>
+          <p className="text-sm text-content-muted mt-1">
+            {t('report:subtitleTurns', { type: callTypeLabel, count: callSession.transcript.length })}
           </p>
         </div>
         <button
           onClick={() => navigate('/train')}
-          className="text-sm font-medium text-gray-500 hover:text-gray-900"
+          className="text-sm font-medium text-content-muted hover:text-content-primary transition-colors"
         >
-          {t('report.newCall')}
+          {t('report:newCall')}
         </button>
       </div>
 
       {/* Overview card */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6">
+      <div style={CARD_STYLE} className="rounded-2xl p-6">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
           <OverallGauge score={report.overallScore} grade={report.grade} />
           <div className="flex-1">
-            <p className="text-sm text-gray-700 leading-relaxed mb-4">{report.summary}</p>
+            <p className="text-sm text-[#d0dcff] leading-relaxed mb-4">{report.summary}</p>
             <TalkRatioBar ratio={report.talkRatio} />
           </div>
         </div>
       </div>
 
       {/* Pillar chart */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6">
-        <h2 className="text-sm font-semibold text-gray-900 mb-4">{t('report.performanceByPillar')}</h2>
+      <div style={CARD_STYLE} className="rounded-2xl p-6">
+        <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:performanceByPillar')}</h2>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} barSize={36}>
-              <XAxis dataKey="name" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, 10]} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={24} />
+              <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'rgb(var(--text-muted))' }} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 10]} tick={{ fontSize: 12, fill: 'rgb(var(--text-muted))' }} axisLine={false} tickLine={false} width={24} />
               <Tooltip
-                formatter={(value: number) => [value.toFixed(1), t('report.score')]}
-                contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                formatter={(value: number) => [value.toFixed(1), t('report:scoreTooltip')]}
+                contentStyle={{
+                  borderRadius: 8,
+                  fontSize: 12,
+                  background: 'rgb(var(--surface-page) / 0.95)',
+                  border: '1px solid rgb(var(--brand-rgb) / 0.25)',
+                  color: 'rgb(var(--text-primary))',
+                }}
+                cursor={{ fill: 'rgb(var(--brand-rgb) / 0.08)' }}
+                labelStyle={{ color: 'rgb(var(--text-muted))' }}
               />
               <Bar dataKey="score" radius={[4, 4, 0, 0]}>
                 {chartData.map((_, index) => (
@@ -168,8 +217,8 @@ export function ReportPage() {
       </div>
 
       {/* Pillar details */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6">
-        <h2 className="text-sm font-semibold text-gray-900 mb-5">{t('report.pillarBreakdown')}</h2>
+      <div style={CARD_STYLE} className="rounded-2xl p-6">
+        <h2 className="text-sm font-semibold text-content-primary mb-5">{t('report:pillarBreakdown')}</h2>
         <div className="space-y-5">
           {pillars.map((p) => (
             <ScoreBar key={p.key} label={p.label} score={p.data.score} feedback={p.data.feedback} />
@@ -179,29 +228,38 @@ export function ReportPage() {
 
       {/* Best / worst moments */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-green-50 border border-green-200 rounded-2xl p-5">
-          <p className="text-xs font-semibold text-green-700 uppercase tracking-wide mb-2">{t('report.bestMoment')}</p>
-          <blockquote className="text-sm text-gray-800 italic leading-relaxed mb-2">
+        <div
+          className="rounded-2xl p-5"
+          style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.25)' }}
+        >
+          <p className="text-xs font-semibold text-green-400 uppercase tracking-wide mb-2">{t('report:bestMoment')}</p>
+          <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
             "{report.bestMoment.quote}"
           </blockquote>
-          <p className="text-xs text-green-700">{report.bestMoment.why}</p>
+          <p className="text-xs text-green-300">{report.bestMoment.why}</p>
         </div>
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-5">
-          <p className="text-xs font-semibold text-red-600 uppercase tracking-wide mb-2">{t('report.worstMoment')}</p>
-          <blockquote className="text-sm text-gray-800 italic leading-relaxed mb-2">
+        <div
+          className="rounded-2xl p-5"
+          style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
+        >
+          <p className="text-xs font-semibold text-red-400 uppercase tracking-wide mb-2">{t('report:worstMoment')}</p>
+          <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
             "{report.worstMoment.quote}"
           </blockquote>
-          <p className="text-xs text-red-600">{report.worstMoment.why}</p>
+          <p className="text-xs text-red-300">{report.worstMoment.why}</p>
         </div>
       </div>
 
       {/* Top improvements */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6">
-        <h2 className="text-sm font-semibold text-gray-900 mb-4">{t('report.topImprovements')}</h2>
+      <div style={CARD_STYLE} className="rounded-2xl p-6">
+        <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:topImprovements')}</h2>
         <ol className="space-y-2">
           {report.topImprovements.map((item, i) => (
-            <li key={i} className="flex gap-3 text-sm text-gray-700">
-              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">
+            <li key={i} className="flex gap-3 text-sm text-[#d0dcff]">
+              <span
+                className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-content-muted"
+                style={{ background: 'rgb(var(--brand-rgb) / 0.15)', border: '1px solid rgb(var(--brand-rgb) / 0.3)' }}
+              >
                 {i + 1}
               </span>
               <span>{item}</span>
@@ -211,17 +269,24 @@ export function ReportPage() {
       </div>
 
       {/* Next drill */}
-      <div className="bg-brand-50 border border-brand-200 rounded-2xl p-6">
-        <p className="text-xs font-semibold text-brand-700 uppercase tracking-wide mb-1">{t('report.nextDrill')}</p>
-        <p className="text-sm font-semibold text-gray-900 mb-1">{report.nextDrill.name}</p>
-        <p className="text-sm text-gray-600">{report.nextDrill.description}</p>
+      <div
+        className="rounded-2xl p-6"
+        style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
+      >
+        <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-1">{t('report:nextDrill')}</p>
+        <p className="text-sm font-semibold text-content-primary mb-1">{report.nextDrill.name}</p>
+        <p className="text-sm text-content-muted">{report.nextDrill.description}</p>
         <button
-          onClick={() => navigate('/train')}
-          className="mt-4 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700"
+          onClick={handlePracticeFromWorst}
+          style={{ background: 'var(--brand-gradient)' }}
+          className="mt-4 px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity"
         >
-          {t('report.practiceNow')}
+          {t('report:practiceNow')}
         </button>
       </div>
+
+      {/* Full transcript */}
+      <TranscriptView transcript={callSession.transcript} />
     </div>
   );
 }

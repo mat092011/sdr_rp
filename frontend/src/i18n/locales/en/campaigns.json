@@ -1,0 +1,176 @@
+{
+  "chat": {
+    "choice": {
+      "selectMulti": "Select all that apply",
+      "selectSingle": "Pick one",
+      "customPlaceholder": "Add your own…",
+      "addCustom": "Add",
+      "send": "Send"
+    },
+    "composer": {
+      "placeholderDefault": "Type your answer… (Enter to send, Shift+Enter for new line)",
+      "placeholderWithQuestion": "Or type a different answer…"
+    },
+    "complete": {
+      "ready": "Context ready",
+      "banner": "Campaign context is ready — keep refining below or head back.",
+      "backToCampaign": "Back to campaign"
+    }
+  },
+  "title": "Campaigns",
+  "subtitle": "Each campaign is a project: research a target, train calls, and write emails — all in one context.",
+  "newCampaign": "+ New Campaign",
+  "newPrompt": "What are you trying to achieve with this campaign?",
+  "goalPlaceholder": "e.g. We're expanding into LatAm and want to build our first targeted outbound campaign for the region.",
+  "start": "Start building",
+  "starting": "Creating…",
+  "cancel": "Cancel",
+  "loading": "Loading campaigns…",
+  "empty": {
+    "title": "No campaigns yet",
+    "body": "Start your first campaign — research a company, set a goal, and let everything else follow.",
+    "cta": "Build your first campaign"
+  },
+  "tabs": {
+    "active": "Active",
+    "history": "History"
+  },
+  "historyEmpty": "No completed campaigns yet.",
+  "status": {
+    "draft": "Draft",
+    "confirmed": "Confirmed",
+    "active": "Active",
+    "completed": "Completed"
+  },
+  "outcome": {
+    "successful": "Successful",
+    "failed": "Failed"
+  },
+  "card": {
+    "continueBuilding": "Continue building",
+    "continueSetup": "Open campaign",
+    "viewCampaign": "View campaign",
+    "delete": "Delete",
+    "deleteConfirm": {
+      "title": "Delete this campaign?",
+      "body": "\"{{name}}\" and all its research, emails and calls will be permanently deleted. This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    }
+  },
+  "wizard": {
+    "step1Title": "What is this campaign about?",
+    "step1Subtitle": "Tell us the goal and which company you want to reach.",
+    "goalLabel": "Campaign goal",
+    "targetCompany": "Target company",
+    "targetCompanyPlaceholder": "e.g. Stripe",
+    "prospectUrl": "LinkedIn / website (optional)",
+    "prospectUrlPlaceholder": "https://…",
+    "continue": "Continue",
+    "step2Title": "Researching the target",
+    "step2Subtitle": "We're gathering signals about {{company}}. This takes a few seconds.",
+    "step2Failed": "Research failed. You can retry or skip.",
+    "step2Retry": "Retry research",
+    "step2Skip": "Skip research",
+    "step3Title": "Review and launch",
+    "step3Subtitle": "Confirm the basics — you can refine context later.",
+    "campaignName": "Campaign name",
+    "campaignNamePlaceholder": "e.g. Stripe Q3 outreach",
+    "createCampaign": "Create campaign",
+    "creating": "Creating…"
+  },
+  "detail": {
+    "backToCampaigns": "All campaigns",
+    "viewChat": "View AI chat",
+    "refineWithAI": "Refine context with AI",
+    "refineWithAISubtitle": "Optional: have the AI walk you through ICP, tone and objections.",
+    "talkToAI": {
+      "title": "Sharpen this campaign with AI",
+      "subtitle": "Chat through your ICP, tone and objections to enrich the context.",
+      "cta": "Start chat"
+    },
+    "notes": {
+      "title": "Your notes",
+      "placeholder": "Jot anything useful — context, reminders, angles. These also feed the AI.",
+      "save": "Save notes",
+      "saving": "Saving…"
+    },
+    "closedSummary": "Closing notes",
+    "close": {
+      "title": "Close this campaign",
+      "outcomeLabel": "How did it go?",
+      "successful": "Successful",
+      "failed": "Failed",
+      "commentLabel": "Comment",
+      "commentPlaceholder": "What worked, what didn't, key takeaways…",
+      "confirm": "Close campaign",
+      "cancel": "Cancel"
+    },
+    "campaignBrief": "Campaign brief",
+    "campaignContext": "Campaign context",
+    "edit": "Edit",
+    "save": "Save",
+    "saving": "Saving…",
+    "findProspects": "Find prospects",
+    "findProspectsSubtitle": "Research companies & signals",
+    "practice": "Practice this campaign",
+    "practiceSubtitle": "Train with ICP-matched prospect",
+    "generateEmail": "Generate email",
+    "generateEmailSubtitle": "Write an email using campaign context",
+    "markComplete": "Mark as complete",
+    "marking": "Marking…",
+    "reopen": "Reopen campaign",
+    "reopening": "Reopening…",
+    "miniDashboard": {
+      "calls": "Calls completed",
+      "emails": "Emails generated",
+      "latestGrade": "Latest grade",
+      "none": "—"
+    },
+    "research": {
+      "title": "Research",
+      "primary": "Primary",
+      "history": "Past research",
+      "refresh": "Refresh research",
+      "viewFull": "View full research",
+      "deleteEntry": "Delete research",
+      "deleteConfirm": {
+        "title": "Delete this research?",
+        "body": "This removes the saved research entry from the campaign. This cannot be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
+      },
+      "noEntries": "No research saved yet. Click \"Find prospects\" above to run research for this campaign."
+    },
+    "apollo": {
+      "title": "Apollo leads",
+      "intro": "Search people in Apollo.io by your ICP and import them as leads, then run research on each. Requires an Apollo API key set in Admin → AI Settings.",
+      "titles": "Job titles",
+      "industries": "Industries / keywords",
+      "locations": "Locations",
+      "domains": "Company domains",
+      "companySize": "Company size",
+      "search": "Search Apollo",
+      "searching": "Searching…",
+      "searchError": "Apollo search failed.",
+      "resultsCount": "{{count}} people found",
+      "importSelected": "Import selected ({{count}})",
+      "importError": "Import failed.",
+      "imported": "Imported leads",
+      "noLeads": "No leads imported yet.",
+      "research": "Research",
+      "researching": "Researching…",
+      "researched": "Researched",
+      "researchError": "Research failed."
+    },
+    "calls": {
+      "title": "Calls in this campaign",
+      "empty": "No calls yet. Click \"Practice this campaign\" to start training."
+    },
+    "emails": {
+      "title": "Saved emails",
+      "empty": "No emails saved yet.",
+      "framework": "Framework"
+    }
+  }
+}

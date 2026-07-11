@@ -1,0 +1,90 @@
+{
+  "title": "Prospect-Recherche",
+  "subtitle": "Kaufsignale und Outreach-Ansätze für jedes Unternehmen aufdecken.",
+  "demoUsage": "{{used}}/{{limit}} Recherchen heute verwendet",
+  "demoLimit": "Demo-Limit",
+  "campaignActive": "Kampagnenkontext aktiv — {{name}}",
+  "campaignDescription": "Signale werden auf {{product}} zugeschnitten.",
+  "campaignDefaultProduct": "Ihre Kampagne",
+  "campaignSelling": "verkaufen {{product}}",
+  "form": {
+    "company": "Firmenname",
+    "companyPlaceholder": "Acme Corp",
+    "prospectName": "Prospect-Name",
+    "prospectNamePlaceholder": "Jane Doe",
+    "prospectUrl": "LinkedIn-URL des Prospects",
+    "prospectUrlPlaceholder": "https://linkedin.com/in/...",
+    "optional": "(optional)",
+    "required": "*",
+    "submit": "Unternehmen recherchieren",
+    "submitting": "Recherche läuft...",
+    "refresh": "Aktualisieren"
+  },
+  "stage": {
+    "searching": "Web wird durchsucht...",
+    "reading": "Quellen werden gelesen...",
+    "analyzing": "Signale werden analysiert...",
+    "scoring": "Relevanz wird bewertet..."
+  },
+  "history": {
+    "title": "Letzte Recherchen",
+    "delete": "Recherche löschen",
+    "signalCount_one": "{{count}} Signal",
+    "signalCount_few": "{{count}} Signale",
+    "signalCount_many": "{{count}} Signale",
+    "signalCount_other": "{{count}} Signale",
+    "researchCount_one": "{{count}} Recherche",
+    "researchCount_few": "{{count}} Recherchen",
+    "researchCount_many": "{{count}} Recherchen",
+    "researchCount_other": "{{count}} Recherchen"
+  },
+  "result": {
+    "back": "Zurück zu letzten Recherchen",
+    "delete": "Löschen",
+    "recommendedAngle": "Empfohlener Ansatz",
+    "asOf": "Stand: {{date}}",
+    "signalsFound_one": "{{count}} Kaufsignal gefunden",
+    "signalsFound_few": "{{count}} Kaufsignale gefunden",
+    "signalsFound_many": "{{count}} Kaufsignale gefunden",
+    "signalsFound_other": "{{count}} Kaufsignale gefunden",
+    "noSignals": "Keine Kaufsignale für dieses Unternehmen gefunden."
+  },
+  "deleteConfirm": {
+    "title": "Diese Recherche löschen?",
+    "body": "Dies entfernt den Recherche-Lauf und seine Signale dauerhaft. Dies kann nicht rückgängig gemacht werden.",
+    "confirm": "Löschen",
+    "cancel": "Abbrechen"
+  },
+  "empty": "Geben Sie oben einen Firmennamen ein, um Kaufsignale aufzudecken",
+  "signal": {
+    "useInGenerate": "In Generieren verwenden",
+    "grounded": "Verifiziert",
+    "unverified": "Unverifiziert",
+    "groundedHint": "Durch eine echte Web-Quelle belegt",
+    "unverifiedHint": "Keine Web-Quelle gefunden — mit Vorsicht behandeln",
+    "sourcesLabel": "Quellen:",
+    "allSources": "Alle Quellen",
+    "types": {
+      "hiring": "Personalbeschaffung",
+      "funding": "Finanzierung",
+      "expansion": "Expansion",
+      "new_product": "Neues Produkt",
+      "leadership_change": "Führungswechsel",
+      "layoffs": "Entlassungen",
+      "competitive": "Wettbewerb",
+      "other": "Sonstiges"
+    },
+    "frameworkLabel": "Framework {{letter}} — {{name}}",
+    "strength": {
+      "strong": "Stark",
+      "medium": "Mittel",
+      "weak": "Schwach"
+    },
+    "frameworks": {
+      "A": "Direct Insight",
+      "B": "Problem-Agitate-Solve",
+      "C": "Social Proof",
+      "D": "5-Touch-Sequenz"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "demoUsage": "{{used}}/{{limit}} calls used today (demo limit)",
+  "resumeBanner": {
+    "title": "Resume your unfinished call",
+    "subtitle": "{{type}} · {{count}} turns saved",
+    "resume": "Resume call",
+    "discard": "Discard"
+  },
+  "setup": {
+    "title": "Call Simulator",
+    "subtitle": "Practice your sales calls with an AI prospect and get instant coaching.",
+    "practising": "Practising: {{name}}",
+    "backToCampaign": "Back to campaign",
+    "callType": "Call type",
+    "difficulty": "Prospect difficulty",
+    "prospectDetails": "Prospect details",
+    "optional": "(optional)",
+    "namePlaceholder": "Name (e.g. Alex Morgan)",
+    "titlePlaceholder": "Title (e.g. VP of Sales)",
+    "companyPlaceholder": "Company",
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "ru": "Russian",
+      "uk": "Ukrainian"
+    },
+    "start": "Start Call"
+  },
+  "callTypes": {
+    "cold_call": "Cold Call",
+    "discovery": "Discovery",
+    "demo": "Product Demo",
+    "closing": "Closing",
+    "negotiation": "Negotiation"
+  },
+  "callTypeInfo": {
+    "cold_call": {
+      "description": "Interrupt a stranger, earn 30 seconds, book the meeting.",
+      "pillars": ["Hook", "Permission to Talk", "Qualification", "Value Teaser", "Next Step"]
+    },
+    "discovery": {
+      "description": "Uncover pain, map stakeholders, earn the demo.",
+      "pillars": ["Question Quality", "Active Listening", "Pain Uncovering", "Stakeholder Mapping", "Next Steps"]
+    },
+    "demo": {
+      "description": "Show the product through the lens of their pain.",
+      "pillars": ["Personalization", "Storytelling", "Feature → Benefit", "Handling Questions", "Call to Action"]
+    },
+    "closing": {
+      "description": "Remove final blockers and get a decision.",
+      "pillars": ["Trial Close", "Urgency", "Objection Handling", "Value Reaffirmation", "Commitment"]
+    },
+    "negotiation": {
+      "description": "Protect value while building a deal both sides want.",
+      "pillars": ["Anchoring", "Concessions", "Value vs Price", "Walk-Away Discipline", "Deal Structure"]
+    }
+  },
+  "difficulty": {
+    "warm": {
+      "label": "Warm",
+      "desc": "Open, curious, easy to engage",
+      "tips": [
+        "Asks clarifying questions",
+        "Willing to share context",
+        "Open to scheduling next steps"
+      ]
+    },
+    "realistic": {
+      "label": "Realistic",
+      "desc": "Skeptical, guarded, standard resistance",
+      "tips": [
+        "Busy — limited patience",
+        "Pushes back on price and timing",
+        "Needs a clear reason to continue"
+      ]
+    },
+    "brutal": {
+      "label": "Brutal",
+      "desc": "Hostile, dismissive, looking for an exit",
+      "tips": [
+        "Tries to end call immediately",
+        "Dismisses claims and social proof",
+        "Compares you aggressively to competitors"
+      ]
+    }
+  },
+  "session": {
+    "endCall": "End Call",
+    "noSpeech": "Didn't catch that — go ahead and speak again.",
+    "transcript": "Transcript",
+    "resumeBanner": "Resuming from your weakest moment — pick it up from here.",
+    "modes": {
+      "auto": "Auto",
+      "walkie": "Walkie-talkie",
+      "hold": "Hold to talk"
+    },
+    "modeHint": {
+      "auto": "Hands-free — just talk",
+      "walkie": "Tap to talk, tap to stop",
+      "hold": "Hold the button to talk"
+    },
+    "connecting": "Connecting prospect...",
+    "prospectAnswering": "Prospect is answering...",
+    "processing": "Processing your response...",
+    "recording": "Recording... tap to stop",
+    "hint": "Hold or tap to speak, or just start talking",
+    "warmth": "Warmth",
+    "warmthCold": "Cold",
+    "warmthNeutral": "Neutral",
+    "warmthWarm": "Warm",
+    "realtimeFallback": "Realtime voice could not start. Continuing with the standard call connection.",
+    "realtimeConnectionError": "Realtime voice connection was lost. You can continue with the standard call connection."
+  },
+  "completed": {
+    "title": "Call ended",
+    "summary_one": "{{count}} turn completed. Final warmth: {{score}}/10",
+    "summary_few": "{{count}} turns completed. Final warmth: {{score}}/10",
+    "summary_many": "{{count}} turns completed. Final warmth: {{score}}/10",
+    "summary_other": "{{count}} turns completed. Final warmth: {{score}}/10",
+    "newCall": "New Call",
+    "viewReport": "View Coaching Report"
+  }
+}

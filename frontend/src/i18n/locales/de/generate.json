@@ -1,0 +1,84 @@
+{
+  "title": "E-Mails generieren",
+  "subtitle": "Erstellen Sie personalisierte Kaltakquise in Sekunden.",
+  "demoUsage": "{{used}}/{{limit}} E-Mails heute verwendet",
+  "demoLimit": "Demo-Limit",
+  "campaignActive": "Kampagnenkontext aktiv — {{name}}",
+  "campaignDescription": "E-Mails werden für {{product}} geschrieben.",
+  "campaignDefaultProduct": "Ihr Kampagnenprodukt",
+  "signalPrefilled": "Signalkontext vorausgefüllt",
+  "form": {
+    "prospectHeader": "Prospect",
+    "fullName": "Vollständiger Name",
+    "title": "Titel",
+    "company": "Unternehmen",
+    "required": "*",
+    "fullNamePlaceholder": "Sarah Chen",
+    "titlePlaceholder": "VP of Sales",
+    "companyPlaceholder": "Acme Corp",
+    "triggerSignal": "Auslösendes Signal",
+    "triggerSignalPlaceholder": "Was hat diese Outreach ausgelöst? z. B. Sie haben gerade eine Series-B-Runde abgeschlossen, eine Stelle als SDR-Manager ausgeschrieben...",
+    "socialProof": "Social Proof / Fallstudie",
+    "socialProofPlaceholder": "z. B. Wir haben HubSpot geholfen, die Antwortrate um 40 % zu steigern",
+    "optional": "(optional)",
+    "style": "E-Mail-Stil",
+    "recommended": "Empfohlen",
+    "otherStyles": "Andere Stile",
+    "sender": "Absender",
+    "senderName": "Ihr Name",
+    "senderTitle": "Ihre Position",
+    "senderNamePlaceholder": "Alex Johnson",
+    "senderTitlePlaceholder": "Account Executive",
+    "submit": "E-Mails generieren",
+    "submitting": "E-Mails werden generiert..."
+  },
+  "errors": {
+    "prospectName": "Prospect-Name ist erforderlich",
+    "prospectTitle": "Prospect-Titel ist erforderlich",
+    "company": "Unternehmen ist erforderlich"
+  },
+  "options": {
+    "sequence": {
+      "name": "E-Mail-Sequenz",
+      "tagline": "5-teilige Follow-up-Sequenz",
+      "description": "Eine vollständige 5-teilige Outreach-Sequenz mit eskalierenden Touchpoints — ideal für kalte Prospects."
+    },
+    "A": {
+      "name": "Direct Insight",
+      "tagline": "Einzelne E-Mail",
+      "description": "Kurze, insight-orientierte E-Mail, die mit einer prägnanten Beobachtung über ihr Geschäft beginnt."
+    },
+    "B": {
+      "name": "Problem · Agitate · Solve",
+      "tagline": "Einzelne E-Mail",
+      "description": "Benennt das Problem, verstärkt die Kosten der Untätigkeit und bietet dann Ihre Lösung an."
+    },
+    "C": {
+      "name": "Social Proof",
+      "tagline": "Einzelne E-Mail",
+      "description": "Beginnt mit einem relevanten Erfolg oder einer Fallstudie und verbindet diese mit ihrer Situation."
+    }
+  },
+  "preview": {
+    "crafting": "Ihre E-Mails werden erstellt...",
+    "placeholder": "Ihre generierte E-Mail erscheint hier",
+    "header": "Generierte E-Mail",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "openInGmail": "In Gmail öffnen"
+  },
+  "sequencePreview": {
+    "header": "{{count}}-teilige E-Mail-Sequenz",
+    "emailLabel": "E-Mail {{index}}",
+    "sendDay": "Tag {{day}}",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "types": {
+      "problem": "Problem-E-Mail",
+      "bubbleUp": "Bubble Up",
+      "makeItReal": "Konkret machen",
+      "secondProblem": "Zweites Problem",
+      "breakup": "Breakup"
+    }
+  }
+}

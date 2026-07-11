@@ -1,0 +1,268 @@
+{
+  "hero": {
+    "badge": "AI-Native Sales Intelligence",
+    "headlineLine1": "Close Deals at the",
+    "headlineLine2": "Speed of Thought",
+    "subtitle": "{{brand}} binds neural intelligence to your outbound. Generate personalized emails, research prospects in seconds, and train reps with AI-simulated calls.",
+    "primaryCta": "Start for Free",
+    "secondaryCta": "See How It Works",
+    "scroll": "scroll"
+  },
+  "trustedBy": "Trusted by forward-thinking sales teams",
+  "stats": {
+    "companies": "Companies onboarded",
+    "emails": "Emails generated",
+    "satisfaction": "Satisfaction rate",
+    "replyLift": "Average reply rate lift"
+  },
+  "features": {
+    "label": "Platform",
+    "headlineLine1": "Three tools.",
+    "headlineLine2": "One neural stack.",
+    "generate": {
+      "title": "Generate",
+      "tagline": "Cold emails that convert",
+      "description": "Craft hyper-personalized cold emails in seconds. Our neural models analyze your prospect's role, company signals, and pain points to produce copy that converts.",
+      "capabilities": [
+        "Multi-framework email templates",
+        "Tone & length calibration",
+        "Signal-aware personalization",
+        "One-click regeneration"
+      ]
+    },
+    "research": {
+      "title": "Research",
+      "tagline": "Know before you reach out",
+      "description": "Deep prospect intelligence in under 10 seconds. Surface hiring signals, funding events, tech stack shifts, and competitive triggers — all ranked by relevance.",
+      "capabilities": [
+        "Real-time company signal scraping",
+        "Hiring & funding triggers",
+        "Tech stack intelligence",
+        "Signal strength scoring"
+      ]
+    },
+    "train": {
+      "title": "Train",
+      "tagline": "Practice against an AI buyer",
+      "description": "Simulate real sales calls with an AI persona calibrated to your ideal customer profile. Get instant objection handling feedback and coaching after every session.",
+      "capabilities": [
+        "AI-powered call simulation",
+        "Objection handling practice",
+        "Real-time call coaching",
+        "Post-call performance report"
+      ]
+    }
+  },
+  "howItWorks": {
+    "label": "How It Works",
+    "headline": "From zero to pipeline in minutes",
+    "intro": "Three steps from a cold list to booked meetings. No engineering, no ramp-up.",
+    "steps": [
+      {
+        "title": "Connect your workspace",
+        "body": "Your team is onboarded in minutes. Roles, permissions, and AI provider config are set by your admin — no engineering needed."
+      },
+      {
+        "title": "Research and generate",
+        "body": "Paste a LinkedIn URL or company name. {{brand}} surfaces live signals, then writes tailored emails using proven frameworks — SPIN, AIDA, PAS, and more."
+      },
+      {
+        "title": "Train and close",
+        "body": "Run call simulations against an AI buyer. Get coached after each session. Ship better reps, faster."
+      }
+    ]
+  },
+  "testimonials": {
+    "headline": "What sales teams say",
+    "items": [
+      {
+        "quote": "We went from 200 personalized emails a week to over 2,000 — without adding headcount. {{brand}} completely changed what our SDR team thought was possible.",
+        "name": "Sarah Chen",
+        "role": "VP of Sales, Meridian AI"
+      },
+      {
+        "quote": "The call simulator is insane. My new reps are handling objections on day 5 that used to take months to learn. The coaching feedback after each call is surgical.",
+        "name": "Marcus Webb",
+        "role": "Head of Growth, Stackline"
+      },
+      {
+        "quote": "Research used to mean 30 minutes per account. Now it's 8 seconds and I actually know what to say. Our reply rates tripled in the first month.",
+        "name": "Priya Nair",
+        "role": "Senior SDR, Vaultex"
+      }
+    ]
+  },
+  "finalCta": {
+    "headlineLine1": "Ready to outbound at",
+    "headlineLine2": "neural speed?",
+    "subtitle": "Join 847+ companies already using {{brand}} to scale their outbound without scaling headcount.",
+    "cta": "Request Demo Access",
+    "footnote": "No credit card required · 14-day free trial · Cancel anytime",
+    "footnotes": ["No credit card required", "14-day free trial", "Cancel anytime"]
+  },
+  "footer": {
+    "copyright": "© 2026 {{brand}}. All rights reserved.",
+    "tagline": "AI-native sales enablement. Research, write, and rehearse in one neural stack.",
+    "product": "Product"
+  },
+  "platform": {
+    "label": "Platform",
+    "headlineLine1": "Every tool your sales team",
+    "headlineLine2": "needs in one neural stack",
+    "subtitle": "{{brand}} connects AI to every stage of your outbound motion — from research to email to call coaching — in a single, secure platform.",
+    "pills": {
+      "research": "prospect research",
+      "replyRate": "reply rate improvement",
+      "serverSide": "server-side AI calls",
+      "soc2": "compliant architecture"
+    },
+    "rows": {
+      "generate": {
+        "label": "Generate",
+        "title": "Hyper-personalized cold emails in seconds",
+        "subtitle": "{{brand}}'s generation engine analyzes your prospect's role, company signals, and industry triggers, then writes tailored cold emails using battle-tested frameworks. Every draft is different. Every draft is on-brief.",
+        "caps": [
+          "SPIN · AIDA · PAS · STAR frameworks",
+          "Tone & length calibration",
+          "Signal-aware personalization",
+          "One-click regeneration",
+          "Multi-provider AI backbone"
+        ]
+      },
+      "research": {
+        "label": "Research",
+        "title": "Deep prospect intelligence in under 10 seconds",
+        "subtitle": "Stop spending 30 minutes per account. {{brand}} surfaces real-time hiring signals, funding events, tech stack changes, and competitive triggers — ranked by signal strength so you know exactly what to lead with.",
+        "caps": [
+          "Real-time signal detection",
+          "Funding & hiring triggers",
+          "Tech stack intelligence",
+          "Strength scoring (High/Med/Low)",
+          "Signal-to-email auto-linking"
+        ]
+      },
+      "train": {
+        "label": "Train",
+        "title": "AI call simulation with real coaching feedback",
+        "subtitle": "Your reps practice against an AI buyer calibrated to your ICP — industry, role, typical objections, even personality. After every session they get a coaching report breaking down what worked, what didn't, and what to say next time.",
+        "caps": [
+          "ICP-calibrated AI personas",
+          "Objection simulation",
+          "Real-time conversation scoring",
+          "Post-call coaching reports",
+          "Custom call scenarios"
+        ]
+      },
+      "admin": {
+        "label": "Admin",
+        "title": "Full tenant control and usage visibility",
+        "subtitle": "Workspace admins get a complete picture of team usage — emails generated, researches run, calls completed — plus user management and role-based access. Super admins can provision and monitor all tenants from a single dashboard.",
+        "caps": [
+          "Per-tenant usage dashboards",
+          "User management & roles",
+          "Demo mode with expiry",
+          "AI provider configuration",
+          "Global super-admin view"
+        ]
+      }
+    },
+    "ctaTitle": "See it in your own workspace",
+    "ctaSubtitle": "14-day trial, no card, full platform access.",
+    "ctaStart": "Start free trial",
+    "ctaPricing": "View pricing"
+  },
+  "security": {
+    "label": "Security & Infrastructure",
+    "headline": "Built secure from day one",
+    "items": [
+      {
+        "title": "API keys server-side only",
+        "body": "All AI calls originate from the gateway — never the browser. Compatible chat credentials and official OpenAI keys live only on the server."
+      },
+      {
+        "title": "Full tenant isolation",
+        "body": "Row-level security on every database table. Each workspace's data is completely isolated — enforced at the database level, not just in application code."
+      },
+      {
+        "title": "JWT-based auth",
+        "body": "Supabase-issued JWTs carry tenant_id claims. Every gateway route validates the token and extracts identity — no session state server-side."
+      },
+      {
+        "title": "Append-only usage logs",
+        "body": "Usage events are never mutated — only appended. Full audit trail of every AI call, token count, and feature interaction across your workspace."
+      },
+      {
+        "title": "Encrypted AI keys",
+        "body": "Tenant-provided AI keys are encrypted at rest using AES-256. Decrypted only at call time inside the gateway, never logged or exposed."
+      },
+      {
+        "title": "Rate limiting & quotas",
+        "body": "Gateway-enforced rate limits and demo quotas prevent runaway usage. All limits are configurable per plan and enforced before any AI call is made."
+      }
+    ]
+  },
+  "pricing": {
+    "label": "Pricing",
+    "headlineLine1": "Scale your outbound.",
+    "headlineLine2": "Not your headcount.",
+    "subtitle": "All plans include a 14-day free trial. No credit card required.",
+    "plans": {
+      "starter": {
+        "name": "Starter",
+        "price": "$79",
+        "period": "/mo",
+        "description": "For small teams getting their first AI outbound workflows in place.",
+        "cta": "Start Free Trial"
+      },
+      "pro": {
+        "name": "Pro",
+        "price": "$249",
+        "period": "/mo",
+        "description": "For growing sales teams that need unlimited volume and full AI control.",
+        "badge": "Most popular",
+        "cta": "Start Free Trial",
+        "providerNote": "OpenAI-compatible"
+      },
+      "enterprise": {
+        "name": "Enterprise",
+        "price": "Custom",
+        "description": "For organizations with complex requirements, compliance needs, or large teams.",
+        "cta": "Talk to Sales"
+      }
+    },
+    "features": {
+      "users5": "Up to 5 users",
+      "users20": "Up to 20 users",
+      "usersUnlimited": "Unlimited users",
+      "emails500": "500 emails generated/mo",
+      "emailsUnlimited": "Unlimited emails generated",
+      "research200": "200 prospect researches/mo",
+      "researchUnlimited": "Unlimited prospect research",
+      "calls50": "50 call simulations/mo",
+      "callsUnlimited": "Unlimited call simulations",
+      "everythingUnlimited": "Unlimited everything",
+      "frameworkLibrary": "Email framework library",
+      "signalScoring": "Signal scoring",
+      "coachingReports": "Post-call coaching reports",
+      "byoKey": "Bring your own AI key",
+      "customProvider": "Custom AI provider config",
+      "usageDashboard": "Usage analytics dashboard",
+      "prioritySupport": "Priority support",
+      "dedicatedSla": "Dedicated support + SLA",
+      "ssoSaml": "SSO / SAML",
+      "securityReview": "Custom security review",
+      "onPrem": "On-prem deployment option"
+    },
+    "faqHeadline": "Common questions",
+    "faqs": [
+      { "q": "What's included in the 14-day free trial?", "a": "Full access to all Starter features — no credit card required. You get 3 email generations/day, 5 researches/day, and 2 call simulations/day during the trial period." },
+      { "q": "Can I bring my own API keys?", "a": "Yes — Pro and Enterprise plans let you configure compatible chat credentials and an official OpenAI key. Keys are encrypted at rest and never exposed to the browser." },
+      { "q": "How does multi-user billing work?", "a": "Plans are priced per workspace, not per seat. Starter covers 5 users, Pro covers 20. Enterprise pricing is scoped to your team size and usage patterns." },
+      { "q": "Can I switch plans mid-cycle?", "a": "Yes. Upgrades take effect immediately and are prorated. Downgrades apply at the next billing cycle." },
+      { "q": "Is my data isolated from other tenants?", "a": "Completely. Every workspace is isolated via row-level security in the database. Your data never touches another tenant's workspace." }
+    ],
+    "ctaTitle": "Start your free trial today",
+    "ctaSubtitle": "14 days. No card needed. Cancel whenever.",
+    "ctaButton": "Get started free"
+  }
+}

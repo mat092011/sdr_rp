@@ -1,65 +1,42 @@
 import { useTranslation } from 'react-i18next';
 import type { Signal } from '../../types';
+import { Card } from '../../components/ui';
+import { STRENGTH_STYLES } from '../../lib/styles';
 
 interface Props {
   signal: Signal;
   onUse?: (signal: Signal) => void;
 }
 
-const STRENGTH_STYLES = {
-  strong: {
-    color: 'rgba(34, 197, 94, 0.15)',
-    border: 'rgba(34, 197, 94, 0.3)',
-    text: '#4ade80',
-    dot: '#22c55e',
-  },
-  medium: {
-    color: 'rgba(234, 179, 8, 0.15)',
-    border: 'rgba(234, 179, 8, 0.3)',
-    text: '#fbbf24',
-    dot: '#eab308',
-  },
-  weak: {
-    color: 'rgba(239, 68, 68, 0.15)',
-    border: 'rgba(239, 68, 68, 0.3)',
-    text: '#f87171',
-    dot: '#ef4444',
-  },
-};
-
-const FRAMEWORK_KEYS: Record<string, string> = {
-  A: 'research.signal.frameworkA',
-  B: 'research.signal.frameworkB',
-  C: 'research.signal.frameworkC',
-  D: 'research.signal.frameworkD',
-};
+function domainOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
 
 export function SignalCard({ signal, onUse }: Props) {
-  const { t } = useTranslation();
+  const { t } = useTranslation('research');
   const s = STRENGTH_STYLES[signal.strength] ?? STRENGTH_STYLES.medium;
-  const strengthLabel = t(`research.signal.${signal.strength}`);
-  const frameworkLabel = FRAMEWORK_KEYS[signal.suggestedFramework]
-    ? t(FRAMEWORK_KEYS[signal.suggestedFramework])
-    : signal.suggestedFramework;
+  const strengthLabel = t(`signal.strength.${signal.strength}`);
+  const frameworkName = t(`signal.frameworks.${signal.suggestedFramework}`, { defaultValue: signal.suggestedFramework });
+  const sources = signal.sources ?? [];
+  // Prefer the server-verified flag; fall back to source presence for runs
+  // persisted before verification existed.
+  const grounded = signal.verified ?? sources.length > 0;
+  const typeLabel = t(`signal.types.${signal.type}`, { defaultValue: signal.type.replace(/_/g, ' ') });
 
   return (
-    <div
-      className="rounded-xl p-4 transition-all"
-      style={{
-        background: 'rgba(8, 16, 48, 0.6)',
-        border: '1px solid rgba(77, 120, 255, 0.15)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-      }}
-    >
+    <Card className="rounded-xl p-4 transition-all">
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-center gap-2 flex-wrap">
           {/* Signal type tag */}
           <span
-            className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-[#85a8ff]"
-            style={{ background: 'rgba(77, 120, 255, 0.1)', border: '1px solid rgba(77, 120, 255, 0.2)' }}
+            className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-content-muted"
+            style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
           >
-            {signal.type.replace(/_/g, ' ')}
+            {typeLabel}
           </span>
 
           {/* Strength badge */}
@@ -70,6 +47,19 @@ export function SignalCard({ signal, onUse }: Props) {
             <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.dot }} />
             {strengthLabel}
           </span>
+
+          {/* Grounded vs unverified badge */}
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+            style={
+              grounded
+                ? { background: 'rgb(var(--ok-rgb) / 0.12)', border: '1px solid rgb(var(--ok-rgb) / 0.3)', color: 'rgb(var(--ok-text))' }
+                : { background: 'rgb(var(--warn-rgb) / 0.12)', border: '1px solid rgb(var(--warn-rgb) / 0.3)', color: 'rgb(var(--warn-text))' }
+            }
+            title={grounded ? t('signal.groundedHint') : t('signal.unverifiedHint')}
+          >
+            {grounded ? t('signal.grounded') : t('signal.unverified')}
+          </span>
         </div>
 
         {onUse && (
@@ -77,23 +67,45 @@ export function SignalCard({ signal, onUse }: Props) {
             onClick={() => onUse(signal)}
             className="flex-shrink-0 text-xs font-medium px-3 py-1.5 text-white rounded-lg transition-all"
             style={{
-              background: 'linear-gradient(135deg, #0033e6, #00b4ff)',
-              boxShadow: '0 2px 10px rgba(0, 51, 230, 0.3)',
+              background: 'var(--brand-gradient)',
+              boxShadow: '0 2px 10px rgb(var(--brand-600-rgb) / 0.3)',
             }}
           >
-            {t('research.signal.useInGenerate')}
+            {t('signal.useInGenerate')}
           </button>
         )}
       </div>
 
-      <p className="text-sm text-[#b9cdff] leading-relaxed mb-3">{signal.summary}</p>
+      <p className="text-sm text-content-secondary leading-relaxed mb-3">{signal.summary}</p>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[#4d78ff] italic">{signal.relevance}</p>
-        <span className="text-xs text-[#85a8ff] font-medium">
-          {t('research.signal.framework', { id: signal.suggestedFramework, label: frameworkLabel })}
+        <p className="text-xs text-brand italic">{signal.relevance}</p>
+        <span className="text-xs text-content-muted font-medium">
+          {t('signal.frameworkLabel', { letter: signal.suggestedFramework, name: frameworkName })}
         </span>
       </div>
-    </div>
+
+      {grounded && (
+        <div className="mt-3 pt-3 flex flex-wrap items-center gap-2" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
+          <span className="text-xs text-content-faint font-medium">{t('signal.sourcesLabel')}</span>
+          {sources.map((src, i) => (
+            <a
+              key={i}
+              href={src.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={src.title}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs text-brand hover:underline"
+              style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
+            >
+              <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 010 5.656l-3 3a4 4 0 01-5.656-5.656l1.5-1.5M10.172 13.828a4 4 0 010-5.656l3-3a4 4 0 015.656 5.656l-1.5 1.5" />
+              </svg>
+              {domainOf(src.url)}
+            </a>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }

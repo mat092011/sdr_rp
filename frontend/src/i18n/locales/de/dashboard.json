@@ -1,0 +1,72 @@
+{
+  "greeting": "Hallo, {{name}}",
+  "greetingFallback": "zusammen",
+  "subtitle": "Wählen Sie einen Anruftyp und beginnen Sie mit dem Training.",
+  "simulator": {
+    "title": "Anruf-Simulator",
+    "aiPowered": "KI-gestützt",
+    "callType": "Anruftyp",
+    "difficulty": "Schwierigkeit des Prospects",
+    "startCta": "Training starten →"
+  },
+  "callTypes": {
+    "cold_call": "Kaltakquise",
+    "discovery": "Discovery",
+    "demo": "Produkt-Demo",
+    "closing": "Abschluss",
+    "negotiation": "Verhandlung"
+  },
+  "difficulty": {
+    "warm": "Warm",
+    "realistic": "Realistisch",
+    "brutal": "Brutal"
+  },
+  "goals": {
+    "title": "Ziele",
+    "edit": "Bearbeiten",
+    "daily": "Täglich",
+    "weekly": "Wöchentlich",
+    "monthly": "Monatlich",
+    "modalTitle": "Trainingsziele festlegen",
+    "modalSubtitle": "Legen Sie fest, wie viele Anrufe Sie absolvieren möchten.",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
+  },
+  "tools": {
+    "title": "Weitere Tools",
+    "generate": {
+      "label": "E-Mail generieren",
+      "desc": "KI-geschriebene Kalt-E-Mails"
+    },
+    "research": {
+      "label": "Recherche",
+      "desc": "Prospect-Intelligence"
+    }
+  },
+  "activeCampaigns": {
+    "title": "Aktive Kampagnen",
+    "empty": "Keine aktiven Kampagnen. Starten Sie eine, um Ihre Outreach zu organisieren.",
+    "newButton": "+ Neue Kampagne",
+    "historyButton": "Kampagnenverlauf"
+  },
+  "recentCalls": "Letzte Anrufe",
+  "history": {
+    "loading": "Wird geladen…",
+    "failed": "Anrufverlauf konnte nicht geladen werden",
+    "empty": "Noch keine Anrufe",
+    "emptyCta": "Starten Sie einen Anruf, um Coaching-Feedback zu erhalten →",
+    "practice": "Üben",
+    "hide": "Ausblenden",
+    "viewReport": "Bericht anzeigen",
+    "warmth": "Wärme",
+    "turns_one": "{{count}} Runde",
+    "turns_few": "{{count}} Runden",
+    "turns_many": "{{count}} Runden",
+    "turns_other": "{{count}} Runden",
+    "pillarScores": "Säulen-Bewertungen",
+    "bestMoment": "Bester Moment",
+    "worstMoment": "Schlechtester Moment",
+    "topImprovements": "Top-Verbesserungen",
+    "nextDrill": "Nächste Übung"
+  }
+}

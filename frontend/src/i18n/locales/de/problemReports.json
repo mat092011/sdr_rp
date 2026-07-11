@@ -1,0 +1,37 @@
+{
+  "button": {
+    "label": "Problem melden"
+  },
+  "modal": {
+    "title": "Problem melden",
+    "subtitle": "Teilen Sie uns mit, was schiefgelaufen ist — ein Screenshot dieser Seite wird automatisch angehängt.",
+    "categoryLabel": "Welche Art von Problem?",
+    "descriptionLabel": "Beschreiben Sie das Problem",
+    "descriptionPlaceholder": "Was ist passiert und was hatten Sie erwartet?",
+    "screenshotAttached": "Ein Screenshot dieser Seite wird angehängt.",
+    "screenshotMissing": "Screenshot konnte nicht erstellt werden — wird ohne gesendet.",
+    "send": "Senden",
+    "sending": "Wird gesendet…",
+    "cancel": "Abbrechen",
+    "success": "Danke! Ihr Bericht wurde gesendet."
+  },
+  "categories": {
+    "technical": "Technisch / Bug",
+    "ai_behavior": "KI-Antwortqualität",
+    "visual": "UI / Visuell",
+    "language": "Übersetzung / Text"
+  },
+  "admin": {
+    "empty": "Noch keine Problemberichte.",
+    "user": "Benutzer",
+    "tenant": "Organisation",
+    "page": "Seite",
+    "submitted": "Eingereicht",
+    "description": "Beschreibung",
+    "screenshot": "Screenshot",
+    "noScreenshot": "Kein Screenshot angehängt.",
+    "delete": "Löschen",
+    "prev": "Zurück",
+    "next": "Weiter"
+  }
+}

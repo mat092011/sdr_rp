@@ -6,8 +6,10 @@ interface BargeInOptions {
 }
 
 const DEFAULTS: BargeInOptions = {
-  thresholdRms: 0.02,
-  consecutiveFrames: 3,
+  // Higher bar so background noise doesn't trigger: louder (RMS) + sustained longer
+  // (~6 frames ≈ 100ms of continuous sound above threshold).
+  thresholdRms: 0.06,
+  consecutiveFrames: 6,
 };
 
 export function useBargeIn(
@@ -49,7 +51,9 @@ export function useBargeIn(
     if (isMonitoringRef.current) return;
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      });
       streamRef.current = stream;
 
       const ctx = new AudioContext();
@@ -83,8 +87,11 @@ export function useBargeIn(
           consecutiveRef.current++;
           if (consecutiveRef.current >= opts.consecutiveFrames) {
             firedRef.current = true;
-            onBargeInRef.current();
+            // Release this monitor's mic/AudioContext BEFORE the callback starts
+            // recording, so SpeechRecognition gets a clean, uncontended capture
+            // (otherwise interim transcription is starved).
             stopMonitoring();
+            onBargeInRef.current();
             return;
           }
         } else {

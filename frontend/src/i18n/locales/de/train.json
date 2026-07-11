@@ -1,0 +1,124 @@
+{
+  "demoUsage": "{{used}}/{{limit}} Anrufe heute verwendet (Demo-Limit)",
+  "resumeBanner": {
+    "title": "Setzen Sie Ihren unvollständigen Anruf fort",
+    "subtitle": "{{type}} · {{count}} Runden gespeichert",
+    "resume": "Anruf fortsetzen",
+    "discard": "Verwerfen"
+  },
+  "setup": {
+    "title": "Anruf-Simulator",
+    "subtitle": "Üben Sie Ihre Sales-Anrufe mit einem KI-Prospect und erhalten Sie sofortiges Coaching.",
+    "practising": "Übung: {{name}}",
+    "backToCampaign": "Zurück zur Kampagne",
+    "callType": "Anruftyp",
+    "difficulty": "Schwierigkeit des Prospects",
+    "prospectDetails": "Prospect-Details",
+    "optional": "(optional)",
+    "namePlaceholder": "Name (z. B. Alex Morgan)",
+    "titlePlaceholder": "Position (z. B. VP of Sales)",
+    "companyPlaceholder": "Unternehmen",
+    "language": "Sprache",
+    "languages": {
+      "en": "Englisch",
+      "de": "Deutsch",
+      "ru": "Russisch",
+      "uk": "Ukrainisch"
+    },
+    "start": "Anruf starten"
+  },
+  "callTypes": {
+    "cold_call": "Kaltakquise",
+    "discovery": "Discovery",
+    "demo": "Produkt-Demo",
+    "closing": "Abschluss",
+    "negotiation": "Verhandlung"
+  },
+  "callTypeInfo": {
+    "cold_call": {
+      "description": "Unterbrechen Sie einen Fremden, verdienen Sie sich 30 Sekunden und buchen Sie das Meeting.",
+      "pillars": ["Hook", "Erlaubnis zum Sprechen", "Qualifizierung", "Value Teaser", "Nächster Schritt"]
+    },
+    "discovery": {
+      "description": "Decken Sie Schmerzen auf, kartieren Sie Stakeholder, verdienen Sie die Demo.",
+      "pillars": ["Fragenqualität", "Aktives Zuhören", "Schmerzaufdeckung", "Stakeholder-Mapping", "Nächste Schritte"]
+    },
+    "demo": {
+      "description": "Zeigen Sie das Produkt durch die Brille ihrer Schmerzen.",
+      "pillars": ["Personalisierung", "Storytelling", "Feature → Nutzen", "Fragen beantworten", "Call to Action"]
+    },
+    "closing": {
+      "description": "Beseitigen Sie letzte Blocker und holen Sie eine Entscheidung ein.",
+      "pillars": ["Trial Close", "Dringlichkeit", "Einwandbehandlung", "Wertbekräftigung", "Commitment"]
+    },
+    "negotiation": {
+      "description": "Schützen Sie Wert, während Sie einen Deal aufbauen, den beide Seiten wollen.",
+      "pillars": ["Anchoring", "Zugeständnisse", "Wert vs. Preis", "Walk-Away-Disziplin", "Deal-Struktur"]
+    }
+  },
+  "difficulty": {
+    "warm": {
+      "label": "Warm",
+      "desc": "Offen, neugierig, leicht zu engagieren",
+      "tips": [
+        "Stellt klärende Fragen",
+        "Teilt Kontext bereitwillig",
+        "Offen für die Planung nächster Schritte"
+      ]
+    },
+    "realistic": {
+      "label": "Realistisch",
+      "desc": "Skeptisch, zurückhaltend, standardmäßiger Widerstand",
+      "tips": [
+        "Beschäftigt — begrenzte Geduld",
+        "Wehrt Preis und Timing ab",
+        "Braucht einen klaren Grund zum Fortfahren"
+      ]
+    },
+    "brutal": {
+      "label": "Brutal",
+      "desc": "Feindselig, abweisend, sucht nach einem Ausweg",
+      "tips": [
+        "Versucht, das Gespräch sofort zu beenden",
+        "Weist Behauptungen und Social Proof zurück",
+        "Vergleicht Sie aggressiv mit Wettbewerbern"
+      ]
+    }
+  },
+  "session": {
+    "endCall": "Anruf beenden",
+    "noSpeech": "Nicht verstanden — sprechen Sie bitte erneut.",
+    "transcript": "Transkript",
+    "resumeBanner": "Fortsetzung von Ihrem schwächsten Moment — machen Sie hier weiter.",
+    "modes": {
+      "auto": "Auto",
+      "walkie": "Walkie-Talkie",
+      "hold": "Zum Sprechen halten"
+    },
+    "modeHint": {
+      "auto": "Hände frei — einfach sprechen",
+      "walkie": "Tippen zum Sprechen, tippen zum Stoppen",
+      "hold": "Halten Sie die Taste zum Sprechen"
+    },
+    "connecting": "Prospect wird verbunden...",
+    "prospectAnswering": "Prospect antwortet...",
+    "processing": "Ihre Antwort wird verarbeitet...",
+    "recording": "Aufnahme läuft... zum Stoppen tippen",
+    "hint": "Halten oder tippen Sie, um zu sprechen, oder legen Sie einfach los",
+    "warmth": "Wärme",
+    "warmthCold": "Kalt",
+    "warmthNeutral": "Neutral",
+    "warmthWarm": "Warm",
+    "realtimeFallback": "Realtime-Sprache konnte nicht gestartet werden. Fortsetzung mit der Standard-Anrufverbindung.",
+    "realtimeConnectionError": "Realtime-Sprachverbindung wurde unterbrochen. Sie können mit der Standard-Anrufverbindung fortfahren."
+  },
+  "completed": {
+    "title": "Anruf beendet",
+    "summary_one": "{{count}} Runde abgeschlossen. Endgültige Wärme: {{score}}/10",
+    "summary_few": "{{count}} Runden abgeschlossen. Endgültige Wärme: {{score}}/10",
+    "summary_many": "{{count}} Runden abgeschlossen. Endgültige Wärme: {{score}}/10",
+    "summary_other": "{{count}} Runden abgeschlossen. Endgültige Wärme: {{score}}/10",
+    "newCall": "Neuer Anruf",
+    "viewReport": "Coaching-Bericht anzeigen"
+  }
+}

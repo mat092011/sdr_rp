@@ -17,3 +17,22 @@ coverage/
 # graphify
 graphify-out/
 .graphify_*
+
+# live prompt dumps (scripts/dump-prompts.ts)
+train_prompts.dump.*
+prompt-dumps/
+
+# prompt fixture full-texts (local only, used by update-prompts.ts)
+gateway/scripts/fixtures/*.txt
+# local QA notes
+BUG_REPORT.md
+qa-realtime-output/
+
+docs/server-setup-from-scratch.ru.md
+docs/ssh-keys-guide.ru.md
+.claude/settings.json
+
+# train-eval skill: local credentials + run artifacts
+.agents/skills/train-eval/config.local.json
+.agents/skills/train-eval/runs/*
+!.agents/skills/train-eval/runs/.gitkeep

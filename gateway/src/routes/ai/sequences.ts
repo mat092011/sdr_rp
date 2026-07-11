@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceDemoLimit } from '../../plugins/demo.plugin.js';
+import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import type { TenantContext, SequenceEmail } from '../../types/index.js';
 
@@ -17,8 +17,9 @@ const schema = z.object({
 });
 
 function buildSystemPrompt(tenant: TenantContext): string {
-  // TODO: inject tenant.valueProposition here once the DB migration adds the field.
-  const tenantContext = `COMPANY CONTEXT: Not yet configured by admin.
+  const tenantContext = tenant.about
+    ? `COMPANY CONTEXT (from admin):\n${tenant.about}`
+    : `COMPANY CONTEXT: Not yet configured by admin.
 Write emails that are structurally correct but note that personalisation
 will improve significantly once the admin configures their company context.`;
 
@@ -186,19 +187,18 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/sequences', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     await enforceDemoLimit('emails', request, reply);
     if (reply.sent) return;
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
 
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    const aiResponse = await chatComplete(
-      tenant.id,
-      tenant.aiProvider,
-      [
-        { role: 'system' as const, content: buildSystemPrompt(tenant) },
-        { role: 'user' as const, content: buildUserPrompt(body) },
-      ],
-      { maxTokens: 4096 },
-    );
+    const t0 = Date.now();
+    const aiResponse = await aiApi.generateText(tenant.id, [
+      { role: 'system' as const, content: buildSystemPrompt(tenant) },
+      { role: 'user' as const, content: buildUserPrompt(body) },
+    ]);
+    const aiMs = Date.now() - t0;
 
     let parsed: { sequence?: unknown };
     try {
@@ -228,13 +228,14 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       feature: 'sequences',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: tenant.aiProvider,
+      aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: {
         prospectCompany: body.prospectCompany,
         hasSignal: !!body.signal,
         hasSocialProof: !!body.socialProof,
         emailCount: 5,
+        aiMs,
       },
     });
 

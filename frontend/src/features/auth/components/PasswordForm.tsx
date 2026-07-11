@@ -19,12 +19,12 @@ export function PasswordForm({
   onSubmit,
   inputClass,
 }: PasswordFormProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation('auth');
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-1">
-          {t('auth.workEmail')}
+        <label htmlFor="email" className="block text-sm font-medium text-content-secondary mb-1">
+          {t('password.workEmail')}
         </label>
         <input
           id="email"
@@ -33,13 +33,13 @@ export function PasswordForm({
           required
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
-          placeholder={t('auth.emailPlaceholder')}
+          placeholder={t('password.emailPlaceholder')}
           className={inputClass}
         />
       </div>
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-1">
-          {t('auth.password')}
+        <label htmlFor="password" className="block text-sm font-medium text-content-secondary mb-1">
+          {t('password.password')}
         </label>
         <input
           id="password"
@@ -48,7 +48,7 @@ export function PasswordForm({
           required
           value={password}
           onChange={(e) => onPasswordChange(e.target.value)}
-          placeholder={t('auth.passwordPlaceholder')}
+          placeholder={t('password.passwordPlaceholder')}
           className={inputClass}
         />
       </div>
@@ -57,7 +57,7 @@ export function PasswordForm({
         disabled={isLoading}
         className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors"
       >
-        {isLoading ? t('auth.signingIn') : t('auth.signIn')}
+        {isLoading ? t('password.submitting') : t('password.submit')}
       </button>
     </form>
   );

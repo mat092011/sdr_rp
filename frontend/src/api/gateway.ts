@@ -5,20 +5,34 @@ import type {
   User,
   EmailFramework,
   CallType,
+  Difficulty,
   Personality,
   TtsVoice,
   ResearchResult,
+  ResearchRun,
+  ResearchRunGroup,
+  SignalSource,
   CoachingReport,
   TranscriptTurn,
   UsageDaily,
   CallReport,
   Campaign,
   CampaignContext,
+  CampaignStatus,
+  CampaignOutcome,
+  CampaignResearchEntry,
+  CampaignEmail,
+  CampaignQuestion,
+  SequenceEmail,
+  ApolloLeadCandidate,
+  ApolloSearchResult,
+  CampaignLead,
 } from '../types';
 
-const GATEWAY_URL = (import.meta.env.VITE_GATEWAY_URL as string) || 'http://localhost:3001';
+const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL;
+if (!GATEWAY_URL) throw new Error('VITE_GATEWAY_URL is required');
 
-class GatewayError extends Error {
+export class GatewayError extends Error {
   constructor(
     public statusCode: number,
     public code: string,
@@ -70,6 +84,9 @@ async function gatewayFetch<T>(
       useUiStore.getState().openUpgradeModal(body.error.message);
       throw new GatewayError(403, body.error.code, body.error.message ?? 'Limit exceeded');
     }
+    if (body.error?.code === 'TENANT_INACTIVE') {
+      useUiStore.getState().setTenantInactive(true);
+    }
     throw new GatewayError(403, body.error?.code ?? 'FORBIDDEN', body.error?.message ?? 'Forbidden');
   }
 
@@ -89,13 +106,14 @@ async function gatewayFetch<T>(
   return (text.trim() ? JSON.parse(text) : undefined) as T;
 }
 
-type UserProfile = { id: string; email: string; role: string; tenantId: string; fullName: string | null; aboutMe: string | null; createdAt: string | null };
+export type UserLanguage = 'en' | 'de' | 'ru' | 'uk';
+type UserProfile = { id: string; email: string; role: string; tenantId: string; fullName: string | null; aboutMe: string | null; language: UserLanguage; createdAt: string | null };
 
 // --- User self endpoint ---
 export const userApi = {
   getMe: () => gatewayFetch<UserProfile>('/users/me'),
 
-  updateMe: (data: { fullName?: string; aboutMe?: string | null }) =>
+  updateMe: (data: { fullName?: string; aboutMe?: string | null; language?: UserLanguage }) =>
     gatewayFetch<UserProfile>('/users/me', {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -124,7 +142,6 @@ export const tenantApi = {
     ownerEmail: string;
     ownerName: string;
     maxUsers?: number;
-    aiProvider?: string;
   }) =>
     gatewayFetch<Tenant>('/tenants', {
       method: 'POST',
@@ -140,7 +157,6 @@ export const tenantApi = {
       isActive: boolean;
       demoExpiresAt: string | null;
       maxUsers: number;
-      aiProvider: string;
       settings: Record<string, unknown>;
       about: string | null;
     }>,
@@ -170,7 +186,14 @@ export const tenantApi = {
 
   setAiKeys: (
     tenantId: string,
-    keys: { openaiKey?: string; geminiKey?: string; anthropicKey?: string },
+    keys: {
+      providers?: Array<{
+        provider: 'openai' | 'openai-compatible';
+        apiKey?: string | null;
+        baseUrl?: string | null;
+      }>;
+      apolloKey?: string | null;
+    },
   ) =>
     gatewayFetch<{ success: boolean }>(`/tenants/${tenantId}/ai-keys`, {
       method: 'PUT',
@@ -178,7 +201,15 @@ export const tenantApi = {
     }),
 
   getAiKeyStatus: (tenantId: string) =>
-    gatewayFetch<{ openai: boolean; gemini: boolean; anthropic: boolean }>(
+    gatewayFetch<{
+      providers: Array<{
+        provider: 'openai' | 'openai-compatible';
+        baseUrl: string | null;
+        keySet: boolean;
+        source: 'tenant' | 'platform' | 'missing';
+      }>;
+      apollo: { keySet: boolean };
+    }>(
       `/tenants/${tenantId}/ai-keys`,
     ),
 
@@ -210,6 +241,7 @@ export interface ChatRequestBody {
   };
   language: string;
   difficulty?: number;
+  currentWarmth?: number;
   history: { role: 'user' | 'assistant'; content: string }[];
   userMessage: string;
   turnIndex: number;
@@ -218,7 +250,20 @@ export interface ChatRequestBody {
     productDescription?: string | null;
     painPoints?: string[];
     icp?: { industries?: string[]; companySizes?: string[]; titles?: string[]; geographies?: string[] };
+    userNotes?: string | null;
   };
+  campaignId?: string;
+}
+
+export interface RealtimeSessionRequest {
+  callType: CallType;
+  persona: ChatRequestBody['persona'];
+  language: string;
+  difficulty?: number;
+  currentWarmth?: number;
+  history?: ChatRequestBody['history'];
+  campaignContext?: ChatRequestBody['campaignContext'];
+  campaignId?: string;
 }
 
 // --- AI endpoints ---
@@ -242,11 +287,50 @@ export const aiApi = {
       },
     ),
 
-  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string }) =>
-    gatewayFetch<{ data: ResearchResult; model: string }>('/ai/research', {
+  sequences: (data: {
+    prospectName: string;
+    prospectTitle: string;
+    prospectCompany: string;
+    signal?: string;
+    socialProof?: string;
+    senderName?: string;
+    senderTitle?: string;
+  }) =>
+    gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string; language?: string; forceRefresh?: boolean }) =>
+    gatewayFetch<{ data: ResearchResult; model: string | null; sources?: SignalSource[]; cached?: boolean; runId?: string }>('/ai/research', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  researchHistory: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{ data: ResearchRun[]; total: number; page: number; limit: number }>(
+      `/ai/research/history${qs ? `?${qs}` : ''}`,
+    );
+  },
+
+  researchHistoryGrouped: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{ data: ResearchRunGroup[]; total: number; page: number; limit: number }>(
+      `/ai/research/history/grouped${qs ? `?${qs}` : ''}`,
+    );
+  },
+
+  researchRun: (id: string) => gatewayFetch<ResearchRun>(`/ai/research/${id}`),
+
+  deleteResearch: (id: string) =>
+    gatewayFetch<void>(`/ai/research/${id}`, { method: 'DELETE' }),
 
   chat: (data: ChatRequestBody) =>
     gatewayFetch<{ prospectResponse: string; warmthDelta: number; model: string }>('/ai/chat', {
@@ -254,20 +338,65 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
+  createRealtimeSession: (data: RealtimeSessionRequest) =>
+    gatewayFetch<{ clientSecret: string; model: string; expiresAt: string }>('/ai/realtime-session', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  createAssistantSession: (body: {
+    language?: string;
+    context?: { currentPage?: string; userName?: string };
+  }) =>
+    gatewayFetch<{ clientSecret: string; model: string; expiresAt: string }>('/ai/assistant-session', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  assistantChat: (body: {
+    language?: string;
+    context?: { currentPage?: string; userName?: string };
+    messages: Array<{
+      role: 'user' | 'assistant' | 'tool';
+      content: string;
+      toolCallId?: string;
+      toolCalls?: Array<{ id: string; name: string; arguments: string }>;
+    }>;
+  }) =>
+    gatewayFetch<{
+      message: string | null;
+      toolCalls: Array<{ id: string; name: string; arguments: string }> | null;
+      model: string;
+    }>('/ai/assistant-chat', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  assistantWebSearch: (body: { query: string; focus?: string; language?: string }) =>
+    gatewayFetch<{ result: string; model: string }>('/ai/assistant-web-search', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
   coach: (data: {
     callType: string;
     transcript: TranscriptTurn[];
     finalWarmth: number;
     durationSeconds: number;
+    language?: string;
+    campaignId?: string;
   }) =>
     gatewayFetch<{ report: CoachingReport; model: string }>('/ai/coach', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
-  transcribe: async (audioBlob: Blob): Promise<{ text: string }> => {
+  transcribe: async (audioBlob: Blob, language?: string): Promise<{ text: string }> => {
     const token = await getToken();
     const formData = new FormData();
+    // Append language BEFORE the file so the gateway has it in data.fields while streaming
+    // the file part. Biases Whisper to the call language → no cross-language hallucinations.
+    if (language) formData.append('language', language);
     formData.append('file', audioBlob, 'audio.webm');
 
     const res = await fetch(`${GATEWAY_URL}/ai/transcribe`, {
@@ -280,7 +409,13 @@ export const aiApi = {
     return res.json() as Promise<{ text: string }>;
   },
 
-  tts: async (text: string, voice: TtsVoice = 'nova', signal?: AbortSignal): Promise<Blob> => {
+  tts: async (
+    text: string,
+    voice: TtsVoice = 'nova',
+    signal?: AbortSignal,
+    personality?: Personality,
+    difficulty?: Difficulty,
+  ): Promise<Blob> => {
     const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
@@ -288,7 +423,7 @@ export const aiApi = {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text, voice }),
+      body: JSON.stringify({ text, voice, personality, difficulty }),
       signal,
     });
 
@@ -296,7 +431,13 @@ export const aiApi = {
     return res.blob();
   },
 
-  ttsFetch: async (text: string, voice: TtsVoice = 'nova', signal?: AbortSignal): Promise<Response> => {
+  ttsFetch: async (
+    text: string,
+    voice: TtsVoice = 'nova',
+    signal?: AbortSignal,
+    personality?: Personality,
+    difficulty?: Difficulty,
+  ): Promise<Response> => {
     const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
@@ -304,7 +445,7 @@ export const aiApi = {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text, voice }),
+      body: JSON.stringify({ text, voice, personality, difficulty }),
       signal,
     });
     if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');
@@ -379,6 +520,40 @@ export const aiApi = {
   },
 };
 
+// --- Apollo endpoints ---
+export interface ApolloSearchFilters {
+  titles?: string[];
+  industries?: string[];
+  companySizes?: string[];
+  locations?: string[];
+  domains?: string[];
+  page?: number;
+  perPage?: number;
+}
+
+export const apolloApi = {
+  search: (filters: ApolloSearchFilters) =>
+    gatewayFetch<ApolloSearchResult>('/apollo/search', {
+      method: 'POST',
+      body: JSON.stringify(filters),
+    }),
+
+  importLeads: (campaignId: string, leads: ApolloLeadCandidate[]) =>
+    gatewayFetch<{ data: CampaignLead[]; importedCount: number }>(
+      `/campaigns/${campaignId}/leads/import`,
+      { method: 'POST', body: JSON.stringify({ leads }) },
+    ),
+
+  listLeads: (campaignId: string) =>
+    gatewayFetch<{ data: CampaignLead[] }>(`/campaigns/${campaignId}/leads`),
+
+  linkResearchRun: (campaignId: string, leadId: string, researchRunId: string) =>
+    gatewayFetch<{ success: boolean }>(`/campaigns/${campaignId}/leads/${leadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ researchRunId }),
+    }),
+};
+
 // --- Usage endpoints ---
 export const usageApi = {
   getSummary: () =>
@@ -403,7 +578,20 @@ export const usageApi = {
 
   getTenantUsage: (tenantId: string) =>
     gatewayFetch<UsageDaily[]>(`/admin/tenants/${tenantId}/usage`),
+
+  getLatency: (days = 7) =>
+    gatewayFetch<{ days: number; rows: LatencyRow[] }>(`/admin/latency?days=${days}`),
 };
+
+// One percentile row from latency_stats(): a metric for an event_type × provider.
+export interface LatencyRow {
+  event_type: string;
+  ai_provider: string;
+  metric: string;
+  p50: number | null;
+  p95: number | null;
+  n: number;
+}
 
 // --- Reports endpoints ---
 export const reportsApi = {
@@ -417,6 +605,42 @@ export const reportsApi = {
   },
 
   getOne: (id: string) => gatewayFetch<CallReport>(`/reports/${id}`),
+};
+
+// --- Train in-progress call session (draft) endpoints ---
+// A draft is upserted after every phrase so an interrupted call can be resumed.
+export interface CallSessionSnapshot {
+  callType: CallType;
+  persona: { name: string; title: string; company: string; personality?: Personality };
+  language: string;
+  difficulty: Difficulty;
+  transcript: TranscriptTurn[];
+  warmthScore: number;
+  turnIndex: number;
+  campaignId?: string;
+}
+
+export interface ActiveCallSession extends CallSessionSnapshot {
+  id: string;
+  startedAt: string;
+  updatedAt: string;
+}
+
+export const trainSessionApi = {
+  saveSession: (data: CallSessionSnapshot) =>
+    gatewayFetch<{ id: string }>('/ai/call-session', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  getActiveSession: () =>
+    gatewayFetch<{ session: ActiveCallSession | null }>('/ai/call-session/active'),
+
+  completeSession: (usage?: { tokensIn?: number; tokensOut?: number; model?: string; durationMs?: number; mode?: 'realtime' | 'http' }) =>
+    gatewayFetch<{ success: boolean }>('/ai/call-session/complete', {
+      method: 'POST',
+      body: JSON.stringify(usage ? { usage } : {}),
+    }),
 };
 
 // --- Train prompt endpoints ---
@@ -461,6 +685,25 @@ export const trainPromptsApi = {
     gatewayFetch<void>(`/tenants/${tenantId}/train-prompt-defaults/${key}`, { method: 'DELETE' }),
 };
 
+// --- AI prompt endpoints (global, super-admin managed) ---
+export type AiPromptRow = {
+  promptKey: string;
+  promptText: string;
+  category: string;
+  description: string | null;
+  updatedAt: string;
+};
+
+export const aiPromptsApi = {
+  list: () => gatewayFetch<AiPromptRow[]>('/admin/ai-prompts'),
+
+  update: (key: string, promptText: string) =>
+    gatewayFetch<{ success: boolean }>(`/admin/ai-prompts/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ promptText }),
+    }),
+};
+
 // --- Campaign endpoints ---
 export const campaignApi = {
   list: () => gatewayFetch<Campaign[]>('/campaigns'),
@@ -475,7 +718,16 @@ export const campaignApi = {
 
   update: (
     id: string,
-    data: Partial<{ name: string; status: string; goal: string; context: Partial<CampaignContext>; confirmedAt: string }>,
+    data: Partial<{
+      name: string;
+      status: CampaignStatus;
+      goal: string;
+      context: Partial<CampaignContext>;
+      confirmedAt: string;
+      outcome: CampaignOutcome;
+      closeComment: string;
+      closedAt: string;
+    }>,
   ) =>
     gatewayFetch<Campaign>(`/campaigns/${id}`, {
       method: 'PATCH',
@@ -486,10 +738,99 @@ export const campaignApi = {
     gatewayFetch<void>(`/campaigns/${id}`, { method: 'DELETE' }),
 
   chat: (data: { campaignId: string; message: string }) =>
-    gatewayFetch<{ reply: string; isComplete: boolean; context: CampaignContext; campaignName?: string }>(
+    gatewayFetch<{ reply: string; isComplete: boolean; context: CampaignContext; campaignName?: string; question?: CampaignQuestion }>(
       '/ai/campaign-chat',
       { method: 'POST', body: JSON.stringify(data) },
     ),
+
+  complete: (id: string, data: { outcome: CampaignOutcome; comment: string }) =>
+    gatewayFetch<Campaign>(`/campaigns/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: 'completed',
+        outcome: data.outcome,
+        closeComment: data.comment,
+        closedAt: new Date().toISOString(),
+      }),
+    }),
+
+  reopen: (id: string) =>
+    gatewayFetch<Campaign>(`/campaigns/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'active' }),
+    }),
+
+  getResearch: (id: string) =>
+    gatewayFetch<CampaignResearchEntry[]>(`/campaigns/${id}/research`),
+
+  getEmails: (id: string) =>
+    gatewayFetch<CampaignEmail[]>(`/campaigns/${id}/emails`),
+
+  getReports: (id: string, params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{ data: CallReport[]; total: number; page: number; limit: number }>(
+      `/campaigns/${id}/reports${qs ? `?${qs}` : ''}`,
+    );
+  },
+
+  deleteResearch: (campaignId: string, entryId: string) =>
+    gatewayFetch<void>(`/campaigns/${campaignId}/research/${entryId}`, { method: 'DELETE' }),
+};
+
+// --- Problem report endpoints ---
+export type ProblemCategory = 'technical' | 'ai_behavior' | 'visual' | 'language';
+
+export interface ProblemReport {
+  id: string;
+  tenantId: string;
+  userId: string;
+  category: ProblemCategory;
+  description: string;
+  screenshotPath: string | null;
+  pageUrl: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  userEmail: string | null;
+  userName: string | null;
+  tenantName: string | null;
+  screenshotUrl: string | null;
+}
+
+export const problemReportsApi = {
+  // Submit a report. `form` is a FormData with category/description/pageUrl/metadata
+  // text fields and an optional `screenshot` image file (multipart, like transcribe).
+  create: async (form: FormData): Promise<{ id: string }> => {
+    const token = await getToken();
+    const res = await fetch(`${GATEWAY_URL}/problem-reports`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: form,
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+      throw new GatewayError(
+        res.status,
+        body.error?.code ?? 'PROBLEM_REPORT_ERROR',
+        body.error?.message ?? 'Failed to submit report',
+      );
+    }
+    return res.json() as Promise<{ id: string }>;
+  },
+
+  list: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{ data: ProblemReport[]; total: number; page: number; limit: number }>(
+      `/problem-reports${qs ? `?${qs}` : ''}`,
+    );
+  },
+
+  remove: (id: string) => gatewayFetch<void>(`/problem-reports/${id}`, { method: 'DELETE' }),
 };
 
 export type ChatStreamEvent =
@@ -497,4 +838,3 @@ export type ChatStreamEvent =
   | { type: 'done'; warmthDelta: number; prospectResponse: string; model: string }
   | { type: 'error'; message: string };
 
-export { GatewayError };

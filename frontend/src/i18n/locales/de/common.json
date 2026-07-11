@@ -1,0 +1,89 @@
+{
+  "actions": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "back": "Zurück",
+    "next": "Weiter",
+    "prev": "Zurück",
+    "saving": "Speichern…",
+    "loading": "Wird geladen...",
+    "retry": "Erneut versuchen",
+    "getStarted": "Loslegen",
+    "signOut": "Abmelden",
+    "dashboard": "Dashboard"
+  },
+  "header": {
+    "navPlatform": "Plattform",
+    "navPricing": "Preise",
+    "navDashboard": "Dashboard",
+    "signedInAs": "Angemeldet als",
+    "profile": "Profil",
+    "signOut": "Abmelden",
+    "languageLabel": "Sprache",
+    "themeLabel": "Erscheinungsbild",
+    "openMenu": "Menü öffnen",
+    "closeMenu": "Menü schließen"
+  },
+  "theme": {
+    "toggle": "Hell/Dunkel umschalten",
+    "light": "Heller Modus",
+    "dark": "Dunkler Modus"
+  },
+  "sidebar": {
+    "dashboard": "Dashboard",
+    "train": "Training",
+    "generate": "Generieren",
+    "campaigns": "Kampagnen",
+    "research": "Recherche",
+    "reports": "Berichte",
+    "profile": "Profil",
+    "backToDashboard": "Zurück zum Dashboard",
+    "adminSectionLabel": "Admin",
+    "superAdminSectionLabel": "Super-Admin",
+    "teamAdmin": "Team-Admin",
+    "superAdmin": "Super-Admin",
+    "collapse": "Einklappen",
+    "expand": "Seitenleiste ausklappen",
+    "collapseHint": "Seitenleiste einklappen"
+  },
+  "demoBanner": {
+    "badge": "DEMO-MODUS",
+    "expiresIn_one": "Ihre Demo läuft in {{count}} Tag ab",
+    "expiresIn_few": "Ihre Demo läuft in {{count}} Tagen ab",
+    "expiresIn_many": "Ihre Demo läuft in {{count}} Tagen ab",
+    "expiresIn_other": "Ihre Demo läuft in {{count}} Tagen ab",
+    "expired": "Ihre Demo ist abgelaufen",
+    "limited": "Sie befinden sich im Demo-Modus mit eingeschränkter Nutzung",
+    "upgrade": "Upgrade →"
+  },
+  "upgradeModal": {
+    "title": "Upgrade zum Fortfahren",
+    "defaultMessage": "Sie haben Ihr Demo-Limit erreicht. Führen Sie ein Upgrade auf einen kostenpflichtigen Plan durch, um unbegrenzte Nutzung freizuschalten.",
+    "perks": {
+      "emails": "Unbegrenzte E-Mail-Generierung",
+      "research": "Unbegrenzte Prospect-Recherche",
+      "calls": "Unbegrenzte Anrufsimulationen",
+      "support": "Priority-Support"
+    },
+    "maybeLater": "Vielleicht später",
+    "contactSales": "Vertrieb kontaktieren"
+  },
+  "tenantInactive": {
+    "title": "Arbeitsbereich inaktiv",
+    "body": "Dieser Arbeitsbereich wurde deaktiviert. Wenden Sie sich an Ihren Administrator, um den Zugriff wiederherzustellen.",
+    "signOut": "Abmelden"
+  },
+  "languages": {
+    "en": "English",
+    "de": "Deutsch",
+    "ru": "Русский",
+    "uk": "Українська"
+  },
+  "errors": {
+    "unexpected": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    "failedToLoad": "Laden fehlgeschlagen",
+    "failedToSave": "Speichern fehlgeschlagen."
+  }
+}

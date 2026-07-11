@@ -1,17 +1,36 @@
 import fp from 'fastify-plugin';
 import type { FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
+import { config } from '../config.js';
+import { AiProviderError } from '../services/ai/contracts.js';
+
+// In prod, never leak raw 5xx text (Postgres/Supabase messages carry column
+// names, constraints, sometimes values). The `code` is always preserved.
+function safeServerMessage(message: string): string {
+  return config.NODE_ENV === 'production' ? 'Internal error' : message || 'An unexpected error occurred';
+}
 
 export const errorHandler = fp(async (fastify: FastifyInstance) => {
   fastify.setErrorHandler((error, _request, reply) => {
     fastify.log.error(error);
 
     if (error instanceof ZodError) {
+      const first = error.issues[0];
       return reply.status(400).send({
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Request validation failed',
+          message: first?.message ?? 'Request validation failed',
           details: error.flatten().fieldErrors,
+        },
+      });
+    }
+
+    if (error instanceof AiProviderError) {
+      const statusCode = error.code === 'AI_PROVIDER_REQUEST_FAILED' ? 502 : 409;
+      return reply.status(statusCode).send({
+        error: {
+          code: error.code,
+          message: error.message,
         },
       });
     }
@@ -21,7 +40,8 @@ export const errorHandler = fp(async (fastify: FastifyInstance) => {
       return reply.status(err.statusCode).send({
         error: {
           code: err.code,
-          message: err.message,
+          // Sanitize 5xx (covers createAppError('DB_ERROR', …, 500)); 4xx keep their message.
+          message: err.statusCode >= 500 ? safeServerMessage(err.message) : err.message,
         },
       });
     }
@@ -31,7 +51,7 @@ export const errorHandler = fp(async (fastify: FastifyInstance) => {
       return reply.status(err.statusCode).send({
         error: {
           code: 'REQUEST_ERROR',
-          message: err.message,
+          message: err.statusCode >= 500 ? safeServerMessage(err.message) : err.message,
         },
       });
     }
@@ -39,7 +59,7 @@ export const errorHandler = fp(async (fastify: FastifyInstance) => {
     return reply.status(500).send({
       error: {
         code: 'INTERNAL_ERROR',
-        message: err.message || 'An unexpected error occurred',
+        message: safeServerMessage(err.message),
       },
     });
   });

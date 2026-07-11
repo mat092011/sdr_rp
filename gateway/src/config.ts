@@ -4,16 +4,41 @@ const configSchema = z.object({
   SUPABASE_URL: z.string().url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   ENCRYPTION_KEY: z.string().length(64, 'ENCRYPTION_KEY must be a 64-char hex string (32 bytes)'),
-  OPENAI_API_KEY: z.string().optional(),
-  GEMINI_API_KEY: z.string().optional(),
-  ANTHROPIC_API_KEY: z.string().optional(),
+  AI_OPENAI_API_KEY: z.string().optional(),
+  AI_OPENAI_COMPATIBLE_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
+  AI_OPENAI_COMPATIBLE_API_KEY: z.string().optional(),
+  AI_TEXT_PROVIDER: z.enum(['openai', 'openai-compatible']).default('openai-compatible'),
+  AI_RESEARCH_PROVIDER: z.literal('openai').default('openai'),
+  AI_TRANSCRIPTION_PROVIDER: z.literal('openai').default('openai'),
+  AI_TTS_PROVIDER: z.literal('openai').default('openai'),
+  AI_REALTIME_PROVIDER: z.literal('openai').default('openai'),
+  AI_DEFAULT_TEXT_MODEL: z.string().default('gpt-5.6-luna'),
+  AI_TRAIN_MODEL: z.string().default('gpt-5.6-luna'),
+  AI_COACH_MODEL: z.string().default('gpt-5.6-luna'),
+  AI_RESEARCH_MODEL: z.string().default('gpt-5.6-terra'),
+  AI_TRANSCRIPTION_MODEL: z.string().default('gpt-4o-mini-transcribe'),
+  AI_TTS_MODEL: z.string().default('gpt-4o-mini-tts'),
+  AI_REALTIME_MODEL: z.string().default('gpt-realtime-2.1-mini'),
+  AI_REALTIME_VOICE: z.string().default('marin'),
+  AI_REALTIME_SECRET_TTL_SECONDS: z.coerce.number().int().min(1).max(3600).default(300),
   PORT: z.coerce.number().default(3001),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
-  FRONTEND_URL: z.string().default('http://localhost:5173'),
+  CORS_ORIGIN: z.string().min(1),
+  FRONTEND_URL: z.string().min(1),
 });
 
-const parsed = configSchema.safeParse(process.env);
+// Legacy env names (pre provider-neutral rework) still documented in CLAUDE.md
+// and used by existing .env files — accept them as fallbacks.
+const env = {
+  ...process.env,
+  AI_OPENAI_API_KEY: process.env.AI_OPENAI_API_KEY ?? process.env.OPENAI_API_KEY,
+  AI_OPENAI_COMPATIBLE_BASE_URL:
+    process.env.AI_OPENAI_COMPATIBLE_BASE_URL ?? process.env.OPENAI_COMPATIBLE_BASE_URL,
+  AI_OPENAI_COMPATIBLE_API_KEY:
+    process.env.AI_OPENAI_COMPATIBLE_API_KEY ?? process.env.OPENAI_COMPATIBLE_API_KEY,
+};
+
+const parsed = configSchema.safeParse(env);
 
 if (!parsed.success) {
   console.error('❌ Invalid environment variables:');

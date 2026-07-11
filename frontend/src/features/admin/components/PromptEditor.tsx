@@ -1,11 +1,10 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { trainPromptsApi } from '../../../api/gateway';
-
-export const SYSTEM_PROMPT_META: { key: string; label: string; description: string }[] = [
-  { key: 'chat_system', label: 'Prospect System Prompt', description: 'Base wrapper. Variables: {{name}}, {{title}}, {{company}}, {{callType}}, {{language}}, {{difficultyLabel}}, {{difficultyPrompt}}' },
-  { key: 'coach_system', label: 'Coach System Prompt', description: 'System prompt for post-call coaching analysis' },
-];
+import { qk } from '../../../api/queryKeys';
+import { useTransientFlag } from '../../../hooks/useTransientFlag';
+import { MAX_TRAIN_PROMPT, validatePromptText, validationMessage } from '../utils/promptValidation';
 
 export function PromptEditor({
   promptKey,
@@ -26,13 +25,16 @@ export function PromptEditor({
   tenantId: string;
   queryClient: ReturnType<typeof useQueryClient>;
 }) {
+  const { t } = useTranslation('admin');
   const [editValue, setEditValue] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, flashSaved] = useTransientFlag(2500);
   const [resetConfirm, setResetConfirm] = useState<'global' | 'default' | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
 
   const isOverridden = promptKey in overrideMap;
   const isEditing = editValue !== null;
+  const validation = validatePromptText(editValue ?? '', MAX_TRAIN_PROMPT);
+  const validationMsg = validationMessage(validation, t);
   const globalDefault = globalMap[promptKey] ?? '';
   const tenantDefault = tenantDefaultMap[promptKey] ?? '';
   const hasTenantDefault = promptKey in tenantDefaultMap;
@@ -40,10 +42,9 @@ export function PromptEditor({
   const saveMutation = useMutation({
     mutationFn: (text: string) => trainPromptsApi.setOverride(tenantId, promptKey, text),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setEditValue(null);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      flashSaved();
     },
   });
 
@@ -53,18 +54,17 @@ export function PromptEditor({
       await trainPromptsApi.setOverride(tenantId, promptKey, text);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-tenant-defaults', tenantId] });
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptTenantDefaults(tenantId) });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setEditValue(null);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      flashSaved();
     },
   });
 
   const resetGlobalMutation = useMutation({
     mutationFn: () => trainPromptsApi.deleteOverride(tenantId, promptKey),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setResetConfirm(null);
       setResetError(null);
     },
@@ -77,7 +77,7 @@ export function PromptEditor({
   const resetToDefaultMutation = useMutation({
     mutationFn: () => trainPromptsApi.setOverride(tenantId, promptKey, tenantDefault),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['train-prompt-overrides', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: qk.trainPromptOverrides(tenantId) });
       setResetConfirm(null);
       setResetError(null);
     },
@@ -88,13 +88,13 @@ export function PromptEditor({
   });
 
   return (
-    <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 space-y-2">
+    <div className="bg-surface-card border border-brand/15 rounded-xl p-4 space-y-2">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-white">{label}</span>
+          <span className="text-sm font-medium text-content-primary">{label}</span>
           {isOverridden
-            ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-brand-900 text-brand-400 border border-brand-700">custom</span>
-            : <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700">global default</span>
+            ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-brand/10 text-brand border border-brand/30">custom</span>
+            : <span className="text-xs px-1.5 py-0.5 rounded-full bg-surface-input/60 text-content-faint border border-brand/15">global default</span>
           }
           {hasTenantDefault && (
             <span className="text-xs px-1.5 py-0.5 rounded-full bg-purple-900/40 text-purple-400 border border-purple-700/50">has baseline</span>
@@ -106,7 +106,7 @@ export function PromptEditor({
             {hasTenantDefault ? (
               resetConfirm === 'default' ? (
                 <span className="flex items-center gap-2 text-xs">
-                  <span className="text-gray-400">Reset to baseline?</span>
+                  <span className="text-content-muted">Reset to baseline?</span>
                   <button
                     onClick={() => resetToDefaultMutation.mutate()}
                     disabled={resetToDefaultMutation.isPending}
@@ -114,7 +114,7 @@ export function PromptEditor({
                   >
                     Confirm
                   </button>
-                  <button onClick={() => setResetConfirm(null)} className="text-gray-500 hover:text-gray-400">
+                  <button onClick={() => setResetConfirm(null)} className="text-content-faint hover:text-content-muted">
                     Cancel
                   </button>
                 </span>
@@ -127,14 +127,14 @@ export function PromptEditor({
                 </button>
               )
             ) : (
-              <span className="text-xs text-gray-600 cursor-default" title="Save a baseline first using 'Save as baseline'">
+              <span className="text-xs text-content-faint cursor-default" title="Save a baseline first using 'Save as baseline'">
                 Reset to baseline
               </span>
             )}
 
             {resetConfirm === 'global' ? (
               <span className="flex items-center gap-2 text-xs">
-                <span className="text-gray-400">Reset to global?</span>
+                <span className="text-content-muted">Reset to global?</span>
                 <button
                   onClick={() => resetGlobalMutation.mutate()}
                   disabled={resetGlobalMutation.isPending}
@@ -142,14 +142,14 @@ export function PromptEditor({
                 >
                   Confirm
                 </button>
-                <button onClick={() => setResetConfirm(null)} className="text-gray-500 hover:text-gray-400">
+                <button onClick={() => setResetConfirm(null)} className="text-content-faint hover:text-content-muted">
                   Cancel
                 </button>
               </span>
             ) : (
               <button
                 onClick={() => setResetConfirm('global')}
-                className="text-xs text-gray-500 hover:text-red-400 transition-colors"
+                className="text-xs text-content-faint hover:text-red-400 transition-colors"
               >
                 Reset to global
               </button>
@@ -160,7 +160,7 @@ export function PromptEditor({
           <p className="text-xs text-red-400 mt-1">{resetError}</p>
         )}
       </div>
-      <p className="text-xs text-gray-500">{description}</p>
+      <p className="text-xs text-content-faint">{description}</p>
 
       {isEditing ? (
         <div className="space-y-3">
@@ -168,22 +168,28 @@ export function PromptEditor({
             rows={8}
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}
-            className="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
+            className="w-full bg-surface-input/60 border border-brand/20 rounded-lg px-3 py-2 text-sm text-content-primary font-mono focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"
           />
+          <div className="flex items-center justify-between text-xs">
+            <span className={editValue.length > MAX_TRAIN_PROMPT ? 'text-red-400' : 'text-content-faint'}>
+              {t('superAdmin.aiPrompts.validation.charCount', { count: editValue.length, max: MAX_TRAIN_PROMPT })}
+            </span>
+            {validationMsg && <span className="text-red-400">{validationMsg}</span>}
+          </div>
           {(globalDefault || tenantDefault) && (
             <div className="space-y-2">
               {tenantDefault && (
                 <div>
                   <p className="text-xs text-purple-500 mb-1">Your baseline (reference):</p>
-                  <div className="bg-gray-800/50 border border-purple-900/40 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">
+                  <div className="bg-surface-input/40 border border-purple-900/40 rounded-lg px-3 py-2 text-xs text-content-faint font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">
                     {tenantDefault}
                   </div>
                 </div>
               )}
               {globalDefault && (
                 <div>
-                  <p className="text-xs text-gray-600 mb-1">Global default (reference):</p>
-                  <div className="bg-gray-800/50 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-500 font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">
+                  <p className="text-xs text-content-faint mb-1">Global default (reference):</p>
+                  <div className="bg-surface-input/40 border border-brand/15 rounded-lg px-3 py-2 text-xs text-content-faint font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">
                     {globalDefault}
                   </div>
                 </div>
@@ -193,44 +199,49 @@ export function PromptEditor({
           <div className="flex gap-2">
             <button
               onClick={() => saveMutation.mutate(editValue)}
-              disabled={saveMutation.isPending}
+              disabled={saveMutation.isPending || !validation.ok}
               className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
             >
               {saveMutation.isPending ? 'Saving…' : 'Save'}
             </button>
             <button
               onClick={() => saveDefaultMutation.mutate(editValue)}
-              disabled={saveDefaultMutation.isPending}
+              disabled={saveDefaultMutation.isPending || !validation.ok}
               className="px-3 py-1.5 bg-purple-700 text-white text-xs font-medium rounded-lg hover:bg-purple-600 disabled:opacity-50"
             >
               {saveDefaultMutation.isPending ? 'Saving…' : 'Save as baseline'}
             </button>
             <button
               onClick={() => setEditValue(null)}
-              className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
+              className="px-3 py-1.5 text-content-muted text-xs font-medium rounded-lg hover:bg-brand/10"
             >
               Cancel
             </button>
           </div>
+          {(saveMutation.isError || saveDefaultMutation.isError) && (
+            <p className="text-xs text-red-400">
+              {((saveMutation.error ?? saveDefaultMutation.error) as Error).message}
+            </p>
+          )}
         </div>
       ) : (
         <div className="space-y-2">
           <div
-            className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-300 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto cursor-pointer hover:border-gray-500 transition-colors"
+            className="bg-surface-input/60 border border-brand/15 rounded-lg px-3 py-2 text-xs text-content-secondary font-mono whitespace-pre-wrap max-h-48 overflow-y-auto cursor-pointer hover:border-brand/40 transition-colors"
             onClick={() => setEditValue(overrideMap[promptKey] ?? globalDefault)}
           >
             {isOverridden
               ? overrideMap[promptKey]
               : globalDefault
-                ? <span className="text-gray-500">{globalDefault}</span>
-                : <span className="italic text-gray-600">No default found — click to add override</span>
+                ? <span className="text-content-faint">{globalDefault}</span>
+                : <span className="italic text-content-faint">No default found — click to add override</span>
             }
           </div>
           {saved && <p className="text-xs text-green-400">Saved.</p>}
           {!isOverridden && (
             <button
               onClick={() => setEditValue(globalDefault)}
-              className="text-xs text-brand-400 hover:text-brand-300 transition-colors"
+              className="text-xs text-brand hover:text-content-muted transition-colors"
             >
               + Override for this workspace
             </button>
