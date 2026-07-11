@@ -113,7 +113,8 @@
 
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
-| P3-A1 | Provider abstraction | Integration + fault-injection | Force Cartesia failure | OpenAI fallback serves audio | ⬜ | | | |
+| P3-A1 | Provider abstraction | Integration + fault-injection | Force Cartesia failure | Normalized provider error; no implicit cross-provider data transfer | ⬜ | | | |
+| P3-CORE | AI provider core | Unit + migration | Run gateway provider tests and reset local DB | Provider request normalization passes; credential migration applies cleanly | ✅ | Codex | 2026-07-11 | 4/4 tests pass; local migrations 0001–0034 applied successfully. |
 | P3-A2 | Distinct voices | Blind subjective | Listen across personas × languages | personas sound like different people | ⬜ | | | |
 | P3-A3a | de/pl/uk | i18n + manual | Call in German, Polish, Ukrainian | selectable + intelligible | ⬜ | | | |
 | P3-A3b | Telephony profile | Manual A/B | Toggle telephony vs HD | audibly phone-like vs HD; both stream | ⬜ | | | |

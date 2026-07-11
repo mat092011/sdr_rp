@@ -21,9 +21,10 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   });
   const { mutate, isPending, errorMessage } = useFormMutation({
     mutationFn: () => tenantApi.setAiKeys(tenant.id, {
-      chatBaseUrl: chatBaseUrl || undefined,
-      chatApiKey: chatApiKey || undefined,
-      openaiApiKey: openaiApiKey || undefined,
+      providers: [
+        { provider: 'openai-compatible', baseUrl: chatBaseUrl || undefined, apiKey: chatApiKey || undefined },
+        { provider: 'openai', apiKey: openaiApiKey || undefined },
+      ],
     }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.aiKeyStatus(tenant.id) });
@@ -31,9 +32,11 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
     },
   });
   const toggleShow = (id: string) => setShowKeys((previous) => ({ ...previous, [id]: !previous[id] }));
+  const compatibleStatus = status?.providers.find((entry) => entry.provider === 'openai-compatible');
+  const openAiStatus = status?.providers.find((entry) => entry.provider === 'openai');
   const fields = [
-    { id: 'chat', label: 'Compatible Chat API Key', value: chatApiKey, set: setChatApiKey, placeholder: 'API key', isSet: status?.chat.keySet },
-    { id: 'openai', label: 'Official OpenAI API Key', value: openaiApiKey, set: setOpenaiApiKey, placeholder: 'sk-...', isSet: status?.openai.keySet },
+    { id: 'chat', label: 'Compatible Chat API Key', value: chatApiKey, set: setChatApiKey, placeholder: 'API key', isSet: compatibleStatus?.keySet },
+    { id: 'openai', label: 'Official OpenAI API Key', value: openaiApiKey, set: setOpenaiApiKey, placeholder: 'sk-...', isSet: openAiStatus?.keySet },
   ];
 
   return (
@@ -43,8 +46,8 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
       {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-green-100 text-green-700">Configuration saved successfully.</div>}
       <div className="space-y-5">
         <div>
-          <div className="flex items-center justify-between mb-1"><label className="text-sm font-medium text-content-muted">Compatible Chat Endpoint</label><Badge className="bg-gray-100 text-gray-500">{status?.chat.source ?? 'missing'}</Badge></div>
-          <input type="url" value={chatBaseUrl} onChange={(event) => setChatBaseUrl(event.target.value)} placeholder={status?.chat.baseUrl ?? 'https://api.openai.com/v1'} className={`w-full ${inputClass} font-mono`} />
+          <div className="flex items-center justify-between mb-1"><label className="text-sm font-medium text-content-muted">Compatible Chat Endpoint</label><Badge className="bg-gray-100 text-gray-500">{compatibleStatus?.source ?? 'missing'}</Badge></div>
+          <input type="url" value={chatBaseUrl} onChange={(event) => setChatBaseUrl(event.target.value)} placeholder={compatibleStatus?.baseUrl ?? 'https://api.openai.com/v1'} className={`w-full ${inputClass} font-mono`} />
           <p className="text-xs text-content-faint mt-1">Leave endpoint and key blank to use platform fallback.</p>
         </div>
         {fields.map(({ id, label, value, set, placeholder, isSet }) => (

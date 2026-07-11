@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import {
   getCampaign,
   updateCampaign,
@@ -102,7 +102,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     ];
 
     const t0 = Date.now();
-    const aiResponse = await chatComplete(
+    const aiResponse = await aiApi.generateText(
       request.tenant.id,
       messages,
       { temperature: 0.4, maxTokens: 2048, expectJson: true },
@@ -203,7 +203,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       feature: 'campaign',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: 'openai',
+      aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: { callType: 'campaign_chat', aiMs },
     });

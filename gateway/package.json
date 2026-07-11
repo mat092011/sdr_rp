@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.prod.json",
     "start": "node dist/server.js",
     "lint": "eslint src --ext .ts",
+    "test": "tsx --test test/**/*.test.ts",
     "dump-prompts": "tsx --env-file=.env scripts/dump-prompts.ts",
     "update-prompts": "tsx --env-file=.env scripts/update-prompts.ts",
     "typecheck": "tsc --noEmit",

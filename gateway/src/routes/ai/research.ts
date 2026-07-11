@@ -2,7 +2,7 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { researchWithWebSearch, officialChatComplete } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -326,13 +326,13 @@ export async function researchRoutes(fastify: FastifyInstance) {
     // One paid web search. On bad/truncated JSON, repair cheaply with CHAT_MODEL
     // (no second web search) — reformat only, never add facts.
     const t0 = Date.now();
-    const aiResponse = await researchWithWebSearch(tenant.id, systemPrompt, baseUserPrompt);
+    const aiResponse = await aiApi.research(tenant.id, systemPrompt, baseUserPrompt);
     if (aiResponse.incomplete) {
       request.log.warn({ company: body.company }, 'research response truncated (max_output_tokens) — attempting repair');
     }
     let parsed = tryParse(aiResponse.content);
     if (!parsed) {
-      const repairResponse = await officialChatComplete(
+      const repairResponse = await aiApi.generateText(
         tenant.id,
         [
           {
@@ -371,7 +371,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
       feature: 'research',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: 'openai',
+      aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: {
         prospectCompany: body.company,

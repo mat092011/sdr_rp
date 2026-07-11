@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -63,7 +63,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     });
 
     const t0 = Date.now();
-    const aiResponse = await chatComplete(
+    const aiResponse = await aiApi.generateText(
       tenant.id,
       [
         { role: 'system' as const, content: systemPrompt },
@@ -101,7 +101,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       feature: 'sequences',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: 'openai',
+      aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: {
         prospectCompany: body.prospectCompany,

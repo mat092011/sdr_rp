@@ -6,7 +6,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -61,7 +61,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     });
 
     const t0 = Date.now();
-    const aiResponse = await chatComplete(tenant.id, [
+    const aiResponse = await aiApi.generateText(tenant.id, [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
     ]);
@@ -74,7 +74,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       feature: 'generate',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: 'openai',
+      aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: {
         framework: body.framework,

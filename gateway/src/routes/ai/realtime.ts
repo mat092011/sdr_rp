@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { config } from '../../config.js';
 import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
-import { createRealtimeClientSecret, resolveOfficialApiKey } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { buildRealtimeInstructions } from '../../services/train-prompt-builder.js';
 import { getTrainPrompts } from '../../services/train-prompts.service.js';
 import { countEventsToday, track } from '../../services/usage.service.js';
@@ -61,7 +61,7 @@ const REPORT_WARMTH_TOOL = {
 // Realtime currently uses the configured GA voice for every personality. Keeping this
 // mapping centralized permits a verified per-personality map to be added without exposing it.
 function voiceForPersonality(_personality: z.infer<typeof schema>['persona']['personality']): string {
-  return config.REALTIME_VOICE;
+  return config.AI_REALTIME_VOICE;
 }
 
 export async function realtimeRoutes(fastify: FastifyInstance) {
@@ -84,15 +84,15 @@ export async function realtimeRoutes(fastify: FastifyInstance) {
     }
 
     try {
-      await resolveOfficialApiKey(tenant.id);
+      if (!(await aiApi.isConfigured(tenant.id, 'realtime'))) throw new Error('not configured');
     } catch {
       throw createAppError('REALTIME_UNAVAILABLE', 'Realtime is unavailable for this tenant.', 409);
     }
 
     const prompts = await getTrainPrompts(tenant.id);
     const instructions = buildRealtimeInstructions(body, prompts);
-    const secret = await createRealtimeClientSecret(tenant.id, {
-      model: config.REALTIME_MODEL,
+    const secret = await aiApi.createRealtimeSession(tenant.id, {
+      model: config.AI_REALTIME_MODEL,
       instructions,
       voice: voiceForPersonality(body.persona.personality),
       language: body.language,
@@ -104,10 +104,10 @@ export async function realtimeRoutes(fastify: FastifyInstance) {
       userId: user.id,
       eventType: 'call_started',
       feature: 'train',
-      aiProvider: 'openai',
-      aiModel: config.REALTIME_MODEL,
+      aiProvider: secret.provider,
+      aiModel: secret.model,
       metadata: { callType: body.callType, campaignId: body.campaignId, mode: 'realtime' },
     });
-    return reply.send({ clientSecret: secret.clientSecret, model: config.REALTIME_MODEL, expiresAt: secret.expiresAt });
+    return reply.send({ clientSecret: secret.clientSecret, model: secret.model, expiresAt: secret.expiresAt });
   });
 }

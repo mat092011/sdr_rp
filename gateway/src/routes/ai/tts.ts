@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { textToSpeech, TTS_MODEL } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 
@@ -17,7 +17,7 @@ export async function ttsRoutes(fastify: FastifyInstance) {
     const { tenant, user } = request;
 
     const t0 = Date.now();
-    const audioStream = await textToSpeech(tenant.id, body.text, body.voice, {
+    const result = await aiApi.synthesizeSpeech(tenant.id, body.text, body.voice, {
       personality: body.personality,
       difficulty: body.difficulty,
     });
@@ -28,11 +28,13 @@ export async function ttsRoutes(fastify: FastifyInstance) {
       userId: user.id,
       eventType: 'tts_generated',
       feature: 'train',
+      aiProvider: result.provider,
+      aiModel: result.model,
       metadata: {
         charCount: body.text.length,
         voice: body.voice,
         ttsTtfbMs,
-        model: TTS_MODEL,
+        model: result.model,
         personality: body.personality,
         difficulty: body.difficulty,
       },
@@ -40,6 +42,6 @@ export async function ttsRoutes(fastify: FastifyInstance) {
 
     reply.header('Content-Type', 'audio/mpeg');
     reply.header('Transfer-Encoding', 'chunked');
-    return reply.send(audioStream);
+    return reply.send(result.stream);
   });
 }

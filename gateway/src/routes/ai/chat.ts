@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete, chatCompleteStream } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -57,10 +57,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
     const messages = buildChatPromptParts(body, prompts);
 
     const t0 = Date.now();
-    const aiResponse = await chatComplete(tenant.id, messages, {
+    const aiResponse = await aiApi.generateText(tenant.id, messages, {
       temperature: 0.8,
       maxTokens: 300,
-      model: config.TRAIN_CHAT_MODEL,
+      model: config.AI_TRAIN_MODEL,
     });
     const llmTotalMs = Date.now() - t0;
 
@@ -76,7 +76,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
       feature: 'train',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
-      aiProvider: 'openai',
+      aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTotalMs, warmthParsed: warmthMatch !== null },
     });
@@ -106,6 +106,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     let tokensIn = 0;
     let tokensOut = 0;
     let model = '';
+    let provider = aiApi.providerFor('text');
     let clientGone = false;
     let warmthParsed = false;
     request.raw.on('close', () => { clientGone = true; });
@@ -114,10 +115,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
     let llmTtfbMs: number | undefined;
 
     try {
-      for await (const event of chatCompleteStream(tenant.id, messages, {
+      for await (const event of aiApi.streamText(tenant.id, messages, {
         temperature: 0.8,
         maxTokens: 300,
-        model: config.TRAIN_CHAT_MODEL,
+        model: config.AI_TRAIN_MODEL,
       })) {
         if (clientGone) break;
         if (event.type === 'token') {
@@ -128,6 +129,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
           tokensIn = event.tokensIn;
           tokensOut = event.tokensOut;
           model = event.model;
+          provider = event.provider;
         }
       }
 
@@ -148,7 +150,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         feature: 'train',
         tokensIn,
         tokensOut,
-        aiProvider: 'openai',
+        aiProvider: provider,
         aiModel: model,
         metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTtfbMs, llmTotalMs, warmthParsed },
       });

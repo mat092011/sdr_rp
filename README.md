@@ -313,9 +313,14 @@ unset K
 SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<sb_secret_… key>   # Supabase secret API key (legacy JWT keys disabled)
 ENCRYPTION_KEY=<64-char-hex>             # 32 bytes — hard crash if wrong length
-OPENAI_API_KEY=                          # platform fallback (empty = per-tenant only)
-OPENAI_COMPATIBLE_BASE_URL=https://api.openai.com/v1
-OPENAI_COMPATIBLE_API_KEY=
+AI_OPENAI_API_KEY=                       # platform fallback (empty = per-tenant only)
+AI_TEXT_PROVIDER=openai-compatible
+AI_RESEARCH_PROVIDER=openai
+AI_TRANSCRIPTION_PROVIDER=openai
+AI_TTS_PROVIDER=openai
+AI_REALTIME_PROVIDER=openai
+AI_OPENAI_COMPATIBLE_BASE_URL=https://api.openai.com/v1
+AI_OPENAI_COMPATIBLE_API_KEY=
 PORT=3001
 NODE_ENV=production
 CORS_ORIGIN=https://neurobound.tech
@@ -379,7 +384,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "apikey: <key>" -H "Authorization: B
 
 ### Gateway encryption key
 
-> Risky — re-encrypts all `tenant_ai_keys` rows. Only do if leaked.
+> Risky — re-encrypts all encrypted tenant credential rows. Only do if leaked.
 
 1. Generate new: `openssl rand -hex 32`
 2. Decrypt all rows with old key, re-encrypt with new (write migration script)

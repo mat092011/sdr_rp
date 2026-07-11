@@ -1,0 +1,110 @@
+export type AiProviderId = 'openai' | 'openai-compatible';
+export type AiCapability = 'text' | 'research' | 'transcription' | 'speech' | 'realtime';
+
+export interface AiMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+}
+
+export interface AiUsage {
+  tokensIn: number;
+  tokensOut: number;
+}
+
+export interface AiTextResult extends AiUsage {
+  content: string;
+  model: string;
+  provider: AiProviderId;
+}
+
+export interface AiTextOptions {
+  model: string;
+  temperature?: number;
+  maxTokens?: number;
+  expectJson?: boolean;
+}
+
+export type AiStreamEvent =
+  | { type: 'token'; text: string }
+  | ({ type: 'done'; model: string; provider: AiProviderId } & AiUsage);
+
+export interface AiResearchOptions {
+  model: string;
+  maxTokens?: number;
+}
+
+export interface AiResearchSource { title: string; url: string }
+
+export interface AiResearchResult extends AiTextResult {
+  sources: AiResearchSource[];
+  incomplete: boolean;
+}
+
+export interface AiTranscriptionOptions {
+  model: string;
+  language?: string;
+}
+
+export interface AiTranscriptionResult {
+  text: string;
+  model: string;
+  provider: AiProviderId;
+}
+
+export interface AiSpeechOptions {
+  model: string;
+  voice: 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer';
+  instructions?: string;
+}
+
+export interface AiSpeechResult {
+  stream: NodeJS.ReadableStream;
+  model: string;
+  provider: AiProviderId;
+}
+
+export interface AiRealtimeOptions {
+  model: string;
+  instructions: string;
+  voice: string;
+  language: string;
+  tools: unknown[];
+  ttlSeconds: number;
+  transcriptionModel: string;
+}
+
+export interface AiRealtimeResult {
+  clientSecret: string;
+  expiresAt: string;
+  model: string;
+  provider: AiProviderId;
+}
+
+export interface AiProviderCredentials {
+  apiKey: string;
+  baseUrl?: string;
+}
+
+export interface AiProviderAdapter {
+  readonly id: AiProviderId;
+  readonly capabilities: ReadonlySet<AiCapability>;
+  generateText?(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions): Promise<AiTextResult>;
+  streamText?(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions): AsyncGenerator<AiStreamEvent>;
+  research?(credentials: AiProviderCredentials, systemPrompt: string, userPrompt: string, options: AiResearchOptions): Promise<AiResearchResult>;
+  transcribe?(credentials: AiProviderCredentials, audio: Buffer, filename: string, options: AiTranscriptionOptions): Promise<AiTranscriptionResult>;
+  synthesizeSpeech?(credentials: AiProviderCredentials, text: string, options: AiSpeechOptions): Promise<AiSpeechResult>;
+  createRealtimeSession?(credentials: AiProviderCredentials, options: AiRealtimeOptions): Promise<AiRealtimeResult>;
+  invalidate?(credentials: AiProviderCredentials): void;
+}
+
+export class AiProviderError extends Error {
+  constructor(
+    public readonly code: 'AI_PROVIDER_NOT_CONFIGURED' | 'AI_CAPABILITY_UNSUPPORTED' | 'AI_PROVIDER_REQUEST_FAILED',
+    message: string,
+    public readonly provider?: AiProviderId,
+    public readonly cause?: unknown,
+  ) {
+    super(message);
+    this.name = 'AiProviderError';
+  }
+}

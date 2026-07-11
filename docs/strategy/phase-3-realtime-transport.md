@@ -36,8 +36,8 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 ## Tasks
 
 ### Task A1 — `TtsProvider` abstraction + Cartesia Sonic  ☐
-- **Files:** new `gateway/src/services/tts/` (interface + `CartesiaTtsProvider` + `OpenAiTtsProvider`); rewire `ai.service.ts` `textToSpeech()` through it; `gateway/src/routes/ai/tts.ts`; `gateway/src/config.ts` (`TTS_PROVIDER`, `CARTESIA_API_KEY`); `frontend/src/api/gateway.ts` + `useTtsQueue.ts` (only if the wire format changes).
-- **Design:** `synthesize(text, { voice, language, audioProfile, format }) → ReadableStream`, mirroring the existing multi-provider chat pattern. Platform-level `CARTESIA_API_KEY` (TTS is a platform capability, consistent with STT/TTS always using platform OpenAI). OpenAI retained as fallback.
+- **Files:** extend `gateway/src/services/ai/` with a Cartesia speech adapter; `gateway/src/config.ts` (provider selector + Cartesia credential); `frontend/src/api/gateway.ts` + `useTtsQueue.ts` only if the wire format changes.
+- **Design:** implement the existing provider-neutral `synthesizeSpeech` contract. Provider selection is explicit per capability; an unsupported or failed provider returns a normalized error and never silently sends tenant data to another provider.
 - **Acceptance:** TTS routes through the abstraction; Cartesia primary, OpenAI fallback on failure; frontend playback unchanged for the MP3/Opus path.
 - **Tests:** integration (provider selection + forced-failure fallback); manual call on Cartesia; `ttsTtfbMs` before/after.
 
@@ -94,7 +94,7 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 
 ## Success criteria (phase DoD)
 
-- [ ] `TtsProvider` abstraction live; Cartesia primary + OpenAI fallback; persona→voice map producing distinct voices.
+- [ ] Speech provider abstraction live; Cartesia selectable with explicit failure behavior; persona→voice map producing distinct voices.
 - [ ] de/pl/uk selectable and intelligible; telephony vs HD profile working, both stream + play.
 - [ ] WebSocket audio channel + streaming STT; endpointing server-side; partials available.
 - [ ] Streaming TTS over WS; `ttsTtfbMs` at provider-streaming levels.
@@ -108,6 +108,7 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 
 | Date | Who | Task | Result / measurement |
 |---|---|---|---|
+| 2026-07-11 | Codex | AI provider foundation | Added capability registry, OpenAI and OpenAI-compatible adapters, normalized credentials/errors, and migrated every gateway AI route. Focused tests 4/4 and full lint/typecheck/build pass. |
 | | | | |
 
 ## Open questions / backlog

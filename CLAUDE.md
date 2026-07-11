@@ -147,15 +147,19 @@ usage_daily (
 )
 
 -- Tenant AI provider keys (encrypted at rest)
-tenant_ai_keys (
+tenant_ai_provider_credentials (
   id uuid PK,
-  tenant_id uuid FK tenants UNIQUE,
-  openai_key_enc text,        -- official OpenAI: research + audio
-  chat_base_url text,         -- tenant OpenAI-compatible Chat Completions endpoint
-  chat_api_key_enc text,      -- tenant OpenAI-compatible chat key
-  updated_at timestamptz
+  tenant_id uuid FK tenants,
+  provider text,              -- 'openai' | 'openai-compatible'
+  api_key_enc text,           -- encrypted provider credential
+  base_url text,              -- required only for compatible providers
+  updated_at timestamptz,
+  UNIQUE (tenant_id, provider)
 )
 ```
+
+Application code uses `tenant_ai_keys` only for non-AI integration credentials such as Apollo. Its legacy
+AI columns remain temporarily for rollback and should be removed in a later cleanup migration.
 
 Later migrations add more tables: `campaigns` (+ `campaign_leads`, `campaign_research`, `campaign_emails`), `research_runs`, `call_sessions`, `call_reports`, `train_prompts`, `ai_prompts`, `problem_reports`, Apollo integration tables, `latency_stats`. **`supabase/migrations/` is the source of truth** — check there before assuming a column or table exists.
 
@@ -206,13 +210,16 @@ Route-level guards in `plugins/guards.ts`:
 Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws.
 
 ### AI Abstraction
-`ai.service.ts` exposes OpenAI-format `chatComplete`, `transcribe`, `textToSpeech`, and the Realtime client-secret mint helper.
+`services/ai/ai-api.service.ts` is the provider-neutral gateway facade. Routes call its text, streaming,
+research, transcription, speech, and Realtime operations; provider SDKs stay inside adapters under
+`services/ai/adapters/`.
 
-- **Chat key resolution**: uses an atomic tenant `chat_base_url` + `chat_api_key_enc` pair, otherwise `OPENAI_COMPATIBLE_BASE_URL` + `OPENAI_COMPATIBLE_API_KEY`. The default endpoint is official OpenAI.
+- **Provider selection**: `AI_<CAPABILITY>_PROVIDER` selects text, research, transcription, TTS, and Realtime independently. Startup fails when a selected adapter lacks the capability.
+- **Credential resolution**: one encrypted `tenant_ai_provider_credentials` row per tenant/provider, then provider-specific platform environment fallback. Provider failure never silently sends data to another provider.
 - **In production the platform env keys are intentionally not set** — each tenant brings their own key via the admin panel. A "No API key for provider" error for a tenant without keys is expected behaviour, not a bug.
-- **Official OpenAI key resolution**: checks `openai_key_enc`, then `OPENAI_API_KEY`; it is used for web search, transcription, and TTS.
+- **Official OpenAI key resolution**: checks the tenant `openai` provider credential, then `AI_OPENAI_API_KEY`.
 - **Realtime Train**: `POST /ai/realtime-session` resolves the same official key and mints a short-lived OpenAI client secret. The browser uses only that ephemeral secret for the direct WebRTC media connection; instructions and the official key remain on the gateway. It is enabled only by `tenant.settings.features.realtimeTrain`. Tenants without an official key, browsers without WebRTC/mic support, and Realtime connection failures fall back to the existing HTTP Train pipeline.
-- **Current model defaults**: `gpt-4o-mini` for chat/Train/coach, `gpt-4o` for research, `gpt-4o-mini-transcribe` for STT, and `gpt-4o-mini-tts` for TTS; all are environment-overridable. Realtime uses `REALTIME_MODEL` (default `gpt-realtime-2.1-mini`), `REALTIME_VOICE` (default `marin`), and `REALTIME_SECRET_TTL_SECONDS` (default `300`).
+- **Current model defaults**: `gpt-5.6-luna` for default text/Train/coach, `gpt-5.6-terra` for research, `gpt-4o-mini-transcribe` for STT, and `gpt-4o-mini-tts` for TTS. All use provider-neutral `AI_*_MODEL` variables. Realtime uses `AI_REALTIME_MODEL`, `AI_REALTIME_VOICE`, and `AI_REALTIME_SECRET_TTL_SECONDS`.
 - STT (`/ai/transcribe`) and TTS (`/ai/tts`) always use official OpenAI.
 
 ### Train Prompts
@@ -268,12 +275,17 @@ Both are guarded by role check in the router.
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=   # local: local-Supabase service_role; prod: sb_secret_… key — never expose to frontend
 ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
-OPENAI_API_KEY=              # optional in config; unset in prod (tenants bring own keys)
-OPENAI_COMPATIBLE_BASE_URL=  # optional; defaults to https://api.openai.com/v1
-OPENAI_COMPATIBLE_API_KEY=   # optional; used with a non-default compatible endpoint
-REALTIME_MODEL=gpt-realtime-2.1-mini
-REALTIME_VOICE=marin
-REALTIME_SECRET_TTL_SECONDS=300
+AI_OPENAI_API_KEY=           # optional in config; unset in prod (tenants bring own keys)
+AI_TEXT_PROVIDER=openai-compatible
+AI_RESEARCH_PROVIDER=openai
+AI_TRANSCRIPTION_PROVIDER=openai
+AI_TTS_PROVIDER=openai
+AI_REALTIME_PROVIDER=openai
+AI_OPENAI_COMPATIBLE_BASE_URL=https://api.openai.com/v1
+AI_OPENAI_COMPATIBLE_API_KEY=
+AI_REALTIME_MODEL=gpt-realtime-2.1-mini
+AI_REALTIME_VOICE=marin
+AI_REALTIME_SECRET_TTL_SECONDS=300
 PORT=3001
 NODE_ENV=development
 CORS_ORIGIN=http://localhost:5173

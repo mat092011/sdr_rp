@@ -2,7 +2,8 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { encrypt } from './encryption.js';
 import { createAppError } from '../types/index.js';
 import { config } from '../config.js';
-import { validateCompatibleBaseUrl } from './ai.service.js';
+import { validateProviderBaseUrl } from './ai/endpoint-security.js';
+import type { AiProviderId } from './ai/contracts.js';
 
 function mapTenant(t: Record<string, unknown>) {
   return {
@@ -216,29 +217,34 @@ export async function updateUser(
 }
 
 export async function getTenantAiKeyStatus(tenantId: string) {
-  const { data, error } = await supabaseAdmin
-    .from('tenant_ai_keys')
-    .select('*')
+  const [{ data, error }, { data: apolloData, error: apolloError }] = await Promise.all([
+    supabaseAdmin
+    .from('tenant_ai_provider_credentials')
+    .select('provider, base_url')
     .eq('tenant_id', tenantId)
-    .maybeSingle();
+    .returns<Array<{ provider: AiProviderId; base_url: string | null }>>(),
+    supabaseAdmin.from('tenant_ai_keys').select('apollo_key_enc').eq('tenant_id', tenantId).maybeSingle(),
+  ]);
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
-  const row = (data as Record<string, unknown> | null) ?? {};
-  const tenantChatConfigured = !!row.chat_base_url && !!row.chat_api_key_enc;
-  const officialKeySet = !!row.openai_key_enc;
-  const platformChatConfigured = !!config.OPENAI_COMPATIBLE_API_KEY ||
-    (config.OPENAI_COMPATIBLE_BASE_URL === 'https://api.openai.com/v1' && (!!config.OPENAI_API_KEY || officialKeySet));
+  if (apolloError) throw createAppError('DB_ERROR', apolloError.message, 500);
+  const rows = data ?? [];
+  const byProvider = new Map(rows.map((row) => [row.provider, row]));
+  const platformOpenAi = !!config.AI_OPENAI_API_KEY;
+  const platformCompatible = !!config.AI_OPENAI_COMPATIBLE_API_KEY ||
+    (config.AI_OPENAI_COMPATIBLE_BASE_URL === 'https://api.openai.com/v1' && platformOpenAi);
   return {
-    chat: {
-      baseUrl: typeof row.chat_base_url === 'string' ? row.chat_base_url : null,
-      keySet: !!row.chat_api_key_enc,
-      source: tenantChatConfigured ? 'tenant' : platformChatConfigured ? 'platform' : 'missing',
-    },
-    openai: {
-      keySet: officialKeySet,
-      source: officialKeySet ? 'tenant' : config.OPENAI_API_KEY ? 'platform' : 'missing',
-    },
-    apollo: { keySet: !!row.apollo_key_enc },
+    providers: (['openai', 'openai-compatible'] as const).map((provider) => {
+      const row = byProvider.get(provider);
+      const platformSet = provider === 'openai' ? platformOpenAi : platformCompatible;
+      return {
+        provider,
+        baseUrl: row?.base_url ?? (provider === 'openai-compatible' ? config.AI_OPENAI_COMPATIBLE_BASE_URL : null),
+        keySet: !!row,
+        source: row ? 'tenant' as const : platformSet ? 'platform' as const : 'missing' as const,
+      };
+    }),
+    apollo: { keySet: !!(apolloData as { apollo_key_enc?: string } | null)?.apollo_key_enc },
   };
 }
 
@@ -310,37 +316,38 @@ export async function assignOrphanedUser(
 
 export async function setTenantAiKeys(
   tenantId: string,
-  keys: { chatBaseUrl?: string | null; chatApiKey?: string | null; openaiApiKey?: string | null; apolloKey?: string | null },
+  keys: {
+    providers?: Array<{ provider: AiProviderId; apiKey?: string | null; baseUrl?: string | null }>;
+    apolloKey?: string | null;
+  },
 ) {
-  const { data: existing, error: readError } = await supabaseAdmin
-    .from('tenant_ai_keys')
-    .select('*')
-    .eq('tenant_id', tenantId)
-    .maybeSingle();
-  if (readError) throw createAppError('DB_ERROR', readError.message, 500);
-
-  const old = (existing as Record<string, unknown> | null) ?? {};
-  const chatBaseUrl = keys.chatBaseUrl === undefined
-    ? (typeof old.chat_base_url === 'string' ? old.chat_base_url : null)
-    : keys.chatBaseUrl;
-  const chatKeySet = keys.chatApiKey === undefined ? !!old.chat_api_key_enc : !!keys.chatApiKey;
-  if (!!chatBaseUrl !== chatKeySet) {
-    throw createAppError('INVALID_AI_CONFIG', 'Compatible chat endpoint and API key must be configured together.', 400);
+  for (const providerInput of keys.providers ?? []) {
+    if (providerInput.apiKey === undefined) continue;
+    if (providerInput.apiKey === null) {
+      const { error } = await supabaseAdmin.from('tenant_ai_provider_credentials')
+        .delete().eq('tenant_id', tenantId).eq('provider', providerInput.provider);
+      if (error) throw createAppError('DB_ERROR', error.message, 500);
+      continue;
+    }
+    const baseUrl = providerInput.provider === 'openai-compatible'
+      ? await validateProviderBaseUrl(providerInput.baseUrl ?? '')
+      : null;
+    const { error } = await supabaseAdmin.from('tenant_ai_provider_credentials').upsert({
+      tenant_id: tenantId,
+      provider: providerInput.provider,
+      api_key_enc: encrypt(providerInput.apiKey),
+      base_url: baseUrl,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'tenant_id,provider' });
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
   }
 
-  const updates: Record<string, string | null> = {};
-  if (keys.chatBaseUrl !== undefined)
-    updates.chat_base_url = keys.chatBaseUrl ? await validateCompatibleBaseUrl(keys.chatBaseUrl) : null;
-  if (keys.chatApiKey !== undefined)
-    updates.chat_api_key_enc = keys.chatApiKey ? encrypt(keys.chatApiKey) : null;
-  if (keys.openaiApiKey !== undefined)
-    updates.openai_key_enc = keys.openaiApiKey ? encrypt(keys.openaiApiKey) : null;
-  if (keys.apolloKey !== undefined)
-    updates.apollo_key_enc = keys.apolloKey ? encrypt(keys.apolloKey) : null;
-
-  const { error } = await supabaseAdmin
-    .from('tenant_ai_keys')
-    .upsert({ tenant_id: tenantId, ...updates, updated_at: new Date().toISOString() }, { onConflict: 'tenant_id' });
-
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  if (keys.apolloKey !== undefined) {
+    const { error } = await supabaseAdmin.from('tenant_ai_keys').upsert({
+      tenant_id: tenantId,
+      apollo_key_enc: keys.apolloKey ? encrypt(keys.apolloKey) : null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'tenant_id' });
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
+  }
 }

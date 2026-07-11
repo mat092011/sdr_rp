@@ -90,9 +90,10 @@ export function TenantAdminPage() {
   const saveKeysMutation = useMutation({
     mutationFn: () =>
       tenantApi.setAiKeys(tenantId, {
-        chatBaseUrl: chatBaseUrl || undefined,
-        chatApiKey: chatApiKey || undefined,
-        openaiApiKey: openaiApiKey || undefined,
+        providers: [
+          { provider: 'openai-compatible', baseUrl: chatBaseUrl || undefined, apiKey: chatApiKey || undefined },
+          { provider: 'openai', apiKey: openaiApiKey || undefined },
+        ],
         apolloKey: apolloKey || undefined,
       }),
     onSuccess: () => {

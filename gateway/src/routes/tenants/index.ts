@@ -7,7 +7,7 @@ import { ROLES, assignableRoles, hasRole } from '../../lib/roles.js';
 import { requireRole, requireSameTenant } from '../../plugins/guards.js';
 import { userCache } from '../../plugins/auth.plugin.js';
 import { tenantCache } from '../../plugins/tenant.plugin.js';
-import { invalidateTenantAiCache } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import type { UserRole } from '../../types/index.js';
 
 const createTenantSchema = z.object({
@@ -237,23 +237,26 @@ export async function aiKeyRoutes(fastify: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const schema = z.object({
-      chatBaseUrl: z.string().trim().optional().nullable(),
-      chatApiKey: z.string().optional().nullable(),
-      openaiApiKey: z.string().optional().nullable(),
+      providers: z.array(z.object({
+        provider: z.enum(['openai', 'openai-compatible']),
+        apiKey: z.string().optional().nullable(),
+        baseUrl: z.string().trim().optional().nullable(),
+      })).optional(),
       apolloKey: z.string().optional().nullable(),
     });
 
     const body = schema.parse(request.body);
     const keys = {
-      ...body,
-      chatBaseUrl: body.chatBaseUrl === '' ? null : body.chatBaseUrl,
-      chatApiKey: body.chatApiKey === '' ? null : body.chatApiKey,
-      openaiApiKey: body.openaiApiKey === '' ? null : body.openaiApiKey,
+      providers: body.providers?.map((provider) => ({
+        ...provider,
+        apiKey: provider.apiKey === '' ? null : provider.apiKey,
+        baseUrl: provider.baseUrl === '' ? null : provider.baseUrl,
+      })),
       apolloKey: body.apolloKey === '' ? null : body.apolloKey,
     };
     await tenantService.setTenantAiKeys(id, keys);
     // Bust cached decrypted keys + SDK clients for this tenant so next request picks up new keys.
-    invalidateTenantAiCache(id);
+    aiApi.invalidateTenant(id);
     return reply.send({ success: true });
   });
 }

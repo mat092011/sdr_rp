@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { transcribe } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 
@@ -30,7 +30,7 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
         : undefined;
 
     const t0 = Date.now();
-    const result = await transcribe(tenant.id, audioBuffer, filename, language);
+    const result = await aiApi.transcribe(tenant.id, audioBuffer, filename, language);
     const sttMs = Date.now() - t0;
     const durationSeconds = Math.round(audioBuffer.length / 16000); // rough estimate
 
@@ -39,6 +39,8 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
       userId: user.id,
       eventType: 'transcription',
       feature: 'train',
+      aiProvider: result.provider,
+      aiModel: result.model,
       metadata: { durationSeconds, sttMs, audioBytes: audioBuffer.length },
     });
 

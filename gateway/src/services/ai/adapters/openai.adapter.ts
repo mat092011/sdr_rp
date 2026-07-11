@@ -1,0 +1,185 @@
+import OpenAI from 'openai';
+import { createTtlCache } from '../../../lib/cache.js';
+import type {
+  AiMessage, AiProviderAdapter, AiProviderCredentials, AiRealtimeOptions, AiResearchOptions,
+  AiSpeechOptions, AiTextOptions, AiTranscriptionOptions,
+} from '../contracts.js';
+import { AiProviderError } from '../contracts.js';
+import { supportsTemperature } from '../model-parameters.js';
+
+const clients = createTtlCache<string, OpenAI>(5 * 60_000);
+
+function clientFor(credentials: AiProviderCredentials, fetchImpl: typeof fetch): OpenAI {
+  const cached = clients.get(credentials.apiKey);
+  if (cached) return cached;
+  const client = new OpenAI({ apiKey: credentials.apiKey, fetch: fetchImpl });
+  clients.set(credentials.apiKey, client);
+  return client;
+}
+
+function messagesForSdk(messages: AiMessage[]) {
+  return messages.map((message) => ({ role: message.role, content: message.content }));
+}
+
+function providerFailure(error: unknown): AiProviderError {
+  return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The OpenAI request failed.', 'openai', error);
+}
+
+export class OpenAiAdapter implements AiProviderAdapter {
+  readonly id = 'openai' as const;
+  readonly capabilities = new Set(['text', 'research', 'transcription', 'speech', 'realtime'] as const);
+
+  constructor(private readonly fetchImpl: typeof fetch = fetch) {}
+
+  async generateText(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions) {
+    try {
+      const response = await clientFor(credentials, this.fetchImpl).chat.completions.create({
+        model: options.model,
+        messages: messagesForSdk(messages),
+        ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
+        max_completion_tokens: options.maxTokens ?? 2048,
+        ...(options.expectJson ? { response_format: { type: 'json_object' as const } } : {}),
+      });
+      return {
+        content: response.choices[0]?.message?.content ?? '',
+        tokensIn: response.usage?.prompt_tokens ?? 0,
+        tokensOut: response.usage?.completion_tokens ?? 0,
+        model: response.model,
+        provider: this.id,
+      };
+    } catch (error) {
+      throw providerFailure(error);
+    }
+  }
+
+  async *streamText(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions) {
+    try {
+      const stream = await clientFor(credentials, this.fetchImpl).chat.completions.create({
+        model: options.model,
+        messages: messagesForSdk(messages),
+        ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
+        max_completion_tokens: options.maxTokens ?? 2048,
+        stream: true,
+        stream_options: { include_usage: true },
+      });
+      let tokensIn = 0;
+      let tokensOut = 0;
+      let model = options.model;
+      for await (const chunk of stream) {
+        const text = chunk.choices[0]?.delta?.content ?? '';
+        if (text) yield { type: 'token' as const, text };
+        if (chunk.usage) {
+          tokensIn = chunk.usage.prompt_tokens;
+          tokensOut = chunk.usage.completion_tokens;
+        }
+        if (chunk.model) model = chunk.model;
+      }
+      yield { type: 'done' as const, tokensIn, tokensOut, model, provider: this.id };
+    } catch (error) {
+      throw providerFailure(error);
+    }
+  }
+
+  async research(credentials: AiProviderCredentials, systemPrompt: string, userPrompt: string, options: AiResearchOptions) {
+    try {
+      const response = await clientFor(credentials, this.fetchImpl).responses.create({
+        model: options.model,
+        tools: [{ type: 'web_search_preview' }],
+        max_output_tokens: options.maxTokens ?? 4096,
+        ...(supportsTemperature(options.model) ? { temperature: 0 } : {}),
+        instructions: systemPrompt,
+        input: userPrompt,
+      });
+      const sourceMap = new Map<string, { title: string; url: string }>();
+      for (const item of response.output ?? []) {
+        if (item.type !== 'message') continue;
+        for (const block of item.content) {
+          if (block.type !== 'output_text') continue;
+          for (const annotation of block.annotations) {
+            if (annotation.type === 'url_citation' && !sourceMap.has(annotation.url)) {
+              sourceMap.set(annotation.url, { title: annotation.title || annotation.url, url: annotation.url });
+            }
+          }
+        }
+      }
+      return {
+        content: response.output_text ?? '',
+        sources: [...sourceMap.values()],
+        incomplete: response.status === 'incomplete',
+        tokensIn: response.usage?.input_tokens ?? 0,
+        tokensOut: response.usage?.output_tokens ?? 0,
+        model: response.model,
+        provider: this.id,
+      };
+    } catch (error) {
+      throw providerFailure(error);
+    }
+  }
+
+  async transcribe(credentials: AiProviderCredentials, audio: Buffer, filename: string, options: AiTranscriptionOptions) {
+    try {
+      const file = new File([audio], filename, { type: 'audio/webm' });
+      const response = await clientFor(credentials, this.fetchImpl).audio.transcriptions.create({
+        model: options.model,
+        file,
+        ...(options.language ? { language: options.language } : {}),
+        temperature: 0,
+      });
+      return { text: response.text ?? '', model: options.model, provider: this.id };
+    } catch (error) {
+      throw providerFailure(error);
+    }
+  }
+
+  async synthesizeSpeech(credentials: AiProviderCredentials, text: string, options: AiSpeechOptions) {
+    try {
+      const response = await clientFor(credentials, this.fetchImpl).audio.speech.create({
+        model: options.model,
+        voice: options.voice,
+        input: text,
+        response_format: 'mp3',
+        ...(options.instructions ? { instructions: options.instructions } : {}),
+      });
+      return { stream: response.body as unknown as NodeJS.ReadableStream, model: options.model, provider: this.id };
+    } catch (error) {
+      throw providerFailure(error);
+    }
+  }
+
+  async createRealtimeSession(credentials: AiProviderCredentials, options: AiRealtimeOptions) {
+    try {
+      const response = await this.fetchImpl('https://api.openai.com/v1/realtime/client_secrets', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${credentials.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          expires_after: { anchor: 'created_at', seconds: options.ttlSeconds },
+          session: {
+            type: 'realtime', model: options.model, instructions: options.instructions,
+            tools: options.tools, tool_choice: 'auto',
+            audio: {
+              output: { voice: options.voice },
+              input: {
+                transcription: { model: options.transcriptionModel, language: options.language },
+                turn_detection: { type: 'semantic_vad', interrupt_response: true },
+              },
+            },
+          },
+        }),
+      });
+      if (!response.ok) throw new Error(`Realtime client secret request failed with ${response.status}`);
+      const payload = await response.json() as { value?: string; expires_at?: number; session?: { expires_at?: number | string } };
+      if (!payload.value) throw new Error('Realtime client secret response was missing a secret');
+      const rawExpiresAt = payload.expires_at ?? payload.session?.expires_at;
+      const expiresAt = typeof rawExpiresAt === 'number' && rawExpiresAt > 0
+        ? new Date(rawExpiresAt * 1000).toISOString()
+        : new Date(Date.now() + options.ttlSeconds * 1000).toISOString();
+      return { clientSecret: payload.value, expiresAt, model: options.model, provider: this.id };
+    } catch (error) {
+      throw providerFailure(error);
+    }
+  }
+
+  invalidate(credentials: AiProviderCredentials): void {
+    clients.delete(credentials.apiKey);
+  }
+}

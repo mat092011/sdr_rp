@@ -2,6 +2,7 @@ import fp from 'fastify-plugin';
 import type { FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { config } from '../config.js';
+import { AiProviderError } from '../services/ai/contracts.js';
 
 // In prod, never leak raw 5xx text (Postgres/Supabase messages carry column
 // names, constraints, sometimes values). The `code` is always preserved.
@@ -20,6 +21,16 @@ export const errorHandler = fp(async (fastify: FastifyInstance) => {
           code: 'VALIDATION_ERROR',
           message: first?.message ?? 'Request validation failed',
           details: error.flatten().fieldErrors,
+        },
+      });
+    }
+
+    if (error instanceof AiProviderError) {
+      const statusCode = error.code === 'AI_PROVIDER_REQUEST_FAILED' ? 502 : 409;
+      return reply.status(statusCode).send({
+        error: {
+          code: error.code,
+          message: error.message,
         },
       });
     }

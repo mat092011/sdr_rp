@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { chatComplete } from '../../services/ai.service.js';
+import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -61,13 +61,13 @@ export async function coachRoutes(fastify: FastifyInstance) {
     });
 
     const t0 = Date.now();
-    const aiResponse = await chatComplete(tenant.id, [
+    const aiResponse = await aiApi.generateText(tenant.id, [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
     ], {
       temperature: 0.3,
       maxTokens: 1500,
-      model: config.COACH_MODEL,
+      model: config.AI_COACH_MODEL,
     });
     const aiMs = Date.now() - t0;
 
@@ -88,7 +88,7 @@ export async function coachRoutes(fastify: FastifyInstance) {
         feature: 'train',
         tokensIn: aiResponse.tokensIn,
         tokensOut: aiResponse.tokensOut,
-        aiProvider: 'openai',
+        aiProvider: aiResponse.provider,
         aiModel: aiResponse.model,
         metadata: {
           callType: body.callType,
