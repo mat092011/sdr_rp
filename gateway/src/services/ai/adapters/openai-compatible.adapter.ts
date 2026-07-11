@@ -65,7 +65,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         }),
         tools,
         tool_choice: 'auto',
-        ...(usesReasoningEffort(options.model) ? { reasoning_effort: 'none' as const } : {}),
+        ...(usesReasoningEffort(options.model) ? { reasoning_effort: 'none' as unknown as 'low' } : {}),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
       });
