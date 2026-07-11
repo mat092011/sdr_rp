@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import { createAppError } from '../../types/index.js';
+import { track } from '../../services/usage.service.js';
 
 const turnSchema = z.object({
   role: z.enum(['rep', 'prospect']),
@@ -26,6 +27,16 @@ const saveSchema = z.object({
   warmthScore: z.number().min(0).max(10),
   turnIndex: z.number().int().min(0),
   campaignId: z.string().uuid().optional(),
+});
+
+const completeSchema = z.object({
+  usage: z.object({
+    tokensIn: z.number().finite().optional(),
+    tokensOut: z.number().finite().optional(),
+    model: z.string().max(200).optional(),
+    durationMs: z.number().finite().min(0).optional(),
+    mode: z.enum(['realtime', 'http']).optional(),
+  }).optional(),
 });
 
 interface DbCallSession {
@@ -123,7 +134,9 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
   // POST /ai/call-session/complete — finalize the active draft (End Call / coach saved).
   // Idempotent: no-op if there is no active draft.
   fastify.post('/ai/call-session/complete', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const body = completeSchema.parse(request.body ?? {});
     const { id: userId } = request.user;
+    const { tenant } = request;
 
     const { error } = await supabaseAdmin
       .from('call_sessions')
@@ -132,6 +145,19 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
       .eq('status', 'active');
 
     if (error) throw createAppError('DB_ERROR', error.message, 500);
+    if (body.usage) {
+      await track({
+        tenantId: tenant.id,
+        userId,
+        eventType: 'call_turn',
+        feature: 'train',
+        tokensIn: Math.min(2_000_000, Math.max(0, body.usage.tokensIn ?? 0)),
+        tokensOut: Math.min(2_000_000, Math.max(0, body.usage.tokensOut ?? 0)),
+        aiProvider: 'openai',
+        aiModel: body.usage.model,
+        metadata: { durationMs: body.usage.durationMs, mode: body.usage.mode },
+      });
+    }
     return reply.send({ success: true });
   });
 }

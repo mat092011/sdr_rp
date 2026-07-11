@@ -26,6 +26,7 @@ prompt-dumps/
 gateway/scripts/fixtures/*.txt
 # local QA notes
 BUG_REPORT.md
+qa-realtime-output/
 
 docs/server-setup-from-scratch.ru.md
 docs/ssh-keys-guide.ru.md

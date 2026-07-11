@@ -18,6 +18,7 @@ import { coachRoutes } from './routes/ai/coach.js';
 import { callSessionRoutes } from './routes/ai/call-sessions.js';
 import { transcribeRoutes } from './routes/ai/transcribe.js';
 import { ttsRoutes } from './routes/ai/tts.js';
+import { realtimeRoutes } from './routes/ai/realtime.js';
 import { usageRoutes } from './routes/usage/index.js';
 import { reportsRoutes } from './routes/reports/index.js';
 import { trainPromptRoutes } from './routes/train-prompts/index.js';
@@ -78,6 +79,7 @@ async function buildApp() {
   await fastify.register(callSessionRoutes);
   await fastify.register(transcribeRoutes);
   await fastify.register(ttsRoutes);
+  await fastify.register(realtimeRoutes);
   await fastify.register(usageRoutes);
   await fastify.register(reportsRoutes);
   await fastify.register(trainPromptRoutes);

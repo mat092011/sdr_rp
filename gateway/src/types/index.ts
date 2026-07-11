@@ -98,6 +98,9 @@ export interface UsageEventMetadata {
   model?: string;
   personality?: string;
   difficulty?: number;
+  mode?: 'realtime' | 'http';
+  durationMs?: number;
+  warmthToolCalls?: number;
 }
 
 export type EventType =

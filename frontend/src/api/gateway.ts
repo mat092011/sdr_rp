@@ -244,6 +244,17 @@ export interface ChatRequestBody {
   campaignId?: string;
 }
 
+export interface RealtimeSessionRequest {
+  callType: CallType;
+  persona: ChatRequestBody['persona'];
+  language: string;
+  difficulty?: number;
+  currentWarmth?: number;
+  history?: ChatRequestBody['history'];
+  campaignContext?: ChatRequestBody['campaignContext'];
+  campaignId?: string;
+}
+
 // --- AI endpoints ---
 export const aiApi = {
   generateEmails: (data: {
@@ -312,6 +323,12 @@ export const aiApi = {
 
   chat: (data: ChatRequestBody) =>
     gatewayFetch<{ prospectResponse: string; warmthDelta: number; model: string }>('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  createRealtimeSession: (data: RealtimeSessionRequest) =>
+    gatewayFetch<{ clientSecret: string; model: string; expiresAt: string }>('/ai/realtime-session', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -574,8 +591,11 @@ export const trainSessionApi = {
   getActiveSession: () =>
     gatewayFetch<{ session: ActiveCallSession | null }>('/ai/call-session/active'),
 
-  completeSession: () =>
-    gatewayFetch<{ success: boolean }>('/ai/call-session/complete', { method: 'POST' }),
+  completeSession: (usage?: { tokensIn?: number; tokensOut?: number; model?: string; durationMs?: number; mode?: 'realtime' | 'http' }) =>
+    gatewayFetch<{ success: boolean }>('/ai/call-session/complete', {
+      method: 'POST',
+      body: JSON.stringify(usage ? { usage } : {}),
+    }),
 };
 
 // --- Train prompt endpoints ---

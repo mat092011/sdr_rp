@@ -121,7 +121,7 @@ function decryptOptional(value: string | null | undefined, label: string): strin
   }
 }
 
-async function resolveOfficialApiKey(tenantId: string): Promise<string> {
+export async function resolveOfficialApiKey(tenantId: string): Promise<string> {
   const cacheKey = `${tenantId}:official`;
   const cached = apiKeyCache.get(cacheKey);
   if (cached) return cached;
@@ -134,6 +134,61 @@ async function resolveOfficialApiKey(tenantId: string): Promise<string> {
   }
   apiKeyCache.set(cacheKey, apiKey);
   return apiKey;
+}
+
+export interface RealtimeClientSecretConfig {
+  model: string;
+  instructions: string;
+  voice: string;
+  language: string;
+  tools: unknown[];
+}
+
+export interface RealtimeClientSecret {
+  clientSecret: string;
+  expiresAt: string;
+}
+
+/** Mint a browser-scoped Realtime secret without exposing the official key. */
+export async function createRealtimeClientSecret(
+  tenantId: string,
+  sessionConfig: RealtimeClientSecretConfig,
+): Promise<RealtimeClientSecret> {
+  const response = await fetch('https://api.openai.com/v1/realtime/client_secrets', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await resolveOfficialApiKey(tenantId)}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      expires_after: { anchor: 'created_at', seconds: config.REALTIME_SECRET_TTL_SECONDS },
+      session: {
+        type: 'realtime',
+        model: sessionConfig.model,
+        instructions: sessionConfig.instructions,
+        tools: sessionConfig.tools,
+        tool_choice: 'auto',
+        audio: {
+          output: { voice: sessionConfig.voice },
+          input: {
+            transcription: { model: config.TRANSCRIPTION_MODEL, language: sessionConfig.language },
+            turn_detection: { type: 'semantic_vad', interrupt_response: true },
+          },
+        },
+      },
+    }),
+  });
+  if (!response.ok) {
+    logger.error({ statusCode: response.status }, 'OpenAI Realtime client secret mint failed');
+    throw new Error('OpenAI Realtime client secret mint failed');
+  }
+  const payload = await response.json() as { value?: string; expires_at?: number; session?: { expires_at?: number | string } };
+  if (!payload.value) throw new Error('OpenAI Realtime client secret response was missing a secret');
+  const rawExpiresAt = payload.expires_at ?? payload.session?.expires_at;
+  const expiresAt = typeof rawExpiresAt === 'number' && rawExpiresAt > 0
+    ? new Date(rawExpiresAt * 1000).toISOString()
+    : new Date(Date.now() + config.REALTIME_SECRET_TTL_SECONDS * 1000).toISOString();
+  return { clientSecret: payload.value, expiresAt };
 }
 
 async function resolveChatConnection(tenantId: string): Promise<ChatConnection> {

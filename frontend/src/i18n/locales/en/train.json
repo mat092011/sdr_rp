@@ -107,7 +107,9 @@
     "warmth": "Warmth",
     "warmthCold": "Cold",
     "warmthNeutral": "Neutral",
-    "warmthWarm": "Warm"
+    "warmthWarm": "Warm",
+    "realtimeFallback": "Realtime voice could not start. Continuing with the standard call connection.",
+    "realtimeConnectionError": "Realtime voice connection was lost. You can continue with the standard call connection."
   },
   "completed": {
     "title": "Call ended",

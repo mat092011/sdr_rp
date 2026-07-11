@@ -323,7 +323,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys, source URLs, and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs) in English.`;
     const baseUserPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines, today }) + languageInstruction;
 
-    // One paid web search. On bad/truncated JSON, repair cheaply with gpt-4o-mini
+    // One paid web search. On bad/truncated JSON, repair cheaply with CHAT_MODEL
     // (no second web search) — reformat only, never add facts.
     const t0 = Date.now();
     const aiResponse = await researchWithWebSearch(tenant.id, systemPrompt, baseUserPrompt);

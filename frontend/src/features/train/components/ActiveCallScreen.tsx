@@ -29,6 +29,7 @@ interface ActiveCallScreenProps {
   onEndCall: () => void;
   audioRef: RefObject<HTMLAudioElement | null>;
   isResumed?: boolean;
+  handsFreeOnly?: boolean;
 }
 
 export function ActiveCallScreen({
@@ -49,6 +50,7 @@ export function ActiveCallScreen({
   onEndCall,
   audioRef,
   isResumed,
+  handsFreeOnly = false,
 }: ActiveCallScreenProps) {
   const { t } = useTranslation('train');
 
@@ -61,6 +63,8 @@ export function ActiveCallScreen({
       : t('session.processing')
     : isRecording
     ? t('session.recording')
+    : handsFreeOnly
+    ? t('session.modeHint.auto')
     : t(`session.modeHint.${inputMode}`);
 
   return (
@@ -133,36 +137,36 @@ export function ActiveCallScreen({
 
       {/* Controls */}
       <div className="flex flex-col items-center gap-3">
-        {/* Input mode selector */}
-        <div
-          className="inline-flex rounded-lg p-1 gap-1"
-          style={{ background: 'rgb(var(--surface-page) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
-        >
-          {INPUT_MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setInputMode(m)}
-              disabled={isRecording || isProcessingState}
-              className="px-3 py-1.5 rounded-md text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{
-                background: inputMode === m ? 'rgb(var(--brand-600-rgb) / 0.25)' : 'transparent',
-                border: inputMode === m ? '1px solid rgb(var(--accent-rgb) / 0.5)' : '1px solid transparent',
-                color: inputMode === m ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-              }}
-            >
-              {t(`session.modes.${m}`)}
-            </button>
-          ))}
-        </div>
-
-        <HoldToRecordButton
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          isRecording={isRecording}
-          isProcessing={isProcessingState}
-          disabled={inputMode === 'auto' || isProcessingState}
-        />
+        {!handsFreeOnly && <>
+          <div
+            className="inline-flex rounded-lg p-1 gap-1"
+            style={{ background: 'rgb(var(--surface-page) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+          >
+            {INPUT_MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setInputMode(m)}
+                disabled={isRecording || isProcessingState}
+                className="px-3 py-1.5 rounded-md text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{
+                  background: inputMode === m ? 'rgb(var(--brand-600-rgb) / 0.25)' : 'transparent',
+                  border: inputMode === m ? '1px solid rgb(var(--accent-rgb) / 0.5)' : '1px solid transparent',
+                  color: inputMode === m ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                }}
+              >
+                {t(`session.modes.${m}`)}
+              </button>
+            ))}
+          </div>
+          <HoldToRecordButton
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            isRecording={isRecording}
+            isProcessing={isProcessingState}
+            disabled={inputMode === 'auto' || isProcessingState}
+          />
+        </>}
         <p className="text-xs text-brand">{hint}</p>
       </div>
 

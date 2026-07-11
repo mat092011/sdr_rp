@@ -11,6 +11,13 @@ true barge-in. **The component pipeline (warmth mechanics, prompt matrix, per-te
 
 ---
 
+> **Decision note — 2026-07-11:** The earlier decision to keep OpenAI Realtime speech-to-speech outside
+> the production path is reversed for the feature-flagged Train path. Warmth is preserved through the
+> `report_warmth` function tool, and the gateway still resolves an official OpenAI key before minting a
+> short-lived browser secret. Tenants using compatible-only chat providers remain on the existing HTTP
+> pipeline, which is also the fallback when Realtime is unavailable. The former Realtime comparison-only
+> scope and the related “do not put it on the production path” backlog item are superseded by this decision.
+
 ## Goal
 
 The architectural shift that separates this product from Vapi-tier latency, *without* giving up the warmth
@@ -21,8 +28,8 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 
 - **In:** `TtsProvider` abstraction + Cartesia, persona→voice map, de/pl/uk wiring, WebSocket audio channel,
   streaming STT, streaming TTS over WebSocket, STT-partials barge-in, history window.
-- **Out:** OpenAI Realtime speech-to-speech API as the production path (kept only as a comparison experiment —
-  it would cost the warmth mechanics + per-tenant providers).
+- **Out:** Replacing the HTTP Train pipeline. The feature-flagged Realtime path uses WebRTC when an official
+  OpenAI key is resolvable; HTTP remains the default, compatible-provider path, and failure fallback.
 
 ---
 
@@ -107,5 +114,5 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 
 - **Cartesia concurrency caps (2→15→custom)** are the main scale risk — size the tier to peak simultaneous calls; the `TtsProvider` abstraction enables overflow/fallback to OpenAI/Azure.
 - Streaming STT vendor (Deepgram vs OpenAI Realtime transcription) — decide during F1 on cost + de/pl/uk accuracy.
-- OpenAI Realtime speech-to-speech — run **only** as a side comparison; do not put it on the production path.
+- The old Realtime comparison-only decision is superseded by the 2026-07-11 decision note above.
 - Telephony "phone sound" defaults per tenant — confirm with stakeholders.

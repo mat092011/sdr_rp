@@ -11,6 +11,7 @@ import { useStreamingTurn } from './useStreamingTurn';
 import { useOpenerLoading } from './useOpenerLoading';
 import { useBargeInController } from './useBargeInController';
 import { useRecordButtonHandlers } from './useRecordButtonHandlers';
+import { useRealtimeCall } from './realtime/useRealtimeCall';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usageApi, campaignApi, aiApi, trainSessionApi } from '../../api/gateway';
@@ -42,6 +43,7 @@ export function TrainPage() {
   const resumePayload = locationState?.resume;
   const campaignId = searchParams.get('campaignId');
   const { isDemo, tenant } = useTenant();
+  const [realtimeFallbackNotice, setRealtimeFallbackNotice] = useState<string | null>(null);
 
   const { data: campaign } = useQuery({
     queryKey: qk.campaign(campaignId!),
@@ -77,10 +79,16 @@ export function TrainPage() {
     reset,
     appendUserTurn,
     appendProspectTurn,
+    applyWarmthDelta,
     setProcessing,
     setActive,
     setSessionError,
   } = useCallSession();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const realtimeEnabled = tenant?.settings.features?.realtimeTrain === true
+    && typeof RTCPeerConnection !== 'undefined'
+    && typeof navigator !== 'undefined'
+    && !!navigator.mediaDevices?.getUserMedia;
 
   // Input mode: 'auto' = hands-free (barge-in + silence auto-stop, button disabled),
   // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
@@ -108,7 +116,6 @@ export function TrainPage() {
     transcribeChunk,
   });
 
-  const audioRef = useRef<HTMLAudioElement>(null);
   const ttsQueue = useTtsQueue(audioRef, 'nova', session.persona?.personality, session.difficulty);
 
   const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
@@ -117,6 +124,17 @@ export function TrainPage() {
     mutations,
     ttsQueue,
   );
+
+  const realtime = useRealtimeCall({
+    audioRef,
+    sessionRef,
+    appendUserTurn,
+    appendProspectTurn,
+    applyWarmthDelta,
+    setActive,
+    setProcessing,
+    onFatal: () => setRealtimeFallbackNotice(t('session.realtimeConnectionError')),
+  });
 
   const { openerLoading, startOpenerLoading, armWatchdog, stopOpenerLoading } = useOpenerLoading(
     ttsQueue.isPlaying,
@@ -222,7 +240,7 @@ export function TrainPage() {
 
   // Arm/disarm hands-free barge-in based on the current call/recording state.
   useBargeInController({
-    inputMode,
+    inputMode: realtime.isRealtimeActive ? 'hold' : inputMode,
     sessionState: session.state,
     isRecording,
     isProcessing,
@@ -244,10 +262,11 @@ export function TrainPage() {
     abortCurrentTurn();
     if (isRecording) stopRecording();
     ttsQueue.reset();
+    const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
     stopOpenerLoading();
     endCall();
     // Finalize the persisted draft so it no longer surfaces as resumable.
-    void trainSessionApi.completeSession().catch(() => {});
+    void trainSessionApi.completeSession(realtimeUsage).catch(() => {});
     void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
     void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
   };
@@ -271,18 +290,29 @@ export function TrainPage() {
 
   const handleStart = async (config: CallConfig) => {
     setIsProcessing(true);
-    startOpenerLoading();
+    setRealtimeFallbackNotice(null);
+    let usedRealtime = false;
     try {
       configureSession(config);
+      if (realtimeEnabled) {
+        try {
+          await realtime.start(config);
+          usedRealtime = true;
+          return;
+        } catch {
+          realtime.stop();
+          setRealtimeFallbackNotice(t('session.realtimeFallback'));
+        }
+      }
+      startOpenerLoading();
       await streamOpener(config);
-      // Barge-in is armed by the controller once the opener TTS finishes.
     } catch {
       // error shown via sessionError
       stopOpenerLoading();
     } finally {
       setIsProcessing(false);
       // Safety net: if TTS never yields audio, don't leave the loader spinning.
-      armWatchdog();
+      if (!usedRealtime) armWatchdog();
     }
   };
 
@@ -364,19 +394,20 @@ export function TrainPage() {
       callTypeLabel={callTypeLabel}
       warmthScore={session.warmthScore}
       transcript={session.transcript}
-      streamingContent={streamingContent}
+      streamingContent={realtime.isRealtimeActive ? realtime.streamingContent : streamingContent}
       interimTranscript={interimTranscript}
       isRecording={isRecording}
       hideOpenerText={hideOpenerText}
       isProcessingState={isProcessingState}
-      inputMode={inputMode}
+      inputMode={realtime.isRealtimeActive ? 'auto' : inputMode}
       setInputMode={setInputMode}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
-      errorMessage={sessionError ?? recorderError}
+      errorMessage={realtimeFallbackNotice ?? sessionError ?? recorderError}
       onEndCall={handleEndCall}
       audioRef={audioRef}
       isResumed={!!resumePayload}
+      handsFreeOnly={realtime.isRealtimeActive}
     />
   );
 }
