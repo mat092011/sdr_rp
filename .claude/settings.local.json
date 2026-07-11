@@ -62,7 +62,8 @@
       "Bash(rtk npm *)",
       "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")",
       "Skill(agent-browser)",
-      "Bash(npm i *)"
+      "Bash(npm i *)",
+      "Bash(codex exec:*)"
     ]
   },
   "enabledPlugins": {}

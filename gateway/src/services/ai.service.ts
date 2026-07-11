@@ -243,17 +243,22 @@ function getChatClient(connection: ChatConnection): OpenAI {
   return client;
 }
 
+function supportsTemperature(model: string): boolean {
+  return !/^gpt-5\.6(?:-|$)/i.test(model);
+}
+
 async function completeWithClient(
   client: OpenAI,
   messages: ChatMessage[],
   options: { temperature?: number; maxTokens?: number; expectJson?: boolean; model?: string } = {},
 ): Promise<AiResponse> {
   const { temperature = 0.7, maxTokens = 2048, expectJson = false } = options;
+  const model = options.model ?? config.CHAT_MODEL;
   const response = await client.chat.completions.create({
-    model: options.model ?? config.CHAT_MODEL,
+    model,
     messages: messages.map((message) => ({ role: message.role, content: message.content })),
-    temperature,
-    max_tokens: maxTokens,
+    ...(supportsTemperature(model) ? { temperature } : {}),
+    max_completion_tokens: maxTokens,
     ...(expectJson ? { response_format: { type: 'json_object' as const } } : {}),
   });
   const choice = response.choices[0];
@@ -294,7 +299,7 @@ export async function researchWithWebSearch(
     model: RESEARCH_MODEL,
     tools: [{ type: 'web_search_preview' }],
     max_output_tokens: options.maxTokens ?? 4096,
-    temperature: 0,
+    ...(supportsTemperature(RESEARCH_MODEL) ? { temperature: 0 } : {}),
     instructions: systemPrompt,
     input: userPrompt,
   });
@@ -331,8 +336,8 @@ export async function* chatCompleteStream(
   const stream = await getChatClient(connection).chat.completions.create({
     model,
     messages: messages.map((message) => ({ role: message.role, content: message.content })),
-    temperature: options.temperature ?? 0.7,
-    max_tokens: options.maxTokens ?? 2048,
+    ...(supportsTemperature(model) ? { temperature: options.temperature ?? 0.7 } : {}),
+    max_completion_tokens: options.maxTokens ?? 2048,
     stream: true,
     stream_options: { include_usage: true },
   });
