@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTenant } from '../../contexts/TenantContext';
 import { TranscriptFeed } from './TranscriptFeed';
 import { useAssistantSession } from './useAssistantSession';
 import { useAssistantStore } from './store';
@@ -10,7 +9,6 @@ import { AssistantInput } from './AssistantInput';
 
 export function AssistantOverlay() {
   const { t } = useTranslation('assistant');
-  const { tenant } = useTenant();
   const audioRef = useRef<HTMLAudioElement>(null);
   const { close, micStream, remoteStream, sendText, switchMode } = useAssistantSession(audioRef);
   const status = useAssistantStore((state) => state.status);
@@ -21,7 +19,6 @@ export function AssistantOverlay() {
   const errorMessage = useAssistantStore((state) => state.errorMessage);
   const fallbackNotice = useAssistantStore((state) => state.fallbackNotice);
   const textBusy = useAssistantStore((state) => state.textBusy);
-  const enabled = tenant?.settings.features?.assistant === true;
 
   useEffect(() => {
     if (status === 'closed') return;
@@ -30,7 +27,7 @@ export function AssistantOverlay() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [close, status]);
 
-  if (!enabled || status === 'closed') return null;
+  if (status === 'closed') return null;
   const label = status === 'error' ? errorMessage ?? t('status.error') : t(`status.${status}`);
   return (
     <>

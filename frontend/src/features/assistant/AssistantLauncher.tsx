@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTenant } from '../../contexts/TenantContext';
 import { useAssistantStore } from './store';
 
 function isEditableTarget(target: EventTarget | null) {
@@ -10,10 +9,8 @@ function isEditableTarget(target: EventTarget | null) {
 
 export function AssistantLauncher() {
   const { t } = useTranslation('assistant');
-  const { tenant } = useTenant();
   const open = useAssistantStore((state) => state.open);
   const close = useAssistantStore((state) => state.close);
-  const enabled = tenant?.settings.features?.assistant === true;
 
   const toggle = useCallback(() => {
     const currentStatus = useAssistantStore.getState().status;
@@ -25,7 +22,6 @@ export function AssistantLauncher() {
   }, [close, open]);
 
   useEffect(() => {
-    if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.ctrlKey || event.code !== 'Space' || isEditableTarget(event.target)) return;
       event.preventDefault();
@@ -33,9 +29,8 @@ export function AssistantLauncher() {
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [enabled, toggle]);
+  }, [toggle]);
 
-  if (!enabled) return null;
   return (
     <button type="button" onClick={toggle} title={t('launcher.tooltip')} aria-label={t('launcher.label')} className="inline-flex items-center justify-center rounded-lg border border-brand/20 bg-brand/10 p-2 text-brand-text transition-colors hover:bg-brand/20">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
