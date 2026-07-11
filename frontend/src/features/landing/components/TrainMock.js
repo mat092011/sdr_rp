@@ -1,0 +1,15 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+export function TrainMock() {
+    const messages = [
+        { role: 'ai', text: "Thanks for reaching out. We're actually pretty happy with our current solution — what makes you think we'd need to switch?" },
+        { role: 'user', text: "Totally fair. I'm not here to push a switch — just to understand if there's a gap. What's your current outbound volume per rep per week?" },
+        { role: 'ai', text: "Maybe 80–100 emails. Takes up most of their morning." },
+        { role: 'user', text: "That makes sense. What if that time dropped to 20 minutes and volume tripled — would that change how you think about headcount?" },
+    ];
+    return (_jsxs("div", { style: { borderRadius: 16, border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(8,16,48,0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }, children: [_jsxs("div", { style: { padding: '0.75rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)', display: 'flex', alignItems: 'center', gap: 8 }, children: [_jsx("span", { style: { width: 8, height: 8, borderRadius: '50%', background: '#00d4ff', boxShadow: '0 0 8px #00d4ff', animation: 'pulse 2s infinite' } }), _jsx("span", { style: { fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: '#85a8ff' }, children: "Live call simulation \u2014 AI Buyer: Sarah, VP Ops" })] }), _jsx("div", { className: "train-mock-scroll", style: { padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: 220, overflowY: 'auto' }, children: messages.map((m, i) => (_jsx("div", { style: { display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }, children: _jsx("div", { style: {
+                            maxWidth: '80%', padding: '0.5rem 0.75rem', borderRadius: 10,
+                            background: m.role === 'user' ? 'rgba(0,51,230,0.25)' : 'rgba(77,120,255,0.08)',
+                            border: m.role === 'user' ? '1px solid rgba(0,51,230,0.3)' : '1px solid rgba(77,120,255,0.12)',
+                            fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: '#b9cdff', lineHeight: 1.5,
+                        }, children: m.text }) }, i))) }), _jsxs("div", { style: { padding: '0.5rem 1rem 0.75rem', display: 'flex', gap: 6 }, children: [_jsx("div", { style: { flex: 1, padding: '0.4rem 0.75rem', borderRadius: 8, background: 'rgba(77,120,255,0.06)', border: '1px solid rgba(77,120,255,0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: 'rgba(133,168,255,0.4)' }, children: "Your response..." }), _jsx("button", { style: { padding: '0.4rem 0.7rem', borderRadius: 8, background: 'linear-gradient(135deg, #0033e6, #0066ff)', border: 'none', cursor: 'pointer' }, children: _jsxs("svg", { width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "white", strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round", children: [_jsx("line", { x1: "22", y1: "2", x2: "11", y2: "13" }), _jsx("polygon", { points: "22 2 15 22 11 13 2 9 22 2" })] }) })] })] }));
+}

@@ -1,0 +1,36 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { tenantApi } from '../../../api/gateway';
+export function EditTenantModal({ tenant, onClose }) {
+    const queryClient = useQueryClient();
+    const { t } = useTranslation();
+    const [name, setName] = useState(tenant.name);
+    const [slug, setSlug] = useState(tenant.slug);
+    const [plan, setPlan] = useState(tenant.plan);
+    const [isActive, setIsActive] = useState(tenant.isActive);
+    const [demoExpiresAt, setDemoExpiresAt] = useState(tenant.demoExpiresAt ? tenant.demoExpiresAt.slice(0, 10) : '');
+    const [maxUsers, setMaxUsers] = useState(tenant.maxUsers);
+    const [aiProvider, setAiProvider] = useState(tenant.aiProvider);
+    const [about, setAbout] = useState(tenant.about ?? '');
+    const [error, setError] = useState(null);
+    const mutation = useMutation({
+        mutationFn: () => tenantApi.update(tenant.id, {
+            name,
+            slug,
+            plan,
+            isActive,
+            demoExpiresAt: demoExpiresAt ? new Date(demoExpiresAt).toISOString() : null,
+            maxUsers,
+            aiProvider,
+            about: about.trim() || null,
+        }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['tenants'] });
+            onClose();
+        },
+        onError: (err) => setError(err.message),
+    });
+    return (_jsx("div", { className: "fixed inset-0 z-50 flex items-center justify-center bg-black/50", onClick: onClose, children: _jsxs("div", { className: "bg-white rounded-2xl shadow-xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto", onClick: (e) => e.stopPropagation(), children: [_jsxs("div", { className: "flex items-center justify-between mb-6", children: [_jsxs("div", { children: [_jsx("h2", { className: "text-lg font-semibold text-gray-900", children: t('admin.tenants.editTenantTitle') }), _jsxs("p", { className: "text-sm text-gray-500 font-mono", children: [tenant.id.slice(0, 8), "\u2026"] })] }), _jsx("button", { onClick: onClose, className: "text-gray-400 hover:text-gray-600", children: _jsx("svg", { className: "w-5 h-5", fill: "none", viewBox: "0 0 24 24", stroke: "currentColor", children: _jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M6 18L18 6M6 6l12 12" }) }) })] }), error && _jsx("div", { className: "mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700", children: error }), _jsxs("div", { className: "space-y-4", children: [_jsxs("div", { className: "grid grid-cols-2 gap-4", children: [_jsxs("div", { className: "col-span-2", children: [_jsx("label", { className: "block text-sm font-medium text-gray-700 mb-1", children: t('admin.tenants.companyName') }), _jsx("input", { type: "text", value: name, onChange: (e) => setName(e.target.value), className: "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" })] }), _jsxs("div", { className: "col-span-2", children: [_jsx("label", { className: "block text-sm font-medium text-gray-700 mb-1", children: t('admin.tenants.slug') }), _jsx("input", { type: "text", value: slug, onChange: (e) => setSlug(e.target.value), pattern: "[a-z0-9\\-]+", className: "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" }), _jsx("p", { className: "text-xs text-amber-600 mt-1", children: t('admin.tenants.slugWarning') })] }), _jsxs("div", { children: [_jsx("label", { className: "block text-sm font-medium text-gray-700 mb-1", children: t('admin.tenants.plan') }), _jsxs("select", { value: plan, onChange: (e) => setPlan(e.target.value), className: "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500", children: [_jsx("option", { value: "demo", children: "Demo" }), _jsx("option", { value: "starter", children: "Starter" }), _jsx("option", { value: "pro", children: "Pro" }), _jsx("option", { value: "enterprise", children: "Enterprise" })] })] }), _jsxs("div", { children: [_jsx("label", { className: "block text-sm font-medium text-gray-700 mb-1", children: t('admin.tenants.maxUsers') }), _jsx("input", { type: "number", min: 1, max: 500, value: maxUsers, onChange: (e) => setMaxUsers(Number(e.target.value)), className: "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" })] })] }), _jsxs("div", { children: [_jsx("label", { className: "block text-sm font-medium text-gray-700 mb-1", children: t('admin.tenants.aiProvider') }), _jsxs("select", { value: aiProvider, onChange: (e) => setAiProvider(e.target.value), className: "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500", children: [_jsx("option", { value: "openai", children: "OpenAI" }), _jsx("option", { value: "gemini", children: "Google Gemini" }), _jsx("option", { value: "anthropic", children: "Anthropic" })] })] }), _jsxs("div", { children: [_jsx("label", { className: "block text-sm font-medium text-gray-700 mb-1", children: t('admin.tenants.demoExpiry') }), _jsx("input", { type: "date", value: demoExpiresAt, onChange: (e) => setDemoExpiresAt(e.target.value), className: "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" })] }), _jsxs("div", { children: [_jsx("label", { className: "block text-sm font-medium text-gray-700 mb-1", children: t('admin.tenants.aboutOrganisation') }), _jsx("textarea", { rows: 4, value: about, onChange: (e) => setAbout(e.target.value), placeholder: t('admin.tenants.aboutOrgPlaceholder'), className: "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" })] }), _jsxs("div", { className: "flex items-center justify-between py-2", children: [_jsxs("div", { children: [_jsx("p", { className: "text-sm font-medium text-gray-700", children: t('admin.tenants.activeToggle') }), _jsx("p", { className: "text-xs text-gray-500", children: t('admin.tenants.activeToggleDesc') })] }), _jsx("button", { type: "button", onClick: () => setIsActive((v) => !v), className: `relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-brand-600' : 'bg-gray-200'}`, children: _jsx("span", { className: `inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${isActive ? 'translate-x-5' : 'translate-x-0'}` }) })] }), _jsxs("div", { className: "flex gap-3 pt-2", children: [_jsx("button", { type: "button", onClick: onClose, className: "flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50", children: t('common.cancel') }), _jsx("button", { onClick: () => mutation.mutate(), disabled: mutation.isPending, className: "flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50", children: mutation.isPending ? t('admin.keys.saving') : t('admin.tenants.saveChanges') })] })] })] }) }));
+}

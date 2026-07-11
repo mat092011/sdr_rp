@@ -1,0 +1,10 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+// ─── Circle Goal Meter ───────────────────────────────────────────────────────
+export const RADIUS = 38;
+export const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+export function CircleGoalMeter({ label, current, target, }) {
+    const pct = target > 0 ? Math.min(current / target, 1) : 0;
+    const offset = CIRCUMFERENCE * (1 - pct);
+    const color = pct >= 1 ? '#4ade80' : pct >= 0.6 ? '#fbbf24' : '#4d78ff';
+    return (_jsxs("div", { className: "flex flex-col items-center gap-2", children: [_jsxs("div", { className: "relative", children: [_jsxs("svg", { width: "100", height: "100", viewBox: "0 0 100 100", children: [_jsx("circle", { cx: "50", cy: "50", r: RADIUS, fill: "none", stroke: "rgba(77,120,255,0.15)", strokeWidth: "7" }), _jsx("circle", { cx: "50", cy: "50", r: RADIUS, fill: "none", stroke: color, strokeWidth: "7", strokeLinecap: "round", strokeDasharray: CIRCUMFERENCE, strokeDashoffset: offset, transform: "rotate(-90 50 50)", style: { transition: 'stroke-dashoffset 0.5s ease, stroke 0.3s ease' } })] }), _jsxs("div", { className: "absolute inset-0 flex flex-col items-center justify-center", children: [_jsx("span", { className: "text-sm font-bold", style: { color: '#f0f4ff', lineHeight: 1 }, children: current }), _jsxs("span", { className: "text-xs", style: { color: '#4d78ff', lineHeight: 1 }, children: ["/ ", target] })] })] }), _jsx("span", { className: "text-xs font-medium", style: { color: '#85a8ff' }, children: label })] }));
+}

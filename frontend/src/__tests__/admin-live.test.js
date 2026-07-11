@@ -1,0 +1,36 @@
+import { jsx as _jsx } from "react/jsx-runtime";
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { ADMIN_LIVE_QUERY } from '../api/queryDefaults';
+import { qk } from '../api/queryKeys';
+function Panel({ fetcher }) {
+    const { data } = useQuery({
+        queryKey: qk.adminUsers,
+        queryFn: fetcher,
+        ...ADMIN_LIVE_QUERY,
+    });
+    return _jsx("div", { "data-testid": "value", children: data ?? '<empty>' });
+}
+function Wrapper({ children, client }) {
+    return _jsx(QueryClientProvider, { client: client, children: children });
+}
+describe('ADMIN_LIVE_QUERY (stale-while-revalidate)', () => {
+    it('renders the cached value synchronously while revalidating in the background', async () => {
+        const client = new QueryClient({
+            defaultOptions: { queries: { retry: false } },
+        });
+        // Prime the cache: this mirrors what happens when an admin returns to a tab they visited earlier.
+        client.setQueryData(qk.adminUsers, 'cached-value');
+        let resolveFetcher;
+        const fetcher = vi.fn(() => new Promise((resolve) => { resolveFetcher = resolve; }));
+        render(_jsx(Wrapper, { client: client, children: _jsx(Panel, { fetcher: fetcher }) }));
+        // Cached value is shown immediately — no spinner, no empty state.
+        expect(screen.getByTestId('value').textContent).toBe('cached-value');
+        // The query is in flight, revalidating in the background.
+        await waitFor(() => expect(fetcher).toHaveBeenCalled());
+        // When the fresh response arrives, the UI updates.
+        resolveFetcher('fresh-value');
+        await waitFor(() => expect(screen.getByTestId('value').textContent).toBe('fresh-value'));
+    });
+});
