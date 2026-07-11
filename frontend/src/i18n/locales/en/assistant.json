@@ -1,0 +1,10 @@
+{
+  "launcher": { "label": "Voice assistant", "tooltip": "Open voice assistant (Ctrl+Space)" },
+  "status": { "connecting": "Connecting...", "listening": "Listening...", "thinking": "Thinking...", "speaking": "Speaking...", "textOnly": "Text mode", "docked": "Assistant is active", "error": "Something went wrong" },
+  "overlay": { "close": "Close voice assistant" },
+  "dock": { "expand": "Back to assistant" },
+  "actions": { "navigate": "Opening page", "get_context": "Checking context", "create_campaign": "Creating campaign", "start_call_simulation": "Starting call simulation", "generate_email": "Preparing email generation", "run_research": "Preparing research" },
+  "error": { "unavailable": "Voice assistant is unavailable right now.", "micDenied": "Microphone access is required to use the voice assistant.", "generic": "Unable to start the voice assistant. Please try again.", "reconnect": "Voice connection was interrupted." },
+  "input": { "placeholder": "Ask the assistant...", "send": "Send" },
+  "notice": { "textFallback": "Voice unavailable - continuing in text mode." }
+}

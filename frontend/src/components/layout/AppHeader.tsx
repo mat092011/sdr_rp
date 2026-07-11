@@ -8,6 +8,7 @@ import { LanguageSwitcher } from '../LanguageSwitcher';
 import { ThemeToggle } from '../ThemeToggle';
 import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
 import { dropdownItemStyle } from '../../lib/styles';
+import { AssistantLauncher } from '../../features/assistant/AssistantLauncher';
 
 const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
 
@@ -209,6 +210,7 @@ export function AppHeader() {
 
         {/* Theme toggle — always visible */}
         <ThemeToggle />
+        {isAuthenticated && <AssistantLauncher />}
 
         {/* Language switcher — unauthenticated users; hidden on mobile public (lives in menu) */}
         {!isAuthenticated && (

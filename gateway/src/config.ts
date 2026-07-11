@@ -27,7 +27,18 @@ const configSchema = z.object({
   FRONTEND_URL: z.string().min(1),
 });
 
-const parsed = configSchema.safeParse(process.env);
+// Legacy env names (pre provider-neutral rework) still documented in CLAUDE.md
+// and used by existing .env files — accept them as fallbacks.
+const env = {
+  ...process.env,
+  AI_OPENAI_API_KEY: process.env.AI_OPENAI_API_KEY ?? process.env.OPENAI_API_KEY,
+  AI_OPENAI_COMPATIBLE_BASE_URL:
+    process.env.AI_OPENAI_COMPATIBLE_BASE_URL ?? process.env.OPENAI_COMPATIBLE_BASE_URL,
+  AI_OPENAI_COMPATIBLE_API_KEY:
+    process.env.AI_OPENAI_COMPATIBLE_API_KEY ?? process.env.OPENAI_COMPATIBLE_API_KEY,
+};
+
+const parsed = configSchema.safeParse(env);
 
 if (!parsed.success) {
   console.error('❌ Invalid environment variables:');

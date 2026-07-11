@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SignalCard } from './SignalCard';
@@ -47,11 +47,16 @@ export function ResearchPage() {
   const { tenant, isDemo } = useTenant();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const campaignId = searchParams.get('campaignId') ?? undefined;
+  const assistantPrefillRef = useRef((location.state as { assistantPrefill?: { company?: string; prospectName?: string; campaignId?: string }; autoRun?: boolean } | null)?.assistantPrefill);
+  const autoRunRef = useRef((location.state as { autoRun?: boolean } | null)?.autoRun === true);
+  const autoRunStartedRef = useRef(false);
+  const consumedRef = useRef(false);
+  const campaignId = assistantPrefillRef.current?.campaignId ?? searchParams.get('campaignId') ?? undefined;
   const runId = searchParams.get('runId') ?? undefined;
-  const [company, setCompany] = useState('');
-  const [prospectName, setProspectName] = useState('');
+  const [company, setCompany] = useState(assistantPrefillRef.current?.company ?? '');
+  const [prospectName, setProspectName] = useState(assistantPrefillRef.current?.prospectName ?? '');
   const [prospectUrl, setProspectUrl] = useState('');
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [stageIdx, setStageIdx] = useState(0);
@@ -115,6 +120,19 @@ export function ResearchPage() {
       void queryClient.invalidateQueries({ queryKey: qk.researchHistoryGrouped });
     },
   });
+
+  useEffect(() => {
+    if (!autoRunRef.current || autoRunStartedRef.current) return;
+    autoRunStartedRef.current = true;
+    setResult(null);
+    researchMutation.mutate({});
+  }, [researchMutation]);
+
+  useEffect(() => {
+    if (!autoRunRef.current || consumedRef.current) return;
+    consumedRef.current = true;
+    navigate(location.pathname, { replace: true });
+  }, [location.pathname, navigate]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => aiApi.deleteResearch(id),

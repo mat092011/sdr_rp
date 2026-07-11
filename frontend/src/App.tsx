@@ -20,6 +20,7 @@ import { AppSidebar } from './components/layout/AppSidebar';
 import { ProblemReportButton } from './components/ProblemReportButton';
 import { useSidebar } from './contexts/SidebarContext';
 import { SidebarProvider } from './contexts/SidebarProvider';
+import { AssistantOverlay } from './features/assistant/AssistantOverlay';
 
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const ResetPasswordPage = lazy(() => import('./features/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
@@ -132,6 +133,7 @@ function AppShellInner() {
         </Suspense>
       </main>
       <UpgradeModal />
+      {session && <AssistantOverlay />}
       <TenantInactiveScreen />
       {user && !HIDE_CHROME_PATHS.includes(location.pathname) && <ProblemReportButton />}
     </div>

@@ -1,6 +1,6 @@
 import { config } from '../../config.js';
 import type {
-  AiCapability, AiMessage, AiProviderAdapter, AiProviderId, AiRealtimeOptions, AiSpeechOptions, AiTextOptions,
+  AiCapability, AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderId, AiRealtimeOptions, AiSpeechOptions, AiTextOptions,
 } from './contracts.js';
 import { AiProviderError } from './contracts.js';
 import { resolveProviderCredentials, invalidateProviderCredentials } from './credentials.js';
@@ -85,6 +85,25 @@ export class AiApi {
       temperature: options.temperature ?? 0.7,
       maxTokens: options.maxTokens ?? 2048,
       expectJson: options.expectJson ?? false,
+    });
+  }
+
+  async chatCompleteWithTools(
+    tenantId: string,
+    messages: AiChatMessage[],
+    tools: AiChatTool[],
+    options: Partial<AiTextOptions> = {},
+  ) {
+    const provider = capabilityProviders.text;
+    const adapter = adapterFor('text', provider);
+    if (!adapter.chatCompleteWithTools) {
+      throw new AiProviderError('AI_CAPABILITY_UNSUPPORTED', `Provider "${provider}" does not support tool chat completions.`, provider);
+    }
+    return adapter.chatCompleteWithTools(await resolveProviderCredentials(tenantId, provider), messages, tools, {
+      model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
+      temperature: options.temperature ?? 0.7,
+      maxTokens: options.maxTokens ?? 2048,
+      expectJson: false,
     });
   }
 

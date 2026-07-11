@@ -11,6 +11,7 @@ export const AI_PROMPT_CATEGORIES = [
   'sequences',
   'coach',
   'campaign_chat',
+  'assistant',
 ] as const;
 
 export type AiPromptCategory = (typeof AI_PROMPT_CATEGORIES)[number];
@@ -39,6 +40,8 @@ export const AI_PROMPT_KEYS = [
   'coach_pillars_objection_handling',
   // campaign_chat
   'campaign_chat_system',
+  // assistant
+  'assistant_system',
 ] as const;
 
 export type AiPromptKey = (typeof AI_PROMPT_KEYS)[number];

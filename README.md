@@ -51,6 +51,7 @@ npm run typecheck
 npm run build
 npm run supabase:status
 npm run supabase:reset     # wipe + reapply migrations + seed
+npm run local:admin        # create/reset the local super-admin from .env.local
 ```
 
 ---

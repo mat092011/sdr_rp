@@ -98,7 +98,7 @@ export interface UsageEventMetadata {
   model?: string;
   personality?: string;
   difficulty?: number;
-  mode?: 'realtime' | 'http';
+  mode?: 'realtime' | 'http' | 'text';
   durationMs?: number;
   warmthToolCalls?: number;
 }
@@ -113,9 +113,11 @@ export type EventType =
   | 'transcription'
   | 'tts_generated'
   | 'campaign_chat'
-  | 'leads_imported';
+  | 'leads_imported'
+  | 'assistant_session_started'
+  | 'assistant_turn';
 
-export type FeatureType = 'generate' | 'sequences' | 'research' | 'train' | 'campaign' | 'apollo';
+export type FeatureType = 'generate' | 'sequences' | 'research' | 'train' | 'campaign' | 'apollo' | 'assistant';
 
 // ─── Apollo.io integration ──────────────────────────────────────────────────
 

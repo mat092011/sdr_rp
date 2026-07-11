@@ -15,6 +15,7 @@
     "supabase:stop": "npx supabase stop",
     "supabase:reset": "npx supabase db reset",
     "supabase:status": "npx supabase status",
+    "local:admin": "tsx --env-file=.env.local scripts/create-local-admin.ts",
     "init-setup-launch": "cp -n gateway/.env.example gateway/.env 2>/dev/null || true && cp -n frontend/.env.example frontend/.env 2>/dev/null || true && npx supabase db reset && concurrently --names \"gateway,frontend\" --prefix-colors \"blue,green\" \"npm run dev:gateway\" \"npm run dev:frontend\""
   },
   "engines": {

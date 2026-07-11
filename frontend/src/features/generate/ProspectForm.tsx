@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { inputStyle as INPUT_STYLE } from '../../lib/styles';
 
@@ -10,6 +10,7 @@ interface Props {
   onSubmit: (data: ProspectFormData) => void;
   isLoading: boolean;
   defaultValues?: Partial<ProspectFormData>;
+  autoSubmit?: boolean;
 }
 
 export type ProspectFormData = {
@@ -79,7 +80,7 @@ function OptionCard({
   );
 }
 
-export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
+export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = false }: Props) {
   const { t } = useTranslation('generate');
   const [showOtherStyles, setShowOtherStyles] = useState(
     !!defaultValues?.option && defaultValues.option !== 'sequence',
@@ -114,8 +115,9 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
   });
 
   const selectedOption = watch('option');
+  const autoSubmittedRef = useRef(false);
 
-  const handleFormSubmit = (raw: ProspectFormData) => {
+  const handleFormSubmit = useCallback((raw: ProspectFormData) => {
     try {
       const validated = schema.parse(raw);
       onSubmit(validated as ProspectFormData);
@@ -124,7 +126,13 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
         console.error('Validation error', err.errors);
       }
     }
-  };
+  }, [onSubmit, schema]);
+
+  useEffect(() => {
+    if (!autoSubmit || autoSubmittedRef.current) return;
+    autoSubmittedRef.current = true;
+    void handleSubmit(handleFormSubmit)();
+  }, [autoSubmit, handleFormSubmit, handleSubmit]);
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">

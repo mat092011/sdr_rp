@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 import { createTtlCache } from '../../../lib/cache.js';
-import type { AiMessage, AiProviderAdapter, AiProviderCredentials, AiTextOptions } from '../contracts.js';
+import type { AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderCredentials, AiTextOptions } from '../contracts.js';
 import { AiProviderError } from '../contracts.js';
 import { validateProviderBaseUrl } from '../endpoint-security.js';
 import { compatibleTokenLimit, supportsTemperature } from '../model-parameters.js';
@@ -42,6 +42,36 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       });
       return {
         content: response.choices[0]?.message?.content ?? '',
+        tokensIn: response.usage?.prompt_tokens ?? 0,
+        tokensOut: response.usage?.completion_tokens ?? 0,
+        model: response.model,
+        provider: this.id,
+      };
+    } catch (error) {
+      throw failure(error);
+    }
+  }
+
+  async chatCompleteWithTools(credentials: AiProviderCredentials, messages: AiChatMessage[], tools: AiChatTool[], options: AiTextOptions) {
+    try {
+      const response = await (await clientFor(credentials)).chat.completions.create({
+        model: options.model,
+        messages: messages.map((message) => {
+          if (message.role === 'tool') return { role: 'tool' as const, tool_call_id: message.toolCallId, content: message.content };
+          if (message.role === 'assistant' && message.toolCalls) {
+            return { role: 'assistant' as const, content: message.content, tool_calls: message.toolCalls.map((call) => ({ id: call.id, type: 'function' as const, function: { name: call.name, arguments: call.arguments } })) };
+          }
+          return { role: message.role, content: message.content };
+        }),
+        tools,
+        tool_choice: 'auto',
+        ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
+        ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
+      });
+      const message = response.choices[0]?.message;
+      return {
+        content: message?.content ?? null,
+        toolCalls: message?.tool_calls?.map((call) => ({ id: call.id, name: call.function.name, arguments: call.function.arguments })) ?? null,
         tokensIn: response.usage?.prompt_tokens ?? 0,
         tokensOut: response.usage?.completion_tokens ?? 0,
         model: response.model,

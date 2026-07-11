@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ProspectForm } from './ProspectForm';
@@ -17,6 +17,8 @@ interface LocationState {
   signal?: Signal;
   campaignId?: string;
   company?: string;
+  assistantPrefill?: Partial<ProspectFormData> & { campaignId?: string };
+  autoRun?: boolean;
 }
 
 type GenerateResult =
@@ -28,9 +30,13 @@ export function GeneratePage() {
   const { tenant, isDemo } = useTenant();
   const queryClient = useQueryClient();
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const locationState = location.state as LocationState | null;
-  const campaignId = locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
+  const assistantPrefillRef = useRef(locationState?.assistantPrefill);
+  const autoRunRef = useRef(locationState?.autoRun === true);
+  const consumedRef = useRef(false);
+  const campaignId = assistantPrefillRef.current?.campaignId ?? locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
 
   const { data: campaign } = useQuery({
     queryKey: qk.campaign(campaignId!),
@@ -59,7 +65,14 @@ export function GeneratePage() {
     ...(locationState?.company ? { prospectCompany: locationState.company } : {}),
     ...(locationState?.signal ? { signal: locationState.signal.summary } : {}),
     ...(suggestedOption ? { option: suggestedOption } : {}),
+    ...assistantPrefillRef.current,
   };
+
+  useEffect(() => {
+    if (!autoRunRef.current || consumedRef.current) return;
+    consumedRef.current = true;
+    navigate(location.pathname, { replace: true });
+  }, [location.pathname, navigate]);
 
   const generateMutation = useMutation({
     mutationFn: async (data: ProspectFormData): Promise<GenerateResult> => {
@@ -162,6 +175,7 @@ export function GeneratePage() {
           onSubmit={handleSubmit}
           isLoading={generateMutation.isPending}
           defaultValues={defaultValues}
+          autoSubmit={autoRunRef.current}
         />
       </div>
 

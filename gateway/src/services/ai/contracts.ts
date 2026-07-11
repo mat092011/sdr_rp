@@ -17,6 +17,29 @@ export interface AiTextResult extends AiUsage {
   provider: AiProviderId;
 }
 
+export interface AiToolCall {
+  id: string;
+  name: string;
+  arguments: string;
+}
+
+export type AiChatMessage =
+  | { role: 'system' | 'user'; content: string }
+  | { role: 'assistant'; content: string; toolCalls?: AiToolCall[] }
+  | { role: 'tool'; content: string; toolCallId: string };
+
+export interface AiChatTool {
+  type: 'function';
+  function: { name: string; description: string; parameters: Record<string, unknown> };
+}
+
+export interface AiToolCompletionResult extends AiUsage {
+  content: string | null;
+  toolCalls: AiToolCall[] | null;
+  model: string;
+  provider: AiProviderId;
+}
+
 export interface AiTextOptions {
   model: string;
   temperature?: number;
@@ -89,6 +112,7 @@ export interface AiProviderAdapter {
   readonly id: AiProviderId;
   readonly capabilities: ReadonlySet<AiCapability>;
   generateText?(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions): Promise<AiTextResult>;
+  chatCompleteWithTools?(credentials: AiProviderCredentials, messages: AiChatMessage[], tools: AiChatTool[], options: AiTextOptions): Promise<AiToolCompletionResult>;
   streamText?(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions): AsyncGenerator<AiStreamEvent>;
   research?(credentials: AiProviderCredentials, systemPrompt: string, userPrompt: string, options: AiResearchOptions): Promise<AiResearchResult>;
   transcribe?(credentials: AiProviderCredentials, audio: Buffer, filename: string, options: AiTranscriptionOptions): Promise<AiTranscriptionResult>;

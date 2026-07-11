@@ -32,7 +32,7 @@ import type {
 const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL;
 if (!GATEWAY_URL) throw new Error('VITE_GATEWAY_URL is required');
 
-class GatewayError extends Error {
+export class GatewayError extends Error {
   constructor(
     public statusCode: number,
     public code: string,
@@ -342,6 +342,34 @@ export const aiApi = {
     gatewayFetch<{ clientSecret: string; model: string; expiresAt: string }>('/ai/realtime-session', {
       method: 'POST',
       body: JSON.stringify(data),
+    }),
+
+  createAssistantSession: (body: {
+    language?: string;
+    context?: { currentPage?: string; userName?: string };
+  }) =>
+    gatewayFetch<{ clientSecret: string; model: string; expiresAt: string }>('/ai/assistant-session', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  assistantChat: (body: {
+    language?: string;
+    context?: { currentPage?: string; userName?: string };
+    messages: Array<{
+      role: 'user' | 'assistant' | 'tool';
+      content: string;
+      toolCallId?: string;
+      toolCalls?: Array<{ id: string; name: string; arguments: string }>;
+    }>;
+  }) =>
+    gatewayFetch<{
+      message: string | null;
+      toolCalls: Array<{ id: string; name: string; arguments: string }> | null;
+      model: string;
+    }>('/ai/assistant-chat', {
+      method: 'POST',
+      body: JSON.stringify(body),
     }),
 
   coach: (data: {
@@ -804,4 +832,3 @@ export type ChatStreamEvent =
   | { type: 'done'; warmthDelta: number; prospectResponse: string; model: string }
   | { type: 'error'; message: string };
 
-export { GatewayError };
