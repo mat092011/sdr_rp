@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { tenantApi } from '../../../api/gateway';
 import type { Tenant, User } from '../../../types';
 import { StatusBadge } from './shared';
@@ -7,6 +8,7 @@ import { EditUserModal } from './EditUserModal';
 
 function InviteUserModal({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState('user');
@@ -25,7 +27,7 @@ function InviteUserModal({ tenantId, onClose }: { tenantId: string; onClose: () 
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-gray-900">Invite User</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{t('admin.invite.title')}</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
@@ -35,15 +37,15 @@ function InviteUserModal({ tenantId, onClose }: { tenantId: string; onClose: () 
 
         <form onSubmit={(e) => { e.preventDefault(); setError(null); mutation.mutate(); }} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Full name</label>
-            <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Jane Smith" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.invite.fullName')}</label>
+            <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={t('admin.invite.fullNamePlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jane@company.com" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.invite.email')}</label>
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('admin.invite.emailPlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.invite.role')}</label>
             <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
               <option value="user">User</option>
               <option value="admin">Admin</option>
@@ -52,9 +54,9 @@ function InviteUserModal({ tenantId, onClose }: { tenantId: string; onClose: () 
             </select>
           </div>
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+            <button type="button" onClick={onClose} className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">{t('common.cancel')}</button>
             <button type="submit" disabled={mutation.isPending} className="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50">
-              {mutation.isPending ? 'Inviting...' : 'Send Invite'}
+              {mutation.isPending ? t('admin.invite.inviting') : t('admin.invite.sendInvite')}
             </button>
           </div>
         </form>
@@ -65,6 +67,7 @@ function InviteUserModal({ tenantId, onClose }: { tenantId: string; onClose: () 
 
 export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [showInvite, setShowInvite] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
@@ -91,13 +94,13 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
         <div className="bg-white rounded-2xl shadow-xl w-full max-w-3xl mx-4 p-6 max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-4 flex-shrink-0">
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Users — {tenant.name}</h2>
-              <p className="text-xs text-gray-500 mt-0.5">{users.length} of {tenant.maxUsers} seats used</p>
+              <h2 className="text-lg font-semibold text-gray-900">{t('admin.tenantUsers.title', { name: tenant.name })}</h2>
+              <p className="text-xs text-gray-500 mt-0.5">{t('admin.tenantUsers.seats', { used: users.length, max: tenant.maxUsers })}</p>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setShowInvite(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700">
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                Invite
+                {t('admin.tenantUsers.invite')}
               </button>
               <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -109,16 +112,16 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
             {isLoading ? (
               <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
             ) : users.length === 0 ? (
-              <div className="text-center py-12 text-sm text-gray-500">No users. Invite the first one.</div>
+              <div className="text-center py-12 text-sm text-gray-500">{t('admin.tenantUsers.noUsers')}</div>
             ) : (
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 border-b border-gray-200 sticky top-0">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Name</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Email</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Role</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500">Last seen</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('admin.users.colName')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('admin.users.colEmail')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('admin.users.colRole')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('admin.users.colStatus')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500">{t('admin.users.colLastSeen')}</th>
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
@@ -141,7 +144,7 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
                       </td>
                       <td className="px-4 py-3"><StatusBadge active={user.isActive} /></td>
                       <td className="px-4 py-3 text-gray-500 text-xs">
-                        {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
+                        {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : t('admin.users.never')}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -149,13 +152,13 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
                             onClick={() => setEditingUser(user)}
                             className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
                           >
-                            Edit
+                            {t('admin.users.edit')}
                           </button>
                           <button
                             onClick={() => toggleMutation.mutate({ userId: user.id, isActive: !user.isActive })}
                             className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`}
                           >
-                            {user.isActive ? 'Deactivate' : 'Activate'}
+                            {user.isActive ? t('admin.users.deactivate') : t('admin.users.activate')}
                           </button>
                         </div>
                       </td>

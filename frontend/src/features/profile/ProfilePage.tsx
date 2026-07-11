@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../contexts/TenantContext';
 import { userApi, tenantApi } from '../../api/gateway';
@@ -15,6 +16,7 @@ export function ProfilePage() {
   const queryClient = useQueryClient();
   const { user, signOut } = useAuth();
   const { tenant, role, refresh: refreshTenant } = useTenant();
+  const { t, i18n } = useTranslation();
 
   const [nameEdit, setNameEdit] = useState(false);
   const [nameValue, setNameValue] = useState('');
@@ -53,8 +55,8 @@ export function ProfilePage() {
       setAboutMeError('');
     },
     onError: (_, vars) => {
-      if ('aboutMe' in vars) setAboutMeError('Failed to save.');
-      else setNameError('Failed to update name.');
+      if ('aboutMe' in vars) setAboutMeError(t('profile.saveFailed'));
+      else setNameError(t('profile.nameUpdateFailed'));
     },
   });
 
@@ -68,7 +70,7 @@ export function ProfilePage() {
   });
 
   const handleNameSave = () => {
-    if (!nameValue.trim()) return setNameError('Name cannot be empty.');
+    if (!nameValue.trim()) return setNameError(t('profile.nameEmpty'));
     updateMutation.mutate({ fullName: nameValue.trim() });
   };
 
@@ -84,7 +86,7 @@ export function ProfilePage() {
       await refreshTenant();
       setAboutOrgEdit(false);
     } catch {
-      setAboutOrgError('Failed to save.');
+      setAboutOrgError(t('profile.saveFailed'));
     } finally {
       setAboutOrgSaving(false);
     }
@@ -93,8 +95,8 @@ export function ProfilePage() {
   const handlePasswordChange = async () => {
     setPwError('');
     setPwSuccess(false);
-    if (!pw.next || pw.next.length < 8) return setPwError('Password must be at least 8 characters.');
-    if (pw.next !== pw.confirm) return setPwError('Passwords do not match.');
+    if (!pw.next || pw.next.length < 8) return setPwError(t('profile.passwordShort'));
+    if (pw.next !== pw.confirm) return setPwError(t('profile.passwordsMatch'));
     const { error } = await supabase.auth.updateUser({ password: pw.next });
     if (error) return setPwError(error.message);
     setPwSuccess(true);
@@ -102,14 +104,15 @@ export function ProfilePage() {
     setTimeout(() => { setPwMode(false); setPwSuccess(false); }, 2000);
   };
 
+  const locale = i18n.language?.startsWith('de') ? 'de-DE' : 'en-US';
   const joinedDate = profile?.createdAt
-    ? new Date(profile.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? new Date(profile.createdAt).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })
     : '—';
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64 text-sm text-gray-400">
-        Loading...
+        {t('common.loading')}
       </div>
     );
   }
@@ -117,7 +120,7 @@ export function ProfilePage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-4">
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-lg font-bold text-white">Account</h1>
+        <h1 className="text-lg font-bold text-white">{t('profile.title')}</h1>
         <button
           onClick={() => navigate(-1)}
           className="text-xs text-gray-400 hover:text-white flex items-center gap-1"
@@ -125,32 +128,32 @@ export function ProfilePage() {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
-          Back
+          {t('common.back')}
         </button>
       </div>
 
       {/* Info */}
-      <Section title="Profile">
+      <Section title={t('profile.profile')}>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Email" value={user?.email ?? ''} />
-            <Field label="Role" value={role ?? '—'} />
-            <Field label="Workspace" value={tenant?.name ?? '—'} />
-            <Field label="Joined" value={joinedDate} />
+            <Field label={t('common.email')} value={user?.email ?? ''} />
+            <Field label={t('common.role')} value={role ?? '—'} />
+            <Field label={t('profile.workspace')} value={tenant?.name ?? '—'} />
+            <Field label={t('profile.joined')} value={joinedDate} />
           </div>
 
           {/* Full name */}
           <div className="pt-2 border-t border-gray-700">
             {nameEdit ? (
               <div className="space-y-2">
-                <label className="text-xs text-gray-400">Full name</label>
+                <label className="text-xs text-gray-400">{t('profile.fullName')}</label>
                 <input
                   autoFocus
                   type="text"
                   value={nameValue}
                   onChange={e => setNameValue(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleNameSave()}
-                  placeholder="Your name"
+                  placeholder={t('profile.namePlaceholder')}
                   className="w-full bg-gray-800 border border-gray-600 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 {nameError && <p className="text-xs text-red-400">{nameError}</p>}
@@ -160,27 +163,27 @@ export function ProfilePage() {
                     disabled={updateMutation.isPending}
                     className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
                   >
-                    {updateMutation.isPending ? 'Saving…' : 'Save'}
+                    {updateMutation.isPending ? t('common.saving') : t('common.save')}
                   </button>
                   <button
                     onClick={() => { setNameEdit(false); setNameError(''); }}
                     className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-gray-400">Full name</span>
+                  <span className="text-xs text-gray-400">{t('profile.fullName')}</span>
                   <p className="text-sm font-medium text-white mt-0.5">{profile?.fullName || '—'}</p>
                 </div>
                 <button
                   onClick={() => { setNameEdit(true); setNameValue(profile?.fullName ?? ''); }}
                   className="text-xs text-brand-600 hover:text-brand-700 font-medium"
                 >
-                  Edit
+                  {t('common.edit')}
                 </button>
               </div>
             )}
@@ -189,7 +192,7 @@ export function ProfilePage() {
       </Section>
 
       {/* About me */}
-      <Section title="About me">
+      <Section title={t('profile.aboutMe')}>
         {aboutMeEdit ? (
           <div className="space-y-2">
             <textarea
@@ -197,7 +200,7 @@ export function ProfilePage() {
               rows={4}
               value={aboutMeValue}
               onChange={e => setAboutMeValue(e.target.value)}
-              placeholder="Tell your team a bit about yourself, your role, what you sell..."
+              placeholder={t('profile.aboutMePlaceholder')}
               className="w-full bg-gray-800 border border-gray-600 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
             />
             {aboutMeError && <p className="text-xs text-red-400">{aboutMeError}</p>}
@@ -207,33 +210,33 @@ export function ProfilePage() {
                 disabled={updateMutation.isPending}
                 className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
               >
-                {updateMutation.isPending ? 'Saving…' : 'Save'}
+                {updateMutation.isPending ? t('common.saving') : t('common.save')}
               </button>
               <button
                 onClick={() => { setAboutMeEdit(false); setAboutMeError(''); }}
                 className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
         ) : (
           <div className="flex items-start justify-between gap-4">
             <p className="text-sm text-gray-300 whitespace-pre-wrap flex-1">
-              {profile?.aboutMe || <span className="text-gray-400 italic">No bio yet.</span>}
+              {profile?.aboutMe || <span className="text-gray-400 italic">{t('profile.noBio')}</span>}
             </p>
             <button
               onClick={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
               className="text-xs text-brand-600 hover:text-brand-700 font-medium flex-shrink-0"
             >
-              Edit
+              {t('common.edit')}
             </button>
           </div>
         )}
       </Section>
 
       {/* About organisation */}
-      <Section title="About organisation">
+      <Section title={t('profile.aboutOrg')}>
         {aboutOrgEdit && (role === 'owner' || role === 'admin' || role === 'superadmin') ? (
           <div className="space-y-2">
             <textarea
@@ -241,7 +244,7 @@ export function ProfilePage() {
               rows={4}
               value={aboutOrgValue}
               onChange={e => setAboutOrgValue(e.target.value)}
-              placeholder="Describe your company, product, ICP, value proposition..."
+              placeholder={t('profile.aboutOrgPlaceholder')}
               className="w-full bg-gray-800 border border-gray-600 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
             />
             {aboutOrgError && <p className="text-xs text-red-400">{aboutOrgError}</p>}
@@ -251,27 +254,27 @@ export function ProfilePage() {
                 disabled={aboutOrgSaving}
                 className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
               >
-                {aboutOrgSaving ? 'Saving…' : 'Save'}
+                {aboutOrgSaving ? t('common.saving') : t('common.save')}
               </button>
               <button
                 onClick={() => { setAboutOrgEdit(false); setAboutOrgError(''); }}
                 className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
         ) : (
           <div className="flex items-start justify-between gap-4">
             <p className="text-sm text-gray-300 whitespace-pre-wrap flex-1">
-              {tenant?.about || <span className="text-gray-400 italic">No organisation description yet.</span>}
+              {tenant?.about || <span className="text-gray-400 italic">{t('profile.noOrgDesc')}</span>}
             </p>
             {(role === 'owner' || role === 'admin' || role === 'superadmin') && (
               <button
                 onClick={() => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); }}
                 className="text-xs text-brand-600 hover:text-brand-700 font-medium flex-shrink-0"
               >
-                Edit
+                {t('common.edit')}
               </button>
             )}
           </div>
@@ -279,7 +282,7 @@ export function ProfilePage() {
       </Section>
 
       {/* Password */}
-      <Section title="Password">
+      <Section title={t('profile.password')}>
         {pwMode ? (
           <div className="space-y-3">
             <div className="space-y-2">
@@ -289,25 +292,25 @@ export function ProfilePage() {
                   type="password"
                   value={pw[k]}
                   onChange={e => setPw(p => ({ ...p, [k]: e.target.value }))}
-                  placeholder={k === 'next' ? 'New password' : 'Confirm new password'}
+                  placeholder={k === 'next' ? t('profile.newPassword') : t('profile.confirmNewPassword')}
                   className="w-full bg-gray-800 border border-gray-600 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               ))}
             </div>
             {pwError && <p className="text-xs text-red-400">{pwError}</p>}
-            {pwSuccess && <p className="text-xs text-green-400">Password updated.</p>}
+            {pwSuccess && <p className="text-xs text-green-400">{t('profile.passwordUpdated')}</p>}
             <div className="flex gap-2">
               <button
                 onClick={handlePasswordChange}
                 className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700"
               >
-                Update password
+                {t('profile.updatePassword')}
               </button>
               <button
                 onClick={() => { setPwMode(false); setPwError(''); setPw({ current: '', next: '', confirm: '' }); }}
                 className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -318,34 +321,34 @@ export function ProfilePage() {
               onClick={() => setPwMode(true)}
               className="text-xs text-brand-600 hover:text-brand-700 font-medium"
             >
-              Change
+              {t('profile.change')}
             </button>
           </div>
         )}
       </Section>
 
       {/* Danger zone */}
-      <Section title="Danger zone">
+      <Section title={t('profile.dangerZone')}>
         {!deleteConfirm ? (
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-white font-medium">Delete account</p>
-              <p className="text-xs text-gray-400 mt-0.5">Permanently remove your account and all data.</p>
+              <p className="text-sm text-white font-medium">{t('profile.deleteAccount')}</p>
+              <p className="text-xs text-gray-400 mt-0.5">{t('profile.deleteDesc')}</p>
             </div>
             <button
               onClick={() => setDeleteConfirm(true)}
               className="px-3 py-1.5 bg-red-900/20 text-red-400 text-xs font-medium rounded-lg hover:bg-red-900/40 border border-red-400"
             >
-              Delete
+              {t('common.delete')}
             </button>
           </div>
         ) : (
           <div className="space-y-3">
             <div className="p-3 bg-red-900/20 border border-red-800 rounded-lg">
-              <p className="text-sm font-semibold text-red-300">This cannot be undone.</p>
+              <p className="text-sm font-semibold text-red-300">{t('profile.deleteWarning')}</p>
               <p className="text-xs text-red-400 mt-1">
-                Your account, usage history, and access will be permanently deleted.
-                Type <strong>DELETE</strong> to confirm.
+                {t('profile.deleteExplain')}{' '}
+                {t('profile.typeDelete')}
               </p>
             </div>
             <input
@@ -353,7 +356,7 @@ export function ProfilePage() {
               type="text"
               value={deleteInput}
               onChange={e => setDeleteInput(e.target.value)}
-              placeholder="Type DELETE to confirm"
+              placeholder={t('profile.deletePlaceholder')}
               className="w-full bg-gray-800 border border-red-700 text-white placeholder-gray-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
             <div className="flex gap-2">
@@ -362,13 +365,13 @@ export function ProfilePage() {
                 disabled={deleteInput !== 'DELETE' || deleteMutation.isPending}
                 className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700 disabled:opacity-40"
               >
-                {deleteMutation.isPending ? 'Deleting…' : 'Permanently delete'}
+                {deleteMutation.isPending ? t('profile.deleting') : t('profile.permanentlyDelete')}
               </button>
               <button
                 onClick={() => { setDeleteConfirm(false); setDeleteInput(''); }}
                 className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>

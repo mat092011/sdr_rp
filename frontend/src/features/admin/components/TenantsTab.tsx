@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { tenantApi } from '../../../api/gateway';
 import type { Tenant } from '../../../types';
 import { qk } from '../../../api/queryKeys';
@@ -11,6 +12,7 @@ import { TenantUsersModal } from './TenantUsersModal';
 import { TenantAiKeysModal } from './TenantAiKeysModal';
 
 export function TenantsTab() {
+  const { t } = useTranslation();
   const [showNewModal, setShowNewModal] = useState(false);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [usersTenant, setUsersTenant] = useState<Tenant | null>(null);
@@ -29,15 +31,15 @@ export function TenantsTab() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-6">
           <div className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3">
-            <p className="text-xs text-gray-400">Total tenants</p>
+            <p className="text-xs text-gray-400">{t('admin.tenants.totalTenants')}</p>
             <p className="text-2xl font-bold text-white">{tenants.length}</p>
           </div>
           <div className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3">
-            <p className="text-xs text-gray-400">Active</p>
+            <p className="text-xs text-gray-400">{t('admin.tenants.active')}</p>
             <p className="text-2xl font-bold text-green-400">{activeTenants}</p>
           </div>
           <div className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3">
-            <p className="text-xs text-gray-400">Inactive</p>
+            <p className="text-xs text-gray-400">{t('admin.tenants.inactive')}</p>
             <p className="text-2xl font-bold text-gray-500">{tenants.length - activeTenants}</p>
           </div>
         </div>
@@ -46,26 +48,26 @@ export function TenantsTab() {
           className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-          New Tenant
+          {t('admin.tenants.newTenant')}
         </button>
       </div>
 
       {isLoading ? (
         <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
       ) : tenants.length === 0 ? (
-        <div className="text-center py-16 text-sm text-gray-500">No tenants yet. Create the first one.</div>
+        <div className="text-center py-16 text-sm text-gray-500">{t('admin.tenants.noTenants')}</div>
       ) : (
         <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-gray-800 border-b border-gray-700">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Name</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Slug</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Plan</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Status</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Provider</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Users</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Created</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.tenants.colName')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.tenants.colSlug')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.tenants.colPlan')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.tenants.colStatus')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.tenants.colProvider')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.tenants.colUsers')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.tenants.colCreated')}</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -86,9 +88,9 @@ export function TenantsTab() {
                   <td className="px-4 py-3 text-gray-400">{new Date(tenant.createdAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => setUsersTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">Users</button>
-                      <button onClick={() => setKeysTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">Keys</button>
-                      <button onClick={() => setEditingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">Edit</button>
+                      <button onClick={() => setUsersTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">{t('admin.tenants.actionUsers')}</button>
+                      <button onClick={() => setKeysTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">{t('admin.tenants.actionKeys')}</button>
+                      <button onClick={() => setEditingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700">{t('admin.tenants.actionEdit')}</button>
                     </div>
                   </td>
                 </tr>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // ─── Goals ──────────────────────────────────────────────────────────────────
 
@@ -41,6 +42,7 @@ export function GoalModal({
   onSave: (g: Goals) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [daily, setDaily] = useState(String(goals.daily));
   const [weekly, setWeekly] = useState(String(goals.weekly));
   const [monthly, setMonthly] = useState(String(goals.monthly));
@@ -69,16 +71,16 @@ export function GoalModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>
-          Set Goals
+          {t('dashboard.goalModal.title')}
         </h3>
         <p className="text-xs" style={{ color: '#85a8ff' }}>
-          Target number of calls to complete each period.
+          {t('dashboard.goalModal.subtitle')}
         </p>
 
         {[
-          { label: 'Daily goal', value: daily, set: setDaily },
-          { label: 'Weekly goal', value: weekly, set: setWeekly },
-          { label: 'Monthly goal', value: monthly, set: setMonthly },
+          { label: t('dashboard.goalModal.dailyGoal'), value: daily, set: setDaily },
+          { label: t('dashboard.goalModal.weeklyGoal'), value: weekly, set: setWeekly },
+          { label: t('dashboard.goalModal.monthlyGoal'), value: monthly, set: setMonthly },
         ].map(({ label, value, set }) => (
           <div key={label} className="space-y-1">
             <label className="text-xs font-medium" style={{ color: '#85a8ff' }}>
@@ -109,7 +111,7 @@ export function GoalModal({
               color: '#85a8ff',
             }}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             onClick={handleSave}
@@ -120,7 +122,7 @@ export function GoalModal({
               color: '#f0f4ff',
             }}
           >
-            Save
+            {t('common.save')}
           </button>
         </div>
       </div>

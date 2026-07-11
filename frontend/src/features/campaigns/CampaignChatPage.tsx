@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
 import { AssistantMessage } from './components/AssistantMessage';
 import { UserMessage } from './components/UserMessage';
@@ -14,6 +15,7 @@ export function CampaignChatPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isComplete, setIsComplete] = useState(false);
@@ -38,7 +40,7 @@ export function CampaignChatPage() {
         setMessages([
           {
             role: 'assistant',
-            content: `Hi! I'm here to help you build a sharp, targeted outreach campaign. Let's start with the basics.\n\nYou mentioned: *"${campaign.goal}"*\n\nTell me about your product — what does it do, and who does it help?`,
+            content: t('campaigns.chat.greeting', { goal: campaign.goal }),
           },
         ]);
       }
@@ -94,7 +96,7 @@ export function CampaignChatPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen text-[#85a8ff] text-sm">
-        Loading campaign…
+        {t('campaigns.chat.loading')}
       </div>
     );
   }
@@ -113,11 +115,11 @@ export function CampaignChatPage() {
           ←
         </button>
         <span className="text-sm font-medium text-[#f0f4ff] truncate">
-          {campaign?.name ?? 'Campaign'}
+          {campaign?.name ?? t('campaigns.chat.campaign')}
         </span>
         {isComplete && (
           <span className="ml-auto text-xs text-[#00c875] bg-[rgba(0,200,117,0.12)] px-2 py-0.5 rounded-full">
-            Ready to confirm
+            {t('campaigns.chat.readyToConfirm')}
           </span>
         )}
       </div>
@@ -146,7 +148,7 @@ export function CampaignChatPage() {
               style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.15)' }}
               className="rounded-xl px-4 py-3 text-sm text-[#85a8ff]"
             >
-              <span className="animate-pulse">Thinking…</span>
+              <span className="animate-pulse">{t('campaigns.chat.thinking')}</span>
             </div>
           </div>
         )}
@@ -161,7 +163,7 @@ export function CampaignChatPage() {
           className="px-4 py-3 flex items-center justify-between max-w-3xl w-full mx-auto"
         >
           <p className="text-sm text-[#00c875]">
-            Campaign context complete — confirm to lock it in.
+            {t('campaigns.chat.complete')}
           </p>
           <button
             onClick={() => { setConfirming(true); confirmMutation.mutate(); }}
@@ -169,7 +171,7 @@ export function CampaignChatPage() {
             style={{ background: 'linear-gradient(135deg, #00a060, #00c875)' }}
             className="px-4 py-1.5 rounded-lg text-sm font-semibold text-white disabled:opacity-60"
           >
-            {confirming ? 'Confirming…' : 'Confirm campaign'}
+            {confirming ? t('campaigns.chat.confirming') : t('campaigns.chat.confirm')}
           </button>
         </div>
       )}
@@ -186,7 +188,7 @@ export function CampaignChatPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Type your answer… (Enter to send, Shift+Enter for new line)"
+              placeholder={t('campaigns.chat.inputPlaceholder')}
               rows={2}
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(77,120,255,0.2)' }}
               className="flex-1 rounded-xl px-4 py-3 text-sm text-[#f0f4ff] placeholder-[#4a6080] resize-none outline-none focus:border-[rgba(77,120,255,0.5)] transition-colors"
@@ -194,8 +196,8 @@ export function CampaignChatPage() {
             <button
               onClick={handleSend}
               disabled={!input.trim() || chatMutation.isPending}
-              aria-label="Send message"
-              title="Send message"
+              aria-label={t('campaigns.chat.sendMessage')}
+              title={t('campaigns.chat.sendMessage')}
               style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
               className="px-4 py-3 rounded-xl text-white disabled:opacity-40 transition-opacity flex-shrink-0"
             >

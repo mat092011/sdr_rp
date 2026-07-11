@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
@@ -22,6 +23,7 @@ const CARD_STYLE = {
 
 export function GeneratePage() {
   const { tenant, isDemo } = useTenant();
+  const { t } = useTranslation();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const locationState = location.state as LocationState | null;
@@ -78,9 +80,9 @@ export function GeneratePage() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">Generate Emails</h1>
+          <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('generate.title')}</h1>
           <p className="text-sm text-[#85a8ff] mt-1">
-            Create personalised cold email copy in seconds.
+            {t('generate.subtitle')}
           </p>
         </div>
 
@@ -101,9 +103,9 @@ export function GeneratePage() {
                   : '1px solid rgba(217, 119, 6, 0.3)',
               }}
             >
-              {emailsUsedToday}/{demoEmailLimit} emails used today
+              {t('demo.emailsUsed', { used: emailsUsedToday, limit: demoEmailLimit })}
             </div>
-            <p className="text-xs text-[#4d78ff] mt-1">Demo limit</p>
+            <p className="text-xs text-[#4d78ff] mt-1">{t('demo.demoLimit')}</p>
           </div>
         )}
       </div>
@@ -114,10 +116,10 @@ export function GeneratePage() {
           style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.3)' }}
         >
           <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
-            Campaign context active — {campaign.name}
+            {t('generate.campaignContextActive', { name: campaign.name })}
           </p>
           <p className="text-sm text-[#b9cdff]">
-            Emails will be written for{campaign.context.productName ? ` ${campaign.context.productName}` : ' your campaign product'}.
+            {t('generate.campaignContextDesc', { product: campaign.context.productName || t('generate.yourCampaignProduct') })}
           </p>
         </div>
       )}
@@ -131,7 +133,7 @@ export function GeneratePage() {
           }}
         >
           <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
-            Signal context pre-filled
+            {t('generate.signalContextPrefilled')}
           </p>
           <p className="text-sm text-[#b9cdff]">{locationState.signal.summary}</p>
         </div>
@@ -165,7 +167,7 @@ export function GeneratePage() {
                 className="w-8 h-8 rounded-full animate-spin"
                 style={{ border: '3px solid rgba(77, 120, 255, 0.2)', borderTopColor: '#00b4ff' }}
               />
-              <p className="text-sm text-[#85a8ff]">Crafting your emails...</p>
+              <p className="text-sm text-[#85a8ff]">{t('generate.crafting')}</p>
             </div>
           )}
 
@@ -184,7 +186,7 @@ export function GeneratePage() {
               <svg className="w-8 h-8 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
-              <p className="text-sm text-[#4d78ff]">Your generated email will appear here</p>
+              <p className="text-sm text-[#4d78ff]">{t('generate.placeholderResult')}</p>
             </div>
           )}
         </div>

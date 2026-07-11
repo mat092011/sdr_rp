@@ -217,14 +217,14 @@ export function useAudioRecorder(
     } catch (err) {
       if (err instanceof DOMException) {
         if (err.name === 'NotAllowedError') {
-          setError('Microphone access denied. Please allow microphone access and try again.');
+          setError('MIC_DENIED');
         } else if (err.name === 'NotFoundError') {
-          setError('No microphone found. Please connect a microphone and try again.');
+          setError('NO_MIC');
         } else {
-          setError(`Could not start recording: ${err.message}`);
+          setError(`MIC_START:${err.message}`);
         }
       } else {
-        setError('An unexpected error occurred while accessing the microphone.');
+        setError('MIC_UNEXPECTED');
       }
     }
   }, [silenceTimeoutMs, lang, stopRecording]);

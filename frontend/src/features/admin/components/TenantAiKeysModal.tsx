@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { tenantApi } from '../../../api/gateway';
 import type { Tenant } from '../../../types';
 
 export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [openaiKey, setOpenaiKey] = useState('');
   const [geminiKey, setGeminiKey] = useState('');
   const [anthropicKey, setAnthropicKey] = useState('');
@@ -36,9 +38,9 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const toggleShow = (id: string) => setShowKeys((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const fields = [
-    { id: 'openai', label: 'OpenAI API Key', value: openaiKey, set: setOpenaiKey, placeholder: 'sk-...', isSet: keyStatus?.openai },
-    { id: 'gemini', label: 'Google Gemini API Key', value: geminiKey, set: setGeminiKey, placeholder: 'AIza...', isSet: keyStatus?.gemini },
-    { id: 'anthropic', label: 'Anthropic API Key', value: anthropicKey, set: setAnthropicKey, placeholder: 'sk-ant-...', isSet: keyStatus?.anthropic },
+    { id: 'openai', label: t('admin.keys.openai'), value: openaiKey, set: setOpenaiKey, placeholder: 'sk-...', isSet: keyStatus?.openai },
+    { id: 'gemini', label: t('admin.keys.gemini'), value: geminiKey, set: setGeminiKey, placeholder: 'AIza...', isSet: keyStatus?.gemini },
+    { id: 'anthropic', label: t('admin.keys.anthropic'), value: anthropicKey, set: setAnthropicKey, placeholder: 'sk-ant-...', isSet: keyStatus?.anthropic },
   ];
 
   return (
@@ -46,7 +48,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
       <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">AI Provider Keys</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{t('admin.keys.modalTitle')}</h2>
             <p className="text-sm text-gray-500">{tenant.name}</p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
@@ -54,10 +56,10 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
           </button>
         </div>
 
-        <p className="text-xs text-gray-500 mb-5">Keys are encrypted at rest. Leave blank to keep existing. Platform fallback keys apply when no tenant key is set.</p>
+        <p className="text-xs text-gray-500 mb-5">{t('admin.keys.modalNote')}</p>
 
         {error && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{error}</div>}
-        {saved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">Keys saved successfully.</div>}
+        {saved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">{t('admin.keys.modalSaved')}</div>}
 
         <div className="space-y-5">
           {fields.map(({ id, label, value, set, placeholder, isSet }) => (
@@ -66,7 +68,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
                 <label className="text-sm font-medium text-gray-700">{label}</label>
                 {isSet !== undefined && (
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${isSet ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                    {isSet ? 'Key set' : 'Not set'}
+                    {isSet ? t('admin.keys.keySet') : t('admin.keys.notSet')}
                   </span>
                 )}
               </div>
@@ -91,9 +93,9 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button type="button" onClick={onClose} className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+          <button type="button" onClick={onClose} className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">{t('common.cancel')}</button>
           <button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50">
-            {saveMutation.isPending ? 'Saving...' : 'Save Keys'}
+            {saveMutation.isPending ? t('admin.keys.saving') : t('admin.keys.saveKeysBtn')}
           </button>
         </div>
       </div>

@@ -11,6 +11,7 @@ import { tenantPlugin } from './plugins/tenant.plugin.js';
 import { healthRoutes } from './routes/health.js';
 import { tenantRoutes, tenantUserRoutes, aiKeyRoutes, adminUserRoutes, userSelfRoutes } from './routes/tenants/index.js';
 import { generateEmailsRoutes } from './routes/ai/generate-emails.js';
+import { sequencesRoutes } from './routes/ai/sequences.js';
 import { researchRoutes } from './routes/ai/research.js';
 import { chatRoutes } from './routes/ai/chat.js';
 import { coachRoutes } from './routes/ai/coach.js';
@@ -66,6 +67,7 @@ async function buildApp() {
   await fastify.register(userSelfRoutes);
   await fastify.register(adminUserRoutes);
   await fastify.register(generateEmailsRoutes);
+  await fastify.register(sequencesRoutes);
   await fastify.register(researchRoutes);
   await fastify.register(chatRoutes);
   await fastify.register(coachRoutes);

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { tenantApi } from '../../../api/gateway';
 import type { Tenant, User } from '../../../types';
 import { qk } from '../../../api/queryKeys';
@@ -19,6 +20,7 @@ export type UserWithTenant = User & {
 
 export function UsersTab() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [tenantFilter, setTenantFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
@@ -75,47 +77,47 @@ export function UsersTab() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or email..."
+            placeholder={t('admin.users.search')}
             className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <select value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
-          <option value="">All tenants</option>
-          {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          <option value="">{t('admin.users.allTenants')}</option>
+          {tenants.map((tt) => <option key={tt.id} value={tt.id}>{tt.name}</option>)}
         </select>
         <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
-          <option value="">All roles</option>
+          <option value="">{t('admin.users.allRoles')}</option>
           <option value="superadmin">Super Admin</option>
           <option value="owner">Owner</option>
           <option value="admin">Admin</option>
           <option value="user">User</option>
         </select>
-        <span className="text-sm text-gray-400 whitespace-nowrap">{filtered.length} user{filtered.length !== 1 ? 's' : ''}</span>
+        <span className="text-sm text-gray-400 whitespace-nowrap">{t('admin.users.userCount', { count: filtered.length })}</span>
         <button
           onClick={() => setShowInviteModal(true)}
           disabled={tenants.length === 0}
           className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50 whitespace-nowrap ml-auto"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-          Invite User
+          {t('admin.users.inviteUser')}
         </button>
       </div>
 
       {isLoading ? (
         <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-sm text-gray-500">No users match your filters.</div>
+        <div className="text-center py-16 text-sm text-gray-500">{t('admin.users.noUsersMatch')}</div>
       ) : (
         <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-gray-800 border-b border-gray-700">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Name</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Email</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Tenant</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Role</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Status</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Last seen</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colName')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colEmail')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colTenant')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colRole')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colStatus')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colLastSeen')}</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -126,7 +128,7 @@ export function UsersTab() {
                   <td className="px-4 py-3 text-gray-300 text-xs">{user.email}</td>
                   <td className="px-4 py-3">
                     {user.isOrphaned ? (
-                      <span className="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">No tenant</span>
+                      <span className="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">{t('admin.users.noTenant')}</span>
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <span className="text-gray-200 text-xs">{user.tenantName ?? '—'}</span>
@@ -152,12 +154,12 @@ export function UsersTab() {
                   </td>
                   <td className="px-4 py-3">
                     {user.isOrphaned
-                      ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Auth only</span>
+                      ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">{t('admin.users.authOnly')}</span>
                       : <StatusBadge active={user.isActive} />
                     }
                   </td>
                   <td className="px-4 py-3 text-gray-400 text-xs">
-                    {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
+                    {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : t('admin.users.never')}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
@@ -166,7 +168,7 @@ export function UsersTab() {
                           onClick={() => setAssigningUser(user)}
                           className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand-500 text-brand-400 hover:bg-brand-900/30 transition-colors"
                         >
-                          Assign
+                          {t('admin.users.assign')}
                         </button>
                       ) : user.tenantId ? (
                         <>
@@ -174,13 +176,13 @@ export function UsersTab() {
                             onClick={() => setEditingUser(user)}
                             className="text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700"
                           >
-                            Edit
+                            {t('admin.users.edit')}
                           </button>
                           <button
                             onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
                             className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
                           >
-                            {user.isActive ? 'Deactivate' : 'Activate'}
+                            {user.isActive ? t('admin.users.deactivate') : t('admin.users.activate')}
                           </button>
                         </>
                       ) : null}

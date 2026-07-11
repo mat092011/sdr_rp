@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { tenantApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import type { User } from '../../types';
@@ -15,6 +16,7 @@ type Tab = 'users' | 'organisation' | 'ai-settings' | 'train-prompts';
 export function TenantAdminPage() {
   const { tenant, role, refresh: refreshTenant } = useTenant();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<Tab>('users');
   const [showInviteModal, setShowInviteModal] = useState(false);
 
@@ -61,7 +63,7 @@ export function TenantAdminPage() {
       setAboutOrgSaved(true);
       setTimeout(() => setAboutOrgSaved(false), 3000);
     } catch (err: unknown) {
-      setAboutOrgError(err instanceof Error ? err.message : 'Failed to save.');
+      setAboutOrgError(err instanceof Error ? err.message : t('profile.saveFailed'));
     }
   };
 
@@ -83,16 +85,16 @@ export function TenantAdminPage() {
   const roleOptions = assignableRoles(role);
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'users', label: 'Users' },
-    { id: 'organisation', label: 'Organisation' },
-    { id: 'ai-settings', label: 'AI Settings' },
-    { id: 'train-prompts', label: 'Train Prompts' },
+    { id: 'users', label: t('admin.tabs.users') },
+    { id: 'organisation', label: t('admin.tabs.organisation') },
+    { id: 'ai-settings', label: t('admin.tabs.aiSettings') },
+    { id: 'train-prompts', label: t('admin.tabs.trainPrompts') },
   ];
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Workspace Admin</h1>
+        <h1 className="text-2xl font-bold text-white">{t('admin.workspaceAdmin')}</h1>
         <p className="text-sm text-gray-400 mt-1">{tenant?.name}</p>
       </div>
 
@@ -113,7 +115,7 @@ export function TenantAdminPage() {
       {activeTab === 'users' && (
         <div>
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm text-gray-400">{users.length} of {tenant?.maxUsers ?? '?'} seats used</p>
+            <p className="text-sm text-gray-400">{t('admin.users.seatsUsed', { used: users.length, max: tenant?.maxUsers ?? '?' })}</p>
             <button
               onClick={() => setShowInviteModal(true)}
               className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700"
@@ -121,24 +123,24 @@ export function TenantAdminPage() {
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              Invite User
+              {t('admin.users.inviteUser')}
             </button>
           </div>
 
           {usersLoading ? (
             <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
           ) : users.length === 0 ? (
-            <div className="text-center py-12 text-sm text-gray-500">No users yet. Invite your first team member.</div>
+            <div className="text-center py-12 text-sm text-gray-500">{t('admin.users.noUsers')}</div>
           ) : (
             <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
               <table className="w-full text-sm">
                 <thead className="bg-gray-800 border-b border-gray-700">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">Name</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">Email</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">Role</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">Status</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-400">Last seen</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colName')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colEmail')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colRole')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colStatus')}</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.users.colLastSeen')}</th>
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
@@ -166,11 +168,11 @@ export function TenantAdminPage() {
                         </td>
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${user.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-                            {user.isActive ? 'Active' : 'Inactive'}
+                            {user.isActive ? t('common.active') : t('common.inactive')}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-gray-400 text-xs">
-                          {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : 'Never'}
+                          {user.lastSeenAt ? new Date(user.lastSeenAt).toLocaleDateString() : t('admin.users.never')}
                         </td>
                         <td className="px-4 py-3 text-right">
                           {editable ? (
@@ -178,10 +180,10 @@ export function TenantAdminPage() {
                               onClick={() => toggleUserMutation.mutate({ userId: user.id, isActive: !user.isActive })}
                               className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
                             >
-                              {user.isActive ? 'Deactivate' : 'Activate'}
+                              {user.isActive ? t('admin.users.deactivate') : t('admin.users.activate')}
                             </button>
                           ) : (
-                            <span className="text-xs text-gray-500 italic">protected</span>
+                            <span className="text-xs text-gray-500 italic">{t('admin.users.protected')}</span>
                           )}
                         </td>
                       </tr>
@@ -197,11 +199,11 @@ export function TenantAdminPage() {
       {activeTab === 'organisation' && (
         <div className="max-w-lg">
           <p className="text-sm text-gray-400 mb-4">
-            Describe your company, product, ideal customer profile, and value proposition. This context will be used by AI features to personalise generated emails and call simulations.
+            {t('admin.org.description')}
           </p>
 
           {aboutOrgError && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{aboutOrgError}</div>}
-          {aboutOrgSaved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">Saved successfully.</div>}
+          {aboutOrgSaved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">{t('admin.org.savedSuccess')}</div>}
 
           {aboutOrgEditing ? (
             <div className="space-y-3">
@@ -210,15 +212,15 @@ export function TenantAdminPage() {
                 rows={8}
                 value={aboutOrgValue}
                 onChange={e => setAboutOrgValue(e.target.value)}
-                placeholder="e.g. We sell a B2B SaaS platform for sales teams. Our ICP is SDR managers at mid-market SaaS companies..."
+                placeholder={t('admin.org.orgPlaceholder')}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
               />
               <div className="flex gap-3">
                 <button onClick={saveAboutOrg} className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700">
-                  Save
+                  {t('common.save')}
                 </button>
                 <button onClick={() => { setAboutOrgEditing(false); setAboutOrgError(null); }} className="px-4 py-2 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-100">
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               </div>
             </div>
@@ -227,14 +229,14 @@ export function TenantAdminPage() {
               <div className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 min-h-[100px]">
                 {tenant?.about
                   ? <p className="text-sm text-gray-100 whitespace-pre-wrap">{tenant.about}</p>
-                  : <p className="text-sm text-gray-500 italic">No organisation description yet.</p>
+                  : <p className="text-sm text-gray-500 italic">{t('admin.org.noOrgDesc')}</p>
                 }
               </div>
               <button
                 onClick={() => { setAboutOrgEditing(true); setAboutOrgValue(tenant?.about ?? ''); }}
                 className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700"
               >
-                {tenant?.about ? 'Edit' : 'Add description'}
+                {tenant?.about ? t('common.edit') : t('admin.org.addDescription')}
               </button>
             </div>
           )}
@@ -243,16 +245,16 @@ export function TenantAdminPage() {
 
       {activeTab === 'ai-settings' && (
         <div className="max-w-lg">
-          <p className="text-sm text-gray-400 mb-6">Provide your own AI provider keys. If left blank, the platform default keys will be used. Keys are encrypted at rest.</p>
+          <p className="text-sm text-gray-400 mb-6">{t('admin.keys.description')}</p>
 
           {keysError && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{keysError}</div>}
-          {keysSaved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">API keys saved successfully.</div>}
+          {keysSaved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">{t('admin.keys.saved')}</div>}
 
           <div className="space-y-5">
             {[
-              { id: 'openai', label: 'OpenAI API Key', value: openaiKey, set: setOpenaiKey, placeholder: 'sk-...' },
-              { id: 'gemini', label: 'Google Gemini API Key', value: geminiKey, set: setGeminiKey, placeholder: 'AIza...' },
-              { id: 'anthropic', label: 'Anthropic API Key', value: anthropicKey, set: setAnthropicKey, placeholder: 'sk-ant-...' },
+              { id: 'openai', label: t('admin.keys.openai'), value: openaiKey, set: setOpenaiKey, placeholder: 'sk-...' },
+              { id: 'gemini', label: t('admin.keys.gemini'), value: geminiKey, set: setGeminiKey, placeholder: 'AIza...' },
+              { id: 'anthropic', label: t('admin.keys.anthropic'), value: anthropicKey, set: setAnthropicKey, placeholder: 'sk-ant-...' },
             ].map(({ id, label, value, set, placeholder }) => (
               <div key={id}>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
@@ -277,7 +279,7 @@ export function TenantAdminPage() {
           </div>
 
           <button onClick={() => saveKeysMutation.mutate()} disabled={saveKeysMutation.isPending} className="mt-6 px-6 py-2.5 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50">
-            {saveKeysMutation.isPending ? 'Saving...' : 'Save API Keys'}
+            {saveKeysMutation.isPending ? t('admin.keys.saving') : t('admin.keys.saveKeys')}
           </button>
         </div>
       )}

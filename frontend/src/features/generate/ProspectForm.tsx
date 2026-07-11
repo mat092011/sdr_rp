@@ -1,11 +1,12 @@
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import type { EmailFramework } from '../../types';
 
 const schema = z.object({
-  prospectName: z.string().min(1, 'Prospect name is required'),
-  prospectTitle: z.string().min(1, 'Prospect title is required'),
-  prospectCompany: z.string().min(1, 'Company is required'),
+  prospectName: z.string().min(1),
+  prospectTitle: z.string().min(1),
+  prospectCompany: z.string().min(1),
   signal: z.string().optional(),
   socialProof: z.string().optional(),
   framework: z.enum(['A', 'B', 'C', 'D'] as const),
@@ -21,37 +22,7 @@ interface Props {
   defaultValues?: Partial<ProspectFormData>;
 }
 
-const FRAMEWORKS: {
-  id: EmailFramework;
-  name: string;
-  tagline: string;
-  description: string;
-}[] = [
-  {
-    id: 'A',
-    name: 'Framework A',
-    tagline: 'Direct Insight',
-    description: 'Short, insight-led email that opens with a sharp observation about their business.',
-  },
-  {
-    id: 'B',
-    name: 'Framework B',
-    tagline: 'Problem-Agitate-Solve',
-    description: 'Pain-focused structure that names the problem, amplifies it, then offers your solution.',
-  },
-  {
-    id: 'C',
-    name: 'Framework C',
-    tagline: 'Social Proof',
-    description: 'Results-first approach: lead with a relevant win, then connect it to their situation.',
-  },
-  {
-    id: 'D',
-    name: 'Framework D',
-    tagline: '5-Touch Sequence',
-    description: 'Full multi-email sequence across five touchpoints with escalating urgency.',
-  },
-];
+const FRAMEWORK_IDS: EmailFramework[] = ['A', 'B', 'C', 'D'];
 
 const INPUT_STYLE = {
   background: 'rgba(3, 11, 26, 0.7)',
@@ -60,6 +31,7 @@ const INPUT_STYLE = {
 };
 
 export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
+  const { t } = useTranslation();
   const {
     register,
     handleSubmit,
@@ -90,48 +62,48 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
       {/* Prospect info */}
       <div>
-        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">Prospect</h3>
+        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">{t('generate.prospect')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-              Full name <span className="text-red-400">*</span>
+              {t('generate.fullName')} <span className="text-red-400">*</span>
             </label>
             <input
               {...register('prospectName')}
-              placeholder="Sarah Chen"
+              placeholder={t('generate.prospectNamePlaceholder')}
               className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
               style={INPUT_STYLE}
             />
             {errors.prospectName && (
-              <p className="text-xs text-red-400 mt-1">{errors.prospectName.message}</p>
+              <p className="text-xs text-red-400 mt-1">{t('generate.prospectNameRequired')}</p>
             )}
           </div>
           <div>
             <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-              Title <span className="text-red-400">*</span>
+              {t('generate.titleLabel')} <span className="text-red-400">*</span>
             </label>
             <input
               {...register('prospectTitle')}
-              placeholder="VP of Sales"
+              placeholder={t('generate.prospectTitlePlaceholder')}
               className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
               style={INPUT_STYLE}
             />
             {errors.prospectTitle && (
-              <p className="text-xs text-red-400 mt-1">{errors.prospectTitle.message}</p>
+              <p className="text-xs text-red-400 mt-1">{t('generate.prospectTitleRequired')}</p>
             )}
           </div>
           <div>
             <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-              Company <span className="text-red-400">*</span>
+              {t('generate.company')} <span className="text-red-400">*</span>
             </label>
             <input
               {...register('prospectCompany')}
-              placeholder="Acme Corp"
+              placeholder={t('generate.prospectCompanyPlaceholder')}
               className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
               style={INPUT_STYLE}
             />
             {errors.prospectCompany && (
-              <p className="text-xs text-red-400 mt-1">{errors.prospectCompany.message}</p>
+              <p className="text-xs text-red-400 mt-1">{t('generate.companyRequired')}</p>
             )}
           </div>
         </div>
@@ -140,12 +112,12 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
       {/* Signal */}
       <div>
         <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-          Trigger signal <span className="text-[#3a5299] font-normal">(optional)</span>
+          {t('generate.triggerSignal')} <span className="text-[#3a5299] font-normal">{t('train.optional')}</span>
         </label>
         <textarea
           {...register('signal')}
           rows={2}
-          placeholder="What triggered this outreach? e.g. They just raised a Series B, posted a job for SDR Manager..."
+          placeholder={t('generate.triggerSignalPlaceholder')}
           className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] resize-none placeholder-[#3a5299]"
           style={INPUT_STYLE}
         />
@@ -154,11 +126,11 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
       {/* Social Proof */}
       <div>
         <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-          Social proof / case study <span className="text-[#3a5299] font-normal">(optional)</span>
+          {t('generate.socialProof')} <span className="text-[#3a5299] font-normal">{t('train.optional')}</span>
         </label>
         <input
           {...register('socialProof')}
-          placeholder="e.g. We helped HubSpot increase reply rate by 40%"
+          placeholder={t('generate.socialProofPlaceholder')}
           className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
           style={INPUT_STYLE}
         />
@@ -166,38 +138,38 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
 
       {/* Framework */}
       <div>
-        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">Email framework</h3>
+        <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">{t('generate.emailFramework')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {FRAMEWORKS.map((fw) => (
+          {FRAMEWORK_IDS.map((id) => (
             <button
-              key={fw.id}
+              key={id}
               type="button"
-              onClick={() => setValue('framework', fw.id)}
+              onClick={() => setValue('framework', id)}
               className="text-left p-4 rounded-xl transition-all"
               style={{
-                background: selectedFramework === fw.id
+                background: selectedFramework === id
                   ? 'rgba(0, 51, 230, 0.2)'
                   : 'rgba(3, 11, 26, 0.5)',
-                border: selectedFramework === fw.id
+                border: selectedFramework === id
                   ? '1px solid rgba(0, 120, 255, 0.5)'
                   : '1px solid rgba(77, 120, 255, 0.15)',
               }}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-semibold text-[#f0f4ff]">{fw.name}</span>
+                <span className="text-sm font-semibold text-[#f0f4ff]">{t(`generate.framework.${id}.name`)}</span>
                 <span
                   className="text-xs font-medium px-2 py-0.5 rounded-full"
                   style={{
-                    background: selectedFramework === fw.id
+                    background: selectedFramework === id
                       ? 'rgba(0, 51, 230, 0.3)'
                       : 'rgba(77, 120, 255, 0.1)',
-                    color: selectedFramework === fw.id ? '#85a8ff' : '#4d78ff',
+                    color: selectedFramework === id ? '#85a8ff' : '#4d78ff',
                   }}
                 >
-                  {fw.tagline}
+                  {t(`generate.framework.${id}.tagline`)}
                 </span>
               </div>
-              <p className="text-xs text-[#4d78ff] leading-relaxed">{fw.description}</p>
+              <p className="text-xs text-[#4d78ff] leading-relaxed">{t(`generate.framework.${id}.description`)}</p>
             </button>
           ))}
         </div>
@@ -207,23 +179,23 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
       {/* Sender info */}
       <div>
         <h3 className="text-sm font-semibold text-[#f0f4ff] mb-3">
-          Sender <span className="text-[#3a5299] font-normal text-xs">(optional)</span>
+          {t('generate.sender')} <span className="text-[#3a5299] font-normal text-xs">{t('train.optional')}</span>
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">Your name</label>
+            <label className="block text-xs font-medium text-[#85a8ff] mb-1">{t('generate.yourName')}</label>
             <input
               {...register('senderName')}
-              placeholder="Alex Johnson"
+              placeholder={t('generate.senderNamePlaceholder')}
               className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
               style={INPUT_STYLE}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#85a8ff] mb-1">Your title</label>
+            <label className="block text-xs font-medium text-[#85a8ff] mb-1">{t('generate.yourTitle')}</label>
             <input
               {...register('senderTitle')}
-              placeholder="Account Executive"
+              placeholder={t('generate.senderTitlePlaceholder')}
               className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
               style={INPUT_STYLE}
             />
@@ -243,10 +215,10 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues }: Props) {
         {isLoading ? (
           <>
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            Generating emails...
+            {t('generate.generating')}
           </>
         ) : (
-          'Generate Emails'
+          t('generate.generateEmails')
         )}
       </button>
     </form>

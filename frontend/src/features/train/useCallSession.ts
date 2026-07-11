@@ -115,7 +115,7 @@ export function useCallSession() {
 
       return { prospectResponse: chatResult.prospectResponse };
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'An error occurred';
+      const message = err instanceof Error ? err.message : 'GENERIC_ERROR';
       setError(message);
       setSession((prev) => ({ ...prev, state: 'active' }));
       throw err;
@@ -129,7 +129,7 @@ export function useCallSession() {
         sessionRef.current;
 
       if (!persona) {
-        throw new Error('Call not configured');
+        throw new Error('CALL_NOT_CONFIGURED');
       }
 
       setError(null);
@@ -189,7 +189,7 @@ export function useCallSession() {
 
         return { audioBlob: ttsBlob, prospectResponse: chatResult.prospectResponse };
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'An error occurred';
+        const message = err instanceof Error ? err.message : 'GENERIC_ERROR';
         setError(message);
         setSession((prev) => ({ ...prev, state: 'active' }));
         throw err;

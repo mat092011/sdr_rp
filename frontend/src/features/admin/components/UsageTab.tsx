@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { usageApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY } from '../../../api/queryDefaults';
@@ -30,6 +31,7 @@ interface TenantUsageSummary {
 }
 
 export function UsageTab() {
+  const { t } = useTranslation();
   const { data: rawUsage = [], isLoading } = useQuery({
     queryKey: qk.adminUsage,
     queryFn: () => usageApi.getAdminUsage(),
@@ -78,13 +80,13 @@ export function UsageTab() {
     <div>
       <div className="flex gap-4 mb-6">
         {[
-          { label: 'Emails generated', value: totals.emails },
-          { label: 'Researches', value: totals.researches },
-          { label: 'Calls completed', value: totals.calls },
-          { label: 'Total tokens', value: totals.tokens.toLocaleString() },
+          { label: t('admin.usage.emailsGenerated'), value: totals.emails },
+          { label: t('admin.usage.researches'), value: totals.researches },
+          { label: t('admin.usage.callsCompleted'), value: totals.calls },
+          { label: t('admin.usage.totalTokens'), value: totals.tokens.toLocaleString() },
         ].map(({ label, value }) => (
           <div key={label} className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3 flex-1">
-            <p className="text-xs text-gray-400">{label} (30d)</p>
+            <p className="text-xs text-gray-400">{label} {t('admin.usage.last30d')}</p>
             <p className="text-2xl font-bold text-white">{value}</p>
           </div>
         ))}
@@ -93,19 +95,19 @@ export function UsageTab() {
       {isLoading ? (
         <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /></div>
       ) : summaries.length === 0 ? (
-        <div className="text-center py-16 text-sm text-gray-500">No usage data in the last 30 days.</div>
+        <div className="text-center py-16 text-sm text-gray-500">{t('admin.usage.noData')}</div>
       ) : (
         <div className="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-gray-800 border-b border-gray-700">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Tenant</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-400">Plan</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Emails</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Researches</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Calls</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Tokens (in+out)</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-400">Peak active users</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.usage.colTenant')}</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-400">{t('admin.usage.colPlan')}</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colEmails')}</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colResearches')}</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colCalls')}</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colTokens')}</th>
+                <th className="text-right px-4 py-3 font-medium text-gray-400">{t('admin.usage.colActiveUsers')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-700/50">
