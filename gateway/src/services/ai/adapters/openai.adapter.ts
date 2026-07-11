@@ -5,7 +5,7 @@ import type {
   AiSpeechOptions, AiTextOptions, AiTranscriptionOptions,
 } from '../contracts.js';
 import { AiProviderError } from '../contracts.js';
-import { supportsTemperature } from '../model-parameters.js';
+import { supportsTemperature, usesReasoningEffort } from '../model-parameters.js';
 
 const clients = createTtlCache<string, OpenAI>(5 * 60_000);
 
@@ -65,6 +65,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
         }),
         tools,
         tool_choice: 'auto',
+        ...(usesReasoningEffort(options.model) ? { reasoning_effort: 'none' as const } : {}),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         max_completion_tokens: options.maxTokens ?? 2048,
       });

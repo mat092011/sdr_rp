@@ -3,7 +3,7 @@ import { createTtlCache } from '../../../lib/cache.js';
 import type { AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderCredentials, AiTextOptions } from '../contracts.js';
 import { AiProviderError } from '../contracts.js';
 import { validateProviderBaseUrl } from '../endpoint-security.js';
-import { compatibleTokenLimit, supportsTemperature } from '../model-parameters.js';
+import { compatibleTokenLimit, supportsTemperature, usesReasoningEffort } from '../model-parameters.js';
 
 const clients = createTtlCache<string, OpenAI>(5 * 60_000);
 
@@ -65,6 +65,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         }),
         tools,
         tool_choice: 'auto',
+        ...(usesReasoningEffort(options.model) ? { reasoning_effort: 'none' as const } : {}),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
       });
