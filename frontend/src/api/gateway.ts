@@ -372,6 +372,12 @@ export const aiApi = {
       body: JSON.stringify(body),
     }),
 
+  assistantWebSearch: (body: { query: string; focus?: string; language?: string }) =>
+    gatewayFetch<{ result: string; model: string }>('/ai/assistant-web-search', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
   coach: (data: {
     callType: string;
     transcript: TranscriptTurn[];

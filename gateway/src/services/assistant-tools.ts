@@ -81,6 +81,20 @@ export const ASSISTANT_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    type: 'function',
+    name: 'search_web',
+    description: 'Search the web for current information about companies, people, news, or facts. Use it whenever the user asks about anything not inside the app, before answering or filling tool parameters.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string' },
+        focus: { type: 'string', description: 'Optional hint such as company, person, or news.' },
+      },
+      required: ['query'],
+      additionalProperties: false,
+    },
+  },
 ] as const;
 
 export type AssistantToolName = (typeof ASSISTANT_TOOLS)[number]['name'];

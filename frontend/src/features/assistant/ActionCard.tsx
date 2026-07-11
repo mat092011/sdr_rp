@@ -14,7 +14,7 @@ export function ActionCard({ action }: { action: ActionCardEntry }) {
     <div className="rounded-xl px-4 py-3 backdrop-blur" style={{ background: 'rgb(var(--surface-card) / 0.7)', border: '1px solid rgb(var(--brand-rgb) / 0.15)', animation: 'fadeInUp 0.25s var(--ease-out-expo) both' }}>
       <div className="flex items-center gap-3">
         {icon}
-        <span className="text-sm font-medium text-content-primary">{t(`actions.${action.toolName}`)}</span>
+        <span className="text-sm font-medium text-content-primary">{t(`actions.${action.toolName}`, { defaultValue: action.toolName })}</span>
       </div>
       {action.detail && <p className="mt-2 text-xs text-content-muted">{action.detail}</p>}
     </div>

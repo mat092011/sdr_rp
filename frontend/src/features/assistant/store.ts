@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
-export type AssistantStatus = 'closed' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'text-only' | 'docked' | 'error';
+export type AssistantMode = 'text' | 'voice';
+export type AssistantStatus = 'closed' | 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'docked' | 'error';
 
 export interface AssistantTranscriptEntry {
   id: string;
@@ -17,6 +18,7 @@ export interface ActionCardEntry {
 }
 
 interface AssistantState {
+  mode: AssistantMode;
   status: AssistantStatus;
   transcript: AssistantTranscriptEntry[];
   actions: ActionCardEntry[];
@@ -28,7 +30,7 @@ interface AssistantState {
   close: () => void;
   setStatus: (status: AssistantStatus) => void;
   setError: (message: string) => void;
-  setTextOnly: (notice: string) => void;
+  setMode: (mode: AssistantMode, notice?: string) => void;
   setTextBusy: (busy: boolean) => void;
   upsertTranscript: (entry: AssistantTranscriptEntry) => void;
   finalizeTranscript: (id: string, text?: string) => void;
@@ -42,17 +44,18 @@ interface AssistantState {
 
 export const useAssistantStore = create<AssistantState>((set) => ({
   status: 'closed',
+  mode: 'text',
   transcript: [],
   actions: [],
   pendingHandoff: undefined,
   errorMessage: undefined,
   fallbackNotice: undefined,
   textBusy: false,
-  open: () => set({ status: 'connecting', transcript: [], actions: [], pendingHandoff: undefined, errorMessage: undefined, fallbackNotice: undefined, textBusy: false }),
-  close: () => set({ status: 'closed', transcript: [], actions: [], pendingHandoff: undefined, errorMessage: undefined, fallbackNotice: undefined, textBusy: false }),
+  open: () => set({ mode: 'text', status: 'idle', transcript: [], actions: [], pendingHandoff: undefined, errorMessage: undefined, fallbackNotice: undefined, textBusy: false }),
+  close: () => set({ mode: 'text', status: 'closed', transcript: [], actions: [], pendingHandoff: undefined, errorMessage: undefined, fallbackNotice: undefined, textBusy: false }),
   setStatus: (status) => set({ status }),
   setError: (message) => set({ status: 'error', errorMessage: message }),
-  setTextOnly: (notice) => set({ status: 'text-only', errorMessage: undefined, fallbackNotice: notice }),
+  setMode: (mode, notice) => set({ mode, status: mode === 'voice' ? 'connecting' : 'idle', errorMessage: undefined, fallbackNotice: notice }),
   setTextBusy: (textBusy) => set({ textBusy }),
   upsertTranscript: (entry) => set((state) => {
     const index = state.transcript.findIndex((item) => item.id === entry.id);
@@ -72,6 +75,6 @@ export const useAssistantStore = create<AssistantState>((set) => ({
   })),
   setPendingHandoff: (pendingHandoff) => set({ pendingHandoff }),
   dock: () => set((state) => ({ status: state.status === 'closed' ? 'closed' : 'docked' })),
-  undock: () => set((state) => ({ status: state.status === 'docked' ? 'listening' : state.status })),
+  undock: () => set((state) => ({ status: state.status === 'docked' ? (state.mode === 'voice' ? 'listening' : 'idle') : state.status })),
   clearSession: () => set({ transcript: [], actions: [], pendingHandoff: undefined, errorMessage: undefined, fallbackNotice: undefined, textBusy: false }),
 }));

@@ -28,11 +28,17 @@ const chatSchema = z.object({
   })).max(40),
 });
 
+const webSearchSchema = z.object({
+  query: z.string().min(3).max(400),
+  focus: z.string().max(200).optional(),
+  language: z.string().default('en'),
+});
+
 export const DEFAULT_ASSISTANT_SYSTEM = `You are the {{brand}} voice copilot, a universal assistant for a B2B sales platform.
 
 Speak in {{language}}. The user is {{userName}} and is currently on {{currentPage}}.
 
-Keep every reply to one or two short sentences. Always act through the available tools instead of describing steps. Before calling create_campaign or run_research, restate the relevant parameters and get an explicit yes from the user. Call get_context when the user references campaigns ambiguously. After start_call_simulation is accepted, say one short handoff sentence and stop talking. If a tool returns ok:false, apologize briefly and suggest what to do next. Never invent data.`;
+Keep every reply to one or two short sentences. Always act through the available tools instead of describing steps. Before calling create_campaign or run_research, restate the relevant parameters and get an explicit yes from the user. Call get_context when the user references campaigns ambiguously. Use search_web whenever external or current information is needed, including company facts, people, or news, before answering or filling tool parameters. Never invent facts; search instead. After start_call_simulation is accepted, say one short handoff sentence and stop talking. If a tool returns ok:false, apologize briefly and suggest what to do next.`;
 
 function interpolateAssistantPrompt(template: string, values: Record<string, string>): string {
   return Object.entries(values).reduce(
@@ -128,5 +134,35 @@ export async function assistantRoutes(fastify: FastifyInstance) {
       metadata: { mode: 'text' },
     });
     return reply.send({ message: response.content, toolCalls: response.toolCalls, model: response.model });
+  });
+
+  fastify.post('/ai/assistant-web-search', {
+    preHandler: [requireTenantConsistency()],
+    config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+
+    const body = webSearchSchema.parse(request.body);
+    const { tenant, user } = request;
+    const response = await aiApi.research(
+      tenant.id,
+      `You are a concise web research helper. Answer in ${body.language}. Return plain text of no more than 200 words with key facts and source names.`,
+      `Research this request using the web: ${body.query}${body.focus ? `\nFocus: ${body.focus}` : ''}`,
+      { maxTokens: 700 },
+    );
+
+    await track({
+      tenantId: tenant.id,
+      userId: user.id,
+      eventType: 'assistant_turn',
+      feature: 'assistant',
+      tokensIn: response.tokensIn,
+      tokensOut: response.tokensOut,
+      aiProvider: response.provider,
+      aiModel: response.model,
+      metadata: { mode: 'web_search' },
+    });
+    return reply.send({ result: response.content, model: response.model });
   });
 }

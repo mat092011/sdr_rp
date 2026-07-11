@@ -1,5 +1,5 @@
 import type { NavigateFunction } from 'react-router-dom';
-import { campaignApi, GatewayError } from '../../api/gateway';
+import { aiApi, campaignApi, GatewayError } from '../../api/gateway';
 import { useAssistantStore } from './store';
 import type {
   AssistantToolName,
@@ -7,6 +7,7 @@ import type {
   GenerateEmailToolArgs,
   NavigateToolArgs,
   RunResearchToolArgs,
+  SearchWebToolArgs,
   StartCallSimulationToolArgs,
 } from './toolTypes';
 
@@ -15,7 +16,7 @@ type ToolResult = { output: object; cardState: 'success' | 'error'; detail?: str
 export async function executeAssistantTool(
   name: AssistantToolName,
   argsJson: string,
-  helpers: { navigate: NavigateFunction; currentPath: string },
+  helpers: { navigate: NavigateFunction; currentPath: string; language: string },
 ): Promise<ToolResult> {
   let args: unknown;
   try {
@@ -73,6 +74,12 @@ export async function executeAssistantTool(
         helpers.navigate('/research', { state: { assistantPrefill: { company, prospectName, campaignId }, autoRun: true } });
         useAssistantStore.getState().dock();
         return { output: { ok: true }, cardState: 'success' };
+      }
+      case 'search_web': {
+        const { query, focus } = args as SearchWebToolArgs;
+        if (!query || typeof query !== 'string') return { output: { ok: false, error: 'invalid_arguments' }, cardState: 'error' };
+        const response = await aiApi.assistantWebSearch({ query, focus, language: helpers.language });
+        return { output: { ok: true, result: response.result }, cardState: 'success' };
       }
       default:
         return { output: { ok: false, error: 'unknown_tool' }, cardState: 'error' };

@@ -12,8 +12,9 @@ export function AssistantOverlay() {
   const { t } = useTranslation('assistant');
   const { tenant } = useTenant();
   const audioRef = useRef<HTMLAudioElement>(null);
-  const { close, micStream, remoteStream, sendText } = useAssistantSession(audioRef);
+  const { close, micStream, remoteStream, sendText, switchMode } = useAssistantSession(audioRef);
   const status = useAssistantStore((state) => state.status);
+  const mode = useAssistantStore((state) => state.mode);
   const transcript = useAssistantStore((state) => state.transcript);
   const actions = useAssistantStore((state) => state.actions);
   const undock = useAssistantStore((state) => state.undock);
@@ -30,9 +31,7 @@ export function AssistantOverlay() {
   }, [close, status]);
 
   if (!enabled || status === 'closed') return null;
-  const label = status === 'error'
-    ? errorMessage ?? t('status.error')
-    : status === 'text-only' ? t('status.textOnly') : t(`status.${status}`);
+  const label = status === 'error' ? errorMessage ?? t('status.error') : t(`status.${status}`);
   return (
     <>
       <audio ref={audioRef} autoPlay className="hidden" />
@@ -52,6 +51,16 @@ export function AssistantOverlay() {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
           <div className="mx-auto flex w-full max-w-6xl animate-[overlayContentIn_0.25s_ease-out_both] flex-col items-center pt-[8vh]">
+            <div className="mb-4 inline-flex rounded-lg border border-brand/20 bg-surface-card/70 p-1" role="group" aria-label={t('mode.toggleLabel')}>
+              <button type="button" onClick={() => switchMode('text')} aria-pressed={mode === 'text'} title={t('mode.text')} className={`rounded-md p-2 transition-colors ${mode === 'text' ? 'bg-brand-600 text-white' : 'text-content-muted hover:bg-brand/10'}`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg>
+                <span className="sr-only">{t('mode.text')}</span>
+              </button>
+              <button type="button" onClick={() => switchMode('voice')} aria-pressed={mode === 'voice'} title={t('mode.voice')} className={`rounded-md p-2 transition-colors ${mode === 'voice' ? 'bg-brand-600 text-white' : 'text-content-muted hover:bg-brand/10'}`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path strokeLinecap="round" d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" /></svg>
+                <span className="sr-only">{t('mode.voice')}</span>
+              </button>
+            </div>
             <Orb micStream={micStream} remoteStream={remoteStream} status={status} size={220} />
             <p className="mt-3 min-h-6 text-sm font-medium text-content-secondary">{label}</p>
             {fallbackNotice && <p className="mt-1 text-xs text-content-muted">{fallbackNotice}</p>}
@@ -59,7 +68,7 @@ export function AssistantOverlay() {
               <div className="flex justify-center"><TranscriptFeed entries={transcript} /></div>
               {actions.length > 0 && <div className="flex w-full flex-col gap-3 px-2 lg:max-h-[40vh] lg:overflow-y-auto">{actions.map((action) => <ActionCard key={action.id} action={action} />)}</div>}
             </div>
-            <div className="mt-5 flex w-full justify-center"><AssistantInput onSend={sendText} disabled={textBusy} autoFocus={status === 'text-only'} /></div>
+            <div className="mt-5 flex w-full justify-center"><AssistantInput onSend={sendText} disabled={textBusy} autoFocus={mode === 'text'} /></div>
           </div>
         </div>
       )}

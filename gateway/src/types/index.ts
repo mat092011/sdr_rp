@@ -98,7 +98,7 @@ export interface UsageEventMetadata {
   model?: string;
   personality?: string;
   difficulty?: number;
-  mode?: 'realtime' | 'http' | 'text';
+  mode?: 'realtime' | 'http' | 'text' | 'web_search';
   durationMs?: number;
   warmthToolCalls?: number;
 }
