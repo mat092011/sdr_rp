@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { trainPromptsApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../../api/queryDefaults';
@@ -10,6 +11,7 @@ type TrainTab = 'system' | 'matrix';
 
 export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [trainTab, setTrainTab] = useState<TrainTab>('matrix');
 
   const { data: overrides = [], isLoading: overridesLoading } = useQuery({
@@ -41,7 +43,7 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-1 p-1 bg-gray-800 rounded-lg w-fit">
-        {([['matrix', 'Behavior Matrix'], ['system', 'System Prompts']] as [TrainTab, string][]).map(([id, label]) => (
+        {([['matrix', t('admin.prompts.behaviorMatrix')], ['system', t('admin.prompts.systemPrompts')]] as [TrainTab, string][]).map(([id, label]) => (
           <button
             key={id}
             onClick={() => setTrainTab(id)}
@@ -55,13 +57,13 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
       {trainTab === 'matrix' && (
         <div>
           <p className="text-sm text-gray-400 mb-4">
-            One prompt per cell (call type × difficulty). Click any cell to view or override for this workspace.
+            {t('admin.prompts.matrixDescription')}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className="text-left text-xs font-medium text-gray-500 pb-2 pr-3 w-32">Call type</th>
+                  <th className="text-left text-xs font-medium text-gray-500 pb-2 pr-3 w-32">{t('admin.prompts.callType')}</th>
                   {MATRIX_DIFFICULTIES.map((d) => (
                     <th key={d.id} className={`text-xs font-semibold pb-2 px-2 text-center ${d.textColor}`}>
                       {d.label}
@@ -99,7 +101,7 @@ export function TrainPromptsTab({ tenantId }: { tenantId: string }) {
       {trainTab === 'system' && (
         <div className="max-w-2xl space-y-4">
           <p className="text-sm text-gray-400">
-            Override the wrapper system prompts. These apply to all call types and difficulties.
+            {t('admin.prompts.systemDescription')}
           </p>
           {SYSTEM_PROMPT_META.map(({ key, label, description }) => (
             <PromptEditor

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { reportsApi } from '../../api/gateway';
 import type { CallType } from '../../types';
 import { ReportCard } from './components/ReportCard';
@@ -11,15 +12,6 @@ const CARD_STYLE = {
   WebkitBackdropFilter: 'blur(16px)',
 };
 
-const CALL_TYPE_LABELS: Record<CallType, string> = {
-  cold_call: 'Cold Call',
-  discovery: 'Discovery',
-  demo: 'Product Demo',
-  objection_handling: 'Objection Handling',
-  closing: 'Closing',
-  negotiation: 'Negotiation',
-};
-
 const ALL_FILTER = '__all__';
 
 const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'objection_handling', 'closing'];
@@ -28,6 +20,7 @@ export function CallHistoryPage() {
   const [filter, setFilter] = useState<string>(ALL_FILTER);
   const [page, setPage] = useState(1);
   const LIMIT = 10;
+  const { t } = useTranslation();
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['call-reports', page],
@@ -45,10 +38,10 @@ export function CallHistoryPage() {
     <div className="max-w-3xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#f0f4ff]">Call History</h1>
+        <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('report.callHistoryTitle')}</h1>
         <p className="text-sm text-[#85a8ff] mt-1">
-          All your past call coaching reports
-          {data && <span className="ml-2 text-[#4d78ff]">({data.total} total)</span>}
+          {t('report.callHistorySubtitle')}
+          {data && <span className="ml-2 text-[#4d78ff]">{t('report.totalReports', { count: data.total })}</span>}
         </p>
       </div>
 
@@ -64,7 +57,7 @@ export function CallHistoryPage() {
               color: filter === ALL_FILTER ? '#f0f4ff' : '#85a8ff',
             }}
           >
-            All
+            {t('report.filterAll')}
           </button>
           {ALL_CALL_TYPES.map((ct) => (
             <button
@@ -77,7 +70,7 @@ export function CallHistoryPage() {
                 color: filter === ct ? '#f0f4ff' : '#85a8ff',
               }}
             >
-              {CALL_TYPE_LABELS[ct]}
+              {t(`callType.${ct}`)}
             </button>
           ))}
         </div>
@@ -95,7 +88,7 @@ export function CallHistoryPage() {
           className="rounded-xl px-4 py-3 text-sm text-red-300"
           style={{ background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.25)' }}
         >
-          Failed to load reports
+          {t('report.loadFailed')}
         </div>
       )}
 
@@ -109,9 +102,9 @@ export function CallHistoryPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
           </div>
-          <p className="text-sm text-[#85a8ff]">No reports yet</p>
+          <p className="text-sm text-[#85a8ff]">{t('report.noReports')}</p>
           <a href="/train" className="text-xs text-[#4d78ff] hover:text-[#85a8ff] transition-colors">
-            Start a call to get coaching feedback →
+            {t('report.startCall')}
           </a>
         </div>
       )}
@@ -133,7 +126,7 @@ export function CallHistoryPage() {
             className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-[#85a8ff] transition-colors hover:text-[#f0f4ff]"
             style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)' }}
           >
-            ← Prev
+            {t('common.prev')}
           </button>
           <span className="text-xs text-[#4d78ff]">{page} / {totalPages}</span>
           <button
@@ -142,7 +135,7 @@ export function CallHistoryPage() {
             className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 text-[#85a8ff] transition-colors hover:text-[#f0f4ff]"
             style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)' }}
           >
-            Next →
+            {t('common.next')}
           </button>
         </div>
       )}

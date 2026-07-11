@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
 import type { Campaign, CampaignContext } from '../../types';
 import { SummaryView } from './components/SummaryView';
@@ -11,6 +12,7 @@ export function CampaignDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [editMode, setEditMode] = useState(false);
   const [localCtx, setLocalCtx] = useState<CampaignContext | null>(null);
 
@@ -36,7 +38,7 @@ export function CampaignDetailPage() {
   if (isLoading || !campaign) {
     return (
       <div className="flex items-center justify-center min-h-screen text-[#85a8ff] text-sm">
-        Loading campaign…
+        {t('campaigns.detail.loading')}
       </div>
     );
   }
@@ -59,7 +61,7 @@ export function CampaignDetailPage() {
         onClick={() => navigate('/campaigns')}
         className="text-sm text-[#85a8ff] hover:text-[#f0f4ff] mb-6 flex items-center gap-1 transition-colors"
       >
-        ← All campaigns
+        {t('campaigns.detail.allCampaigns')}
       </button>
 
       {/* Title */}
@@ -75,7 +77,7 @@ export function CampaignDetailPage() {
             onClick={() => navigate(`/campaigns/${id}/chat`)}
             className="px-3 py-1.5 text-xs text-[#85a8ff] border border-[rgba(77,120,255,0.2)] rounded-lg hover:text-[#f0f4ff] transition-colors"
           >
-            View chat
+            {t('campaigns.detail.viewChat')}
           </button>
         </div>
       </div>
@@ -96,8 +98,8 @@ export function CampaignDetailPage() {
             </svg>
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#f0f4ff]">Find prospects</p>
-            <p className="text-xs text-[#85a8ff]">Research companies & signals</p>
+            <p className="text-sm font-semibold text-[#f0f4ff]">{t('campaigns.detail.findProspects')}</p>
+            <p className="text-xs text-[#85a8ff]">{t('campaigns.detail.findProspectsDesc')}</p>
           </div>
         </Link>
 
@@ -115,8 +117,8 @@ export function CampaignDetailPage() {
             </svg>
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#f0f4ff]">Practice this campaign</p>
-            <p className="text-xs text-[#85a8ff]">Train with ICP-matched prospect</p>
+            <p className="text-sm font-semibold text-[#f0f4ff]">{t('campaigns.detail.practiceCampaign')}</p>
+            <p className="text-xs text-[#85a8ff]">{t('campaigns.detail.practiceDesc')}</p>
           </div>
         </Link>
       </div>
@@ -127,7 +129,7 @@ export function CampaignDetailPage() {
           style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(77,120,255,0.12)' }}
           className="rounded-xl p-5 mb-6"
         >
-          <h2 className="text-sm font-semibold text-[#f0f4ff] mb-3">Campaign brief</h2>
+          <h2 className="text-sm font-semibold text-[#f0f4ff] mb-3">{t('campaigns.detail.brief')}</h2>
           <SummaryView summary={campaign.summary} />
         </div>
       )}
@@ -138,13 +140,13 @@ export function CampaignDetailPage() {
         className="rounded-xl p-5"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-[#f0f4ff]">Campaign context</h2>
+          <h2 className="text-sm font-semibold text-[#f0f4ff]">{t('campaigns.detail.context')}</h2>
           {!editMode ? (
             <button
               onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}
               className="text-xs text-[#85a8ff] hover:text-[#f0f4ff] px-3 py-1 border border-[rgba(77,120,255,0.2)] rounded-lg transition-colors"
             >
-              Edit
+              {t('common.edit')}
             </button>
           ) : (
             <div className="flex gap-2">
@@ -152,7 +154,7 @@ export function CampaignDetailPage() {
                 onClick={() => { setLocalCtx(null); setEditMode(false); }}
                 className="text-xs text-[#85a8ff] hover:text-[#f0f4ff] px-3 py-1 transition-colors"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 onClick={() => saveMutation.mutate()}
@@ -160,7 +162,7 @@ export function CampaignDetailPage() {
                 style={{ background: 'linear-gradient(135deg, #0033e6, #00b4ff)' }}
                 className="text-xs text-white px-3 py-1 rounded-lg disabled:opacity-50"
               >
-                {saveMutation.isPending ? 'Saving…' : 'Save'}
+                {saveMutation.isPending ? t('common.saving') : t('common.save')}
               </button>
             </div>
           )}
@@ -168,94 +170,38 @@ export function CampaignDetailPage() {
 
         {editMode ? (
           <div className="space-y-4">
-            <ContextField
-              label="Product name"
-              value={ctx.productName ?? ''}
-              onChange={(v) => updateCtx({ productName: v })}
-            />
-            <ContextField
-              label="What it does"
-              value={ctx.productDescription ?? ''}
-              onChange={(v) => updateCtx({ productDescription: v })}
-            />
-            <TagsField
-              label="Key capabilities"
-              tags={ctx.productCapabilities}
-              onChange={(v) => updateCtx({ productCapabilities: v })}
-            />
-            <TagsField
-              label="Pain points solved"
-              tags={ctx.painPoints}
-              onChange={(v) => updateCtx({ painPoints: v })}
-            />
-            <ContextField
-              label="Average contract value"
-              value={ctx.averageContractValue ?? ''}
-              onChange={(v) => updateCtx({ averageContractValue: v })}
-            />
-            <ContextField
-              label="Deal cycle length"
-              value={ctx.dealCycleLength ?? ''}
-              onChange={(v) => updateCtx({ dealCycleLength: v })}
-            />
-            <TagsField
-              label="ICP — industries"
-              tags={ctx.icp.industries}
-              onChange={(v) => updateIcp({ industries: v })}
-            />
-            <TagsField
-              label="ICP — company sizes"
-              tags={ctx.icp.companySizes}
-              onChange={(v) => updateIcp({ companySizes: v })}
-            />
-            <TagsField
-              label="ICP — buyer titles"
-              tags={ctx.icp.titles}
-              onChange={(v) => updateIcp({ titles: v })}
-            />
-            <TagsField
-              label="ICP — geographies"
-              tags={ctx.icp.geographies}
-              onChange={(v) => updateIcp({ geographies: v })}
-            />
-            <ContextField
-              label="What has previously worked"
-              value={ctx.bestPractices ?? ''}
-              onChange={(v) => updateCtx({ bestPractices: v })}
-            />
-            <TagsField
-              label="Common objections"
-              tags={ctx.commonObjections}
-              onChange={(v) => updateCtx({ commonObjections: v })}
-            />
-            <ContextField
-              label="Competitive landscape"
-              value={ctx.competitiveLandscape ?? ''}
-              onChange={(v) => updateCtx({ competitiveLandscape: v })}
-            />
-            <ContextField
-              label="Preferred outreach tone"
-              value={ctx.toneStyle ?? ''}
-              onChange={(v) => updateCtx({ toneStyle: v })}
-            />
+            <ContextField label={t('campaigns.detail.productName')} value={ctx.productName ?? ''} onChange={(v) => updateCtx({ productName: v })} />
+            <ContextField label={t('campaigns.detail.productDescription')} value={ctx.productDescription ?? ''} onChange={(v) => updateCtx({ productDescription: v })} />
+            <TagsField label={t('campaigns.detail.capabilities')} tags={ctx.productCapabilities} onChange={(v) => updateCtx({ productCapabilities: v })} />
+            <TagsField label={t('campaigns.detail.painPoints')} tags={ctx.painPoints} onChange={(v) => updateCtx({ painPoints: v })} />
+            <ContextField label={t('campaigns.detail.acv')} value={ctx.averageContractValue ?? ''} onChange={(v) => updateCtx({ averageContractValue: v })} />
+            <ContextField label={t('campaigns.detail.dealCycle')} value={ctx.dealCycleLength ?? ''} onChange={(v) => updateCtx({ dealCycleLength: v })} />
+            <TagsField label={t('campaigns.detail.icpIndustries')} tags={ctx.icp.industries} onChange={(v) => updateIcp({ industries: v })} />
+            <TagsField label={t('campaigns.detail.icpSizes')} tags={ctx.icp.companySizes} onChange={(v) => updateIcp({ companySizes: v })} />
+            <TagsField label={t('campaigns.detail.icpTitles')} tags={ctx.icp.titles} onChange={(v) => updateIcp({ titles: v })} />
+            <TagsField label={t('campaigns.detail.icpGeographies')} tags={ctx.icp.geographies} onChange={(v) => updateIcp({ geographies: v })} />
+            <ContextField label={t('campaigns.detail.bestPractices')} value={ctx.bestPractices ?? ''} onChange={(v) => updateCtx({ bestPractices: v })} />
+            <TagsField label={t('campaigns.detail.objections')} tags={ctx.commonObjections} onChange={(v) => updateCtx({ commonObjections: v })} />
+            <ContextField label={t('campaigns.detail.competition')} value={ctx.competitiveLandscape ?? ''} onChange={(v) => updateCtx({ competitiveLandscape: v })} />
+            <ContextField label={t('campaigns.detail.tone')} value={ctx.toneStyle ?? ''} onChange={(v) => updateCtx({ toneStyle: v })} />
           </div>
         ) : (
           <div className="space-y-3 text-sm">
             {[
-              { label: 'Product', value: ctx.productName },
-              { label: 'Description', value: ctx.productDescription },
-              { label: 'Capabilities', value: ctx.productCapabilities.join(', ') },
-              { label: 'Pain points', value: ctx.painPoints.join(', ') },
-              { label: 'ACV', value: ctx.averageContractValue },
-              { label: 'Deal cycle', value: ctx.dealCycleLength },
-              { label: 'Industries', value: ctx.icp.industries.join(', ') },
-              { label: 'Company sizes', value: ctx.icp.companySizes.join(', ') },
-              { label: 'Buyer titles', value: ctx.icp.titles.join(', ') },
-              { label: 'Geographies', value: ctx.icp.geographies.join(', ') },
-              { label: 'Best practices', value: ctx.bestPractices },
-              { label: 'Objections', value: ctx.commonObjections.join(', ') },
-              { label: 'Competition', value: ctx.competitiveLandscape },
-              { label: 'Tone', value: ctx.toneStyle },
+              { label: t('campaigns.detail.rowProduct'), value: ctx.productName },
+              { label: t('campaigns.detail.rowDescription'), value: ctx.productDescription },
+              { label: t('campaigns.detail.rowCapabilities'), value: ctx.productCapabilities.join(', ') },
+              { label: t('campaigns.detail.rowPain'), value: ctx.painPoints.join(', ') },
+              { label: t('campaigns.detail.rowAcv'), value: ctx.averageContractValue },
+              { label: t('campaigns.detail.rowCycle'), value: ctx.dealCycleLength },
+              { label: t('campaigns.detail.rowIndustries'), value: ctx.icp.industries.join(', ') },
+              { label: t('campaigns.detail.rowSizes'), value: ctx.icp.companySizes.join(', ') },
+              { label: t('campaigns.detail.rowTitles'), value: ctx.icp.titles.join(', ') },
+              { label: t('campaigns.detail.rowGeographies'), value: ctx.icp.geographies.join(', ') },
+              { label: t('campaigns.detail.rowBest'), value: ctx.bestPractices },
+              { label: t('campaigns.detail.rowObjections'), value: ctx.commonObjections.join(', ') },
+              { label: t('campaigns.detail.rowCompetition'), value: ctx.competitiveLandscape },
+              { label: t('campaigns.detail.rowTone'), value: ctx.toneStyle },
             ]
               .filter((row) => row.value)
               .map((row) => (

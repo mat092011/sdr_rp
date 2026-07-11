@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { EmailFramework } from '../../types';
 
 interface Props {
@@ -26,6 +27,7 @@ const BTN_STYLE = {
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
+  const { t } = useTranslation();
 
   const handleCopy = async () => {
     try {
@@ -48,14 +50,14 @@ function CopyButton({ text }: { text: string }) {
           <svg className="w-3.5 h-3.5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
-          Copied
+          {t('generate.copied')}
         </>
       ) : (
         <>
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
-          Copy
+          {t('generate.copy')}
         </>
       )}
     </button>
@@ -63,6 +65,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 function GmailButton({ text }: { text: string }) {
+  const { t } = useTranslation();
   const gmailUrl = `https://mail.google.com/mail/?view=cm&body=${encodeURIComponent(text)}`;
   return (
     <a
@@ -75,7 +78,7 @@ function GmailButton({ text }: { text: string }) {
       <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
         <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
       </svg>
-      Open in Gmail
+      {t('generate.openInGmail')}
     </a>
   );
 }
@@ -98,10 +101,11 @@ function parseSequence(content: string): string[] {
 }
 
 function SingleEmail({ content }: { content: string }) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-xl overflow-hidden" style={CARD_STYLE}>
       <div className="flex items-center justify-between px-4 py-3" style={HEADER_STYLE}>
-        <span className="text-sm font-medium text-[#b9cdff]">Generated Email</span>
+        <span className="text-sm font-medium text-[#b9cdff]">{t('generate.generatedEmail')}</span>
         <div className="flex gap-2">
           <CopyButton text={content} />
           <GmailButton text={content} />
@@ -118,6 +122,7 @@ function SingleEmail({ content }: { content: string }) {
 
 function SequenceEmail({ index, content }: { index: number; content: string }) {
   const [isExpanded, setIsExpanded] = useState(index === 0);
+  const { t } = useTranslation();
 
   return (
     <div className="rounded-xl overflow-hidden" style={CARD_STYLE}>
@@ -134,7 +139,7 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
           >
             {index + 1}
           </span>
-          <span className="text-sm font-medium text-[#b9cdff]">Touch {index + 1}</span>
+          <span className="text-sm font-medium text-[#b9cdff]">{t('generate.touch', { index: index + 1 })}</span>
         </div>
         <svg
           className={`w-4 h-4 text-[#4d78ff] transition-transform ${isExpanded ? 'rotate-180' : ''}`}
@@ -167,13 +172,18 @@ function SequenceEmail({ index, content }: { index: number; content: string }) {
 }
 
 export function EmailDraftPreview({ content, framework }: Props) {
+  return <EmailDraftInner content={content} framework={framework} />;
+}
+
+function EmailDraftInner({ content, framework }: Props) {
+  const { t } = useTranslation();
   if (framework === 'D') {
     const emails = parseSequence(content);
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-sm font-semibold text-[#f0f4ff]">
-            5-Touch Sequence ({emails.length} emails)
+            {t('generate.fiveTouchSequence', { count: emails.length })}
           </h3>
           <CopyButton text={content} />
         </div>

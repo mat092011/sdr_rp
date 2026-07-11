@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { trainPromptsApi } from '../../../api/gateway';
 import { SYSTEM_PROMPT_META } from './PromptEditor';
 import { MATRIX_CALL_TYPES, MATRIX_DIFFICULTIES } from './MatrixCellEditor';
@@ -20,6 +21,7 @@ function GlobalPromptEditor({
   globalMap: Record<string, string>;
 }) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [editValue, setEditValue] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -41,8 +43,8 @@ function GlobalPromptEditor({
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium text-white">{label}</span>
         {currentValue
-          ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">set</span>
-          : <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-700/50">empty</span>
+          ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">{t('admin.prompts.set')}</span>
+          : <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-700/50">{t('admin.prompts.empty')}</span>
         }
       </div>
       <p className="text-xs text-gray-500">{description}</p>
@@ -61,13 +63,13 @@ function GlobalPromptEditor({
               disabled={saveMutation.isPending || editValue.trim() === ''}
               className="px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
             >
-              {saveMutation.isPending ? 'Saving…' : 'Save global default'}
+              {saveMutation.isPending ? t('common.saving') : t('admin.prompts.saveGlobal')}
             </button>
             <button
               onClick={() => setEditValue(null)}
               className="px-3 py-1.5 text-gray-400 text-xs font-medium rounded-lg hover:bg-gray-800"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
           </div>
         </div>
@@ -79,10 +81,10 @@ function GlobalPromptEditor({
           >
             {currentValue
               ? currentValue
-              : <span className="italic text-gray-600">No global default — click to add</span>
+              : <span className="italic text-gray-600">{t('admin.prompts.noGlobalDefault')}</span>
             }
           </div>
-          {saved && <p className="text-xs text-green-400">Saved.</p>}
+          {saved && <p className="text-xs text-green-400">{t('common.saved')}</p>}
         </div>
       )}
     </div>
@@ -105,6 +107,7 @@ function GlobalMatrixCellEditor({
   globalMap: Record<string, string>;
 }) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [editValue, setEditValue] = useState('');
 
@@ -133,14 +136,14 @@ function GlobalMatrixCellEditor({
         <div className="flex items-center gap-1.5 mb-1">
           <span className={`font-medium ${difficultyStyle.textColor}`}>{difficultyLabel}</span>
           {currentValue
-            ? <span className="text-xs text-gray-500">• set</span>
-            : <span className="text-xs text-red-500">• empty</span>
+            ? <span className="text-xs text-gray-500">• {t('admin.prompts.set')}</span>
+            : <span className="text-xs text-red-500">• {t('admin.prompts.empty')}</span>
           }
         </div>
         <p className="text-gray-400 leading-relaxed line-clamp-2">
           {currentValue
             ? currentValue.slice(0, 80) + (currentValue.length > 80 ? '…' : '')
-            : <span className="italic text-gray-600">empty</span>
+            : <span className="italic text-gray-600">{t('admin.prompts.empty')}</span>
           }
         </p>
       </button>
@@ -157,7 +160,7 @@ function GlobalMatrixCellEditor({
                   {MATRIX_CALL_TYPES.find((c) => c.id === callTypeId)?.label} — {difficultyLabel}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  {promptKey} · <span className="text-amber-400">global default</span>
+                  {promptKey} · <span className="text-amber-400">{t('admin.prompts.globalDefault')}</span>
                 </p>
               </div>
               <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-white">
@@ -169,7 +172,7 @@ function GlobalMatrixCellEditor({
 
             <div className="flex-1 overflow-y-auto p-5">
               <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                Global default — visible to all tenants unless overridden
+                {t('admin.prompts.globalDefaultLabel')}
               </label>
               <textarea
                 rows={14}
@@ -181,14 +184,14 @@ function GlobalMatrixCellEditor({
 
             <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-700">
               <button onClick={() => setOpen(false)} className="px-4 py-2 text-sm text-gray-400 rounded-lg hover:bg-gray-800">
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 onClick={() => saveMutation.mutate(editValue)}
                 disabled={saveMutation.isPending || editValue.trim() === ''}
                 className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
               >
-                {saveMutation.isPending ? 'Saving…' : 'Save global default'}
+                {saveMutation.isPending ? t('common.saving') : t('admin.prompts.saveGlobal')}
               </button>
             </div>
           </div>
@@ -201,6 +204,7 @@ function GlobalMatrixCellEditor({
 // ── Tab root ──────────────────────────────────────────────────────────────────
 
 export function GlobalPromptsTab() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<GlobalTab>('matrix');
 
   const { data: globals = [], isLoading } = useQuery({
@@ -221,11 +225,11 @@ export function GlobalPromptsTab() {
   return (
     <div className="space-y-5">
       <div className="bg-amber-900/20 border border-amber-700/40 rounded-lg px-4 py-2.5 text-xs text-amber-300">
-        Editing global defaults. Changes affect all tenants that have not set their own override.
+        {t('admin.prompts.globalWarning')}
       </div>
 
       <div className="flex items-center gap-1 p-1 bg-gray-800 rounded-lg w-fit">
-        {([['matrix', 'Behavior Matrix'], ['system', 'System Prompts']] as [GlobalTab, string][]).map(([id, label]) => (
+        {([['matrix', t('admin.prompts.behaviorMatrix')], ['system', t('admin.prompts.systemPrompts')]] as [GlobalTab, string][]).map(([id, label]) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
@@ -239,13 +243,13 @@ export function GlobalPromptsTab() {
       {activeTab === 'matrix' && (
         <div>
           <p className="text-sm text-gray-400 mb-4">
-            Global fallback prompt per cell (call type × difficulty). Tenants can override individually.
+            {t('admin.prompts.globalMatrixDescription')}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className="text-left text-xs font-medium text-gray-500 pb-2 pr-3 w-32">Call type</th>
+                  <th className="text-left text-xs font-medium text-gray-500 pb-2 pr-3 w-32">{t('admin.prompts.callType')}</th>
                   {MATRIX_DIFFICULTIES.map((d) => (
                     <th key={d.id} className={`text-xs font-semibold pb-2 px-2 text-center ${d.textColor}`}>
                       {d.label}
@@ -279,7 +283,7 @@ export function GlobalPromptsTab() {
       {activeTab === 'system' && (
         <div className="max-w-2xl space-y-4">
           <p className="text-sm text-gray-400">
-            Global fallback system prompts. Applied to all tenants without their own override.
+            {t('admin.prompts.globalSystemDescription')}
           </p>
           {SYSTEM_PROMPT_META.map(({ key, label, description }) => (
             <GlobalPromptEditor

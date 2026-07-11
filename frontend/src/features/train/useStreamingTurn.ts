@@ -62,7 +62,7 @@ export function useStreamingTurn(
         campaignContext,
       } = sessionRef.current;
 
-      if (!persona) throw new Error('Call not configured');
+      if (!persona) throw new Error('CALL_NOT_CONFIGURED');
 
       // Clear any leftover audio from previous turn
       ttsQueue.reset();
@@ -135,7 +135,7 @@ export function useStreamingTurn(
         setStreamingContent('');
         setIsStreaming(false);
         mutations.setActive();
-        mutations.setSessionError(err instanceof Error ? err.message : 'An error occurred');
+        mutations.setSessionError(err instanceof Error ? err.message : 'GENERIC_ERROR');
       }
     },
     [sessionRef, mutations, ttsQueue],

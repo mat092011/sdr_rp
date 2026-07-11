@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import './i18n';
 import './index.css';
 
 // Must run before React renders — the <Navigate to="/generate"> route strips the hash

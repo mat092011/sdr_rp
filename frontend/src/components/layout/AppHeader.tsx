@@ -1,15 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
+import { LanguageSwitcher } from '../LanguageSwitcher';
 
 const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
 
 const PUBLIC_PATHS = ['/', '/landing', '/platform', '/pricing'];
-
-const NAV_LINKS = [
-  { label: 'Platform', href: '/platform' },
-  { label: 'Pricing', href: '/pricing' },
-];
 
 const LOGO_SVG = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -31,9 +28,15 @@ export function AppHeader() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const NAV_LINKS = [
+    { label: t('header.platform'), href: '/platform' },
+    { label: t('header.pricing'), href: '/pricing' },
+  ];
 
   const isPublicPage = PUBLIC_PATHS.includes(location.pathname);
   const isAuthenticated = !!user;
@@ -143,9 +146,11 @@ export function AppHeader() {
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.22)'; (e.currentTarget as HTMLElement).style.color = '#f0f4ff'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.12)'; (e.currentTarget as HTMLElement).style.color = '#85a8ff'; }}
           >
-            Dashboard
+            {t('common.dashboard')}
           </button>
         )}
+
+        <LanguageSwitcher />
 
         {isAuthenticated ? (
           <div ref={dropdownRef} style={{ position: 'relative' }}>
@@ -189,7 +194,7 @@ export function AppHeader() {
                 overflow: 'hidden',
               }}>
                 <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgba(77,120,255,0.1)' }}>
-                  <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>Signed in as</div>
+                  <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>{t('common.signedInAs')}</div>
                   <div style={{
                     fontSize: '0.8rem', color: '#c8d8ff', fontFamily: 'Outfit, sans-serif',
                     fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -203,7 +208,7 @@ export function AppHeader() {
                   onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(77,120,255,0.1)'}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
                 >
-                  Profile
+                  {t('common.profile')}
                 </button>
                 <button
                   onClick={handleSignOut}
@@ -211,7 +216,7 @@ export function AppHeader() {
                   onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,80,80,0.08)'}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
                 >
-                  Sign out
+                  {t('common.signOut')}
                 </button>
               </div>
             )}
@@ -235,7 +240,7 @@ export function AppHeader() {
               (e.currentTarget as HTMLElement).style.transform = 'none';
             }}
           >
-            Get Started
+            {t('common.getStarted')}
           </button>
         )}
       </div>

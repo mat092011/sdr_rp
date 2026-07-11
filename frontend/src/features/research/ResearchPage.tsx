@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { SignalCard } from './SignalCard';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
@@ -21,6 +22,7 @@ const INPUT_STYLE = {
 
 export function ResearchPage() {
   const { tenant, isDemo } = useTenant();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const campaignId = searchParams.get('campaignId') ?? undefined;
@@ -69,9 +71,9 @@ export function ResearchPage() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#f0f4ff]">Prospect Research</h1>
+          <h1 className="text-2xl font-bold text-[#f0f4ff]">{t('research.title')}</h1>
           <p className="text-sm text-[#85a8ff] mt-1">
-            Surface buying signals and outreach angles for any company.
+            {t('research.subtitle')}
           </p>
         </div>
 
@@ -90,9 +92,9 @@ export function ResearchPage() {
                   : '1px solid rgba(217, 119, 6, 0.3)',
               }}
             >
-              {researchesUsedToday}/{demoResearchLimit} researches used today
+              {t('demo.researchesUsed', { used: researchesUsedToday, limit: demoResearchLimit })}
             </div>
-            <p className="text-xs text-[#4d78ff] mt-1">Demo limit</p>
+            <p className="text-xs text-[#4d78ff] mt-1">{t('demo.demoLimit')}</p>
           </div>
         )}
       </div>
@@ -103,10 +105,10 @@ export function ResearchPage() {
           style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.3)' }}
         >
           <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
-            Campaign context active — {campaign.name}
+            {t('research.campaignContextActive', { name: campaign.name })}
           </p>
           <p className="text-sm text-[#b9cdff]">
-            Signals will be tailored to{campaign.context.productName ? ` selling ${campaign.context.productName}` : ' your campaign'}.
+            {t('research.campaignContextDesc', { product: campaign.context.productName ? t('research.sellingProduct', { product: campaign.context.productName }) : t('research.yourCampaign') })}
           </p>
         </div>
       )}
@@ -117,27 +119,27 @@ export function ResearchPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-                Company name <span className="text-red-400">*</span>
+                {t('research.companyName')} <span className="text-red-400">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
-                placeholder="Acme Corp"
+                placeholder={t('research.companyPlaceholder')}
                 className="w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
                 style={INPUT_STYLE}
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-[#85a8ff] mb-1">
-                Prospect LinkedIn URL <span className="text-[#3a5299] font-normal">(optional)</span>
+                {t('research.linkedinUrl')} <span className="text-[#3a5299] font-normal">{t('train.optional')}</span>
               </label>
               <input
                 type="url"
                 value={prospectUrl}
                 onChange={(e) => setProspectUrl(e.target.value)}
-                placeholder="https://linkedin.com/in/..."
+                placeholder={t('research.linkedinPlaceholder')}
                 className="w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0033e6] placeholder-[#3a5299]"
                 style={INPUT_STYLE}
               />
@@ -165,14 +167,14 @@ export function ResearchPage() {
             {researchMutation.isPending ? (
               <>
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Researching...
+                {t('research.researching')}
               </>
             ) : (
               <>
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
-                Research Company
+                {t('research.researchCompany')}
               </>
             )}
           </button>
@@ -212,7 +214,7 @@ export function ResearchPage() {
                 style={{ background: 'rgba(0, 51, 230, 0.12)', border: '1px solid rgba(0, 51, 230, 0.25)' }}
               >
                 <p className="text-xs font-semibold text-[#85a8ff] uppercase tracking-wide mb-1">
-                  Recommended angle
+                  {t('research.recommendedAngle')}
                 </p>
                 <p className="text-sm text-[#b9cdff]">{result.outreachAngle}</p>
               </div>
@@ -224,7 +226,7 @@ export function ResearchPage() {
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold text-[#f0f4ff]">
-                  {result.signals.length} buying signal{result.signals.length !== 1 ? 's' : ''} found
+                  {t('research.signalsFound', { count: result.signals.length })}
                 </h3>
               </div>
               <div className="space-y-3">
@@ -238,7 +240,7 @@ export function ResearchPage() {
               className="text-center py-8 text-sm text-[#4d78ff] rounded-xl"
               style={CARD_STYLE}
             >
-              No buying signals found for this company.
+              {t('research.noSignals')}
             </div>
           )}
         </div>
@@ -255,7 +257,7 @@ export function ResearchPage() {
           <svg className="w-8 h-8 text-[#4d78ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <p className="text-sm text-[#4d78ff]">Enter a company name above to surface buying signals</p>
+          <p className="text-sm text-[#4d78ff]">{t('research.placeholder')}</p>
         </div>
       )}
     </div>

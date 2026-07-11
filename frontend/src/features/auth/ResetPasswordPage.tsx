@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
 
 export function ResetPasswordPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -13,11 +15,11 @@ export function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirm) {
-      setError('Passwords do not match.');
+      setError(t('auth.invite.passwordsDontMatch'));
       return;
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+      setError(t('auth.invite.passwordTooShort'));
       return;
     }
     setError(null);
@@ -50,9 +52,9 @@ export function ResetPasswordPage() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 px-8 py-10">
-          <h1 className="text-2xl font-bold text-gray-900 text-center mb-1">Set new password</h1>
+          <h1 className="text-2xl font-bold text-gray-900 text-center mb-1">{t('auth.reset.title')}</h1>
           <p className="text-sm text-gray-500 text-center mb-8">
-            Choose a strong password for your account.
+            {t('auth.reset.subtitle')}
           </p>
 
           {ready && (
@@ -64,7 +66,7 @@ export function ResetPasswordPage() {
               )}
               <div>
                 <label htmlFor="new-password" className="block text-sm font-medium text-gray-700 mb-1">
-                  New password
+                  {t('auth.reset.newPassword')}
                 </label>
                 <input
                   id="new-password"
@@ -73,13 +75,13 @@ export function ResetPasswordPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Min. 8 characters"
+                  placeholder={t('auth.reset.newPlaceholder')}
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>
               <div>
                 <label htmlFor="confirm-password" className="block text-sm font-medium text-gray-700 mb-1">
-                  Confirm password
+                  {t('auth.reset.confirmPassword')}
                 </label>
                 <input
                   id="confirm-password"
@@ -88,7 +90,7 @@ export function ResetPasswordPage() {
                   required
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
-                  placeholder="Repeat your new password"
+                  placeholder={t('auth.reset.confirmPlaceholder')}
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>
@@ -97,7 +99,7 @@ export function ResetPasswordPage() {
                 disabled={isLoading}
                 className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors"
               >
-                {isLoading ? 'Saving…' : 'Save new password'}
+                {isLoading ? t('auth.reset.savingNew') : t('auth.reset.saveNew')}
               </button>
             </form>
           )}

@@ -1,21 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { reportsApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../../api/queryDefaults';
 import type { CallReport, CallType, CoachingReport } from '../../../types';
 
 // ─── Call History (for stats tab) ────────────────────────────────────────────
-
-export const CALL_TYPE_LABELS: Record<CallType, string> = {
-  cold_call: 'Cold Call',
-  discovery: 'Discovery',
-  demo: 'Product Demo',
-  objection_handling: 'Objection Handling',
-  closing: 'Closing',
-  negotiation: 'Negotiation',
-};
 
 export const GRADE_STYLES: Record<string, { bg: string; text: string; border: string }> = {
   A: { bg: 'rgba(34,197,94,0.15)', text: '#4ade80', border: 'rgba(34,197,94,0.35)' },
@@ -53,24 +45,19 @@ export function PillarBar({ label, score }: { label: string; score: number }) {
   );
 }
 
-const PILLAR_LABELS: Record<string, string> = {
-  hook: 'Hook', permissionToTalk: 'Permission to Talk', qualification: 'Qualification',
-  valueTeaser: 'Value Teaser', nextStepBooking: 'Next Step',
-  questionQuality: 'Question Quality', activeListening: 'Active Listening',
-  painUncovering: 'Pain Uncovering', stakeholderMapping: 'Stakeholder Mapping', nextSteps: 'Next Steps',
-  personalization: 'Personalization', storytelling: 'Storytelling', featureBenefit: 'Feature → Benefit',
-  handlingQuestions: 'Handling Questions', callToAction: 'Call to Action',
-  trialClose: 'Trial Close', urgency: 'Urgency', objectionHandling: 'Objection Handling',
-  valueReaffirmation: 'Value Reaffirmation', commitment: 'Commitment',
-  anchoring: 'Anchoring', concessionManagement: 'Concessions', valueVsPrice: 'Value vs Price',
-  walkAwayDiscipline: 'Walk-Away Discipline', dealStructure: 'Deal Structure',
-  listensFirst: 'Listens First', acknowledgment: 'Acknowledgment', reframe: 'Reframe',
-  evidence: 'Evidence', moveForward: 'Move Forward',
-};
+const PILLAR_KEYS = [
+  'hook', 'permissionToTalk', 'qualification', 'valueTeaser', 'nextStepBooking',
+  'questionQuality', 'activeListening', 'painUncovering', 'stakeholderMapping', 'nextSteps',
+  'personalization', 'storytelling', 'featureBenefit', 'handlingQuestions', 'callToAction',
+  'trialClose', 'urgency', 'objectionHandling', 'valueReaffirmation', 'commitment',
+  'anchoring', 'concessionManagement', 'valueVsPrice', 'walkAwayDiscipline', 'dealStructure',
+  'listensFirst', 'acknowledgment', 'reframe', 'evidence', 'moveForward',
+];
 
 export function ReportDetail({ report }: { report: CoachingReport }) {
+  const { t } = useTranslation();
   const pillars = Object.entries(report.pillars).map(([key, data]) => ({
-    label: PILLAR_LABELS[key] ?? key,
+    label: PILLAR_KEYS.includes(key) ? t(`report.pillar.${key}`) : key,
     score: data.score,
     feedback: data.feedback,
   }));
@@ -78,7 +65,7 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
     <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgba(77,120,255,0.12)' }}>
       <p className="text-sm leading-relaxed" style={{ color: '#b9cdff' }}>{report.summary}</p>
       <div className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#85a8ff' }}>Pillar Scores</p>
+        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#85a8ff' }}>{t('report.pillarScores')}</p>
         {pillars.map((p) => (
           <div key={p.label}>
             <PillarBar label={p.label} score={p.score} />
@@ -88,18 +75,18 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.2)' }}>
-          <p className="text-xs font-semibold text-green-400">Best Moment</p>
+          <p className="text-xs font-semibold text-green-400">{t('report.bestMoment')}</p>
           <p className="text-xs italic" style={{ color: '#b9cdff' }}>"{report.bestMoment.quote}"</p>
           <p className="text-xs" style={{ color: '#85a8ff' }}>{report.bestMoment.why}</p>
         </div>
         <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)' }}>
-          <p className="text-xs font-semibold text-red-400">Worst Moment</p>
+          <p className="text-xs font-semibold text-red-400">{t('report.worstMoment')}</p>
           <p className="text-xs italic" style={{ color: '#b9cdff' }}>"{report.worstMoment.quote}"</p>
           <p className="text-xs" style={{ color: '#85a8ff' }}>{report.worstMoment.why}</p>
         </div>
       </div>
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#85a8ff' }}>Top Improvements</p>
+        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#85a8ff' }}>{t('report.topImprovements')}</p>
         {report.topImprovements.map((item, i) => (
           <div key={i} className="flex gap-2 text-sm" style={{ color: '#b9cdff' }}>
             <span className="font-bold flex-shrink-0" style={{ color: '#4d78ff' }}>{i + 1}.</span>
@@ -108,7 +95,7 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
         ))}
       </div>
       <div className="rounded-xl p-3" style={{ background: 'rgba(77,120,255,0.08)', border: '1px solid rgba(77,120,255,0.2)' }}>
-        <p className="text-xs font-semibold mb-1" style={{ color: '#85a8ff' }}>Next Drill: {report.nextDrill.name}</p>
+        <p className="text-xs font-semibold mb-1" style={{ color: '#85a8ff' }}>{t('report.nextDrillLabel', { name: report.nextDrill.name })}</p>
         <p className="text-xs" style={{ color: '#b9cdff' }}>{report.nextDrill.description}</p>
       </div>
     </div>
@@ -118,10 +105,12 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
 export function HistoryCard({ report: r }: { report: CallReport }) {
   const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
-  const date = new Date(r.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const time = new Date(r.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language?.startsWith('de') ? 'de-DE' : 'en-US';
+  const date = new Date(r.createdAt).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+  const time = new Date(r.createdAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const turns = r.transcript?.length ?? 0;
-  const callLabel = CALL_TYPE_LABELS[r.callType as CallType] ?? r.callType;
+  const callLabel = t(`callType.${r.callType as CallType}`, { defaultValue: r.callType });
 
   return (
     <div
@@ -139,9 +128,9 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
           </div>
           <div className="flex items-center gap-3 mt-0.5 flex-wrap">
             <span className="text-xs" style={{ color: '#4d78ff' }}>{date} · {time}</span>
-            <span className="text-xs" style={{ color: '#4d78ff' }}>{turns} turns</span>
+            <span className="text-xs" style={{ color: '#4d78ff' }}>{t('dashboard.history.turns', { count: turns })}</span>
             <span className="text-xs" style={{ color: '#85a8ff' }}>
-              Warmth: <span className="font-semibold" style={{ color: r.warmthFinal >= 7 ? '#4ade80' : r.warmthFinal >= 4 ? '#fbbf24' : '#f87171' }}>
+              {t('dashboard.history.warmth')} <span className="font-semibold" style={{ color: r.warmthFinal >= 7 ? '#4ade80' : r.warmthFinal >= 4 ? '#fbbf24' : '#f87171' }}>
                 {Number(r.warmthFinal).toFixed(1)}/10
               </span>
             </span>
@@ -153,14 +142,14 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
             style={{ border: '1px solid rgba(77,120,255,0.2)', background: 'rgba(77,120,255,0.06)', color: '#85a8ff' }}
           >
-            Practice
+            {t('dashboard.history.practice')}
           </button>
           <button
             onClick={() => setExpanded((v) => !v)}
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"
             style={{ background: expanded ? 'rgba(0,51,230,0.2)' : 'rgba(0,51,230,0.12)', border: '1px solid rgba(0,120,255,0.3)', color: '#f0f4ff' }}
           >
-            {expanded ? 'Hide' : 'View report'}
+            {expanded ? t('dashboard.history.hide') : t('dashboard.history.viewReport')}
           </button>
         </div>
       </div>
@@ -172,6 +161,7 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
 export function CallHistorySection({ limit = 10 }: { limit?: number }) {
   const [page, setPage] = useState(1);
   const LIMIT = limit;
+  const { t } = useTranslation();
   const { data, isLoading, error } = useQuery({
     queryKey: qk.callReports(page),
     queryFn: () => reportsApi.getAll({ page, limit: LIMIT }),
@@ -191,7 +181,7 @@ export function CallHistorySection({ limit = 10 }: { limit?: number }) {
   if (error) {
     return (
       <div className="rounded-xl px-4 py-3 text-sm text-red-300" style={{ background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.25)' }}>
-        Failed to load call history
+        {t('dashboard.history.loadFailed')}
       </div>
     );
   }
@@ -207,13 +197,13 @@ export function CallHistorySection({ limit = 10 }: { limit?: number }) {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
         </div>
-        <p className="text-sm" style={{ color: '#85a8ff' }}>No calls yet</p>
+        <p className="text-sm" style={{ color: '#85a8ff' }}>{t('dashboard.history.noCalls')}</p>
         <button
           onClick={() => window.location.href = '/train'}
           className="text-xs transition-colors"
           style={{ color: '#4d78ff' }}
         >
-          Start a call to get coaching feedback →
+          {t('dashboard.history.startCall')}
         </button>
       </div>
     );
@@ -230,7 +220,7 @@ export function CallHistorySection({ limit = 10 }: { limit?: number }) {
             className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 transition-colors"
             style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
           >
-            ← Prev
+            {t('common.prev')}
           </button>
           <span className="text-xs" style={{ color: '#4d78ff' }}>{page} / {totalPages}</span>
           <button
@@ -239,7 +229,7 @@ export function CallHistorySection({ limit = 10 }: { limit?: number }) {
             className="px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 transition-colors"
             style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
           >
-            Next →
+            {t('common.next')}
           </button>
         </div>
       )}

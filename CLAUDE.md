@@ -1,4 +1,8 @@
-# CLAUDE.md — AI Sales Platform (Multi-Tenant)
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# AI Sales Platform (Multi-Tenant)
 
 ## Project Overview
 
@@ -33,7 +37,8 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Frontend | React 19, TypeScript, Vite, TailwindCSS | Same stack as prototype |
+| Frontend | React 19, TypeScript, Vite, TailwindCSS | |
+| State | Zustand (global) + TanStack React Query (server) | Query cache is tiered |
 | Gateway | Node.js 22+, Fastify 5, TypeScript | REST + streaming support |
 | Auth | Supabase Auth | JWT, email/password + magic link |
 | Database | Supabase PostgreSQL | RLS enforced everywhere |
@@ -49,38 +54,48 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │   ├── src/
 │   │   ├── api/               # Gateway API client (typed)
 │   │   ├── components/        # Shared UI components
+│   │   ├── contexts/          # React contexts (tenant, auth)
+│   │   ├── store/             # Zustand global state stores
 │   │   ├── features/          # Feature modules
 │   │   │   ├── auth/
+│   │   │   ├── dashboard/
 │   │   │   ├── generate/      # Cold email generation
 │   │   │   ├── research/      # Prospect research
 │   │   │   ├── train/         # Call simulator
 │   │   │   ├── report/        # Post-call coaching
+│   │   │   ├── campaigns/     # Campaign management
 │   │   │   └── admin/         # Tenant + super-admin dashboards
-│   │   ├── hooks/             # Shared React hooks
 │   │   ├── lib/               # Supabase client, utils
 │   │   └── types/             # Shared TypeScript types
 │   └── vite.config.ts
 │
 ├── gateway/                   # Fastify API Gateway
 │   ├── src/
-│   │   ├── plugins/           # Fastify plugins (auth, cors, rate-limit)
+│   │   ├── plugins/           # Fastify plugins (auth, tenant, demo, guards)
 │   │   ├── routes/
-│   │   │   ├── ai/            # /ai/generate, /ai/research, /ai/chat, /ai/tts, /ai/stt
+│   │   │   ├── ai/            # /ai/generate-emails, /ai/research, /ai/chat,
+│   │   │   │                  # /ai/coach, /ai/sequences, /ai/campaign-chat,
+│   │   │   │                  # /ai/tts, /ai/transcribe
 │   │   │   ├── tenants/       # Tenant CRUD (super-admin)
-│   │   │   ├── users/         # User management within tenant
+│   │   │   ├── campaigns/     # Campaign CRUD
+│   │   │   ├── reports/       # Call report retrieval
+│   │   │   ├── train-prompts/ # Prompt management (super-admin + owner)
 │   │   │   └── usage/         # Usage reporting endpoints
 │   │   ├── services/
-│   │   │   ├── ai.service.ts  # Multi-provider AI abstraction
-│   │   │   ├── usage.service.ts # Token/request tracking
-│   │   │   └── tenant.service.ts
+│   │   │   ├── ai.service.ts          # Multi-provider AI abstraction
+│   │   │   ├── usage.service.ts       # Token/request tracking
+│   │   │   ├── tenant.service.ts
+│   │   │   ├── campaign.service.ts
+│   │   │   ├── train-prompts.service.ts
+│   │   │   └── encryption.ts          # AES-256-GCM for tenant AI keys
 │   │   └── types/
 │   └── tsconfig.json
 │
 ├── supabase/
-│   ├── migrations/            # SQL migration files
+│   ├── migrations/            # SQL migration files (0001–0014)
 │   └── seed.sql               # Dev seed data
 │
-└── CLAUDE.md
+└── compose.yml                # Docker Compose for local Supabase
 ```
 
 ## Database Schema
@@ -98,7 +113,7 @@ tenants (
   demo_expires_at timestamptz, -- null = unlimited
   max_users int DEFAULT 5,
   ai_provider text,           -- 'openai' | 'gemini' | 'anthropic'
-  settings jsonb,             -- theme, feature flags, etc.
+  settings jsonb,             -- theme, feature flags, demo limits overrides
   created_at timestamptz
 )
 
@@ -125,7 +140,7 @@ usage_events (
   tokens_out int DEFAULT 0,
   ai_provider text,
   ai_model text,
-  metadata jsonb,             -- email framework, call type, signal count, etc.
+  metadata jsonb,
   created_at timestamptz
 )
 
@@ -142,7 +157,7 @@ usage_daily (
   PRIMARY KEY (tenant_id, date)
 )
 
--- Tenant AI provider keys (encrypted at rest)
+-- Tenant AI provider keys (AES-256-GCM encrypted at rest)
 tenant_ai_keys (
   id uuid PK,
   tenant_id uuid FK tenants UNIQUE,
@@ -150,6 +165,32 @@ tenant_ai_keys (
   gemini_key_enc text,
   anthropic_key_enc text,
   updated_at timestamptz
+)
+
+-- Call reports from training sessions
+call_reports (
+  id uuid PK,
+  tenant_id uuid FK tenants,
+  user_id uuid FK users,
+  ...                         -- coaching feedback, scores, transcript refs
+  created_at timestamptz
+)
+
+-- AI prompts for call simulator (managed at runtime)
+train_prompts (
+  id uuid PK,
+  tenant_id uuid,             -- NULL = global default
+  key text,                   -- see PROMPT_KEYS in train-prompts.service.ts
+  content text,
+  updated_at timestamptz
+)
+
+-- Campaigns
+campaigns (
+  id uuid PK,
+  tenant_id uuid FK tenants,
+  ...
+  created_at timestamptz
 )
 ```
 
@@ -191,6 +232,8 @@ Every request (except `/health`) passes through two `onRequest` hooks in order:
 1. **`authPlugin`** — Verifies the JWT via JWKS fetched from `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` (using `jose`), then looks up the user row and attaches `request.user: UserContext`.
 2. **`tenantPlugin`** — Fetches the tenant row for `request.user.tenantId`, merges `demoLimits` from `settings` JSON with `DEFAULT_DEMO_LIMITS`, and attaches `request.tenant: TenantContext`.
 
+A global rate limit of 100 req/min per IP is applied before any route handler via `@fastify/rate-limit`. Demo limits are enforced per-feature via `enforceDemoLimit()` from `demo.plugin.ts`.
+
 Route-level guards in `plugins/guards.ts`:
 - `requireRole(minRole)` — uses a numeric hierarchy: `superadmin(4) > owner(3) > admin(2) > user(1)`
 - `requireSameTenant()` — `request.params.id` must match user's `tenantId`; superadmin bypasses
@@ -202,7 +245,7 @@ Every AI route handler calls `usageService.track()` after a successful AI respon
 ### AI Abstraction
 `ai.service.ts` exposes `chatComplete`, `transcribe`, and `textToSpeech`.
 
-- **Key resolution**: checks `tenant_ai_keys` table first (decrypting with `ENCRYPTION_KEY`), falls back to platform env vars
+- **Key resolution**: checks `tenant_ai_keys` table first (decrypting with `ENCRYPTION_KEY` via `encryption.ts`), falls back to platform env vars
 - **Current model defaults**: `gpt-4o-mini` (OpenAI), `claude-sonnet-4-6` (Anthropic), `gemini-1.5-flash` (Gemini)
 - STT (`/ai/transcribe`) and TTS (`/ai/tts`) always use OpenAI regardless of the tenant's configured provider
 
@@ -230,6 +273,14 @@ All gateway calls go through `src/api/gateway.ts` — a typed fetch wrapper that
 - Attaches Supabase session JWT automatically
 - Handles 401 → triggers re-auth
 - Handles 403 demo limit → shows upgrade modal
+
+### State Management
+- **Zustand** (`store/`) — global client-side state (UI, session flags)
+- **TanStack React Query** — all server state; use the three cache presets from `src/api/queryDefaults.ts`:
+  - `STATIC_QUERY` — rarely-changing data (tenant list, train prompt globals, AI key status); 5 min stale, no background refetch
+  - `USER_CONTENT_QUERY` — user-facing content (campaigns, reports, dashboard usage); 60 s stale, keeps previous data during pagination
+  - `ADMIN_LIVE_QUERY` — admin live panels (users, usage); always revalidates on mount/focus
+- **Query keys** — always use the `qk` object from `src/api/queryKeys.ts`; never write inline string arrays
 
 ### Feature Flags
 Read from `tenant.settings.features` object. Check with `useTenantFeatures()` hook before rendering premium UI.
@@ -278,10 +329,19 @@ npm run supabase:start
 npm run supabase:reset        # applies all migrations + seed
 npm run supabase:status
 
+# Testing (frontend only — Vitest)
+npm run test -w frontend                                    # run all tests once
+npm run test:watch -w frontend                              # watch mode
+npx vitest run src/path/to/file.test.ts -w frontend        # single test file
+
 # Quality (runs both workspaces)
 npm run lint
 npm run typecheck
 npm run build
+
+# Formatting (per workspace)
+npm run format -w gateway
+npm run format -w frontend
 ```
 
 ## Key Decisions
@@ -295,10 +355,10 @@ npm run build
 
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+When `graphify-out/` exists, it contains a knowledge graph with god nodes, community structure, and cross-file relationships.
 
-Rules:
-- ALWAYS read graphify-out/GRAPH_REPORT.md before reading any source files, running grep/glob searches, or answering codebase questions. The graph is your primary map of the codebase.
-- IF graphify-out/wiki/index.md EXISTS, navigate it instead of reading raw files
-- For cross-module "how does X relate to Y" questions, prefer `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"` over grep — these traverse the graph's EXTRACTED + INFERRED edges instead of scanning files
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+Rules (only apply if `graphify-out/` is present):
+- Read `graphify-out/GRAPH_REPORT.md` before reading source files or running searches — it is the primary codebase map
+- If `graphify-out/wiki/index.md` exists, navigate it instead of reading raw files
+- For cross-module "how does X relate to Y" questions, prefer `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"` over grep
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost)

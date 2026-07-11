@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { usageApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
@@ -19,19 +20,12 @@ const CARD_BG = {
   WebkitBackdropFilter: 'blur(16px)',
 };
 
-const CALL_TYPES: { id: CallType; label: string }[] = [
-  { id: 'cold_call', label: 'Cold Call' },
-  { id: 'discovery', label: 'Discovery' },
-  { id: 'demo', label: 'Product Demo' },
-  { id: 'closing', label: 'Closing' },
-  { id: 'negotiation', label: 'Negotiation' },
-  { id: 'objection_handling', label: 'Objection Handling' },
-];
+const CALL_TYPE_IDS: CallType[] = ['cold_call', 'discovery', 'demo', 'closing', 'negotiation', 'objection_handling'];
 
-const DIFFICULTIES: { id: Difficulty; label: string; color: string; active: string; border: string; activeBorder: string; text: string }[] = [
-  { id: 1, label: 'Warm', color: 'rgba(34,197,94,0.1)', active: 'rgba(34,197,94,0.22)', border: '1px solid rgba(34,197,94,0.2)', activeBorder: '1px solid rgba(34,197,94,0.55)', text: '#4ade80' },
-  { id: 2, label: 'Realistic', color: 'rgba(234,179,8,0.1)', active: 'rgba(234,179,8,0.22)', border: '1px solid rgba(234,179,8,0.2)', activeBorder: '1px solid rgba(234,179,8,0.55)', text: '#fbbf24' },
-  { id: 3, label: 'Brutal', color: 'rgba(239,68,68,0.1)', active: 'rgba(239,68,68,0.22)', border: '1px solid rgba(239,68,68,0.2)', activeBorder: '1px solid rgba(239,68,68,0.55)', text: '#f87171' },
+const DIFFICULTIES: { id: Difficulty; labelKey: string; color: string; active: string; border: string; activeBorder: string; text: string }[] = [
+  { id: 1, labelKey: 'difficulty.warm.label', color: 'rgba(34,197,94,0.1)', active: 'rgba(34,197,94,0.22)', border: '1px solid rgba(34,197,94,0.2)', activeBorder: '1px solid rgba(34,197,94,0.55)', text: '#4ade80' },
+  { id: 2, labelKey: 'difficulty.realistic.label', color: 'rgba(234,179,8,0.1)', active: 'rgba(234,179,8,0.22)', border: '1px solid rgba(234,179,8,0.2)', activeBorder: '1px solid rgba(234,179,8,0.55)', text: '#fbbf24' },
+  { id: 3, labelKey: 'difficulty.brutal.label', color: 'rgba(239,68,68,0.1)', active: 'rgba(239,68,68,0.22)', border: '1px solid rgba(239,68,68,0.2)', activeBorder: '1px solid rgba(239,68,68,0.55)', text: '#f87171' },
 ];
 
 function sumField(rows: UsageDaily[], field: keyof UsageDaily): number {
@@ -47,6 +41,7 @@ function lastN(rows: UsageDaily[], n: number): UsageDaily[] {
 export function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [callType, setCallType] = useState<CallType>('cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
@@ -68,7 +63,7 @@ export function DashboardPage() {
   const weeklyProgress = sumField(lastN(last30, 7), 'callsCompleted');
   const monthlyProgress = sumField(last30, 'callsCompleted');
 
-  const firstName = (user?.user_metadata?.full_name as string | undefined)?.split(' ')[0] ?? 'there';
+  const firstName = (user?.user_metadata?.full_name as string | undefined)?.split(' ')[0] ?? t('dashboard.there');
 
   const handleStartCall = () => {
     navigate('/train', { state: { callType, difficulty } });
@@ -80,39 +75,39 @@ export function DashboardPage() {
 
         {/* Greeting */}
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: '#f0f4ff' }}>Hey, {firstName}</h1>
-          <p className="text-sm mt-0.5" style={{ color: '#85a8ff' }}>Pick a call type and start training.</p>
+          <h1 className="text-2xl font-bold" style={{ color: '#f0f4ff' }}>{t('dashboard.greeting', { name: firstName })}</h1>
+          <p className="text-sm mt-0.5" style={{ color: '#85a8ff' }}>{t('dashboard.subtitle')}</p>
         </div>
 
         {/* ── Train Hero ─────────────────────────────────────────────────── */}
         <section className="rounded-2xl p-6 space-y-5" style={CARD_BG}>
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>Call Simulator</h2>
+            <h2 className="text-base font-semibold" style={{ color: '#f0f4ff' }}>{t('dashboard.callSimulator')}</h2>
             <span
               className="text-xs px-2.5 py-1 rounded-full font-medium"
               style={{ background: 'rgba(0,51,230,0.18)', border: '1px solid rgba(0,120,255,0.3)', color: '#85a8ff' }}
             >
-              AI-powered
+              {t('dashboard.aiPowered')}
             </span>
           </div>
 
           {/* Call type */}
           <div>
-            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>Call type</p>
+            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>{t('dashboard.callType')}</p>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {CALL_TYPES.map((ct) => (
+              {CALL_TYPE_IDS.map((id) => (
                 <button
-                  key={ct.id}
+                  key={id}
                   type="button"
-                  onClick={() => setCallType(ct.id)}
+                  onClick={() => setCallType(id)}
                   className="py-2 px-2 rounded-lg text-xs font-medium transition-all text-center"
                   style={{
-                    background: callType === ct.id ? 'rgba(0,51,230,0.22)' : 'rgba(3,11,26,0.5)',
-                    border: callType === ct.id ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgba(77,120,255,0.15)',
-                    color: callType === ct.id ? '#f0f4ff' : '#85a8ff',
+                    background: callType === id ? 'rgba(0,51,230,0.22)' : 'rgba(3,11,26,0.5)',
+                    border: callType === id ? '1px solid rgba(0,120,255,0.5)' : '1px solid rgba(77,120,255,0.15)',
+                    color: callType === id ? '#f0f4ff' : '#85a8ff',
                   }}
                 >
-                  {ct.label}
+                  {t(`callType.${id}`)}
                 </button>
               ))}
             </div>
@@ -120,7 +115,7 @@ export function DashboardPage() {
 
           {/* Difficulty */}
           <div>
-            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>Prospect difficulty</p>
+            <p className="text-xs font-medium mb-2" style={{ color: '#85a8ff' }}>{t('dashboard.prospectDifficulty')}</p>
             <div className="grid grid-cols-3 gap-2">
               {DIFFICULTIES.map((d) => (
                 <button
@@ -134,7 +129,7 @@ export function DashboardPage() {
                     color: difficulty === d.id ? '#f0f4ff' : d.text,
                   }}
                 >
-                  {d.label}
+                  {t(d.labelKey)}
                 </button>
               ))}
             </div>
@@ -149,7 +144,7 @@ export function DashboardPage() {
               boxShadow: '0 4px 24px rgba(0,51,230,0.4)',
             }}
           >
-            Start Training →
+            {t('dashboard.startTraining')}
           </button>
         </section>
 
@@ -159,30 +154,30 @@ export function DashboardPage() {
           {/* Goals */}
           <section className="rounded-2xl p-5 space-y-4" style={CARD_BG}>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>Goals</h2>
+              <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('dashboard.goals')}</h2>
               <button
                 onClick={() => setGoalModalOpen(true)}
                 className="text-xs px-2.5 py-1 rounded-lg transition-colors"
                 style={{ background: 'rgba(77,120,255,0.1)', border: '1px solid rgba(77,120,255,0.2)', color: '#85a8ff' }}
               >
-                Edit
+                {t('common.edit')}
               </button>
             </div>
             <div className="flex items-center justify-around">
-              <CircleGoalMeter label="Daily" current={dailyProgress} target={goals.daily} />
-              <CircleGoalMeter label="Weekly" current={weeklyProgress} target={goals.weekly} />
-              <CircleGoalMeter label="Monthly" current={monthlyProgress} target={goals.monthly} />
+              <CircleGoalMeter label={t('dashboard.daily')} current={dailyProgress} target={goals.daily} />
+              <CircleGoalMeter label={t('dashboard.weekly')} current={weeklyProgress} target={goals.weekly} />
+              <CircleGoalMeter label={t('dashboard.monthly')} current={monthlyProgress} target={goals.monthly} />
             </div>
           </section>
 
           {/* Quick links */}
           <section className="rounded-2xl p-5 space-y-3" style={CARD_BG}>
-            <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>Other tools</h2>
+            <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('dashboard.otherTools')}</h2>
             <div className="space-y-2">
               {[
-                { to: '/generate', label: 'Generate Email', desc: 'AI-written cold emails' },
-                { to: '/campaigns', label: 'Campaigns', desc: 'Manage your campaigns' },
-                { to: '/research', label: 'Research', desc: 'Prospect intelligence' },
+                { to: '/generate', label: t('dashboard.generateEmail'), desc: t('dashboard.generateEmailDesc') },
+                { to: '/campaigns', label: t('dashboard.campaigns'), desc: t('dashboard.campaignsDesc') },
+                { to: '/research', label: t('dashboard.research'), desc: t('dashboard.researchDesc') },
               ].map((item) => (
                 <button
                   key={item.to}
@@ -203,7 +198,7 @@ export function DashboardPage() {
 
         {/* ── Call History ──────────────────────────────────────────────── */}
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>Recent calls</h2>
+          <h2 className="text-sm font-semibold" style={{ color: '#f0f4ff' }}>{t('dashboard.recentCalls')}</h2>
           <CallHistorySection limit={5} />
         </section>
 
