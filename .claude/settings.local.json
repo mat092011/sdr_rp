@@ -60,7 +60,9 @@
       "Bash(grep -E \"\\\\.ts$\")",
       "Bash(rtk wc *)",
       "Bash(rtk npm *)",
-      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")"
+      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")",
+      "Skill(agent-browser)",
+      "Bash(npm i *)"
     ]
   },
   "enabledPlugins": {}
