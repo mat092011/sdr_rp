@@ -17,6 +17,7 @@ export function AcceptInvitePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionState, setSessionState] = useState<SessionState>('pending');
+  const [invalidKey, setInvalidKey] = useState<'invalidLink' | 'alreadyUsed'>('invalidLink');
 
   useEffect(() => {
     let cancelled = false;
@@ -29,12 +30,20 @@ export function AcceptInvitePage() {
       const tokenType = capturedAuthParams.type;
 
       if (!accessToken || !refreshToken || tokenType !== 'invite') {
-        if (!cancelled) setSessionState('invalid');
+        // A consumed/expired one-time link redirects with an error_code
+        // (e.g. otp_expired) instead of tokens — show a precise message then.
+        if (!cancelled) {
+          setInvalidKey(capturedAuthParams.error_code ? 'alreadyUsed' : 'invalidLink');
+          setSessionState('invalid');
+        }
         return;
       }
 
-      await supabase.auth.signOut({ scope: 'local' });
-
+      // Bind the invite tokens as the current session. setSession replaces any
+      // pre-existing session, so the password is always set on the invitee's own
+      // account (BUG-002). Do NOT signOut first: signOut posts /logout and would
+      // revoke the invite session that detectSessionInUrl already adopted, making
+      // the following /user call fail with "Session not found".
       const { error: setErr } = await supabase.auth.setSession({
         access_token: accessToken,
         refresh_token: refreshToken,
@@ -42,6 +51,7 @@ export function AcceptInvitePage() {
 
       if (cancelled) return;
       if (setErr) {
+        setInvalidKey('invalidLink');
         setSessionState('invalid');
         return;
       }
@@ -109,7 +119,7 @@ export function AcceptInvitePage() {
 
           {sessionState === 'invalid' && (
             <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-              {t('invite.errors.invalidLink')}
+              {t(`invite.errors.${invalidKey}`)}
             </div>
           )}
 

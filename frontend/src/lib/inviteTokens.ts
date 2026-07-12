@@ -7,6 +7,11 @@ export interface AuthHashParams {
   access_token?: string;
   refresh_token?: string;
   type?: string;
+  // When a one-time link is already consumed or expired, Supabase redirects
+  // with these instead of tokens (e.g. error_code=otp_expired).
+  error?: string;
+  error_code?: string;
+  error_description?: string;
 }
 
 export function parseHash(hash: string): Record<string, string> {
@@ -28,4 +33,7 @@ export function captureAuthHashParams(): void {
   capturedAuthParams.access_token = params.access_token;
   capturedAuthParams.refresh_token = params.refresh_token;
   capturedAuthParams.type = params.type;
+  capturedAuthParams.error = params.error;
+  capturedAuthParams.error_code = params.error_code;
+  capturedAuthParams.error_description = params.error_description;
 }
