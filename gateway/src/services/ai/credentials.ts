@@ -23,6 +23,21 @@ function platformCredentials(provider: AiProviderId): AiProviderCredentials | nu
   return apiKey ? { apiKey, baseUrl: config.AI_OPENAI_COMPATIBLE_BASE_URL } : null;
 }
 
+// Whether a super-admin has opted this tenant into using the shared platform key
+// as a fallback when it has no key of its own (settings.features.usePlatformAiKey).
+async function tenantAllowsPlatformKey(tenantId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from('tenants')
+    .select('settings')
+    .eq('id', tenantId)
+    .maybeSingle<{ settings: { features?: Record<string, boolean> } | null }>();
+  if (error) {
+    logger.error({ err: error }, 'tenant platform-key flag lookup failed');
+    return false;
+  }
+  return data?.settings?.features?.usePlatformAiKey === true;
+}
+
 export async function resolveProviderCredentials(tenantId: string, provider: AiProviderId): Promise<AiProviderCredentials> {
   const cacheKey = `${tenantId}:${provider}`;
   const cached = cache.get(cacheKey);
@@ -47,7 +62,9 @@ export async function resolveProviderCredentials(tenantId: string, provider: AiP
       logger.warn({ provider }, 'failed to decrypt tenant AI provider credential');
     }
   }
-  credentials ??= platformCredentials(provider);
+  if (!credentials && (await tenantAllowsPlatformKey(tenantId))) {
+    credentials = platformCredentials(provider);
+  }
   if (!credentials) {
     throw new AiProviderError('AI_PROVIDER_NOT_CONFIGURED', `No ${provider} credential is configured for this tenant.`, provider);
   }

@@ -176,6 +176,12 @@ export const tenantApi = {
       body: JSON.stringify(data),
     }),
 
+  setPlatformKeySharing: (tenantId: string, enabled: boolean) =>
+    gatewayFetch<Tenant>(`/tenants/${tenantId}/platform-key`, {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+    }),
+
   delete: (id: string) => gatewayFetch<void>(`/tenants/${id}`, { method: 'DELETE' }),
 
   getUsers: (tenantId: string) => gatewayFetch<User[]>(`/tenants/${tenantId}/users`),
