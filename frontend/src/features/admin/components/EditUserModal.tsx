@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { tenantApi } from '../../../api/gateway';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { tenantApi, userApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
+import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { useFormMutation } from '../../../hooks/useFormMutation';
 import { Modal, TextInput, Select, FormError } from '../../../components/ui';
 import { btnPrimary, btnSecondary, inputClass } from '../../../lib/styles';
@@ -14,12 +15,16 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
   const [isActive, setIsActive] = useState(user.isActive);
   const [aboutMe, setAboutMe] = useState('');
 
+  // A user cannot change their own role or deactivate themselves (enforced server-side too).
+  const { data: me } = useQuery({ queryKey: qk.me, queryFn: () => userApi.getMe(), ...STATIC_QUERY });
+  const isSelf = user.id === me?.id;
+
   const { mutate, isPending, errorMessage } = useFormMutation({
     mutationFn: () =>
       tenantApi.updateUser(tenantId, user.id, {
         fullName: fullName.trim() || undefined,
-        role,
-        isActive,
+        role: isSelf ? undefined : role,
+        isActive: isSelf ? undefined : isActive,
         aboutMe: aboutMe.trim() || null,
       }),
     onSuccess: () => {
@@ -41,7 +46,7 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
           <p className="text-xs text-content-muted/70 mt-1">Email changes must be done via Supabase Auth.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Select label="Role" value={role} onChange={(e) => setRole(e.target.value as User['role'])}>
+          <Select label="Role" value={role} disabled={isSelf} onChange={(e) => setRole(e.target.value as User['role'])}>
             <option value="user" style={{ background: 'rgb(var(--surface-page))' }}>User</option>
             <option value="admin" style={{ background: 'rgb(var(--surface-page))' }}>Admin</option>
             <option value="owner" style={{ background: 'rgb(var(--surface-page))' }}>Owner</option>
@@ -51,8 +56,9 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
             <label className="block text-sm font-medium text-content-muted mb-1">Status</label>
             <button
               type="button"
+              disabled={isSelf}
               onClick={() => setIsActive((v) => !v)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-colors"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               style={
                 isActive
                   ? { background: 'rgb(var(--ok-rgb) / 0.12)', borderColor: 'rgb(var(--ok-rgb) / 0.3)', color: 'rgb(var(--ok-text))' }
@@ -64,6 +70,9 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
             </button>
           </div>
         </div>
+        {isSelf && (
+          <p className="text-xs text-content-muted/70 -mt-2">You cannot change your own role or deactivate yourself.</p>
+        )}
         <div>
           <label className="block text-sm font-medium text-content-muted mb-1">About me</label>
           <textarea

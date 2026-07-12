@@ -75,6 +75,11 @@
     "body": "This workspace has been deactivated. Contact your administrator to restore access.",
     "signOut": "Sign out"
   },
+  "tenantUnassigned": {
+    "title": "Workspace no longer exists",
+    "body": "The workspace you belonged to has been removed. Ask a platform administrator to assign you to a new workspace.",
+    "signOut": "Sign out"
+  },
   "languages": {
     "en": "English",
     "ru": "Русский",

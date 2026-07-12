@@ -8,7 +8,7 @@ import type { UserRole } from '../types/index.js';
 
 interface CachedUser {
   id: string;
-  tenant_id: string;
+  tenant_id: string | null;
   email: string;
   role: string;
   is_active: boolean;

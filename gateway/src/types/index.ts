@@ -27,7 +27,10 @@ export interface CampaignEmail {
 
 export interface UserContext {
   id: string;
-  tenantId: string;
+  // null when the user's tenant was deleted (they are "unassigned"). The tenant
+  // plugin resolves super-admins to the platform tenant and rejects everyone
+  // else with TENANT_UNASSIGNED before route handlers run.
+  tenantId: string | null;
   email: string;
   role: UserRole;
 }

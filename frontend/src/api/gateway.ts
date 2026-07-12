@@ -87,6 +87,9 @@ async function gatewayFetch<T>(
     if (body.error?.code === 'TENANT_INACTIVE') {
       useUiStore.getState().setTenantInactive(true);
     }
+    if (body.error?.code === 'TENANT_UNASSIGNED') {
+      useUiStore.getState().setTenantUnassigned(true);
+    }
     throw new GatewayError(403, body.error?.code ?? 'FORBIDDEN', body.error?.message ?? 'Forbidden');
   }
 
@@ -121,6 +124,13 @@ export const userApi = {
 
   deleteMe: () =>
     gatewayFetch<void>('/users/me', { method: 'DELETE' }),
+
+  // Super-admin only: persistently switch own active tenant. null resets to platform.
+  switchTenant: (tenantId: string | null) =>
+    gatewayFetch<{ tenantId: string }>('/users/me/tenant', {
+      method: 'PATCH',
+      body: JSON.stringify({ tenantId }),
+    }),
 };
 
 // --- Tenant endpoints ---
@@ -165,6 +175,8 @@ export const tenantApi = {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
+
+  delete: (id: string) => gatewayFetch<void>(`/tenants/${id}`, { method: 'DELETE' }),
 
   getUsers: (tenantId: string) => gatewayFetch<User[]>(`/tenants/${tenantId}/users`),
 
@@ -221,6 +233,7 @@ export const tenantApi = {
         tenantSlug: string | null;
         tenantPlan: string | null;
         isOrphaned?: boolean;
+        isUnassigned?: boolean;
       })[]
     >('/admin/users'),
 

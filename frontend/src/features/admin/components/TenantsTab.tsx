@@ -1,22 +1,29 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { tenantApi } from '../../../api/gateway';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { tenantApi, userApi } from '../../../api/gateway';
 import type { Tenant } from '../../../types';
 import { qk } from '../../../api/queryKeys';
 import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { Spinner } from '../../../components/ui';
 import { formatDate } from '../../../lib/format';
+import { useTenant } from '../../../contexts/TenantContext';
 import { PlanBadge, StatusBadge } from './shared';
 import { NewTenantModal } from './NewTenantModal';
 import { EditTenantModal } from './EditTenantModal';
 import { TenantUsersModal } from './TenantUsersModal';
 import { TenantAiKeysModal } from './TenantAiKeysModal';
+import { DeleteTenantModal } from './DeleteTenantModal';
+
+const PLATFORM_SLUG = 'platform';
 
 export function TenantsTab() {
+  const queryClient = useQueryClient();
+  const { tenant: activeTenant, refresh } = useTenant();
   const [showNewModal, setShowNewModal] = useState(false);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [usersTenant, setUsersTenant] = useState<Tenant | null>(null);
   const [keysTenant, setKeysTenant] = useState<Tenant | null>(null);
+  const [deletingTenant, setDeletingTenant] = useState<Tenant | null>(null);
 
   const { data: tenants = [], isLoading } = useQuery<Tenant[]>({
     queryKey: qk.tenants,
@@ -24,10 +31,37 @@ export function TenantsTab() {
     ...STATIC_QUERY,
   });
 
+  // Persistently switch the super-admin's own active tenant. null resets to platform.
+  const switchMutation = useMutation({
+    mutationFn: (tenantId: string | null) => userApi.switchTenant(tenantId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries();
+      await refresh();
+    },
+  });
+
   const activeTenants = tenants.filter((t: Tenant) => t.isActive).length;
+  const onPlatform = !activeTenant || activeTenant.slug === PLATFORM_SLUG;
 
   return (
     <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-3 rounded-xl border border-brand/20 bg-surface-input/40">
+        <div className="text-sm">
+          <span className="text-content-muted">Active workspace: </span>
+          <span className="font-medium text-content-primary">{activeTenant?.name ?? '—'}</span>
+          {onPlatform && <span className="ml-2 text-xs text-content-faint">(platform)</span>}
+        </div>
+        {!onPlatform && (
+          <button
+            onClick={() => switchMutation.mutate(null)}
+            disabled={switchMutation.isPending}
+            className="text-xs font-medium px-3 py-1.5 rounded-lg border border-brand/30 text-brand hover:bg-brand/10 disabled:opacity-50"
+          >
+            Return to platform
+          </button>
+        )}
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-6">
           <div className="bg-surface-card border border-brand/15 rounded-xl px-3 sm:px-5 py-3">
@@ -86,9 +120,17 @@ export function TenantsTab() {
                   <td className="px-4 py-3 text-content-muted">{formatDate(tenant.createdAt)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
+                      {tenant.id === activeTenant?.id ? (
+                        <span className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/40 text-brand bg-brand/10">Active</span>
+                      ) : (
+                        <button onClick={() => switchMutation.mutate(tenant.id)} disabled={switchMutation.isPending} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10 disabled:opacity-50">Switch</button>
+                      )}
                       <button onClick={() => setUsersTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Users</button>
                       <button onClick={() => setKeysTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Keys</button>
                       <button onClick={() => setEditingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Edit</button>
+                      {tenant.slug !== PLATFORM_SLUG && (
+                        <button onClick={() => setDeletingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-red-400/40 text-red-400 hover:bg-red-900/30">Delete</button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -102,6 +144,7 @@ export function TenantsTab() {
       {editingTenant && <EditTenantModal tenant={editingTenant} onClose={() => setEditingTenant(null)} />}
       {usersTenant && <TenantUsersModal tenant={usersTenant} onClose={() => setUsersTenant(null)} />}
       {keysTenant && <TenantAiKeysModal tenant={keysTenant} onClose={() => setKeysTenant(null)} />}
+      {deletingTenant && <DeleteTenantModal tenant={deletingTenant} onClose={() => setDeletingTenant(null)} />}
     </div>
   );
 }

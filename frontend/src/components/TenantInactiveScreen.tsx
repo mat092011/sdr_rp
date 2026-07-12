@@ -6,13 +6,17 @@ import { supabase } from '../lib/supabase';
 export function TenantInactiveScreen() {
   const { t } = useTranslation('common');
   const navigate = useNavigate();
-  const { tenantInactive, setTenantInactive } = useUiStore();
+  const { tenantInactive, setTenantInactive, tenantUnassigned, setTenantUnassigned } = useUiStore();
 
-  if (!tenantInactive) return null;
+  if (!tenantInactive && !tenantUnassigned) return null;
+
+  // The unassigned variant (tenant was deleted) takes precedence in its message.
+  const variant = tenantUnassigned ? 'tenantUnassigned' : 'tenantInactive';
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     setTenantInactive(false);
+    setTenantUnassigned(false);
     navigate('/login', { replace: true });
   };
 
@@ -26,17 +30,17 @@ export function TenantInactiveScreen() {
         </div>
 
         <h2 className="text-xl font-bold text-gray-900 text-center mb-2">
-          {t('tenantInactive.title')}
+          {t(`${variant}.title`)}
         </h2>
         <p className="text-gray-500 text-center mb-6 text-sm">
-          {t('tenantInactive.body')}
+          {t(`${variant}.body`)}
         </p>
 
         <button
           onClick={handleSignOut}
           className="w-full px-4 py-2.5 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700"
         >
-          {t('tenantInactive.signOut')}
+          {t(`${variant}.signOut`)}
         </button>
       </div>
     </div>

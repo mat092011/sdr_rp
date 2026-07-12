@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { tenantApi } from '../../../api/gateway';
+import { tenantApi, userApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
+import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { Spinner } from '../../../components/ui';
 import { formatDate } from '../../../lib/format';
 import type { Tenant, User } from '../../../types';
@@ -18,6 +19,9 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
     queryKey: qk.tenantUsers(tenant.id),
     queryFn: () => tenantApi.getUsers(tenant.id),
   });
+
+  // A user cannot change their own role or deactivate themselves (enforced server-side too).
+  const { data: me } = useQuery({ queryKey: qk.me, queryFn: () => userApi.getMe(), ...STATIC_QUERY });
 
   const toggleMutation = useMutation({
     mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
@@ -69,21 +73,27 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand/10">
-                  {users.map((user: User) => (
+                  {users.map((user: User) => {
+                    const isSelf = user.id === me?.id;
+                    return (
                     <tr key={user.id} className="hover:bg-brand/5">
                       <td className="px-4 py-3 font-medium text-content-primary">{user.fullName ?? '—'}</td>
                       <td className="px-4 py-3 text-content-muted text-xs">{user.email}</td>
                       <td className="px-4 py-3">
-                        <select
-                          value={user.role}
-                          onChange={(e) => roleMutation.mutate({ userId: user.id, role: e.target.value })}
-                          className="text-xs border border-brand/20 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
-                        >
-                          <option value="user" style={{ background: 'rgb(var(--surface-page))' }}>user</option>
-                          <option value="admin" style={{ background: 'rgb(var(--surface-page))' }}>admin</option>
-                          <option value="owner" style={{ background: 'rgb(var(--surface-page))' }}>owner</option>
-                          <option value="superadmin" style={{ background: 'rgb(var(--surface-page))' }}>superadmin</option>
-                        </select>
+                        {isSelf ? (
+                          <span className="text-xs text-content-secondary">{user.role} <span className="text-content-faint">(you)</span></span>
+                        ) : (
+                          <select
+                            value={user.role}
+                            onChange={(e) => roleMutation.mutate({ userId: user.id, role: e.target.value })}
+                            className="text-xs border border-brand/20 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
+                          >
+                            <option value="user" style={{ background: 'rgb(var(--surface-page))' }}>user</option>
+                            <option value="admin" style={{ background: 'rgb(var(--surface-page))' }}>admin</option>
+                            <option value="owner" style={{ background: 'rgb(var(--surface-page))' }}>owner</option>
+                            <option value="superadmin" style={{ background: 'rgb(var(--surface-page))' }}>superadmin</option>
+                          </select>
+                        )}
                       </td>
                       <td className="px-4 py-3"><StatusBadge active={user.isActive} /></td>
                       <td className="px-4 py-3 text-content-muted text-xs">{formatDate(user.lastSeenAt)}</td>
@@ -95,21 +105,26 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
                           >
                             Edit
                           </button>
-                          <button
-                            onClick={() => toggleMutation.mutate({ userId: user.id, isActive: !user.isActive })}
-                            className="text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors"
-                            style={
-                              user.isActive
-                                ? { borderColor: 'rgb(var(--bad-rgb) / 0.3)', color: 'rgb(var(--bad-text))' }
-                                : { borderColor: 'rgb(var(--ok-rgb) / 0.3)', color: 'rgb(var(--ok-text))' }
-                            }
-                          >
-                            {user.isActive ? 'Deactivate' : 'Activate'}
-                          </button>
+                          {isSelf ? (
+                            <span className="text-xs font-medium px-2.5 py-1 text-content-faint">You</span>
+                          ) : (
+                            <button
+                              onClick={() => toggleMutation.mutate({ userId: user.id, isActive: !user.isActive })}
+                              className="text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors"
+                              style={
+                                user.isActive
+                                  ? { borderColor: 'rgb(var(--bad-rgb) / 0.3)', color: 'rgb(var(--bad-text))' }
+                                  : { borderColor: 'rgb(var(--ok-rgb) / 0.3)', color: 'rgb(var(--ok-text))' }
+                              }
+                            >
+                              {user.isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             )}

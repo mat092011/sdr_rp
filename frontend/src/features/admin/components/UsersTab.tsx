@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { tenantApi } from '../../../api/gateway';
+import { tenantApi, userApi } from '../../../api/gateway';
 import type { Tenant, User } from '../../../types';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../../api/queryDefaults';
@@ -17,6 +17,7 @@ export type UserWithTenant = User & {
   tenantSlug: string | null;
   tenantPlan: string | null;
   isOrphaned?: boolean;
+  isUnassigned?: boolean;
 };
 
 export function UsersTab() {
@@ -38,6 +39,13 @@ export function UsersTab() {
     queryKey: qk.adminUsers,
     queryFn: () => tenantApi.listAllUsers(),
     ...ADMIN_LIVE_QUERY,
+  });
+
+  // Current user — used to prevent self role change / self deactivation in the UI.
+  const { data: me } = useQuery({
+    queryKey: qk.me,
+    queryFn: () => userApi.getMe(),
+    ...STATIC_QUERY,
   });
 
   const filtered = useMemo(() => {
@@ -122,13 +130,17 @@ export function UsersTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-brand/10">
-              {filtered.map((user: UserWithTenant) => (
+              {filtered.map((user: UserWithTenant) => {
+                const isSelf = user.id === me?.id;
+                // Orphaned (auth-only) and unassigned (tenant deleted) users both lack a tenant.
+                const noTenant = !user.tenantId;
+                return (
                 <tr key={user.id} className={`hover:bg-brand/5 ${user.isOrphaned ? 'opacity-60' : ''}`}>
                   <td className="px-4 py-3 font-medium text-content-primary">{user.fullName ?? '—'}</td>
                   <td className="px-4 py-3 text-content-secondary text-xs">{user.email}</td>
                   <td className="px-4 py-3">
-                    {user.isOrphaned ? (
-                      <span className="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">No tenant</span>
+                    {noTenant ? (
+                      <span className="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">{user.isUnassigned ? 'Unassigned' : 'No tenant'}</span>
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <span className="text-content-secondary text-xs">{user.tenantName ?? '—'}</span>
@@ -137,8 +149,10 @@ export function UsersTab() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    {user.isOrphaned ? (
+                    {noTenant ? (
                       <span className="text-xs text-content-muted">—</span>
+                    ) : isSelf ? (
+                      <span className="text-xs text-content-secondary">{user.role} <span className="text-content-faint">(you)</span></span>
                     ) : (
                       <select
                         value={user.role}
@@ -163,14 +177,14 @@ export function UsersTab() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      {user.isOrphaned ? (
+                      {noTenant ? (
                         <button
                           onClick={() => setAssigningUser(user)}
                           className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/40 text-brand hover:bg-brand/10 transition-colors"
                         >
                           Assign
                         </button>
-                      ) : user.tenantId ? (
+                      ) : (
                         <>
                           <button
                             onClick={() => setEditingUser(user)}
@@ -178,18 +192,23 @@ export function UsersTab() {
                           >
                             Edit
                           </button>
-                          <button
-                            onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
-                            className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
-                          >
-                            {user.isActive ? 'Deactivate' : 'Activate'}
-                          </button>
+                          {isSelf ? (
+                            <span className="text-xs font-medium px-2.5 py-1 text-content-faint">You</span>
+                          ) : (
+                            <button
+                              onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
+                              className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
+                            >
+                              {user.isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                          )}
                         </>
-                      ) : null}
+                      )}
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -75,6 +75,11 @@
     "body": "Dieser Arbeitsbereich wurde deaktiviert. Wenden Sie sich an Ihren Administrator, um den Zugriff wiederherzustellen.",
     "signOut": "Abmelden"
   },
+  "tenantUnassigned": {
+    "title": "Arbeitsbereich existiert nicht mehr",
+    "body": "Der Arbeitsbereich, dem Sie angehörten, wurde entfernt. Bitten Sie einen Plattform-Administrator, Sie einem neuen Arbeitsbereich zuzuweisen.",
+    "signOut": "Abmelden"
+  },
   "languages": {
     "en": "English",
     "de": "Deutsch",

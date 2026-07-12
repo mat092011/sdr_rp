@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '../lib/supabase.js';
 import { encrypt } from './encryption.js';
 import { createAppError } from '../types/index.js';
+import { PLATFORM_TENANT_ID } from '../lib/constants.js';
 import { config } from '../config.js';
 import { validateProviderBaseUrl } from './ai/endpoint-security.js';
 import type { AiProviderId } from './ai/contracts.js';
@@ -142,6 +143,27 @@ export async function updateTenant(
   return mapTenant(data as Record<string, unknown>);
 }
 
+// Hard-delete a tenant. The FK on users.tenant_id is ON DELETE SET NULL, so its
+// members survive as "unassigned"; every other tenant-scoped table cascades
+// away. Returns the ids of the users left unassigned so callers can bust their
+// auth caches. The platform tenant can never be deleted.
+export async function deleteTenant(id: string): Promise<string[]> {
+  if (id === PLATFORM_TENANT_ID) {
+    throw createAppError('FORBIDDEN', 'The platform tenant cannot be deleted', 403);
+  }
+
+  const { data: members, error: membersError } = await supabaseAdmin
+    .from('users')
+    .select('id')
+    .eq('tenant_id', id);
+  if (membersError) throw createAppError('DB_ERROR', membersError.message, 500);
+
+  const { error } = await supabaseAdmin.from('tenants').delete().eq('id', id);
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+
+  return (members as { id: string }[]).map((m) => m.id);
+}
+
 export async function listTenantUsers(tenantId: string) {
   const { data, error } = await supabaseAdmin
     .from('users')
@@ -265,6 +287,8 @@ export async function listAllUsers() {
     tenantSlug: (u.tenants as { slug: string } | null)?.slug ?? null,
     tenantPlan: (u.tenants as { plan: string } | null)?.plan ?? null,
     isOrphaned: false,
+    // Had an account but their tenant was deleted (tenant_id set to null).
+    isUnassigned: u.tenant_id === null,
   }));
 
   // Auth users that have no public.users row (orphaned / invited but never completed)
@@ -283,18 +307,46 @@ export async function listAllUsers() {
       tenantSlug: null,
       tenantPlan: null,
       isOrphaned: true,
+      isUnassigned: false,
     }));
 
   return [...linked, ...orphaned];
 }
 
+// Assign a user to a tenant. Handles two cases: an auth-only orphan (no
+// public.users row yet → insert) and an "unassigned" user whose tenant was
+// deleted (row exists with tenant_id null → re-point it). A user who already
+// belongs to an active tenant is rejected.
 export async function assignOrphanedUser(
   userId: string,
   tenantId: string,
   role: string,
   fullName?: string,
 ) {
-  // Fetch email from auth.users
+  const { data: existing, error: existingErr } = await supabaseAdmin
+    .from('users')
+    .select('id, tenant_id')
+    .eq('id', userId)
+    .maybeSingle();
+  if (existingErr) throw createAppError('DB_ERROR', existingErr.message, 500);
+
+  if (existing) {
+    if ((existing as { tenant_id: string | null }).tenant_id) {
+      throw createAppError('CONFLICT', 'User already assigned to a tenant', 409);
+    }
+    const update: Record<string, unknown> = { tenant_id: tenantId, role, is_active: true };
+    if (fullName) update.full_name = fullName;
+    const { data, error } = await supabaseAdmin
+      .from('users')
+      .update(update)
+      .eq('id', userId)
+      .select()
+      .single();
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
+    return mapUser(data as Record<string, unknown>);
+  }
+
+  // No public.users row — adopt the orphaned auth user.
   const { data: authUser, error: authErr } = await supabaseAdmin.auth.admin.getUserById(userId);
   if (authErr || !authUser.user) throw createAppError('NOT_FOUND', 'Auth user not found', 404);
 

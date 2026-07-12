@@ -4,6 +4,7 @@ import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import { ROLES, assignableRoles, hasRole } from '../../lib/roles.js';
+import { PLATFORM_TENANT_ID } from '../../lib/constants.js';
 import { requireRole, requireSameTenant } from '../../plugins/guards.js';
 import { userCache } from '../../plugins/auth.plugin.js';
 import { tenantCache } from '../../plugins/tenant.plugin.js';
@@ -64,11 +65,11 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     const { error } = await supabaseAdmin
       .from('tenants')
       .update({ about })
-      .eq('id', request.user.tenantId);
+      .eq('id', request.tenant.id);
 
     if (error) throw createAppError('DB_ERROR', 'Failed to update organisation', 500);
 
-    tenantCache.delete(request.user.tenantId);
+    tenantCache.delete(request.tenant.id);
     return reply.send({ success: true });
   });
 
@@ -79,6 +80,18 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     const tenant = await tenantService.updateTenant(id, body);
     tenantCache.delete(id);
     return reply.send(tenant);
+  });
+
+  // DELETE /tenants/:id — hard-delete tenant (super-admin only). Members survive
+  // as unassigned; all other tenant data cascades away. Platform tenant is protected.
+  fastify.delete('/tenants/:id', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const unassignedUserIds = await tenantService.deleteTenant(id);
+    tenantCache.delete(id);
+    // Bust the auth cache for former members so their next request resolves the
+    // now-null tenant and shows the "workspace no longer exists" screen.
+    for (const userId of unassignedUserIds) userCache.delete(userId);
+    return reply.status(204).send();
   });
 }
 
@@ -127,6 +140,18 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
     });
 
     const updates = schema.parse(request.body);
+
+    // Prevent self-lockout: a user cannot change their own role or deactivate
+    // themselves (e.g. a super-admin demoting themselves out of the panel).
+    if (userId === request.user.id) {
+      if (updates.role !== undefined && updates.role !== request.user.role) {
+        throw createAppError('FORBIDDEN', 'You cannot change your own role', 403);
+      }
+      if (updates.isActive === false) {
+        throw createAppError('FORBIDDEN', 'You cannot deactivate yourself', 403);
+      }
+    }
+
     const user = await tenantService.updateUser(id, userId, updates);
     userCache.delete(userId);
     return reply.send(user);
@@ -199,6 +224,32 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
     if (error) throw createAppError('DELETE_FAILED', 'Failed to delete account', 500);
     userCache.delete(userId);
     return reply.status(204).send();
+  });
+
+  // PATCH /users/me/tenant — super-admin persistently switches their own active
+  // tenant so they can enter any workspace. A null tenantId resets to the
+  // platform tenant. Role is unchanged, so /superadmin access is retained.
+  fastify.patch('/users/me/tenant', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const schema = z.object({ tenantId: z.string().uuid().nullable() });
+    const { tenantId } = schema.parse(request.body);
+    const targetId = tenantId ?? PLATFORM_TENANT_ID;
+
+    const { data: tenant, error: tenantErr } = await supabaseAdmin
+      .from('tenants')
+      .select('id')
+      .eq('id', targetId)
+      .maybeSingle();
+    if (tenantErr) throw createAppError('DB_ERROR', tenantErr.message, 500);
+    if (!tenant) throw createAppError('NOT_FOUND', 'Tenant not found', 404);
+
+    const { error } = await supabaseAdmin
+      .from('users')
+      .update({ tenant_id: targetId })
+      .eq('id', request.user.id);
+    if (error) throw createAppError('DB_ERROR', 'Failed to switch tenant', 500);
+
+    userCache.delete(request.user.id);
+    return reply.send({ tenantId: targetId });
   });
 }
 
