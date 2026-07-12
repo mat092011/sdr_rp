@@ -19,6 +19,10 @@ export interface TrainPromptBody {
 
 const DIFFICULTY_LABELS = { 1: 'warm', 2: 'realistic', 3: 'brutal' } as const;
 
+// Resolve the call-language code to a human-readable English name (e.g. "de" -> "German")
+// so the prompt reads "Respond ONLY in German" rather than "Respond ONLY in de".
+const languageDisplay = new Intl.DisplayNames(['en'], { type: 'language' });
+
 function buildBaseSystemPrompt(body: Omit<TrainPromptBody, 'history' | 'userMessage'>, prompts: Awaited<ReturnType<typeof getTrainPrompts>>) {
   const difficultyLabel = DIFFICULTY_LABELS[body.difficulty as 1 | 2 | 3] ?? 'realistic';
   const matrixKey = `chat_matrix_${body.callType}_${difficultyLabel}` as keyof typeof prompts;
@@ -37,7 +41,7 @@ function buildBaseSystemPrompt(body: Omit<TrainPromptBody, 'history' | 'userMess
     title: body.persona.title,
     company: body.persona.company,
     callType: body.callType.replace(/_/g, ' '),
-    language: body.language,
+    language: languageDisplay.of(body.language) ?? body.language,
     difficultyLabel,
     difficultyPrompt,
     personalityNote,

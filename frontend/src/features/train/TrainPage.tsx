@@ -26,6 +26,7 @@ import { ActiveCallScreen, type InputMode } from './components/ActiveCallScreen'
 // Bare 2-letter codes are unreliable for non-English recognition.
 const SPEECH_LANG: Record<string, string> = {
   en: 'en-US',
+  de: 'de-DE',
   ru: 'ru-RU',
   uk: 'uk-UA',
 };

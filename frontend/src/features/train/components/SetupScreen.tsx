@@ -218,6 +218,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
             className={inputClass}
           >
             <option value="en" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.en')}</option>
+            <option value="de" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.de')}</option>
             <option value="ru" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.ru')}</option>
             <option value="uk" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.uk')}</option>
           </select>
