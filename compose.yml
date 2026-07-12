@@ -1,8 +1,8 @@
 version: '3.9'
 
-# Supabase is managed by the Supabase CLI (npx supabase start).
+# Supabase is managed by the Supabase CLI (bunx supabase start).
 # This compose file is for the gateway + frontend in Docker (optional).
-# For dev, prefer: npm run dev:gateway && npm run dev:frontend
+# For dev, prefer: bun run dev:gateway && bun run dev:frontend
 
 services:
   gateway:

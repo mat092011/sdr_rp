@@ -1,33 +1,33 @@
 # ---- Build stage ----
 # Build context must be the repo root: docker build -f gateway/Dockerfile .
-FROM node:22-alpine AS builder
+FROM oven/bun:1-alpine AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-COPY gateway/package*.json ./gateway/
-COPY frontend/package*.json ./frontend/
-RUN npm ci --workspace=gateway --include-workspace-root
+COPY package.json bun.lock ./
+COPY gateway/package.json ./gateway/
+COPY frontend/package.json ./frontend/
+RUN bun install --frozen-lockfile
 
 COPY gateway ./gateway
-RUN npm run build -w gateway
+RUN bun run --filter gateway build
 
 # ---- Runtime stage ----
-FROM node:22-alpine AS runner
+FROM oven/bun:1-alpine AS runner
 
 ENV NODE_ENV=production
 
 WORKDIR /app
 
-COPY package*.json ./
-COPY gateway/package*.json ./gateway/
-COPY frontend/package*.json ./frontend/
-RUN npm ci --workspace=gateway --omit=dev && npm cache clean --force
+COPY package.json bun.lock ./
+COPY gateway/package.json ./gateway/
+COPY frontend/package.json ./frontend/
+RUN bun install --frozen-lockfile --production
 
 COPY --from=builder /app/gateway/dist ./gateway/dist
 
 EXPOSE 3001
 
-USER node
+USER bun
 
-CMD ["node", "gateway/dist/server.js"]
+CMD ["bun", "gateway/dist/server.js"]

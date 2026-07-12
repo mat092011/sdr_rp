@@ -16,7 +16,7 @@ Multi-tenant B2B sales enablement: cold email generation, prospect research, cal
 ## Local development
 
 ### Prerequisites
-- Node.js >= 22
+- Bun >= 1.2
 - Supabase CLI (`scoop install supabase`)
 - Docker (for local Supabase)
 
@@ -27,7 +27,7 @@ git clone git@github.com:mat092011/sdr_rp.git
 cd sdr_rp
 
 # Install workspaces
-npm install
+bun install
 
 # Copy env templates
 cp gateway/.env.example gateway/.env
@@ -35,23 +35,23 @@ cp frontend/.env.example frontend/.env
 # Fill in values (local Supabase URL is http://127.0.0.1:54321)
 
 # Start local Supabase + reset DB
-npm run supabase:start
-npm run supabase:reset
+bun run supabase:start
+bun run supabase:reset
 
 # Run gateway + frontend together
-npm run init-setup-launch
+bun run init-setup-launch
 ```
 
 ### Day-to-day
 ```bash
-npm run dev:gateway        # gateway on :3001, tsx watch
-npm run dev:frontend       # frontend on :5173, vite
-npm run lint
-npm run typecheck
-npm run build
-npm run supabase:status
-npm run supabase:reset     # wipe + reapply migrations + seed
-npm run local:admin        # create/reset the local super-admin from .env.local
+bun run dev:gateway        # gateway on :3001, Bun watch
+bun run dev:frontend       # frontend on :5173, vite
+bun run lint
+bun run typecheck
+bun run build
+bun run supabase:status
+bun run supabase:reset     # wipe + reapply migrations + seed
+bun run local:admin        # create/reset the local super-admin from .env.local
 ```
 
 ---
@@ -147,6 +147,8 @@ api.neurobound.tech {
 
 Push to `main` → `.github/workflows/deploy.yml` runs → SSH to server → pull, install, build, restart.
 
+> **First Bun cutover:** `pm2 restart` keeps the existing interpreter. On the first deploy after this migration, connect by SSH and run `pm2 delete gateway && pm2 start gateway/ecosystem.config.cjs && pm2 save` once.
+
 ### Required GitHub secrets
 
 Set at https://github.com/mat092011/sdr_rp/settings/secrets/actions
@@ -164,9 +166,9 @@ Set at https://github.com/mat092011/sdr_rp/settings/secrets/actions
 ssh deploy@135.181.207.204
 cd ~/sdr_rp
 git pull
-npm install
-npm run build
-pm2 restart gateway
+bun install --frozen-lockfile
+bun run build
+pm2 startOrReload gateway/ecosystem.config.cjs --update-env
 curl http://localhost:3001/health
 ```
 
@@ -176,9 +178,9 @@ curl http://localhost:3001/health
 ssh deploy@135.181.207.204
 cd ~/sdr_rp
 git reset --hard <previous-commit-sha>
-npm install
-npm run build
-pm2 restart gateway
+bun install --frozen-lockfile
+bun run build
+pm2 startOrReload gateway/ecosystem.config.cjs --update-env
 ```
 
 ---
@@ -191,9 +193,9 @@ pm2 restart gateway
 pm2 list                          # process state
 pm2 logs gateway                  # live logs (Ctrl+C to exit)
 pm2 logs gateway --lines 100 --nostream    # last 100 lines
-pm2 restart gateway               # restart
+pm2 startOrReload gateway/ecosystem.config.cjs --update-env # reload with Bun
 pm2 stop gateway                  # stop
-pm2 start gateway                 # start
+pm2 start gateway/ecosystem.config.cjs # start with Bun
 pm2 monit                         # CPU/mem dashboard
 pm2 save                          # persist current state across reboots
 ```
@@ -266,7 +268,7 @@ supabase migration new <name>
 supabase db push
 
 # Reset local + reapply all + seed
-npm run supabase:reset
+bun run supabase:reset
 ```
 
 ### Dashboard
@@ -283,9 +285,9 @@ The call-simulator prompts are edited at runtime (admin UI) and live in the DB, 
 repo migrations. Helper scripts (run from `gateway/`, use `gateway/.env`):
 
 ```bash
-npm run dump-prompts            # export live rows -> train_prompts.dump.{json,md} (git-ignored)
-npm run update-prompts          # DRY RUN — preview edits from scripts/prompt-edits.ts
-npm run update-prompts -- --apply   # write edits to live DB
+bun run dump-prompts            # export live rows -> train_prompts.dump.{json,md} (git-ignored)
+bun run update-prompts          # DRY RUN — preview edits from scripts/prompt-edits.ts
+bun run update-prompts -- --apply   # write edits to live DB
 ```
 
 `update-prompts` is idempotent (targeted replacements + full-text overwrites from
@@ -300,7 +302,7 @@ values don't override vars already set in the shell):
 ```bash
 # from gateway/ — paste the sb_secret_ key blind so it stays out of shell history
 read -rs K; echo
-SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co SUPABASE_SERVICE_ROLE_KEY=$K npm run dump-prompts
+SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co SUPABASE_SERVICE_ROLE_KEY=$K bun run dump-prompts
 unset K
 ```
 
@@ -341,7 +343,7 @@ VITE_GATEWAY_URL=https://api.neurobound.tech
 ```bash
 ssh deploy@135.181.207.204
 nano ~/sdr_rp/gateway/.env
-pm2 restart gateway --update-env
+pm2 startOrReload gateway/ecosystem.config.cjs --update-env
 ```
 
 ---
@@ -358,7 +360,7 @@ pm2 restart gateway --update-env
 1. Supabase Dashboard → Settings → API Keys → **Create new** secret key (leave the old one live).
 2. On the server, replace the value in `gateway/.env` `SUPABASE_SERVICE_ROLE_KEY`
    (the var name stays; the value is the `sb_secret_…` key).
-3. `pm2 restart gateway --update-env`
+3. `pm2 startOrReload gateway/ecosystem.config.cjs --update-env`
 4. Verify, then **revoke** the old secret key in the dashboard.
 
 To avoid the secret touching shell history, set it blind from your laptop:
@@ -371,7 +373,7 @@ ssh deploy@<server> "sed -i \"s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_R
 
 1. Same place → **Create new** publishable key (it's public, not a secret).
 2. Replace `frontend/.env` `VITE_SUPABASE_ANON_KEY` with the `sb_publishable_…` value.
-3. `cd ~/sdr_rp/frontend && npm run build` (Caddy serves the rebuilt `dist`; no restart needed).
+3. `cd ~/sdr_rp/frontend && bun run build` (Caddy serves the rebuilt `dist`; no restart needed).
 4. Verify the new key is baked into `dist/assets/*` and the app loads, then revoke the old one.
 
 ### Verify a key works / is dead
@@ -390,7 +392,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "apikey: <key>" -H "Authorization: B
 1. Generate new: `openssl rand -hex 32`
 2. Decrypt all rows with old key, re-encrypt with new (write migration script)
 3. Update `gateway/.env` `ENCRYPTION_KEY`
-4. `pm2 restart gateway`
+4. `pm2 startOrReload gateway/ecosystem.config.cjs --update-env`
 
 ### Root password (Hetzner)
 Hetzner Console → server → Actions → Reset Root Password. Email-delivered.
@@ -536,9 +538,10 @@ systemctl enable fail2ban && systemctl start fail2ban
 
 # As deploy user
 su - deploy
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs
-sudo npm install -g pm2
+curl -fsSL https://bun.sh/install | bash
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+bun add -g pm2
 
 sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
@@ -563,11 +566,11 @@ cd ~
 git clone git@github.com:mat092011/sdr_rp.git
 cd sdr_rp
 # Create gateway/.env and frontend/.env (see env section above)
-npm install
-npm run build
+bun install --frozen-lockfile
+bun run build
 
 # Start gateway
-cd gateway && pm2 start dist/server.js --name gateway --time
+pm2 start gateway/ecosystem.config.cjs
 pm2 save
 sudo env PATH=$PATH:/usr/bin pm2 startup systemd -u deploy --hp /home/deploy
 

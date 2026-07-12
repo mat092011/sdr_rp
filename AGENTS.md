@@ -22,7 +22,7 @@ Reusable agent skills live in **`.agents/skills/<name>/SKILL.md`**.
 | `.agents/skills/train-eval/SKILL.md` | Evaluate the Train feature (call-simulator prompt quality + TTS regressions) via the agent-browser CLI. Asks the user for calls-per-persona and rounds-per-call, role-plays bad/good/very-good seller personas, writes reports to `docs/strategy/test-reports/`. |
 
 `train-eval` depends on the **agent-browser** CLI (vercel-labs/agent-browser):
-`npm i -g agent-browser && agent-browser install`, then load its live usage guide with
+`bun add -g agent-browser && agent-browser install`, then load its live usage guide with
 `agent-browser skills get core`.
 
 ## Ground rules that agents most often get wrong
@@ -33,5 +33,5 @@ Reusable agent skills live in **`.agents/skills/<name>/SKILL.md`**.
 - Prompts live in the DB (`train_prompts`, `ai_prompts`); after editing, dump to git via
   `gateway/scripts/dump-prompts.ts`.
 - Migrations are the schema source of truth; **prod migrations are applied manually**
-  (`npx supabase db push`) — a deploy does not run them.
+  (`bunx supabase db push`) — a deploy does not run them.
 - Branch off `main`; commit/push only when the user asks.

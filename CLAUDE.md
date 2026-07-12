@@ -15,7 +15,7 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
                        │ HTTPS (JWT from Supabase)
 ┌──────────────────────▼──────────────────────────────────────┐
 │                         GATEWAY                             │
-│              Node.js + Fastify + TypeScript                 │
+│                Bun + Fastify + TypeScript                   │
 │  JWT Validation │ Tenant Resolution │ Rate Limiting         │
 │  AI Proxy │ Usage Tracking │ Demo Mode Enforcement          │
 └──────────┬────────────────────────┬────────────────────────-┘
@@ -34,7 +34,7 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 | Layer | Technology | Notes |
 |---|---|---|
 | Frontend | React 19, TypeScript, Vite, TailwindCSS | Same stack as prototype |
-| Gateway | Node.js 22+, Fastify 5, TypeScript | REST + streaming support |
+| Gateway | Bun 1.2+, Fastify 5, TypeScript | REST + streaming support |
 | Auth | Supabase Auth | JWT, email/password + magic link |
 | Database | Supabase PostgreSQL | RLS enforced everywhere |
 | AI | OpenAI-compatible Chat Completions + official OpenAI APIs | Gateway only |
@@ -305,28 +305,28 @@ VITE_GATEWAY_URL=http://localhost:3001
 
 ```bash
 # First-time setup (copies .env.example files, resets DB, starts both servers)
-npm run init-setup-launch
+bun run init-setup-launch
 
 # Normal development (separate terminals)
-npm run dev:gateway           # :3001, tsx watch
-npm run dev:frontend          # :5173, vite
+bun run dev:gateway           # :3001, Bun watch
+bun run dev:frontend          # :5173, vite
 
 # Supabase
-npm run supabase:start
-npm run supabase:reset        # applies all migrations + seed
-npm run supabase:status
+bun run supabase:start
+bun run supabase:reset        # applies all migrations + seed
+bun run supabase:status
 
 # Quality (runs both workspaces)
-npm run lint
-npm run typecheck
-npm run build
+bun run lint
+bun run typecheck
+bun run build
 ```
 
 ## Production Deployment
 
 - **Production**: https://neurobound.tech — Hetzner Cloud CPX22. Caddy terminates TLS, serves `frontend/dist` static, and proxies API calls to the gateway; PM2 runs the gateway daemon. Full runbook in `README.md`.
-- **Auto-deploy**: push to `main` triggers `.github/workflows/deploy.yml` → SSH to server → `git reset --hard origin/main` → `npm install` + `npm run build` → `pm2 restart gateway` → health check.
-- **Deploy ships code only — migrations are NOT applied automatically.** After merging schema changes, run `npx supabase db push` against prod, otherwise the gateway fails with "schema cache" / table-not-found errors.
+- **Auto-deploy**: push to `main` triggers `.github/workflows/deploy.yml` → SSH to server → `git reset --hard origin/main` → `bun install --frozen-lockfile` + `bun run build` → `pm2 startOrReload gateway/ecosystem.config.cjs --update-env` → health check.
+- **Deploy ships code only — migrations are NOT applied automatically.** After merging schema changes, run `bunx supabase db push` against prod, otherwise the gateway fails with "schema cache" / table-not-found errors.
 - `compose.yml` at the repo root is an optional Docker dev setup, not used in production.
 
 ## Key Decisions
