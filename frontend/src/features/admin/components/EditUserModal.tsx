@@ -7,6 +7,7 @@ import { useFormMutation } from '../../../hooks/useFormMutation';
 import { Modal, TextInput, Select, FormError } from '../../../components/ui';
 import { btnPrimary, btnSecondary, inputClass } from '../../../lib/styles';
 import type { User } from '../../../types';
+import { ConfirmSuperadminModal } from './ConfirmSuperadminModal';
 
 export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantId: string; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -14,10 +15,14 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
   const [role, setRole] = useState(user.role);
   const [isActive, setIsActive] = useState(user.isActive);
   const [aboutMe, setAboutMe] = useState('');
+  const [showSuperadminConfirm, setShowSuperadminConfirm] = useState(false);
 
   // A user cannot change their own role or deactivate themselves (enforced server-side too).
   const { data: me } = useQuery({ queryKey: qk.me, queryFn: () => userApi.getMe(), ...STATIC_QUERY });
   const isSelf = user.id === me?.id;
+
+  // Granting superadmin to a user who isn't one requires the type-email confirm.
+  const needsSuperadminConfirm = !isSelf && role === 'superadmin' && user.role !== 'superadmin';
 
   const { mutate, isPending, errorMessage } = useFormMutation({
     mutationFn: () =>
@@ -26,6 +31,7 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
         role: isSelf ? undefined : role,
         isActive: isSelf ? undefined : isActive,
         aboutMe: aboutMe.trim() || null,
+        confirmSuperadmin: !isSelf && role === 'superadmin' ? true : undefined,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.tenantUsers(tenantId) });
@@ -33,6 +39,14 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
       onClose();
     },
   });
+
+  const handleSave = () => {
+    if (needsSuperadminConfirm) {
+      setShowSuperadminConfirm(true);
+      return;
+    }
+    mutate();
+  };
 
   return (
     <Modal onClose={onClose} title="Edit User" subtitle={user.email} zIndex={70}>
@@ -87,11 +101,20 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
 
         <div className="flex gap-3 pt-2">
           <button type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
-          <button onClick={() => mutate()} disabled={isPending} className={btnPrimary}>
+          <button onClick={handleSave} disabled={isPending} className={btnPrimary}>
             {isPending ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </div>
+
+      {showSuperadminConfirm && (
+        <ConfirmSuperadminModal
+          email={user.email}
+          isPending={isPending}
+          onConfirm={() => { setShowSuperadminConfirm(false); mutate(); }}
+          onCancel={() => setShowSuperadminConfirm(false)}
+        />
+      )}
     </Modal>
   );
 }

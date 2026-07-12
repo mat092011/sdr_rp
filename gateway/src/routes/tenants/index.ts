@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
-import { ROLES, assignableRoles, hasRole } from '../../lib/roles.js';
+import { ROLES, assignableRoles, hasRole, canEditUser } from '../../lib/roles.js';
 import { PLATFORM_TENANT_ID } from '../../lib/constants.js';
 import { requireRole, requireSameTenant } from '../../plugins/guards.js';
 import { userCache } from '../../plugins/auth.plugin.js';
@@ -137,9 +137,10 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
       role: z.enum(allowed as [UserRole, ...UserRole[]]).optional(),
       fullName: z.string().min(1).max(100).optional(),
       aboutMe: z.string().max(2000).nullable().optional(),
+      confirmSuperadmin: z.boolean().optional(),
     });
 
-    const updates = schema.parse(request.body);
+    const { confirmSuperadmin, ...updates } = schema.parse(request.body);
 
     // Prevent self-lockout: a user cannot change their own role or deactivate
     // themselves (e.g. a super-admin demoting themselves out of the panel).
@@ -152,9 +153,57 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
       }
     }
 
+    // Granting superadmin to a user who isn't one yet requires explicit
+    // confirmation (double-check safeguard). Editing an existing superadmin's
+    // other fields stays friction-free.
+    if (updates.role === ROLES.SUPERADMIN) {
+      const { data: target } = await supabaseAdmin
+        .from('users')
+        .select('role')
+        .eq('id', userId)
+        .maybeSingle();
+      const currentRole = (target as { role: UserRole } | null)?.role;
+      if (currentRole !== ROLES.SUPERADMIN && !confirmSuperadmin) {
+        throw createAppError('CONFIRMATION_REQUIRED', 'Granting superadmin requires explicit confirmation', 400);
+      }
+    }
+
     const user = await tenantService.updateUser(id, userId, updates);
     userCache.delete(userId);
     return reply.send(user);
+  });
+
+  // DELETE /tenants/:id/users/:userId — remove a user from the tenant. Their
+  // account survives as "unassigned" (tenant_id null); it is not deleted.
+  // Owner+ only (admins cannot), can't remove yourself, and only users ranked
+  // strictly below the caller (so an owner can't remove another owner).
+  fastify.delete('/tenants/:id/users/:userId', { preHandler: [requireSameTenant()] }, async (request, reply) => {
+    const { id, userId } = request.params as { id: string; userId: string };
+
+    if (!hasRole(request.user.role, ROLES.OWNER)) {
+      throw createAppError('FORBIDDEN', 'Owner or higher required to remove users', 403);
+    }
+    if (userId === request.user.id) {
+      throw createAppError('FORBIDDEN', 'You cannot remove yourself from the tenant', 403);
+    }
+
+    const { data: target, error } = await supabaseAdmin
+      .from('users')
+      .select('role, tenant_id')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
+    const targetRow = target as { role: UserRole; tenant_id: string | null } | null;
+    if (!targetRow || targetRow.tenant_id !== id) {
+      throw createAppError('NOT_FOUND', 'User not found in this tenant', 404);
+    }
+    if (!canEditUser(request.user.role, targetRow.role)) {
+      throw createAppError('FORBIDDEN', 'You cannot remove a user with an equal or higher role', 403);
+    }
+
+    await tenantService.removeUserFromTenant(id, userId);
+    userCache.delete(userId);
+    return reply.status(204).send();
   });
 }
 
@@ -267,8 +316,13 @@ export async function adminUserRoutes(fastify: FastifyInstance) {
       tenantId: z.string().uuid(),
       role: z.enum([ROLES.SUPERADMIN, ROLES.OWNER, ROLES.ADMIN, ROLES.USER]).default(ROLES.USER),
       fullName: z.string().min(1).optional(),
+      confirmSuperadmin: z.boolean().optional(),
     });
     const body = schema.parse(request.body);
+    // Assigning a user as superadmin requires explicit confirmation (double-check safeguard).
+    if (body.role === ROLES.SUPERADMIN && !body.confirmSuperadmin) {
+      throw createAppError('CONFIRMATION_REQUIRED', 'Assigning superadmin requires explicit confirmation', 400);
+    }
     const user = await tenantService.assignOrphanedUser(userId, body.tenantId, body.role, body.fullName);
     userCache.delete(userId);
     return reply.status(201).send(user);

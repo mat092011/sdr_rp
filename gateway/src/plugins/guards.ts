@@ -13,6 +13,16 @@ export function requireRole(minRole: UserRole): PreHandler {
   };
 }
 
+// Requires the caller's tenant to have a feature flag enabled (settings.features).
+// Super-admins always pass, so they retain access even for tenants with the flag off.
+export function requireFeature(flag: string): PreHandler {
+  return async (request) => {
+    if (request.user.role === ROLES.SUPERADMIN) return;
+    if (request.tenant?.settings?.features?.[flag] === true) return;
+    throw createAppError('FEATURE_DISABLED', 'This feature is not enabled for your workspace', 403);
+  };
+}
+
 // Requires request.params.id to match user's tenant, unless superadmin
 export function requireSameTenant(): PreHandler {
   return async (request) => {

@@ -23,7 +23,12 @@
       "never": "Nie",
       "deactivate": "Deaktivieren",
       "activate": "Aktivieren",
-      "protected": "geschützt"
+      "protected": "geschützt",
+      "remove": "Entfernen",
+      "removeConfirmTitle": "Benutzer aus Mandant entfernen?",
+      "removeConfirmBody": "{{name}} wird aus {{tenant}} entfernt und wird nicht zugewiesen (nicht gelöscht). Kann später erneut zugewiesen werden.",
+      "removeConfirmButton": "Entfernen",
+      "removeCancel": "Abbrechen"
     },
     "organisation": {
       "intro": "Beschreiben Sie Ihr Unternehmen, Produkt, Ihr ideales Kundenprofil und Ihr Wertversprechen. Dieser Kontext wird von KI-Funktionen verwendet, um generierte E-Mails und Anrufsimulationen zu personalisieren.",

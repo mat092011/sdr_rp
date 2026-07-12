@@ -8,7 +8,7 @@ import type { User } from '../../types';
 import { qk } from '../../api/queryKeys';
 import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../api/queryDefaults';
 import { assignableRoles, canEditUser, hasRole, ROLES } from '../../lib/roles';
-import { Spinner } from '../../components/ui';
+import { Spinner, ConfirmDialog } from '../../components/ui';
 import { formatDate } from '../../lib/format';
 import { InviteModal } from './components/InviteModal';
 import { RoleBadge } from './components/RoleBadge';
@@ -22,6 +22,7 @@ export function TenantAdminPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<Tab>('users');
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [removingUser, setRemovingUser] = useState<User | null>(null);
 
   const [aboutOrgValue, setAboutOrgValue] = useState('');
   const [aboutOrgEditing, setAboutOrgEditing] = useState(false);
@@ -73,6 +74,16 @@ export function TenantAdminPage() {
     onError: (err: Error) => setUsersError(err.message),
   });
 
+  const removeMutation = useMutation({
+    mutationFn: (userId: string) => tenantApi.removeUser(tenantId, userId),
+    onSuccess: () => {
+      setUsersError(null);
+      setRemovingUser(null);
+      void queryClient.invalidateQueries({ queryKey: qk.tenantUsers(tenantId) });
+    },
+    onError: (err: Error) => setUsersError(err.message),
+  });
+
   const saveAboutOrg = async () => {
     setAboutOrgError(null);
     setAboutOrgSaved(false);
@@ -110,11 +121,19 @@ export function TenantAdminPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
+  // Train Prompts is hidden by default. A super-admin can open it per-tenant via
+  // the Super Admin panel (settings.features.trainPrompts); super-admins always
+  // retain access regardless of the flag.
+  const canTrainPrompts = hasRole(role, ROLES.OWNER)
+    && (role === ROLES.SUPERADMIN || tenant?.settings.features?.trainPrompts === true);
+
   const tabs: { id: Tab; label: string }[] = [
     { id: 'users', label: t('tenantAdmin.tabs.users') },
     { id: 'organisation', label: t('tenantAdmin.tabs.organisation') },
     ...(hasRole(role, ROLES.OWNER) ? [
       { id: 'ai-settings' as Tab, label: t('tenantAdmin.tabs.aiSettings') },
+    ] : []),
+    ...(canTrainPrompts ? [
       { id: 'train-prompts' as Tab, label: t('tenantAdmin.tabs.trainPrompts') },
     ] : []),
   ];
@@ -180,8 +199,10 @@ export function TenantAdminPage() {
                     const isOwner = user.role === ROLES.OWNER;
                     const roleEditable = canEditUser(role, user.role) && !isSelf && !isOwner;
                     const statusEditable = canEditUser(role, user.role) && !isSelf && !isOwner;
+                    // Owners (and super-admins) can remove strictly-lower users from the tenant.
+                    const removable = hasRole(role, ROLES.OWNER) && canEditUser(role, user.role) && !isSelf;
                     return (
-                      <tr key={user.id} className={`hover:bg-brand/5 ${!roleEditable && !statusEditable ? 'opacity-60' : ''}`}>
+                      <tr key={user.id} className={`hover:bg-brand/5 ${!roleEditable && !statusEditable && !removable ? 'opacity-60' : ''}`}>
                         <td className="px-4 py-3 font-medium text-content-primary">{user.fullName ?? '—'}</td>
                         <td className="px-4 py-3 text-content-secondary text-xs">{user.email}</td>
                         <td className="px-4 py-3">
@@ -208,16 +229,26 @@ export function TenantAdminPage() {
                           {user.lastSeenAt ? formatDate(user.lastSeenAt) : t('tenantAdmin.users.never')}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          {statusEditable ? (
-                            <button
-                              onClick={() => toggleUserMutation.mutate({ userId: user.id, isActive: !user.isActive })}
-                              className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
-                            >
-                              {user.isActive ? t('tenantAdmin.users.deactivate') : t('tenantAdmin.users.activate')}
-                            </button>
-                          ) : (
-                            <span className="text-xs text-content-faint italic">{t('tenantAdmin.users.protected')}</span>
-                          )}
+                          <div className="flex items-center justify-end gap-1">
+                            {statusEditable ? (
+                              <button
+                                onClick={() => toggleUserMutation.mutate({ userId: user.id, isActive: !user.isActive })}
+                                className={`text-xs font-medium px-3 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
+                              >
+                                {user.isActive ? t('tenantAdmin.users.deactivate') : t('tenantAdmin.users.activate')}
+                              </button>
+                            ) : !removable ? (
+                              <span className="text-xs text-content-faint italic">{t('tenantAdmin.users.protected')}</span>
+                            ) : null}
+                            {removable && (
+                              <button
+                                onClick={() => setRemovingUser(user)}
+                                className="text-xs font-medium px-3 py-1 rounded-lg border border-red-400 text-red-400 hover:bg-red-900/30 transition-colors"
+                              >
+                                {t('tenantAdmin.users.remove')}
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -333,6 +364,21 @@ export function TenantAdminPage() {
 
       {showInviteModal && tenantId && (
         <InviteModal tenantId={tenantId} callerRole={role} onClose={() => setShowInviteModal(false)} />
+      )}
+
+      {removingUser && (
+        <ConfirmDialog
+          title={t('tenantAdmin.users.removeConfirmTitle')}
+          body={t('tenantAdmin.users.removeConfirmBody', {
+            name: removingUser.fullName || removingUser.email,
+            tenant: tenant?.name ?? '',
+          })}
+          confirmLabel={t('tenantAdmin.users.removeConfirmButton')}
+          cancelLabel={t('tenantAdmin.users.removeCancel')}
+          isPending={removeMutation.isPending}
+          onConfirm={() => removeMutation.mutate(removingUser.id)}
+          onCancel={() => setRemovingUser(null)}
+        />
       )}
     </div>
   );
