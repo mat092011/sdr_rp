@@ -33,6 +33,34 @@ test('OpenAI adapter normalizes GPT-5.6 chat requests and responses', async () =
   }
 });
 
+test('OpenAI adapter requests JSON output when expectJson is set', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestBody: Record<string, unknown> | undefined;
+  globalThis.fetch = async (_input, init) => {
+    requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return new Response(JSON.stringify({
+      id: 'chatcmpl-test',
+      object: 'chat.completion',
+      created: 1,
+      model: 'gpt-5.6-luna',
+      choices: [{ index: 0, message: { role: 'assistant', content: '{}' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 5, completion_tokens: 1, total_tokens: 6 },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  try {
+    // Distinct key: the adapter caches OpenAI clients (and their fetch) per apiKey.
+    await new OpenAiAdapter().generateText!(
+      { apiKey: 'test-key-json' },
+      [{ role: 'user', content: 'Hi' }],
+      { model: 'gpt-5.6-luna', maxTokens: 300, expectJson: true },
+    );
+    expect(requestBody?.response_format).toEqual({ type: 'json_object' });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('OpenAI adapter conditionally maps Realtime audio and reasoning options', async () => {
   const requestBodies: Record<string, unknown>[] = [];
   const fetchImpl: typeof fetch = async (_input, init) => {

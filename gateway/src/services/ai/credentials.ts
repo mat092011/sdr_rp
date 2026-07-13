@@ -91,19 +91,27 @@ export async function resolveProviderCredentials(tenantId: string, provider: AiP
   }
 
   let credentials: AiProviderCredentials | null = null;
+  let source: 'tenant' | 'platform-tenant' | 'env' | null = null;
   if (data?.api_key_enc) {
     try {
       credentials = { apiKey: decrypt(data.api_key_enc), ...(data.base_url ? { baseUrl: data.base_url } : {}) };
+      source = 'tenant';
     } catch {
-      logger.warn({ provider }, 'failed to decrypt tenant AI provider credential');
+      logger.warn({ provider, tenantId }, 'failed to decrypt tenant AI provider credential');
     }
   }
   if (!credentials && (await tenantAllowsPlatformKey(tenantId))) {
-    credentials = await platformCredentials(provider);
+    credentials = await platformTenantCredentials(provider);
+    source = 'platform-tenant';
+    if (!credentials) {
+      credentials = envPlatformCredentials(provider);
+      source = 'env';
+    }
   }
   if (!credentials) {
     throw new AiProviderError('AI_PROVIDER_NOT_CONFIGURED', `No ${provider} credential is configured for this tenant.`, provider);
   }
+  logger.info({ tenantId, provider, source }, 'AI provider credentials resolved');
   cache.set(cacheKey, credentials);
   return credentials;
 }

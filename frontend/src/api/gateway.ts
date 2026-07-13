@@ -414,7 +414,7 @@ export const aiApi = {
     language?: string;
     campaignId?: string;
   }) =>
-    gatewayFetch<{ report: CoachingReport; model: string }>('/ai/coach', {
+    gatewayFetch<{ report: CoachingReport; model: string; reportId: string | null }>('/ai/coach', {
       method: 'POST',
       body: JSON.stringify(data),
     }),

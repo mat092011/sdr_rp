@@ -115,16 +115,18 @@ export interface CoachingPillar {
   feedback: string;
 }
 
+// Only overallScore and pillars are guaranteed by the gateway's coach output
+// validation; everything else is model-provided and must be guarded at render.
 export interface CoachingReport {
-  grade: string;
+  grade?: string;
   overallScore: number;
-  summary: string;
+  summary?: string;
   pillars: Record<string, CoachingPillar>;
-  talkRatio: number;
-  bestMoment: { quote: string; why: string };
-  worstMoment: { quote: string; why: string };
-  topImprovements: string[];
-  nextDrill: { name: string; description: string };
+  talkRatio?: number;
+  bestMoment?: { quote: string; why: string };
+  worstMoment?: { quote: string; why: string };
+  topImprovements?: string[];
+  nextDrill?: { name: string; description: string };
 }
 
 export interface CampaignIcp {

@@ -7,6 +7,7 @@
   "loading": "Аналізуємо ваш дзвінок...",
   "loadingHint": "Зазвичай займає 10–20 секунд",
   "backToTraining": "Назад до тренажера",
+  "reportUnavailable": "Не вдалося коректно сформувати звіт. Спробуйте ще раз.",
   "performanceByPillar": "Результати за стовпами",
   "pillarBreakdown": "Розбір за стовпами",
   "scoreTooltip": "Бал",

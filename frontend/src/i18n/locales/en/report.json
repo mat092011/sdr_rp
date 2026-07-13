@@ -7,6 +7,7 @@
   "loading": "Analysing your call performance...",
   "loadingHint": "This usually takes 10–20 seconds",
   "backToTraining": "Back to training",
+  "reportUnavailable": "This report could not be generated correctly. Please try again.",
   "performanceByPillar": "Performance by Pillar",
   "pillarBreakdown": "Pillar Breakdown",
   "scoreTooltip": "Score",

@@ -6,6 +6,7 @@ import { reportsApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../../api/queryDefaults';
 import { GradeBadge, PillarBar, Spinner, Card } from '../../../components/ui';
+import { isRenderableReport } from '../../report/reportGuards';
 import type { CallReport, CallType, CoachingReport } from '../../../types';
 
 // ─── Call History (for stats tab) ────────────────────────────────────────────
@@ -19,7 +20,7 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
   }));
   return (
     <div className="mt-4 pt-4 space-y-5" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
-      <p className="text-sm leading-relaxed" style={{ color: 'rgb(var(--text-secondary))' }}>{report.summary}</p>
+      {report.summary && <p className="text-sm leading-relaxed" style={{ color: 'rgb(var(--text-secondary))' }}>{report.summary}</p>}
       <div className="space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.pillarScores')}</p>
         {pillars.map((p) => (
@@ -29,37 +30,47 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.2)' }}>
-          <p className="text-xs font-semibold text-green-400">{t('dashboard:history.bestMoment')}</p>
-          <p className="text-xs italic" style={{ color: 'rgb(var(--text-secondary))' }}>"{report.bestMoment.quote}"</p>
-          <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{report.bestMoment.why}</p>
+      {(report.bestMoment?.quote || report.worstMoment?.quote) && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {report.bestMoment?.quote && (
+            <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.2)' }}>
+              <p className="text-xs font-semibold text-green-400">{t('dashboard:history.bestMoment')}</p>
+              <p className="text-xs italic" style={{ color: 'rgb(var(--text-secondary))' }}>"{report.bestMoment.quote}"</p>
+              <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{report.bestMoment.why}</p>
+            </div>
+          )}
+          {report.worstMoment?.quote && (
+            <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.2)' }}>
+              <p className="text-xs font-semibold text-red-400">{t('dashboard:history.worstMoment')}</p>
+              <p className="text-xs italic" style={{ color: 'rgb(var(--text-secondary))' }}>"{report.worstMoment.quote}"</p>
+              <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{report.worstMoment.why}</p>
+            </div>
+          )}
         </div>
-        <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.2)' }}>
-          <p className="text-xs font-semibold text-red-400">{t('dashboard:history.worstMoment')}</p>
-          <p className="text-xs italic" style={{ color: 'rgb(var(--text-secondary))' }}>"{report.worstMoment.quote}"</p>
-          <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{report.worstMoment.why}</p>
+      )}
+      {(report.topImprovements ?? []).length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.topImprovements')}</p>
+          {(report.topImprovements ?? []).map((item, i) => (
+            <div key={i} className="flex gap-2 text-sm" style={{ color: 'rgb(var(--text-secondary))' }}>
+              <span className="font-bold flex-shrink-0" style={{ color: 'var(--brand)' }}>{i + 1}.</span>
+              <span>{item}</span>
+            </div>
+          ))}
         </div>
-      </div>
-      <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.topImprovements')}</p>
-        {report.topImprovements.map((item, i) => (
-          <div key={i} className="flex gap-2 text-sm" style={{ color: 'rgb(var(--text-secondary))' }}>
-            <span className="font-bold flex-shrink-0" style={{ color: 'var(--brand)' }}>{i + 1}.</span>
-            <span>{item}</span>
-          </div>
-        ))}
-      </div>
-      <div className="rounded-xl p-3" style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}>
-        <p className="text-xs font-semibold mb-1" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.nextDrill')}: {report.nextDrill.name}</p>
-        <p className="text-xs" style={{ color: 'rgb(var(--text-secondary))' }}>{report.nextDrill.description}</p>
-      </div>
+      )}
+      {report.nextDrill?.name && (
+        <div className="rounded-xl p-3" style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}>
+          <p className="text-xs font-semibold mb-1" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.nextDrill')}: {report.nextDrill.name}</p>
+          <p className="text-xs" style={{ color: 'rgb(var(--text-secondary))' }}>{report.nextDrill.description}</p>
+        </div>
+      )}
     </div>
   );
 }
 
 export function HistoryCard({ report: r }: { report: CallReport }) {
-  const { t, i18n } = useTranslation('dashboard');
+  const { t, i18n } = useTranslation(['dashboard', 'report']);
   const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
   const date = new Date(r.createdAt).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -114,7 +125,17 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
           </button>
         </div>
       </div>
-      {expanded && r.report && <ReportDetail report={r.report} />}
+      {expanded &&
+        (isRenderableReport(r.report) ? (
+          <ReportDetail report={r.report} />
+        ) : (
+          <p
+            className="mt-4 pt-4 text-xs"
+            style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)', color: 'rgb(var(--text-muted))' }}
+          >
+            {t('report:reportUnavailable')}
+          </p>
+        ))}
     </Card>
   );
 }

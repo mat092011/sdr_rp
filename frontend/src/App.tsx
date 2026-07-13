@@ -8,6 +8,7 @@ import { Spinner } from './components/ui';
 import { LocaleProvider } from './contexts/LocaleProvider';
 import { ThemeProvider } from './contexts/ThemeProvider';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner, DEMO_BANNER_HEIGHT } from './components/DemoBanner';
 import { useTenant } from './contexts/TenantContext';
@@ -106,6 +107,8 @@ function AppShellInner() {
       <AppHeader />
       <AppSidebar />
       <main className="md:pl-[var(--sidebar-w)]" style={mainStyle}>
+        {/* key resets the boundary on navigation so one crashed page doesn't brick the rest */}
+        <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
@@ -131,6 +134,7 @@ function AppShellInner() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       </main>
       <UpgradeModal />
       {session && <AssistantOverlay />}

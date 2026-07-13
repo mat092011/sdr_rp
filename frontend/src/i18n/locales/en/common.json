@@ -14,6 +14,11 @@
     "signOut": "Sign out",
     "dashboard": "Dashboard"
   },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "message": "The page hit an unexpected error. Reload to continue.",
+    "reload": "Reload page"
+  },
   "header": {
     "navPlatform": "Platform",
     "navPricing": "Pricing",

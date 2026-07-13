@@ -8,6 +8,8 @@ import { supabaseAdmin } from '../../lib/supabase.js';
 import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
 import { getAiPrompts, parsePillarLines } from '../../services/ai-prompts.service.js';
 import { config } from '../../config.js';
+import { createAppError } from '../../types/index.js';
+import { parseCoachReport } from './coach-report.js';
 
 const turnSchema = z.object({
   role: z.enum(['rep', 'prospect']),
@@ -66,21 +68,24 @@ export async function coachRoutes(fastify: FastifyInstance) {
       { role: 'user', content: userPrompt },
     ], {
       temperature: 0.3,
-      maxTokens: 1500,
+      maxTokens: 3000,
       model: config.AI_COACH_MODEL,
+      expectJson: true,
     });
     const aiMs = Date.now() - t0;
 
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(aiResponse.content);
-    } catch {
-      parsed = { raw: aiResponse.content };
+    const parsed = parseCoachReport(aiResponse.content);
+    if (!parsed) {
+      request.log.warn(
+        { tenantId: tenant.id, model: aiResponse.model, contentHead: aiResponse.content.slice(0, 200) },
+        'coach returned an unusable report',
+      );
+      throw createAppError('AI_BAD_OUTPUT', 'The AI returned an unexpected coaching report. Please try again.', 502);
     }
 
-    const grade = (parsed as { grade?: string })?.grade;
+    const grade = parsed.grade;
 
-    await Promise.all([
+    const [, insertResult] = await Promise.all([
       track({
         tenantId: tenant.id,
         userId: user.id,
@@ -108,9 +113,12 @@ export async function coachRoutes(fastify: FastifyInstance) {
         warmth_final: body.finalWarmth,
         grade: grade ?? null,
         report: parsed,
-      }),
+      }).select('id').single<{ id: string }>(),
     ]);
+    if (insertResult.error) {
+      request.log.error({ err: insertResult.error, tenantId: tenant.id }, 'failed to save call report');
+    }
 
-    return reply.send({ report: parsed, model: aiResponse.model });
+    return reply.send({ report: parsed, model: aiResponse.model, reportId: insertResult.data?.id ?? null });
   });
 }

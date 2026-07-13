@@ -5,6 +5,7 @@ import type { CallReport, CallType } from '../../../types';
 import { GradeBadge, Card } from '../../../components/ui';
 import { WarmthDot } from './WarmthDot';
 import { ReportDetail } from './ReportDetail';
+import { isRenderableReport } from '../reportGuards';
 import { formatDate, formatTime } from '../../../lib/format';
 
 export function ReportCard({ report: callReport }: { report: CallReport }) {
@@ -76,9 +77,17 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
       </div>
 
       {/* Expanded detail */}
-      {expanded && callReport.report && (
-        <ReportDetail report={callReport.report} transcript={callReport.transcript} />
-      )}
+      {expanded &&
+        (isRenderableReport(callReport.report) ? (
+          <ReportDetail report={callReport.report} transcript={callReport.transcript} />
+        ) : (
+          <p
+            className="mt-4 pt-4 text-xs text-content-muted"
+            style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
+          >
+            {t('report:reportUnavailable')}
+          </p>
+        ))}
     </Card>
   );
 }

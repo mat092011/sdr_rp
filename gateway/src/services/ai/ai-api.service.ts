@@ -1,4 +1,5 @@
 import { config } from '../../config.js';
+import { logger } from '../../lib/logger.js';
 import type {
   AiCapability, AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderId, AiRealtimeOptions, AiSpeechOptions, AiTextOptions,
 } from './contracts.js';
@@ -34,6 +35,20 @@ function adapterFor(capability: AiCapability, provider = capabilityProviders[cap
 
 for (const capability of Object.keys(capabilityProviders) as AiCapability[]) {
   adapterFor(capability);
+}
+
+// A 401/403 from the provider means the resolved key itself is bad — drop it from
+// the credential cache so a replaced key is picked up on the next request instead of
+// after the cache TTL, and attribute the tenant (adapter logs carry no tenant context).
+function rethrowProviderFailure(tenantId: string, provider: AiProviderId, error: unknown): never {
+  if (error instanceof AiProviderError) {
+    const status = (error.cause as { status?: number } | undefined)?.status;
+    if (status === 401 || status === 403) {
+      logger.warn({ tenantId, provider, status }, 'AI provider rejected credentials — invalidating cached key');
+      invalidateProviderCredentials(tenantId);
+    }
+  }
+  throw error;
 }
 
 const MIN_AUDIO_BYTES = 1200;
@@ -80,12 +95,16 @@ export class AiApi {
     options: Partial<AiTextOptions> = {},
   ) {
     const adapter = adapterFor('text', provider);
-    return adapter.generateText!(await resolveProviderCredentials(tenantId, provider), messages, {
-      model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
-      temperature: options.temperature ?? 0.7,
-      maxTokens: options.maxTokens ?? 2048,
-      expectJson: options.expectJson ?? false,
-    });
+    try {
+      return await adapter.generateText!(await resolveProviderCredentials(tenantId, provider), messages, {
+        model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
+        temperature: options.temperature ?? 0.7,
+        maxTokens: options.maxTokens ?? 2048,
+        expectJson: options.expectJson ?? false,
+      });
+    } catch (error) {
+      rethrowProviderFailure(tenantId, provider, error);
+    }
   }
 
   async chatCompleteWithTools(
@@ -99,23 +118,31 @@ export class AiApi {
     if (!adapter.chatCompleteWithTools) {
       throw new AiProviderError('AI_CAPABILITY_UNSUPPORTED', `Provider "${provider}" does not support tool chat completions.`, provider);
     }
-    return adapter.chatCompleteWithTools(await resolveProviderCredentials(tenantId, provider), messages, tools, {
-      model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
-      temperature: options.temperature ?? 0.7,
-      maxTokens: options.maxTokens ?? 2048,
-      expectJson: false,
-    });
+    try {
+      return await adapter.chatCompleteWithTools(await resolveProviderCredentials(tenantId, provider), messages, tools, {
+        model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
+        temperature: options.temperature ?? 0.7,
+        maxTokens: options.maxTokens ?? 2048,
+        expectJson: false,
+      });
+    } catch (error) {
+      rethrowProviderFailure(tenantId, provider, error);
+    }
   }
 
   async *streamText(tenantId: string, messages: AiMessage[], options: Partial<AiTextOptions> = {}) {
     const provider = capabilityProviders.text;
     const adapter = adapterFor('text', provider);
-    yield* adapter.streamText!(await resolveProviderCredentials(tenantId, provider), messages, {
-      model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
-      temperature: options.temperature ?? 0.7,
-      maxTokens: options.maxTokens ?? 2048,
-      expectJson: false,
-    });
+    try {
+      yield* adapter.streamText!(await resolveProviderCredentials(tenantId, provider), messages, {
+        model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
+        temperature: options.temperature ?? 0.7,
+        maxTokens: options.maxTokens ?? 2048,
+        expectJson: false,
+      });
+    } catch (error) {
+      rethrowProviderFailure(tenantId, provider, error);
+    }
   }
 
   async research(tenantId: string, systemPrompt: string, userPrompt: string, options: { maxTokens?: number } = {}) {

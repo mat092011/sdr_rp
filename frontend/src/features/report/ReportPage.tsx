@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { aiApi, trainSessionApi } from '../../api/gateway';
-import type { CoachingReport, TranscriptTurn, CallType, Difficulty, Personality } from '../../types';
+import { aiApi, reportsApi, trainSessionApi } from '../../api/gateway';
+import type { CallReport, CoachingReport, TranscriptTurn, CallType, Difficulty, Personality } from '../../types';
 import { ScoreBar } from './components/ScoreBar';
 import { OverallGauge } from './components/OverallGauge';
 import { TalkRatioBar } from './components/TalkRatioBar';
 import { TranscriptView } from './components/TranscriptView';
 import { Spinner } from '../../components/ui';
 import { findWorstRepTurn } from './findWorstRepTurn';
+import { isRenderableReport } from './reportGuards';
 
 interface CallSessionData {
   callType: CallType;
@@ -24,23 +25,47 @@ interface CallSessionData {
 
 interface LocationState {
   session?: CallSessionData;
+  reportId?: string;
 }
 
 const PILLAR_COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#f59e0b', '#10b981'];
 
 export function ReportPage() {
-  const { t } = useTranslation(['report', 'train']);
+  const { t } = useTranslation(['report', 'train', 'common']);
   const location = useLocation();
   const navigate = useNavigate();
   const locationState = location.state as LocationState | null;
   const callSession = locationState?.session;
+  const savedReportId = locationState?.reportId;
 
   const [report, setReport] = useState<CoachingReport | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [saved, setSaved] = useState<CallReport | null>(null);
+  const [isLoading, setIsLoading] = useState(() => Boolean(callSession || savedReportId));
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!callSession || report) return;
+  const loadReport = () => {
+    setError(null);
+
+    // Reload / back-nav after a successful generation: fetch the persisted report
+    // instead of generating (and billing) a duplicate.
+    if (savedReportId) {
+      setIsLoading(true);
+      reportsApi
+        .getOne(savedReportId)
+        .then((res) => {
+          setSaved(res);
+          if (isRenderableReport(res.report)) setReport(res.report);
+          else setError(t('report:reportUnavailable'));
+        })
+        .catch((err: Error) => setError(err.message))
+        .finally(() => setIsLoading(false));
+      return;
+    }
+
+    if (!callSession) {
+      setIsLoading(false);
+      return;
+    }
 
     const durationSeconds = callSession.startedAt
       ? Math.round((Date.now() - callSession.startedAt) / 1000)
@@ -56,10 +81,19 @@ export function ReportPage() {
         campaignId: callSession.campaignId,
       })
       .then((res) => {
+        if (!isRenderableReport(res.report)) {
+          setError(t('report:reportUnavailable'));
+          return;
+        }
         setReport(res.report);
         // Coach report saved → finalize any lingering in-progress draft (belt-and-suspenders;
         // End Call already completes it, but this clears it if that call failed).
         void trainSessionApi.completeSession().catch(() => {});
+        // Keep the persisted report id in history state so a reload/remount loads the
+        // stored report instead of re-calling the coach.
+        if (res.reportId) {
+          navigate('/report', { replace: true, state: { ...locationState, reportId: res.reportId } });
+        }
       })
       .catch((err: Error) => {
         setError(err.message);
@@ -67,12 +101,19 @@ export function ReportPage() {
       .finally(() => {
         setIsLoading(false);
       });
-    // Generate the coaching report once on mount; callSession/report are read
-    // for their initial values only and must not retrigger the coach call.
+  };
+
+  useEffect(() => {
+    loadReport();
+    // Load or generate the coaching report once on mount; location state is read
+    // for its initial values only and must not retrigger the coach call.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!callSession) {
+  const transcript = callSession?.transcript ?? saved?.transcript ?? [];
+  const callType = callSession?.callType ?? saved?.callType;
+
+  if (!callSession && !savedReportId) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <p className="text-content-muted text-sm mb-4">{t('report:empty')}</p>
@@ -96,26 +137,33 @@ export function ReportPage() {
     );
   }
 
-  if (error) {
+  if (error || !report) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <div
           className="rounded-xl p-6 text-sm text-red-300 mb-4"
           style={{ background: 'rgb(var(--bad-rgb) / 0.08)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
         >
-          {error}
+          {error ?? t('report:reportUnavailable')}
         </div>
-        <button
-          onClick={() => navigate('/train')}
-          className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
-        >
-          {t('report:backToTraining')}
-        </button>
+        <div className="flex items-center justify-center gap-4">
+          <button
+            onClick={loadReport}
+            style={{ background: 'var(--brand-gradient)' }}
+            className="px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity"
+          >
+            {t('common:actions.retry')}
+          </button>
+          <button
+            onClick={() => navigate('/train')}
+            className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
+          >
+            {t('report:backToTraining')}
+          </button>
+        </div>
       </div>
     );
   }
-
-  if (!report) return null;
 
   const pillars = Object.entries(report.pillars).map(([key, data]) => ({
     key,
@@ -125,18 +173,20 @@ export function ReportPage() {
 
   const chartData = pillars.map((p) => ({ name: p.label, score: p.data.score }));
 
-  const callTypeLabel = t(`train:callTypes.${callSession.callType}`, { defaultValue: callSession.callType.replace(/_/g, ' ') });
+  const callTypeLabel = callType
+    ? t(`train:callTypes.${callType}`, { defaultValue: callType.replace(/_/g, ' ') })
+    : '';
 
   // "Practice now": restart the call from just before the rep's worst line, seeding all prior
   // turns as context. Needs persona/difficulty (threaded from the live session); falls back to a
   // plain new call if those are missing.
   const handlePracticeFromWorst = () => {
-    if (!callSession.persona || callSession.difficulty == null) {
+    if (!callSession || !callSession.persona || callSession.difficulty == null) {
       navigate('/train');
       return;
     }
-    const badIdx = findWorstRepTurn(callSession.transcript, report.worstMoment?.quote);
-    const prefix = callSession.transcript.slice(0, badIdx);
+    const badIdx = findWorstRepTurn(transcript, report.worstMoment?.quote);
+    const prefix = transcript.slice(0, badIdx);
     const path = callSession.campaignId ? `/train?campaignId=${callSession.campaignId}` : '/train';
     navigate(path, {
       state: {
@@ -164,7 +214,7 @@ export function ReportPage() {
         <div>
           <h1 className="text-2xl font-bold text-content-primary">{t('report:title')}</h1>
           <p className="text-sm text-content-muted mt-1">
-            {t('report:subtitleTurns', { type: callTypeLabel, count: callSession.transcript.length })}
+            {t('report:subtitleTurns', { type: callTypeLabel, count: transcript.length })}
           </p>
         </div>
         <button
@@ -178,10 +228,10 @@ export function ReportPage() {
       {/* Overview card */}
       <div style={CARD_STYLE} className="rounded-2xl p-6">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-          <OverallGauge score={report.overallScore} grade={report.grade} />
+          <OverallGauge score={report.overallScore} grade={report.grade ?? '?'} />
           <div className="flex-1">
-            <p className="text-sm text-[#d0dcff] leading-relaxed mb-4">{report.summary}</p>
-            <TalkRatioBar ratio={report.talkRatio} />
+            {report.summary && <p className="text-sm text-[#d0dcff] leading-relaxed mb-4">{report.summary}</p>}
+            {typeof report.talkRatio === 'number' && <TalkRatioBar ratio={report.talkRatio} />}
           </div>
         </div>
       </div>
@@ -227,34 +277,41 @@ export function ReportPage() {
       </div>
 
       {/* Best / worst moments */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div
-          className="rounded-2xl p-5"
-          style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.25)' }}
-        >
-          <p className="text-xs font-semibold text-green-400 uppercase tracking-wide mb-2">{t('report:bestMoment')}</p>
-          <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
-            "{report.bestMoment.quote}"
-          </blockquote>
-          <p className="text-xs text-green-300">{report.bestMoment.why}</p>
+      {(report.bestMoment?.quote || report.worstMoment?.quote) && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {report.bestMoment?.quote && (
+            <div
+              className="rounded-2xl p-5"
+              style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.25)' }}
+            >
+              <p className="text-xs font-semibold text-green-400 uppercase tracking-wide mb-2">{t('report:bestMoment')}</p>
+              <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
+                "{report.bestMoment.quote}"
+              </blockquote>
+              <p className="text-xs text-green-300">{report.bestMoment.why}</p>
+            </div>
+          )}
+          {report.worstMoment?.quote && (
+            <div
+              className="rounded-2xl p-5"
+              style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
+            >
+              <p className="text-xs font-semibold text-red-400 uppercase tracking-wide mb-2">{t('report:worstMoment')}</p>
+              <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
+                "{report.worstMoment.quote}"
+              </blockquote>
+              <p className="text-xs text-red-300">{report.worstMoment.why}</p>
+            </div>
+          )}
         </div>
-        <div
-          className="rounded-2xl p-5"
-          style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
-        >
-          <p className="text-xs font-semibold text-red-400 uppercase tracking-wide mb-2">{t('report:worstMoment')}</p>
-          <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
-            "{report.worstMoment.quote}"
-          </blockquote>
-          <p className="text-xs text-red-300">{report.worstMoment.why}</p>
-        </div>
-      </div>
+      )}
 
       {/* Top improvements */}
+      {(report.topImprovements ?? []).length > 0 && (
       <div style={CARD_STYLE} className="rounded-2xl p-6">
         <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:topImprovements')}</h2>
         <ol className="space-y-2">
-          {report.topImprovements.map((item, i) => (
+          {(report.topImprovements ?? []).map((item, i) => (
             <li key={i} className="flex gap-3 text-sm text-[#d0dcff]">
               <span
                 className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-content-muted"
@@ -267,8 +324,10 @@ export function ReportPage() {
           ))}
         </ol>
       </div>
+      )}
 
       {/* Next drill */}
+      {report.nextDrill?.name && (
       <div
         className="rounded-2xl p-6"
         style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
@@ -284,9 +343,10 @@ export function ReportPage() {
           {t('report:practiceNow')}
         </button>
       </div>
+      )}
 
       {/* Full transcript */}
-      <TranscriptView transcript={callSession.transcript} />
+      <TranscriptView transcript={transcript} />
     </div>
   );
 }
