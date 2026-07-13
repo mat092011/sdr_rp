@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
@@ -15,9 +15,18 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const [openaiApiKey, setOpenaiApiKey] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [saved, flashSaved] = useTransientFlag(3000);
+  const [platformKey, setPlatformKey] = useState(tenant.settings?.features?.usePlatformAiKey ?? false);
 
   const { data: status } = useQuery({
     queryKey: qk.aiKeyStatus(tenant.id), queryFn: () => tenantApi.getAiKeyStatus(tenant.id),
+  });
+  const platformKeyMutation = useMutation({
+    mutationFn: (enabled: boolean) => tenantApi.setPlatformKeySharing(tenant.id, enabled),
+    onSuccess: (_data, enabled) => {
+      setPlatformKey(enabled);
+      void queryClient.invalidateQueries({ queryKey: qk.tenants });
+      void queryClient.invalidateQueries({ queryKey: qk.aiKeyStatus(tenant.id) });
+    },
   });
   const { mutate, isPending, errorMessage } = useFormMutation({
     mutationFn: () => tenantApi.setAiKeys(tenant.id, {
@@ -45,6 +54,22 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
       <FormError message={errorMessage} className="mb-4" />
       {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-green-100 text-green-700">Configuration saved successfully.</div>}
       <div className="space-y-5">
+        <div className="flex items-center justify-between rounded-lg border border-brand/15 bg-surface-input/40 px-3 py-2.5">
+          <div className="pr-4">
+            <p className="text-sm font-medium text-content-primary">Use platform AI key</p>
+            <p className="text-xs text-content-faint">When on, this tenant falls back to our platform key if it has no key of its own.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={platformKey}
+            onClick={() => platformKeyMutation.mutate(!platformKey)}
+            disabled={platformKeyMutation.isPending}
+            className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${platformKey ? 'bg-brand-600' : 'bg-gray-400/50'}`}
+          >
+            <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${platformKey ? 'translate-x-5' : 'translate-x-0.5'}`} />
+          </button>
+        </div>
         <div>
           <div className="flex items-center justify-between mb-1"><label className="text-sm font-medium text-content-muted">Compatible Chat Endpoint</label><Badge className="bg-gray-100 text-gray-500">{compatibleStatus?.source ?? 'missing'}</Badge></div>
           <input type="url" value={chatBaseUrl} onChange={(event) => setChatBaseUrl(event.target.value)} placeholder={compatibleStatus?.baseUrl ?? 'https://api.openai.com/v1'} className={`w-full ${inputClass} font-mono`} />

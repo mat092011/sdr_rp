@@ -239,22 +239,29 @@ export async function updateUser(
 }
 
 export async function getTenantAiKeyStatus(tenantId: string) {
-  const [{ data, error }, { data: apolloData, error: apolloError }] = await Promise.all([
+  const [{ data, error }, { data: apolloData, error: apolloError }, { data: tenantData, error: tenantError }] = await Promise.all([
     supabaseAdmin
     .from('tenant_ai_provider_credentials')
     .select('provider, base_url')
     .eq('tenant_id', tenantId)
     .returns<Array<{ provider: AiProviderId; base_url: string | null }>>(),
     supabaseAdmin.from('tenant_ai_keys').select('apollo_key_enc').eq('tenant_id', tenantId).maybeSingle(),
+    supabaseAdmin.from('tenants').select('settings').eq('id', tenantId)
+      .maybeSingle<{ settings: { features?: Record<string, boolean> } | null }>(),
   ]);
 
   if (error) throw createAppError('DB_ERROR', error.message, 500);
   if (apolloError) throw createAppError('DB_ERROR', apolloError.message, 500);
+  if (tenantError) throw createAppError('DB_ERROR', tenantError.message, 500);
   const rows = data ?? [];
   const byProvider = new Map(rows.map((row) => [row.provider, row]));
-  const platformOpenAi = !!config.AI_OPENAI_API_KEY;
-  const platformCompatible = !!config.AI_OPENAI_COMPATIBLE_API_KEY ||
-    (config.AI_OPENAI_COMPATIBLE_BASE_URL === 'https://api.openai.com/v1' && platformOpenAi);
+  // The platform key is only a real fallback for a tenant the super-admin has opted in.
+  const shareEnabled = tenantData?.settings?.features?.usePlatformAiKey === true;
+  const envOpenAi = !!config.AI_OPENAI_API_KEY;
+  const envCompatible = !!config.AI_OPENAI_COMPATIBLE_API_KEY ||
+    (config.AI_OPENAI_COMPATIBLE_BASE_URL === 'https://api.openai.com/v1' && envOpenAi);
+  const platformOpenAi = envOpenAi && shareEnabled;
+  const platformCompatible = envCompatible && shareEnabled;
   return {
     providers: (['openai', 'openai-compatible'] as const).map((provider) => {
       const row = byProvider.get(provider);
@@ -268,6 +275,30 @@ export async function getTenantAiKeyStatus(tenantId: string) {
     }),
     apollo: { keySet: !!(apolloData as { apollo_key_enc?: string } | null)?.apollo_key_enc },
   };
+}
+
+// Super-admin toggles whether this tenant may fall back to the shared platform AI
+// key. Merges into settings.features rather than replacing settings wholesale.
+export async function setPlatformKeySharing(tenantId: string, enabled: boolean) {
+  const { data: current, error: readError } = await supabaseAdmin
+    .from('tenants')
+    .select('settings')
+    .eq('id', tenantId)
+    .single();
+  if (readError) throw createAppError('DB_ERROR', readError.message, 500);
+
+  const settings = (current?.settings as Record<string, unknown> | null) ?? {};
+  const features = { ...(settings.features as Record<string, boolean> | undefined), usePlatformAiKey: enabled };
+  const nextSettings = { ...settings, features };
+
+  const { data, error } = await supabaseAdmin
+    .from('tenants')
+    .update({ settings: nextSettings })
+    .eq('id', tenantId)
+    .select()
+    .single();
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  return mapTenant(data as Record<string, unknown>);
 }
 
 export async function listAllUsers() {

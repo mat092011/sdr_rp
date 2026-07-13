@@ -82,6 +82,18 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send(tenant);
   });
 
+  // PATCH /tenants/:id/platform-key — super-admin shares (or revokes) the platform
+  // AI key with a tenant so a tenant without its own key falls back to ours.
+  fastify.patch('/tenants/:id/platform-key', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const { enabled } = z.object({ enabled: z.boolean() }).parse(request.body);
+    const tenant = await tenantService.setPlatformKeySharing(id, enabled);
+    tenantCache.delete(id);
+    // Bust cached resolved credentials so the flag change takes effect immediately.
+    aiApi.invalidateTenant(id);
+    return reply.send(tenant);
+  });
+
   // DELETE /tenants/:id — hard-delete tenant (super-admin only). Members survive
   // as unassigned; all other tenant data cascades away. Platform tenant is protected.
   fastify.delete('/tenants/:id', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
