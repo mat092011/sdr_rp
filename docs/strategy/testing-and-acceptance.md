@@ -121,6 +121,9 @@
 | P3-F1 | Streaming STT | Latency benchmark | record-end → server endpoint | fallback/non-Chrome no longer pays upload latency | ⬜ | | | |
 | P3-F2 | Streaming TTS | Latency benchmark | `ttsTtfbMs` over WS | provider-streaming levels (~40–150 ms) | ⬜ | | | |
 | P3-F3 | True barge-in | Manual | Interrupt vs cough/noise | real interrupts abort; noise doesn't | ⬜ | | | |
+| P3-F4a | Realtime option mapping | Unit | Run gateway adapter tests with omitted and configured options | VAD options, noise reduction, and reasoning map conditionally | ✅ | Codex | 2026-07-12 | Gateway tests 5/5 pass, including conditional Realtime client-secret body assertions. |
+| P3-F4b | Realtime live UX | Integration + i18n | Run en/ru/uk calls; inspect hint throttle/defer/transcript isolation; force reconnect and HTTP fallback; disable feature | Continuous captions/speaking UI; no hint transcript leaks; fallback and 403 telemetry paths work | ⬜ | | | Live Realtime environment not exercised in this implementation session. |
+| P3-F4c | Realtime quality gates | Build | Run gateway/frontend typecheck, lint, and production builds | all green | ⚠️ | Codex | 2026-07-12 | Both typechecks and lints pass; gateway build passes. Frontend `tsc` passes, but Vite cannot spawn esbuild in the managed sandbox (`EPERM`). |
 | P3-B4 | History window | A/B + data validation | Long call; token growth + harness | tokens bounded; no behavior regression | ⬜ | | | |
 | P3-LOAD | Concurrency | Load | Simulated simultaneous calls | within Cartesia tier + WS limits; no degradation | ⬜ | | | |
 | P3-E2E | End-to-end latency | Latency benchmark | voice-to-voice over a real call | ~0.8–1.2 s band | ⬜ | | | |

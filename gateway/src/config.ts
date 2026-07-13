@@ -21,6 +21,14 @@ const configSchema = z.object({
   AI_REALTIME_MODEL: z.string().default('gpt-realtime-2.1-mini'),
   AI_REALTIME_VOICE: z.string().default('marin'),
   AI_REALTIME_SECRET_TTL_SECONDS: z.coerce.number().int().min(1).max(3600).default(300),
+  AI_REALTIME_IDLE_TIMEOUT_MS: z.coerce.number().int().min(0).max(60000).default(8000),
+  AI_REALTIME_NOISE_REDUCTION: z.enum(['near_field', 'far_field', 'off']).default('near_field'),
+  AI_REALTIME_REASONING_EFFORT: z.enum(['low', 'medium']).optional(),
+  // z.coerce.boolean() would turn the string "false" into true; parse explicitly.
+  AI_REALTIME_COACH_HINTS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
   PORT: z.coerce.number().default(3001),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   CORS_ORIGIN: z.string().min(1),

@@ -36,6 +36,8 @@ const completeSchema = z.object({
     model: z.string().max(200).optional(),
     durationMs: z.number().finite().min(0).optional(),
     mode: z.enum(['realtime', 'http']).optional(),
+    fallbackReason: z.string().max(300).optional(),
+    hintCount: z.number().int().min(0).optional(),
   }).optional(),
 });
 
@@ -155,7 +157,12 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
         tokensOut: Math.min(2_000_000, Math.max(0, body.usage.tokensOut ?? 0)),
         aiProvider: 'openai',
         aiModel: body.usage.model,
-        metadata: { durationMs: body.usage.durationMs, mode: body.usage.mode },
+        metadata: {
+          durationMs: body.usage.durationMs,
+          mode: body.usage.mode,
+          fallbackReason: body.usage.fallbackReason,
+          hintCount: body.usage.hintCount,
+        },
       });
     }
     return reply.send({ success: true });

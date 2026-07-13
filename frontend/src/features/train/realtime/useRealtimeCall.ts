@@ -5,12 +5,19 @@ import type { CallConfig, CallSession } from '../useCallSession';
 const WARMTH_DELTA_RE = /WARMTH_DELTA:\s*[-+]?\d+/g;
 const MAX_RECONNECTS = 1;
 
+export interface CoachHint {
+  id: string;
+  text: string;
+  at: number;
+}
+
 export interface RealtimeUsage {
   tokensIn: number;
   tokensOut: number;
   model?: string;
   durationMs: number;
   mode: 'realtime';
+  hintCount: number;
 }
 
 interface RealtimeCallOptions {
@@ -20,20 +27,29 @@ interface RealtimeCallOptions {
   appendProspectTurn: (text: string, warmthDelta: number) => void;
   applyWarmthDelta: (delta: number) => void;
   setActive: () => void;
-  setProcessing: () => void;
+  uiLanguage: string;
   onFatal: () => void;
 }
 
 type RealtimeEvent = {
   type?: string;
   delta?: string;
+  text?: string;
   transcript?: string;
   name?: string;
   call_id?: string;
+  response_id?: string;
   arguments?: string;
-  response?: { usage?: { input_tokens?: number; output_tokens?: number }; model?: string };
+  response?: {
+    id?: string;
+    metadata?: { kind?: string };
+    usage?: { input_tokens?: number; output_tokens?: number };
+    model?: string;
+  };
   error?: { message?: string };
 };
+
+type HintConfig = { enabled: boolean; instructions?: string; minIntervalMs?: number };
 
 function stripWarmthDelta(text: string): string {
   return text.replace(WARMTH_DELTA_RE, '').trim();
@@ -43,6 +59,13 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
   const [isRealtimeActive, setIsRealtimeActive] = useState(false);
   const [hasRealtimeSession, setHasRealtimeSession] = useState(false);
   const [streamingContent, setStreamingContent] = useState('');
+  const [speaking, setSpeaking] = useState({ user: false, prospect: false });
+  const [hints, setHints] = useState<CoachHint[]>([]);
+  const [hintsEnabled, setHintsEnabled] = useState(true);
+  // The data-channel onmessage closure is created once per connection; it must read the
+  // toggle through a ref or a mid-call "Hide coach" would never take effect.
+  const hintsEnabledRef = useRef(true);
+  hintsEnabledRef.current = hintsEnabled;
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const dcRef = useRef<RTCDataChannel | null>(null);
   const micRef = useRef<MediaStream | null>(null);
@@ -50,8 +73,20 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
   const reconnectsRef = useRef(0);
   const stoppedRef = useRef(false);
   const startedAtRef = useRef<number | null>(null);
-  const usageRef = useRef<RealtimeUsage>({ tokensIn: 0, tokensOut: 0, durationMs: 0, mode: 'realtime' });
+  const usageRef = useRef<RealtimeUsage>({
+    tokensIn: 0,
+    tokensOut: 0,
+    durationMs: 0,
+    mode: 'realtime',
+    hintCount: 0,
+  });
   const prospectTextRef = useRef('');
+  const hintConfigRef = useRef<HintConfig | null>(null);
+  const coachResponseIdsRef = useRef(new Set<string>());
+  const hintTextRef = useRef('');
+  const lastHintAtRef = useRef(0);
+  const hintPendingRef = useRef(false);
+  const prospectResponseActiveRef = useRef(false);
 
   const teardown = useCallback(() => {
     dcRef.current?.close();
@@ -60,9 +95,36 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     pcRef.current = null;
     micRef.current?.getTracks().forEach((track) => track.stop());
     micRef.current = null;
+    setSpeaking({ user: false, prospect: false });
+  }, []);
+
+  const requestHint = useCallback((dc: RTCDataChannel) => {
+    const hintConfig = hintConfigRef.current;
+    const minIntervalMs = hintConfig?.minIntervalMs ?? 0;
+    if (!hintConfig?.enabled || !hintConfig.instructions || !hintsEnabledRef.current || dc.readyState !== 'open') return;
+    if (Date.now() - lastHintAtRef.current < minIntervalMs) return;
+    if (prospectResponseActiveRef.current) {
+      hintPendingRef.current = true;
+      return;
+    }
+    hintPendingRef.current = false;
+    lastHintAtRef.current = Date.now();
+    dc.send(JSON.stringify({
+      type: 'response.create',
+      response: {
+        conversation: 'none',
+        metadata: { kind: 'coach_hint' },
+        output_modalities: ['text'],
+        instructions: hintConfig.instructions,
+      },
+    }));
   }, []);
 
   const connect = useCallback(async (config: CallConfig, reconnecting: boolean) => {
+    coachResponseIdsRef.current = new Set();
+    hintTextRef.current = '';
+    prospectResponseActiveRef.current = false;
+    hintPendingRef.current = false;
     const session = options.sessionRef.current;
     const history = reconnecting ? session.transcript.map((turn) => ({
       role: turn.role === 'rep' ? 'user' as const : 'assistant' as const,
@@ -70,10 +132,12 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     })) : [];
     const mint = await aiApi.createRealtimeSession({
       ...config,
+      uiLanguage: options.uiLanguage,
       currentWarmth: reconnecting ? session.warmthScore : 5,
       history: reconnecting ? history : undefined,
     });
     usageRef.current.model = mint.model;
+    hintConfigRef.current = mint.coachHints?.enabled ? mint.coachHints : null;
 
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true },
@@ -119,6 +183,28 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
       }
       if (event.type === 'conversation.item.input_audio_transcription.completed' && event.transcript) {
         options.appendUserTurn(event.transcript);
+        requestHint(dc);
+      } else if (event.type === 'response.created') {
+        const responseId = event.response?.id;
+        if (event.response?.metadata?.kind === 'coach_hint' && responseId) {
+          coachResponseIdsRef.current.add(responseId);
+          hintTextRef.current = '';
+        } else {
+          prospectResponseActiveRef.current = true;
+        }
+      } else if (event.type === 'response.output_text.delta'
+        && event.response_id
+        && coachResponseIdsRef.current.has(event.response_id)
+        && event.delta) {
+        hintTextRef.current += event.delta;
+      } else if (event.type === 'response.output_text.done'
+        && event.response_id
+        && coachResponseIdsRef.current.has(event.response_id)) {
+        const text = (event.text ?? hintTextRef.current).trim();
+        if (text) {
+          setHints((current) => [...current, { id: event.response_id!, text, at: Date.now() }].slice(-10));
+        }
+        hintTextRef.current = '';
       } else if (event.type === 'response.output_audio_transcript.delta' && event.delta) {
         prospectTextRef.current += event.delta;
         setStreamingContent(stripWarmthDelta(prospectTextRef.current));
@@ -142,14 +228,27 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
           }));
         }
       } else if (event.type === 'input_audio_buffer.speech_started') {
-        options.setProcessing();
+        setSpeaking((current) => ({ ...current, user: true }));
       } else if (event.type === 'input_audio_buffer.speech_stopped') {
-        options.setProcessing();
+        setSpeaking((current) => ({ ...current, user: false }));
+      } else if (event.type === 'output_audio_buffer.started') {
+        setSpeaking((current) => ({ ...current, prospect: true }));
+      } else if (event.type === 'output_audio_buffer.stopped' || event.type === 'output_audio_buffer.cleared') {
+        setSpeaking((current) => ({ ...current, prospect: false }));
       } else if (event.type === 'response.done') {
         usageRef.current.tokensIn += event.response?.usage?.input_tokens ?? 0;
         usageRef.current.tokensOut += event.response?.usage?.output_tokens ?? 0;
         usageRef.current.model = event.response?.model ?? usageRef.current.model;
-        options.setActive();
+        const responseId = event.response?.id;
+        if (responseId && coachResponseIdsRef.current.has(responseId)) {
+          coachResponseIdsRef.current.delete(responseId);
+          usageRef.current.hintCount += 1;
+          if (hintPendingRef.current && !prospectResponseActiveRef.current) requestHint(dc);
+        } else {
+          prospectResponseActiveRef.current = false;
+          options.setActive();
+          if (hintPendingRef.current) requestHint(dc);
+        }
       } else if (event.type === 'error') {
         retryOrFail();
       }
@@ -166,15 +265,25 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     });
     if (!answer.ok) throw new Error('Realtime SDP exchange failed');
     await pc.setRemoteDescription({ type: 'answer', sdp: await answer.text() });
-  }, [options, teardown]);
+  }, [options, requestHint, teardown]);
 
   const start = useCallback(async (config: CallConfig) => {
     stoppedRef.current = false;
     reconnectsRef.current = 0;
     configRef.current = config;
     startedAtRef.current = Date.now();
-    usageRef.current = { tokensIn: 0, tokensOut: 0, durationMs: 0, mode: 'realtime' };
+    usageRef.current = {
+      tokensIn: 0,
+      tokensOut: 0,
+      durationMs: 0,
+      mode: 'realtime',
+      hintCount: 0,
+    };
     prospectTextRef.current = '';
+    hintConfigRef.current = null;
+    lastHintAtRef.current = 0;
+    setHints([]);
+    setSpeaking({ user: false, prospect: false });
     setStreamingContent('');
     await connect(config, false);
     setIsRealtimeActive(true);
@@ -195,5 +304,15 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     return usage;
   }, [teardown]);
 
-  return { start, stop, isRealtimeActive, hasRealtimeSession, streamingContent };
+  return {
+    start,
+    stop,
+    isRealtimeActive,
+    hasRealtimeSession,
+    streamingContent,
+    speaking,
+    hints,
+    hintsEnabled,
+    setHintsEnabled,
+  };
 }

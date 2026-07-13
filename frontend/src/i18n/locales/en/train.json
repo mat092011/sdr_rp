@@ -89,7 +89,12 @@
     "endCall": "End Call",
     "noSpeech": "Didn't catch that — go ahead and speak again.",
     "transcript": "Transcript",
+    "you": "You",
     "resumeBanner": "Resuming from your weakest moment — pick it up from here.",
+    "modeBadge": {
+      "realtime": "Live",
+      "standard": "Standard"
+    },
     "modes": {
       "auto": "Auto",
       "walkie": "Walkie-talkie",
@@ -103,6 +108,7 @@
     "connecting": "Connecting prospect...",
     "prospectAnswering": "Prospect is answering...",
     "processing": "Processing your response...",
+    "liveHint": "Live call — just talk naturally",
     "recording": "Recording... tap to stop",
     "hint": "Hold or tap to speak, or just start talking",
     "warmth": "Warmth",
@@ -110,7 +116,17 @@
     "warmthNeutral": "Neutral",
     "warmthWarm": "Warm",
     "realtimeFallback": "Realtime voice could not start. Continuing with the standard call connection.",
-    "realtimeConnectionError": "Realtime voice connection was lost. You can continue with the standard call connection."
+    "realtimeConnectionError": "Realtime voice connection was lost. You can continue with the standard call connection.",
+    "speaking": {
+      "you": "You are speaking",
+      "prospect": "{{name}} is speaking"
+    },
+    "coach": {
+      "title": "Live coach",
+      "empty": "Tips will appear here as you talk.",
+      "show": "Show coach",
+      "hide": "Hide coach"
+    }
   },
   "completed": {
     "title": "Call ended",

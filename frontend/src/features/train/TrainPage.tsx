@@ -32,7 +32,7 @@ const SPEECH_LANG: Record<string, string> = {
 };
 
 export function TrainPage() {
-  const { t } = useTranslation('train');
+  const { t, i18n } = useTranslation('train');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -45,6 +45,7 @@ export function TrainPage() {
   const campaignId = searchParams.get('campaignId');
   const { isDemo, tenant } = useTenant();
   const [realtimeFallbackNotice, setRealtimeFallbackNotice] = useState<string | null>(null);
+  const fallbackReasonRef = useRef<string | null>(null);
 
   const { data: campaign } = useQuery({
     queryKey: qk.campaign(campaignId!),
@@ -133,8 +134,8 @@ export function TrainPage() {
     appendProspectTurn,
     applyWarmthDelta,
     setActive,
-    setProcessing,
     onFatal: () => setRealtimeFallbackNotice(t('session.realtimeConnectionError')),
+    uiLanguage: i18n.language,
   });
 
   const { openerLoading, startOpenerLoading, armWatchdog, stopOpenerLoading } = useOpenerLoading(
@@ -264,10 +265,13 @@ export function TrainPage() {
     if (isRecording) stopRecording();
     ttsQueue.reset();
     const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
+    const completionUsage = realtimeUsage ?? (fallbackReasonRef.current
+      ? { mode: 'http' as const, fallbackReason: fallbackReasonRef.current }
+      : undefined);
     stopOpenerLoading();
     endCall();
     // Finalize the persisted draft so it no longer surfaces as resumable.
-    void trainSessionApi.completeSession(realtimeUsage).catch(() => {});
+    void trainSessionApi.completeSession(completionUsage).catch(() => {});
     void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
     void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
   };
@@ -292,6 +296,7 @@ export function TrainPage() {
   const handleStart = async (config: CallConfig) => {
     setIsProcessing(true);
     setRealtimeFallbackNotice(null);
+    fallbackReasonRef.current = null;
     let usedRealtime = false;
     try {
       configureSession(config);
@@ -300,7 +305,10 @@ export function TrainPage() {
           await realtime.start(config);
           usedRealtime = true;
           return;
-        } catch {
+        } catch (error) {
+          const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+          fallbackReasonRef.current = reason;
+          console.warn('[train] realtime fallback:', reason);
           realtime.stop();
           setRealtimeFallbackNotice(t('session.realtimeFallback'));
         }
@@ -383,8 +391,9 @@ export function TrainPage() {
   // Active / processing call. openerLoading keeps the loader up through the gap between the
   // opener text finishing and its TTS audio actually playing.
   const hideOpenerText = openerLoading && !ttsQueue.isPlaying;
-  const isProcessingState =
-    session.state === 'processing' || isProcessing || isProcessingAudio || hideOpenerText;
+  const isProcessingState = realtime.isRealtimeActive
+    ? false
+    : session.state === 'processing' || isProcessing || isProcessingAudio || hideOpenerText;
   const callTypeLabel = session.callType
     ? t(`callTypes.${session.callType}`, { defaultValue: session.callType.replace(/_/g, ' ') })
     : '';
@@ -407,6 +416,11 @@ export function TrainPage() {
       errorMessage={realtimeFallbackNotice ?? sessionError ?? recorderError}
       onEndCall={handleEndCall}
       audioRef={audioRef}
+      connectionMode={realtime.isRealtimeActive ? 'realtime' : 'http'}
+      speaking={realtime.speaking}
+      hints={realtime.hints}
+      hintsEnabled={realtime.hintsEnabled}
+      onToggleHints={() => realtime.setHintsEnabled((enabled) => !enabled)}
       isResumed={!!resumePayload}
       handsFreeOnly={realtime.isRealtimeActive}
     />

@@ -2,10 +2,13 @@ import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranscriptTurn } from '../../../types';
 import type { CallSession } from '../useCallSession';
+import type { CoachHint } from '../realtime/useRealtimeCall';
 import { cardClass } from '../../../lib/styles';
 import { TranscriptPanel } from './TranscriptPanel';
 import { WarmthMeter } from './WarmthMeter';
 import { HoldToRecordButton } from './HoldToRecordButton';
+import { CoachHintsPanel } from './CoachHintsPanel';
+import { SpeakingIndicator } from './SpeakingIndicator';
 
 export type InputMode = 'auto' | 'walkie' | 'hold';
 const INPUT_MODES: InputMode[] = ['auto', 'walkie', 'hold'];
@@ -18,7 +21,6 @@ interface ActiveCallScreenProps {
   streamingContent: string;
   interimTranscript: string;
   isRecording: boolean;
-  // Opener text streams in before its audio — keep it hidden (loader only) until voice starts.
   hideOpenerText: boolean;
   isProcessingState: boolean;
   inputMode: InputMode;
@@ -28,6 +30,11 @@ interface ActiveCallScreenProps {
   errorMessage: string | null;
   onEndCall: () => void;
   audioRef: RefObject<HTMLAudioElement | null>;
+  connectionMode: 'realtime' | 'http';
+  speaking?: { user: boolean; prospect: boolean };
+  hints?: CoachHint[];
+  hintsEnabled?: boolean;
+  onToggleHints?: () => void;
   isResumed?: boolean;
   handsFreeOnly?: boolean;
 }
@@ -49,15 +56,20 @@ export function ActiveCallScreen({
   errorMessage,
   onEndCall,
   audioRef,
+  connectionMode,
+  speaking = { user: false, prospect: false },
+  hints = [],
+  hintsEnabled = false,
+  onToggleHints,
   isResumed,
   handsFreeOnly = false,
 }: ActiveCallScreenProps) {
   const { t } = useTranslation('train');
-
-  // Before any prospect turn (or during the opener gap), show "prospect answering" rather than
-  // the generic "processing" hint.
+  const isRealtime = connectionMode === 'realtime';
   const awaitingFirstReply = transcript.length === 0 || hideOpenerText;
-  const hint = isProcessingState
+  const hint = isRealtime
+    ? t('session.liveHint')
+    : isProcessingState
     ? awaitingFirstReply
       ? t('session.prospectAnswering')
       : t('session.processing')
@@ -67,15 +79,38 @@ export function ActiveCallScreen({
     ? t('session.modeHint.auto')
     : t(`session.modeHint.${inputMode}`);
 
+  const transcriptCard = (
+    <div className={`${cardClass} rounded-2xl flex flex-col min-h-[400px] max-h-[500px] overflow-hidden`}>
+      <div
+        className="px-4 py-3"
+        style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.4)' }}
+      >
+        <span className="text-xs font-medium text-content-muted">{t('session.transcript')}</span>
+      </div>
+      <TranscriptPanel
+        transcript={hideOpenerText ? [] : transcript}
+        streamingContent={hideOpenerText ? undefined : streamingContent || undefined}
+        interimTranscript={!isRealtime && isRecording ? interimTranscript : undefined}
+        variant={isRealtime ? 'captions' : 'bubbles'}
+        prospectName={persona?.name}
+      />
+    </div>
+  );
+
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6">
-      {/* Header */}
+    <div className={`${isRealtime ? 'max-w-6xl' : 'max-w-3xl'} mx-auto px-4 py-6`}>
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-sm font-semibold text-content-primary">
             {persona?.name} — {persona?.title}, {persona?.company}
           </h2>
-          <p className="text-xs text-content-muted">{callTypeLabel}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <p className="text-xs text-content-muted">{callTypeLabel}</p>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/15 px-2 py-0.5 text-[10px] font-medium text-content-muted">
+              <span className={`h-1.5 w-1.5 rounded-full ${isRealtime ? 'bg-green-400' : 'bg-content-faint'}`} />
+              {t(isRealtime ? 'session.modeBadge.realtime' : 'session.modeBadge.standard')}
+            </span>
+          </div>
         </div>
         <button
           onClick={onEndCall}
@@ -86,7 +121,6 @@ export function ActiveCallScreen({
         </button>
       </div>
 
-      {/* Resume hint */}
       {isResumed && (
         <div
           className="mb-4 rounded-lg px-3 py-2 text-sm text-content-muted"
@@ -96,12 +130,8 @@ export function ActiveCallScreen({
         </div>
       )}
 
-      {/* Warmth meter */}
-      <div className="mb-4">
-        <WarmthMeter score={warmthScore} />
-      </div>
+      <div className="mb-4"><WarmthMeter score={warmthScore} /></div>
 
-      {/* Error / soft hint. The no-speech case is a gentle prompt, not a failure. */}
       {errorMessage && (
         errorMessage === 'session.noSpeech' ? (
           <div
@@ -120,42 +150,42 @@ export function ActiveCallScreen({
         )
       )}
 
-      {/* Transcript */}
-      <div className={`${cardClass} rounded-2xl flex flex-col min-h-[400px] max-h-[500px] mb-6 overflow-hidden`}>
-        <div
-          className="px-4 py-3"
-          style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.4)' }}
-        >
-          <span className="text-xs font-medium text-content-muted">{t('session.transcript')}</span>
-        </div>
-        <TranscriptPanel
-          transcript={hideOpenerText ? [] : transcript}
-          streamingContent={hideOpenerText ? undefined : streamingContent || undefined}
-          interimTranscript={isRecording ? interimTranscript : undefined}
-        />
-      </div>
+      {isRealtime ? (
+        <>
+          <div className="mb-4"><SpeakingIndicator speaking={speaking} personaName={persona?.name ?? ''} /></div>
+          <div className="mb-6 grid gap-4 lg:grid-cols-3">
+            <div className="lg:col-span-2">{transcriptCard}</div>
+            <CoachHintsPanel
+              hints={hints}
+              enabled={hintsEnabled}
+              onToggle={onToggleHints ?? (() => {})}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="mb-6">{transcriptCard}</div>
+      )}
 
-      {/* Controls */}
       <div className="flex flex-col items-center gap-3">
-        {!handsFreeOnly && <>
+        {!isRealtime && !handsFreeOnly && <>
           <div
             className="inline-flex rounded-lg p-1 gap-1"
             style={{ background: 'rgb(var(--surface-page) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
           >
-            {INPUT_MODES.map((m) => (
+            {INPUT_MODES.map((mode) => (
               <button
-                key={m}
+                key={mode}
                 type="button"
-                onClick={() => setInputMode(m)}
+                onClick={() => setInputMode(mode)}
                 disabled={isRecording || isProcessingState}
                 className="px-3 py-1.5 rounded-md text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
-                  background: inputMode === m ? 'rgb(var(--brand-600-rgb) / 0.25)' : 'transparent',
-                  border: inputMode === m ? '1px solid rgb(var(--accent-rgb) / 0.5)' : '1px solid transparent',
-                  color: inputMode === m ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                  background: inputMode === mode ? 'rgb(var(--brand-600-rgb) / 0.25)' : 'transparent',
+                  border: inputMode === mode ? '1px solid rgb(var(--accent-rgb) / 0.5)' : '1px solid transparent',
+                  color: inputMode === mode ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                 }}
               >
-                {t(`session.modes.${m}`)}
+                {t(`session.modes.${mode}`)}
               </button>
             ))}
           </div>

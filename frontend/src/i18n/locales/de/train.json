@@ -89,7 +89,12 @@
     "endCall": "Anruf beenden",
     "noSpeech": "Nicht verstanden — sprechen Sie bitte erneut.",
     "transcript": "Transkript",
+    "you": "Sie",
     "resumeBanner": "Fortsetzung von Ihrem schwächsten Moment — machen Sie hier weiter.",
+    "modeBadge": {
+      "realtime": "Live",
+      "standard": "Standard"
+    },
     "modes": {
       "auto": "Auto",
       "walkie": "Walkie-Talkie",
@@ -103,6 +108,7 @@
     "connecting": "Prospect wird verbunden...",
     "prospectAnswering": "Prospect antwortet...",
     "processing": "Ihre Antwort wird verarbeitet...",
+    "liveHint": "Live-Anruf — sprechen Sie einfach natürlich",
     "recording": "Aufnahme läuft... zum Stoppen tippen",
     "hint": "Halten oder tippen Sie, um zu sprechen, oder legen Sie einfach los",
     "warmth": "Wärme",
@@ -110,7 +116,17 @@
     "warmthNeutral": "Neutral",
     "warmthWarm": "Warm",
     "realtimeFallback": "Realtime-Sprache konnte nicht gestartet werden. Fortsetzung mit der Standard-Anrufverbindung.",
-    "realtimeConnectionError": "Realtime-Sprachverbindung wurde unterbrochen. Sie können mit der Standard-Anrufverbindung fortfahren."
+    "realtimeConnectionError": "Realtime-Sprachverbindung wurde unterbrochen. Sie können mit der Standard-Anrufverbindung fortfahren.",
+    "speaking": {
+      "you": "Sie sprechen",
+      "prospect": "{{name}} spricht"
+    },
+    "coach": {
+      "title": "Live-Coach",
+      "empty": "Tipps erscheinen hier, während Sie sprechen.",
+      "show": "Coach anzeigen",
+      "hide": "Coach ausblenden"
+    }
   },
   "completed": {
     "title": "Anruf beendet",

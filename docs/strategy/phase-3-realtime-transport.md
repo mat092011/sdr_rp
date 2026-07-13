@@ -71,6 +71,12 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 - **Acceptance:** real interruptions abort fast; coughs/background noise don't; no spurious aborts mid-sentence.
 - **Tests:** manual interrupt vs noise trials; false-abort rate (manual log); latency from speech-onset to abort.
 
+### Task F4 — OpenAI Realtime continuous-call upgrade  ☐
+- **Files:** Realtime gateway config/adapter/session route; Train Realtime hook; active-call transcript, speaking, and coach components; Train locale files.
+- **Design:** tune semantic VAD per difficulty, optionally enable noise reduction/reasoning, mint out-of-band coach instructions, and route text-only hint responses by response ID. Keep the HTTP recorder, streaming-turn, and TTS queue paths unchanged.
+- **Acceptance:** disabled tenants receive `REALTIME_DISABLED`; optional adapter fields omit cleanly; hints are throttled, deferred during prospect speech, excluded from the transcript, counted in usage, and reported at completion; Realtime presents a continuous captions UI with speaking indicators and fallback visibility.
+- **Tests:** adapter request-body unit test; gateway/frontend typecheck and lint; production builds; live en/ru/uk Realtime call with interruption, hint throttle/defer, reconnect, disabled-feature, and forced-fallback checks. The existing HTTP Train eval harness cannot exercise out-of-band Realtime hint responses, so prompt quality requires the live Realtime test.
+
 ### Task B4 — History window  ☐
 - **Files:** `gateway/src/routes/ai/chat.ts` (history schema `z.array(messageSchema)` ~L40; `buildChatPromptParts`).
 - **Design:** cap at the last ~16 turns with a zod `.max()`, plus a short generated **summary of the call opening** so early context isn't lost.
@@ -91,6 +97,7 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 | Load / concurrency | A1, F1, F2 | **Cartesia concurrency caps** + WS connection limits under simultaneous calls |
 | Eval-harness regression | B4 | history window doesn't change behavior |
 | i18n | A3 | de/pl/uk selectable + intelligible |
+| Realtime integration + i18n | F4 | Hint routing/throttle/defer, continuous-call UI, fallback telemetry, en/ru/uk |
 
 ## Success criteria (phase DoD)
 
@@ -109,6 +116,7 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 | Date | Who | Task | Result / measurement |
 |---|---|---|---|
 | 2026-07-11 | Codex | AI provider foundation | Added capability registry, OpenAI and OpenAI-compatible adapters, normalized credentials/errors, and migrated every gateway AI route. Focused tests 4/4 and full lint/typecheck/build pass. |
+| 2026-07-12 | Codex | F4 Realtime continuous-call upgrade | Implemented conditional VAD/noise/reasoning options, out-of-band coach hints, continuous captions/speaking UI, and fallback telemetry. Gateway tests 5/5, gateway/frontend typecheck and lint pass, gateway build passes; frontend Vite bundle blocked by sandbox `spawn EPERM`, live Realtime test not run. |
 | | | | |
 
 ## Open questions / backlog

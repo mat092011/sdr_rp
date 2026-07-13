@@ -281,6 +281,7 @@ export interface RealtimeSessionRequest {
   callType: CallType;
   persona: ChatRequestBody['persona'];
   language: string;
+  uiLanguage?: string;
   difficulty?: number;
   currentWarmth?: number;
   history?: ChatRequestBody['history'];
@@ -361,7 +362,12 @@ export const aiApi = {
     }),
 
   createRealtimeSession: (data: RealtimeSessionRequest) =>
-    gatewayFetch<{ clientSecret: string; model: string; expiresAt: string }>('/ai/realtime-session', {
+    gatewayFetch<{
+      clientSecret: string;
+      model: string;
+      expiresAt: string;
+      coachHints: { enabled: boolean; instructions?: string; minIntervalMs?: number };
+    }>('/ai/realtime-session', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -658,7 +664,15 @@ export const trainSessionApi = {
   getActiveSession: () =>
     gatewayFetch<{ session: ActiveCallSession | null }>('/ai/call-session/active'),
 
-  completeSession: (usage?: { tokensIn?: number; tokensOut?: number; model?: string; durationMs?: number; mode?: 'realtime' | 'http' }) =>
+  completeSession: (usage?: {
+    tokensIn?: number;
+    tokensOut?: number;
+    model?: string;
+    durationMs?: number;
+    mode?: 'realtime' | 'http';
+    fallbackReason?: string;
+    hintCount?: number;
+  }) =>
     gatewayFetch<{ success: boolean }>('/ai/call-session/complete', {
       method: 'POST',
       body: JSON.stringify(usage ? { usage } : {}),

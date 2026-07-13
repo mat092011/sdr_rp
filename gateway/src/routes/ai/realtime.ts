@@ -5,7 +5,7 @@ import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { buildRealtimeInstructions } from '../../services/train-prompt-builder.js';
-import { getTrainPrompts } from '../../services/train-prompts.service.js';
+import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
 import { countEventsToday, track } from '../../services/usage.service.js';
 import { createAppError } from '../../types/index.js';
 
@@ -36,6 +36,7 @@ const schema = z.object({
     personality: z.enum(['skeptical', 'friendly', 'busy', 'analytical', 'champion']).optional(),
   }),
   language: z.string().default('en'),
+  uiLanguage: z.string().max(10).default('en'),
   difficulty: z.number().int().min(1).max(3).default(2),
   currentWarmth: z.number().min(0).max(10).default(5),
   history: z.array(messageSchema).optional().default([]),
@@ -58,6 +59,20 @@ const REPORT_WARMTH_TOOL = {
   },
 };
 
+const EAGERNESS_BY_DIFFICULTY = { 1: 'low', 2: 'auto', 3: 'high' } as const;
+// Same human-readable language-name pattern as train-prompt-builder: "de" -> "German".
+const hintLanguageDisplay = new Intl.DisplayNames(['en'], { type: 'language' });
+
+function hintLanguageName(uiLanguage: string): string {
+  const code = uiLanguage.split('-')[0]?.toLowerCase();
+  if (!code) return 'English';
+  try {
+    return hintLanguageDisplay.of(code) ?? 'English';
+  } catch {
+    return 'English';
+  }
+}
+
 // Realtime currently uses the configured GA voice for every personality. Keeping this
 // mapping centralized permits a verified per-personality map to be added without exposing it.
 function voiceForPersonality(_personality: z.infer<typeof schema>['persona']['personality']): string {
@@ -69,6 +84,9 @@ export async function realtimeRoutes(fastify: FastifyInstance) {
     preHandler: [requireTenantConsistency()],
     config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
   }, async (request, reply) => {
+    if (request.tenant.settings.features?.realtimeTrain !== true) {
+      throw createAppError('REALTIME_DISABLED', 'Realtime Train is disabled for this tenant.', 403);
+    }
     await enforceDemoLimit('calls', request, reply);
     if (reply.sent) return;
     await enforceTokenBudget(request, reply);
@@ -91,12 +109,32 @@ export async function realtimeRoutes(fastify: FastifyInstance) {
 
     const prompts = await getTrainPrompts(tenant.id);
     const instructions = buildRealtimeInstructions(body, prompts);
+    // Deploys ship code before migrations run; until the realtime_coach_hint row exists
+    // the key is undefined and hints must degrade to disabled instead of a 500.
+    const coachHints = config.AI_REALTIME_COACH_HINTS && prompts.realtime_coach_hint
+      ? {
+          enabled: true as const,
+          instructions: interpolate(prompts.realtime_coach_hint, {
+            hintLanguage: hintLanguageName(body.uiLanguage),
+            callType: body.callType.replace(/_/g, ' '),
+          }),
+          minIntervalMs: 20000,
+        }
+      : { enabled: false as const };
     const secret = await aiApi.createRealtimeSession(tenant.id, {
       model: config.AI_REALTIME_MODEL,
       instructions,
       voice: voiceForPersonality(body.persona.personality),
       language: body.language,
       tools: [REPORT_WARMTH_TOOL],
+      turnDetection: {
+        eagerness: EAGERNESS_BY_DIFFICULTY[body.difficulty as 1 | 2 | 3],
+        idleTimeoutMs: config.AI_REALTIME_IDLE_TIMEOUT_MS || undefined,
+      },
+      noiseReduction: config.AI_REALTIME_NOISE_REDUCTION === 'off'
+        ? undefined
+        : config.AI_REALTIME_NOISE_REDUCTION,
+      reasoningEffort: config.AI_REALTIME_REASONING_EFFORT,
     });
 
     await track({
@@ -108,6 +146,11 @@ export async function realtimeRoutes(fastify: FastifyInstance) {
       aiModel: secret.model,
       metadata: { callType: body.callType, campaignId: body.campaignId, mode: 'realtime' },
     });
-    return reply.send({ clientSecret: secret.clientSecret, model: secret.model, expiresAt: secret.expiresAt });
+    return reply.send({
+      clientSecret: secret.clientSecret,
+      model: secret.model,
+      expiresAt: secret.expiresAt,
+      coachHints,
+    });
   });
 }

@@ -104,6 +104,8 @@ export interface UsageEventMetadata {
   mode?: 'realtime' | 'http' | 'text' | 'web_search';
   durationMs?: number;
   warmthToolCalls?: number;
+  fallbackReason?: string;
+  hintCount?: number;
 }
 
 export type EventType =

@@ -32,3 +32,46 @@ test('OpenAI adapter normalizes GPT-5.6 chat requests and responses', async () =
     globalThis.fetch = originalFetch;
   }
 });
+
+test('OpenAI adapter conditionally maps Realtime audio and reasoning options', async () => {
+  const requestBodies: Record<string, unknown>[] = [];
+  const fetchImpl: typeof fetch = async (_input, init) => {
+    requestBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+    return new Response(JSON.stringify({ value: 'ephemeral-secret', expires_at: 2_000_000_000 }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const adapter = new OpenAiAdapter(fetchImpl);
+  const base = {
+    model: 'gpt-realtime-2.1-mini',
+    instructions: 'Roleplay.',
+    voice: 'marin',
+    language: 'en',
+    tools: [],
+    ttlSeconds: 300,
+    transcriptionModel: 'gpt-4o-mini-transcribe',
+  };
+
+  await adapter.createRealtimeSession!({ apiKey: 'test-key' }, base);
+  await adapter.createRealtimeSession!({ apiKey: 'test-key' }, {
+    ...base,
+    turnDetection: { eagerness: 'high', idleTimeoutMs: 8000 },
+    noiseReduction: 'near_field',
+    reasoningEffort: 'low',
+  });
+
+  const omittedSession = requestBodies[0]?.session as Record<string, unknown>;
+  const omittedInput = ((omittedSession.audio as Record<string, unknown>).input) as Record<string, unknown>;
+  expect(omittedSession.reasoning).toBeUndefined();
+  expect(omittedInput.noise_reduction).toBeUndefined();
+  expect(omittedInput.turn_detection).toEqual({ type: 'semantic_vad', interrupt_response: true });
+
+  const configuredSession = requestBodies[1]?.session as Record<string, unknown>;
+  const configuredInput = ((configuredSession.audio as Record<string, unknown>).input) as Record<string, unknown>;
+  expect(configuredSession.reasoning).toEqual({ effort: 'low' });
+  expect(configuredInput.noise_reduction).toEqual({ type: 'near_field' });
+  expect(configuredInput.turn_detection).toEqual({
+    type: 'semantic_vad', interrupt_response: true, eagerness: 'high', idle_timeout_ms: 8000,
+  });
+});

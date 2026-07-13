@@ -94,6 +94,9 @@ export interface AiRealtimeOptions {
   tools: unknown[];
   ttlSeconds: number;
   transcriptionModel: string;
+  turnDetection?: { eagerness?: 'low' | 'medium' | 'high' | 'auto'; idleTimeoutMs?: number };
+  noiseReduction?: 'near_field' | 'far_field';
+  reasoningEffort?: 'low' | 'medium';
 }
 
 export interface AiRealtimeResult {
