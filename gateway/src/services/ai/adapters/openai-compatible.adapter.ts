@@ -1,9 +1,14 @@
 import OpenAI from 'openai';
 import { createTtlCache } from '../../../lib/cache.js';
+import { logger } from '../../../lib/logger.js';
 import type { AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderCredentials, AiTextOptions } from '../contracts.js';
 import { AiProviderError } from '../contracts.js';
 import { validateProviderBaseUrl } from '../endpoint-security.js';
 import { compatibleTokenLimit, supportsTemperature, usesReasoningEffort } from '../model-parameters.js';
+
+// Fail fast instead of hanging on a slow/stuck compatible endpoint. The OpenAI SDK default
+// is a 10-minute timeout, which surfaces to Train as a long freeze before the error.
+const REQUEST_TIMEOUT_MS = 60_000;
 
 const clients = createTtlCache<string, OpenAI>(5 * 60_000);
 
@@ -18,12 +23,29 @@ async function clientFor(credentials: AiProviderCredentials): Promise<OpenAI> {
     await validateProviderBaseUrl(url);
     return fetch(input, { ...init, redirect: 'error' });
   };
-  const client = new OpenAI({ apiKey: credentials.apiKey, baseURL, fetch: guardedFetch });
+  const client = new OpenAI({ apiKey: credentials.apiKey, baseURL, fetch: guardedFetch, timeout: REQUEST_TIMEOUT_MS, maxRetries: 2 });
   clients.set(cacheKey, client);
   return client;
 }
 
-function failure(error: unknown) {
+// Log the raw upstream error (HTTP status/code from the OpenAI SDK) before wrapping it in the
+// generic client-facing error, so `pm2 logs gateway` shows the real cause (429, timeout,
+// model_not_found, 401 …). The wrapped AiProviderError hides all of that from the UI.
+function failure(error: unknown, context: { method: string; model: string }) {
+  const e = error as { status?: number; code?: string | null; type?: string; name?: string; message?: string };
+  logger.error(
+    {
+      provider: 'openai-compatible',
+      method: context.method,
+      model: context.model,
+      status: e?.status,
+      code: e?.code,
+      type: e?.type,
+      name: e?.name,
+      message: e?.message,
+    },
+    'openai-compatible request failed',
+  );
   return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The OpenAI-compatible request failed.', 'openai-compatible', error);
 }
 
@@ -48,7 +70,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         provider: this.id,
       };
     } catch (error) {
-      throw failure(error);
+      throw failure(error, { method: 'generateText', model: options.model });
     }
   }
 
@@ -79,7 +101,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         provider: this.id,
       };
     } catch (error) {
-      throw failure(error);
+      throw failure(error, { method: 'chatCompleteWithTools', model: options.model });
     }
   }
 
@@ -107,7 +129,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       }
       yield { type: 'done' as const, tokensIn, tokensOut, model, provider: this.id };
     } catch (error) {
-      throw failure(error);
+      throw failure(error, { method: 'streamText', model: options.model });
     }
   }
 }
