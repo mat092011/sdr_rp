@@ -4,6 +4,7 @@ import { createAppError } from '../types/index.js';
 import { PLATFORM_TENANT_ID } from '../lib/constants.js';
 import { config } from '../config.js';
 import { validateProviderBaseUrl } from './ai/endpoint-security.js';
+import { platformKeyAvailable } from './ai/credentials.js';
 import type { AiProviderId } from './ai/contracts.js';
 
 function mapTenant(t: Record<string, unknown>) {
@@ -255,13 +256,12 @@ export async function getTenantAiKeyStatus(tenantId: string) {
   if (tenantError) throw createAppError('DB_ERROR', tenantError.message, 500);
   const rows = data ?? [];
   const byProvider = new Map(rows.map((row) => [row.provider, row]));
-  // The platform key is only a real fallback for a tenant the super-admin has opted in.
+  // The platform key is only a real fallback for a tenant the super-admin has opted in,
+  // and only when a shared key actually exists (stored on the `platform` tenant, or env).
   const shareEnabled = tenantData?.settings?.features?.usePlatformAiKey === true;
-  const envOpenAi = !!config.AI_OPENAI_API_KEY;
-  const envCompatible = !!config.AI_OPENAI_COMPATIBLE_API_KEY ||
-    (config.AI_OPENAI_COMPATIBLE_BASE_URL === 'https://api.openai.com/v1' && envOpenAi);
-  const platformOpenAi = envOpenAi && shareEnabled;
-  const platformCompatible = envCompatible && shareEnabled;
+  const [platformOpenAi, platformCompatible] = shareEnabled
+    ? await Promise.all([platformKeyAvailable('openai'), platformKeyAvailable('openai-compatible')])
+    : [false, false];
   return {
     providers: (['openai', 'openai-compatible'] as const).map((provider) => {
       const row = byProvider.get(provider);
