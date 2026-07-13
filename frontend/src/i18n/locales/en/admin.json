@@ -23,7 +23,12 @@
       "never": "Never",
       "deactivate": "Deactivate",
       "activate": "Activate",
-      "protected": "protected"
+      "protected": "protected",
+      "remove": "Remove",
+      "removeConfirmTitle": "Remove user from tenant?",
+      "removeConfirmBody": "{{name}} will be removed from {{tenant}} and become unassigned (not deleted). They can be re-assigned later.",
+      "removeConfirmButton": "Remove",
+      "removeCancel": "Cancel"
     },
     "organisation": {
       "intro": "Describe your company, product, ideal customer profile, and value proposition. This context will be used by AI features to personalise generated emails and call simulations.",

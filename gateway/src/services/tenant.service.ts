@@ -397,6 +397,24 @@ export async function assignOrphanedUser(
   return mapUser(data as Record<string, unknown>);
 }
 
+// Remove a user from a tenant without deleting their account: null the
+// tenant_id so they become "unassigned" (the inverse of assignOrphanedUser).
+// Scoped by both id and old tenant so a stale/mismatched tenant can never null
+// the wrong row. is_active is left untouched, mirroring deleteTenant.
+export async function removeUserFromTenant(tenantId: string, userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from('users')
+    .update({ tenant_id: null })
+    .eq('id', userId)
+    .eq('tenant_id', tenantId)
+    .select()
+    .maybeSingle();
+
+  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  if (!data) throw createAppError('NOT_FOUND', 'User not found in this tenant', 404);
+  return mapUser(data as Record<string, unknown>);
+}
+
 export async function setTenantAiKeys(
   tenantId: string,
   keys: {

@@ -6,6 +6,7 @@ import { useFormMutation } from '../../../hooks/useFormMutation';
 import { Modal, Select, FormError } from '../../../components/ui';
 import { btnPrimary, btnSecondary } from '../../../lib/styles';
 import type { Tenant } from '../../../types';
+import { ConfirmSuperadminModal } from './ConfirmSuperadminModal';
 
 export function AssignUserModal({
   user,
@@ -19,6 +20,7 @@ export function AssignUserModal({
   const queryClient = useQueryClient();
   const [tenantId, setTenantId] = useState(tenants[0]?.id ?? '');
   const [role, setRole] = useState('user');
+  const [showSuperadminConfirm, setShowSuperadminConfirm] = useState(false);
 
   const { mutate, isPending, errorMessage } = useFormMutation({
     mutationFn: () =>
@@ -26,12 +28,21 @@ export function AssignUserModal({
         tenantId,
         role,
         fullName: user.fullName ?? undefined,
+        confirmSuperadmin: role === 'superadmin' ? true : undefined,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.adminUsers });
       onClose();
     },
   });
+
+  const handleAssign = () => {
+    if (role === 'superadmin') {
+      setShowSuperadminConfirm(true);
+      return;
+    }
+    mutate();
+  };
 
   return (
     <Modal
@@ -43,7 +54,7 @@ export function AssignUserModal({
           <button type="button" onClick={onClose} className={btnSecondary}>
             Cancel
           </button>
-          <button onClick={() => mutate()} disabled={isPending || !tenantId} className={btnPrimary}>
+          <button onClick={handleAssign} disabled={isPending || !tenantId} className={btnPrimary}>
             {isPending ? 'Assigning...' : 'Assign'}
           </button>
         </>
@@ -66,6 +77,15 @@ export function AssignUserModal({
           <option value="superadmin" style={{ background: 'rgb(var(--surface-page))' }}>Super Admin</option>
         </Select>
       </div>
+
+      {showSuperadminConfirm && (
+        <ConfirmSuperadminModal
+          email={user.email}
+          isPending={isPending}
+          onConfirm={() => { setShowSuperadminConfirm(false); mutate(); }}
+          onCancel={() => setShowSuperadminConfirm(false)}
+        />
+      )}
     </Modal>
   );
 }

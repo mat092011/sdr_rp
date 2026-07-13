@@ -195,12 +195,15 @@ export const tenantApi = {
   updateUser: (
     tenantId: string,
     userId: string,
-    data: { isActive?: boolean; role?: string; fullName?: string; aboutMe?: string | null },
+    data: { isActive?: boolean; role?: string; fullName?: string; aboutMe?: string | null; confirmSuperadmin?: boolean },
   ) =>
     gatewayFetch<User>(`/tenants/${tenantId}/users/${userId}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
+
+  removeUser: (tenantId: string, userId: string) =>
+    gatewayFetch<void>(`/tenants/${tenantId}/users/${userId}`, { method: 'DELETE' }),
 
   setAiKeys: (
     tenantId: string,
@@ -243,7 +246,7 @@ export const tenantApi = {
       })[]
     >('/admin/users'),
 
-  assignOrphanedUser: (userId: string, data: { tenantId: string; role: string; fullName?: string }) =>
+  assignOrphanedUser: (userId: string, data: { tenantId: string; role: string; fullName?: string; confirmSuperadmin?: boolean }) =>
     gatewayFetch<User>(`/admin/users/${userId}/assign`, {
       method: 'POST',
       body: JSON.stringify(data),

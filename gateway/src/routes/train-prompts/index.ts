@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { ROLES } from '../../lib/roles.js';
-import { requireRole, requireSameTenant } from '../../plugins/guards.js';
+import { requireRole, requireSameTenant, requireFeature } from '../../plugins/guards.js';
 import { createAppError } from '../../types/index.js';
 import {
   PROMPT_KEYS,
@@ -32,7 +32,7 @@ export async function trainPromptRoutes(fastify: FastifyInstance) {
   // GET /admin/train-prompts — global defaults (owner+ can read; writing stays superadmin-only)
   fastify.get(
     '/admin/train-prompts',
-    { preHandler: [requireRole(ROLES.OWNER)] },
+    { preHandler: [requireRole(ROLES.OWNER), requireFeature('trainPrompts')] },
     async (_request, reply) => {
       const prompts = await getGlobalPrompts();
       return reply.send(prompts);
@@ -58,7 +58,7 @@ export async function trainPromptRoutes(fastify: FastifyInstance) {
   // GET /tenants/:id/train-prompts — tenant overrides only (super-admin or same-tenant owner)
   fastify.get(
     '/tenants/:id/train-prompts',
-    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] },
+    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER), requireFeature('trainPrompts')] },
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const overrides = await getTenantPromptOverrides(id);
@@ -69,7 +69,7 @@ export async function trainPromptRoutes(fastify: FastifyInstance) {
   // PUT /tenants/:id/train-prompts/:key — set tenant override (super-admin or same-tenant owner)
   fastify.put(
     '/tenants/:id/train-prompts/:key',
-    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] },
+    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER), requireFeature('trainPrompts')] },
     async (request, reply) => {
       const { id, key } = request.params as { id: string; key: string };
       const parsedKey = promptKeySchema.safeParse(key);
@@ -85,7 +85,7 @@ export async function trainPromptRoutes(fastify: FastifyInstance) {
   // DELETE /tenants/:id/train-prompts/:key — remove override, revert to global
   fastify.delete(
     '/tenants/:id/train-prompts/:key',
-    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] },
+    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER), requireFeature('trainPrompts')] },
     async (request, reply) => {
       const { id, key } = request.params as { id: string; key: string };
       const parsedKey = promptKeySchema.safeParse(key);
@@ -100,7 +100,7 @@ export async function trainPromptRoutes(fastify: FastifyInstance) {
   // GET /tenants/:id/train-prompt-defaults — tenant's saved baseline prompts
   fastify.get(
     '/tenants/:id/train-prompt-defaults',
-    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] },
+    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER), requireFeature('trainPrompts')] },
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const defaults = await getTenantPromptDefaults(id);
@@ -111,7 +111,7 @@ export async function trainPromptRoutes(fastify: FastifyInstance) {
   // PUT /tenants/:id/train-prompt-defaults/:key — save tenant baseline prompt
   fastify.put(
     '/tenants/:id/train-prompt-defaults/:key',
-    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] },
+    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER), requireFeature('trainPrompts')] },
     async (request, reply) => {
       const { id, key } = request.params as { id: string; key: string };
       const parsedKey = promptKeySchema.safeParse(key);
@@ -127,7 +127,7 @@ export async function trainPromptRoutes(fastify: FastifyInstance) {
   // DELETE /tenants/:id/train-prompt-defaults/:key — remove tenant baseline prompt
   fastify.delete(
     '/tenants/:id/train-prompt-defaults/:key',
-    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] },
+    { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER), requireFeature('trainPrompts')] },
     async (request, reply) => {
       const { id, key } = request.params as { id: string; key: string };
       const parsedKey = promptKeySchema.safeParse(key);

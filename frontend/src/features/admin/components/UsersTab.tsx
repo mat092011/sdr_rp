@@ -10,6 +10,7 @@ import { PlanBadge, StatusBadge } from './shared';
 import { AssignUserModal } from './AssignUserModal';
 import { EditUserModal } from './EditUserModal';
 import { InviteUserGlobalModal } from './InviteUserGlobalModal';
+import { ConfirmSuperadminModal } from './ConfirmSuperadminModal';
 
 export type UserWithTenant = User & {
   tenantId: string | null;
@@ -28,6 +29,7 @@ export function UsersTab() {
   const [assigningUser, setAssigningUser] = useState<UserWithTenant | null>(null);
   const [editingUser, setEditingUser] = useState<UserWithTenant | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [pendingSuperadmin, setPendingSuperadmin] = useState<UserWithTenant | null>(null);
 
   const { data: tenants = [] } = useQuery<Tenant[]>({
     queryKey: qk.tenants,
@@ -71,8 +73,8 @@ export function UsersTab() {
   });
 
   const roleMutation = useMutation({
-    mutationFn: ({ tenantId, userId, role }: { tenantId: string; userId: string; role: string }) =>
-      tenantApi.updateUser(tenantId, userId, { role }),
+    mutationFn: ({ tenantId, userId, role, confirmSuperadmin }: { tenantId: string; userId: string; role: string; confirmSuperadmin?: boolean }) =>
+      tenantApi.updateUser(tenantId, userId, { role, confirmSuperadmin }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.adminUsers }),
   });
 
@@ -156,7 +158,15 @@ export function UsersTab() {
                     ) : (
                       <select
                         value={user.role}
-                        onChange={(e) => user.tenantId && roleMutation.mutate({ tenantId: user.tenantId, userId: user.id, role: e.target.value })}
+                        onChange={(e) => {
+                          if (!user.tenantId) return;
+                          const nextRole = e.target.value;
+                          if (nextRole === 'superadmin' && user.role !== 'superadmin') {
+                            setPendingSuperadmin(user);
+                            return;
+                          }
+                          roleMutation.mutate({ tenantId: user.tenantId, userId: user.id, role: nextRole });
+                        }}
                         className="text-xs border border-brand/20 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
                       >
                         <option value="user">user</option>
@@ -234,6 +244,20 @@ export function UsersTab() {
         <InviteUserGlobalModal
           tenants={tenants}
           onClose={() => setShowInviteModal(false)}
+        />
+      )}
+
+      {pendingSuperadmin && pendingSuperadmin.tenantId && (
+        <ConfirmSuperadminModal
+          email={pendingSuperadmin.email}
+          isPending={roleMutation.isPending}
+          onConfirm={() =>
+            roleMutation.mutate(
+              { tenantId: pendingSuperadmin.tenantId!, userId: pendingSuperadmin.id, role: 'superadmin', confirmSuperadmin: true },
+              { onSuccess: () => setPendingSuperadmin(null) },
+            )
+          }
+          onCancel={() => setPendingSuperadmin(null)}
         />
       )}
     </div>

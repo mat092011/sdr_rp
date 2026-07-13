@@ -26,3 +26,10 @@ export function assignableRoles(actorRole: UserRole): UserRole[] {
     default:               return [];
   }
 }
+
+// Strict hierarchy check: an actor can only act on users ranked strictly below
+// them. Prevents an owner from removing another owner, or anyone from removing a
+// super-admin, via the user-management routes.
+export function canEditUser(actorRole: UserRole, targetRole: UserRole): boolean {
+  return HIERARCHY[actorRole] > HIERARCHY[targetRole];
+}

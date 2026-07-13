@@ -40,6 +40,20 @@ export function TenantsTab() {
     },
   });
 
+  // Open/close the tenant's access to the Train Prompts tab in Team Admin.
+  // Sends the fully-merged settings so demoLimits/theme are preserved (the
+  // backend replaces the whole settings JSONB rather than merging).
+  const trainPromptsMutation = useMutation({
+    mutationFn: ({ tenant, enabled }: { tenant: Tenant; enabled: boolean }) =>
+      tenantApi.update(tenant.id, {
+        settings: {
+          ...(tenant.settings ?? {}),
+          features: { ...(tenant.settings?.features ?? {}), trainPrompts: enabled },
+        },
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.tenants }),
+  });
+
   const activeTenants = tenants.filter((t: Tenant) => t.isActive).length;
   const onPlatform = !activeTenant || activeTenant.slug === PLATFORM_SLUG;
 
@@ -100,6 +114,7 @@ export function TenantsTab() {
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Plan</th>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Status</th>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Users</th>
+                <th className="text-left px-4 py-3 font-medium text-content-muted">Train Prompts</th>
                 <th className="text-left px-4 py-3 font-medium text-content-muted">Created</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -116,6 +131,23 @@ export function TenantsTab() {
                       ? (tenant as unknown as { users: { count: number }[] }).users[0]?.count ?? 0
                       : '—'}{' '}
                     / {tenant.maxUsers}
+                  </td>
+                  <td className="px-4 py-3">
+                    {(() => {
+                      const enabled = tenant.settings?.features?.trainPrompts === true;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => trainPromptsMutation.mutate({ tenant, enabled: !enabled })}
+                          disabled={trainPromptsMutation.isPending}
+                          title={enabled ? 'Train Prompts visible to this tenant' : 'Train Prompts hidden from this tenant'}
+                          aria-label="Toggle Train Prompts access"
+                          className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${enabled ? 'bg-brand-600' : 'bg-gray-600'}`}
+                        >
+                          <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${enabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </button>
+                      );
+                    })()}
                   </td>
                   <td className="px-4 py-3 text-content-muted">{formatDate(tenant.createdAt)}</td>
                   <td className="px-4 py-3 text-right">
