@@ -181,9 +181,15 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
       } catch {
         return;
       }
-      if (event.type === 'conversation.item.input_audio_transcription.completed' && event.transcript) {
-        options.appendUserTurn(event.transcript);
-        requestHint(dc);
+      if (event.type === 'conversation.item.input_audio_transcription.completed') {
+        if (event.transcript) {
+          options.appendUserTurn(event.transcript);
+          requestHint(dc);
+        } else {
+          // Dropping an empty rep transcription is expected occasionally, but a run of these is
+          // how a realtime call ends up with no rep turns and an unusable coach report.
+          console.warn('[train:realtime] rep transcription arrived empty — turn dropped');
+        }
       } else if (event.type === 'response.created') {
         const responseId = event.response?.id;
         if (event.response?.metadata?.kind === 'coach_hint' && responseId) {
@@ -211,6 +217,7 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
       } else if (event.type === 'response.output_audio_transcript.done') {
         const text = stripWarmthDelta(event.transcript ?? prospectTextRef.current);
         if (text) options.appendProspectTurn(text, 0);
+        else console.warn('[train:realtime] prospect transcript.done arrived empty — turn dropped');
         prospectTextRef.current = '';
         setStreamingContent('');
       } else if (event.type === 'response.function_call_arguments.done' && event.name === 'report_warmth') {
@@ -292,6 +299,15 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
 
   const stop = useCallback((): RealtimeUsage => {
     stoppedRef.current = true;
+    // Diagnostic: a realtime call that ends with no rep turns produces an unusable coach report.
+    // Logging it makes silent transcription-event loss (e.g. coach-hint response.create contention)
+    // debuggable from the browser console instead of surfacing only as a downstream coach error.
+    const endTranscript = options.sessionRef.current.transcript;
+    if (!endTranscript.some((turn) => turn.role === 'rep' && turn.content.trim().length > 0)) {
+      console.warn(
+        `[train:realtime] call ended with no rep turns (${endTranscript.length} total turns) — coach report will be unavailable`,
+      );
+    }
     teardown();
     setIsRealtimeActive(false);
     const usage = {
@@ -302,7 +318,7 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     startedAtRef.current = null;
     setHasRealtimeSession(false);
     return usage;
-  }, [teardown]);
+  }, [options.sessionRef, teardown]);
 
   return {
     start,

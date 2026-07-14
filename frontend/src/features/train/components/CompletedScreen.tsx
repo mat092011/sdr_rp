@@ -6,9 +6,12 @@ interface CompletedScreenProps {
   warmthScore: number;
   onNewCall: () => void;
   onViewReport: () => void;
+  // A call the rep never spoke in has nothing to coach; hide the report CTA instead of
+  // sending the user into a guaranteed "not enough conversation" screen.
+  canViewReport: boolean;
 }
 
-export function CompletedScreen({ turnCount, warmthScore, onNewCall, onViewReport }: CompletedScreenProps) {
+export function CompletedScreen({ turnCount, warmthScore, onNewCall, onViewReport, canViewReport }: CompletedScreenProps) {
   const { t } = useTranslation('train');
 
   return (
@@ -25,6 +28,9 @@ export function CompletedScreen({ turnCount, warmthScore, onNewCall, onViewRepor
       <p className="text-sm text-content-muted mb-6">
         {t('completed.summary', { count: turnCount, score: warmthScore.toFixed(1) })}
       </p>
+      {!canViewReport && (
+        <p className="text-sm text-content-muted mb-6">{t('completed.nothingToReport')}</p>
+      )}
       <div className="flex gap-3 justify-center">
         <button
           onClick={onNewCall}
@@ -33,13 +39,15 @@ export function CompletedScreen({ turnCount, warmthScore, onNewCall, onViewRepor
         >
           {t('completed.newCall')}
         </button>
-        <button
-          onClick={onViewReport}
-          className="px-4 py-2 text-sm font-medium text-white rounded-lg transition-all"
-          style={gradientBtnStyle}
-        >
-          {t('completed.viewReport')}
-        </button>
+        {canViewReport && (
+          <button
+            onClick={onViewReport}
+            className="px-4 py-2 text-sm font-medium text-white rounded-lg transition-all"
+            style={gradientBtnStyle}
+          >
+            {t('completed.viewReport')}
+          </button>
+        )}
       </div>
     </div>
   );

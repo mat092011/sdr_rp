@@ -135,6 +135,7 @@
     "summary_many": "{{count}} turns completed. Final warmth: {{score}}/10",
     "summary_other": "{{count}} turns completed. Final warmth: {{score}}/10",
     "newCall": "New Call",
-    "viewReport": "View Coaching Report"
+    "viewReport": "View Coaching Report",
+    "nothingToReport": "You didn't speak during this call, so there's no report to generate."
   }
 }

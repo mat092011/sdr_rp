@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { parseCoachReport } from '../src/routes/ai/coach-report.js';
+import { parseCoachReport, hasCoachableRepTurns } from '../src/routes/ai/coach-report.js';
 
 const validReport = {
   grade: 'B',
@@ -43,4 +43,18 @@ test('rejects a report with missing or empty pillars', () => {
 
 test('rejects a report without a numeric overallScore', () => {
   expect(parseCoachReport(JSON.stringify({ overallScore: 'high', pillars: { p: { score: 5, feedback: '' } } }))).toBeNull();
+});
+
+test('hasCoachableRepTurns: false when the rep never spoke', () => {
+  // The reported bug: a call ended right after the prospect's opener → no rep turn → 422, no AI call.
+  expect(hasCoachableRepTurns([])).toBe(false);
+  expect(hasCoachableRepTurns([{ role: 'prospect', content: 'Hello, who is this?' }])).toBe(false);
+  expect(hasCoachableRepTurns([{ role: 'rep', content: '   ' }])).toBe(false);
+});
+
+test('hasCoachableRepTurns: true once the rep has a non-empty turn', () => {
+  expect(hasCoachableRepTurns([
+    { role: 'prospect', content: 'Hello?' },
+    { role: 'rep', content: 'Hi, this is Alex from Acme.' },
+  ])).toBe(true);
 });

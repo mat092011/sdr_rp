@@ -22,6 +22,17 @@ function stripFences(text: string): string {
   return text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
 }
 
+/**
+ * A REP-only coaching report needs at least one thing the rep actually said. A call ended right
+ * after the prospect's opener (or with speech that was never captured) has no coachable rep turn,
+ * and asking the model to grade it yields an unrenderable "insufficient_input" object.
+ */
+export function hasCoachableRepTurns(
+  transcript: ReadonlyArray<{ role: string; content: string }>,
+): boolean {
+  return transcript.some((turn) => turn.role === 'rep' && turn.content.trim().length > 0);
+}
+
 export function parseCoachReport(content: string): CoachReport | null {
   let raw: unknown;
   try {

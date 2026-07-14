@@ -413,6 +413,10 @@ export const aiApi = {
     durationSeconds: number;
     language?: string;
     campaignId?: string;
+    // The coach_system rubric interpolates these; older callers may omit them.
+    persona?: { name: string; title: string; company: string };
+    difficulty?: number;
+    campaignContext?: ChatRequestBody['campaignContext'];
   }) =>
     gatewayFetch<{ report: CoachingReport; model: string; reportId: string | null }>('/ai/coach', {
       method: 'POST',
