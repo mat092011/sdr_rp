@@ -8,6 +8,7 @@
   "loadingHint": "This usually takes 10–20 seconds",
   "backToTraining": "Back to training",
   "reportUnavailable": "This report could not be generated correctly. Please try again.",
+  "notEnoughConversation": "You didn't speak during this call, so there's nothing to coach yet. Start a new call and talk with the prospect to get feedback.",
   "performanceByPillar": "Performance by Pillar",
   "pillarBreakdown": "Pillar Breakdown",
   "scoreTooltip": "Score",

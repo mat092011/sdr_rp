@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { aiApi, reportsApi, trainSessionApi } from '../../api/gateway';
-import type { CallReport, CoachingReport, TranscriptTurn, CallType, Difficulty, Personality } from '../../types';
+import { aiApi, reportsApi, trainSessionApi, GatewayError } from '../../api/gateway';
+import type { CallReport, CoachingReport, TranscriptTurn, CallType, Difficulty, Personality, CampaignContext } from '../../types';
 import { ScoreBar } from './components/ScoreBar';
 import { OverallGauge } from './components/OverallGauge';
 import { TalkRatioBar } from './components/TalkRatioBar';
@@ -21,6 +21,7 @@ interface CallSessionData {
   persona?: { name: string; title: string; company: string; personality?: Personality };
   difficulty?: Difficulty;
   language?: string;
+  campaignContext?: CampaignContext;
 }
 
 interface LocationState {
@@ -42,9 +43,13 @@ export function ReportPage() {
   const [saved, setSaved] = useState<CallReport | null>(null);
   const [isLoading, setIsLoading] = useState(() => Boolean(callSession || savedReportId));
   const [error, setError] = useState<string | null>(null);
+  // A call the rep never spoke in (ended right after the opener, or speech never captured) has
+  // nothing to coach. Shown as a calm empty-state, not a red error — the gateway rejects it too.
+  const [insufficient, setInsufficient] = useState(false);
 
   const loadReport = () => {
     setError(null);
+    setInsufficient(false);
 
     // Reload / back-nav after a successful generation: fetch the persisted report
     // instead of generating (and billing) a duplicate.
@@ -67,6 +72,16 @@ export function ReportPage() {
       return;
     }
 
+    // Skip the (guaranteed-to-fail, billed) coach call when the rep never spoke.
+    const hasRepTurn = callSession.transcript.some(
+      (turn) => turn.role === 'rep' && turn.content.trim().length > 0,
+    );
+    if (!hasRepTurn) {
+      setInsufficient(true);
+      setIsLoading(false);
+      return;
+    }
+
     const durationSeconds = callSession.startedAt
       ? Math.round((Date.now() - callSession.startedAt) / 1000)
       : 300;
@@ -79,6 +94,9 @@ export function ReportPage() {
         finalWarmth: callSession.warmthFinal,
         durationSeconds,
         campaignId: callSession.campaignId,
+        persona: callSession.persona,
+        difficulty: callSession.difficulty,
+        campaignContext: callSession.campaignContext,
       })
       .then((res) => {
         if (!isRenderableReport(res.report)) {
@@ -96,6 +114,11 @@ export function ReportPage() {
         }
       })
       .catch((err: Error) => {
+        // Defense in depth: the gateway also rejects a rep-less transcript with this code.
+        if (err instanceof GatewayError && err.code === 'INSUFFICIENT_TRANSCRIPT') {
+          setInsufficient(true);
+          return;
+        }
         setError(err.message);
       })
       .finally(() => {
@@ -133,6 +156,20 @@ export function ReportPage() {
         <Spinner size="lg" />
         <p className="text-sm text-content-muted">{t('report:loading')}</p>
         <p className="text-xs text-brand">{t('report:loadingHint')}</p>
+      </div>
+    );
+  }
+
+  if (insufficient) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+        <p className="text-content-muted text-sm mb-4">{t('report:notEnoughConversation')}</p>
+        <button
+          onClick={() => navigate('/train')}
+          className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
+        >
+          {t('report:startCall')}
+        </button>
       </div>
     );
   }

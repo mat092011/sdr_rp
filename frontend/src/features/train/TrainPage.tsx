@@ -276,7 +276,14 @@ export function TrainPage() {
     void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
   };
 
+  const hasRepTurns = session.transcript.some(
+    (turn) => turn.role === 'rep' && turn.content.trim().length > 0,
+  );
+
   const handleGoToReport = () => {
+    // Safety net: CompletedScreen already hides the CTA when the rep never spoke, so we never
+    // navigate into a guaranteed "not enough conversation" report.
+    if (!hasRepTurns) return;
     navigate('/report', {
       state: {
         session: {
@@ -288,6 +295,7 @@ export function TrainPage() {
           persona: session.persona,
           difficulty: session.difficulty,
           language: session.language,
+          campaignContext: session.campaignContext,
         },
       },
     });
@@ -384,6 +392,7 @@ export function TrainPage() {
         warmthScore={session.warmthScore}
         onNewCall={reset}
         onViewReport={handleGoToReport}
+        canViewReport={hasRepTurns}
       />
     );
   }
