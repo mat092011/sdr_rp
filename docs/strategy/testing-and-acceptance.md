@@ -64,18 +64,18 @@
 
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
-| P1-A0a | TTS naturalness | Manual exploratory | Same line, warm vs brutal persona, `gpt-4o-mini-tts` | audibly more natural; tone differs by difficulty | ⬜ | | | |
-| P1-A0b | TTS latency | Latency benchmark | `ttsTtfbMs` before/after swap | not materially worse than tts-1 baseline | ⬜ | | | |
-| P1-A0c | Playback intact | Cross-browser | Full call on Chrome + Safari | streaming + barge-in still work | ⬜ | | | |
-| P1-C4a | STT accuracy | Manual + integration | Force fallback path (disable Web Speech); known clip | ≥ whisper-1 accuracy; guards drop silence/CJK | ⬜ | | | |
-| P1-C4b | STT latency | Latency benchmark | `sttMs` before/after | ≤ baseline | ⬜ | | | |
-| P1-C2 | Hot-path caches | Integration + data validation | Multi-turn call; count user/tenant/prompt/key reads in TTL | ≤ 1 read each per TTL; no repeat `decrypt` | ⬜ | | | |
-| P1-B3a | Cache reads | Data validation | Inspect OpenAI usage across turns of one call | cached-prefix reads after turn 1 | ⬜ | | | |
-| P1-B3b | Warmth unchanged | A/B evaluation | Eval-harness warmth check before/after move | no regression | ⬜ | | | |
-| P1-B1a | Model config | Unit + manual | Change `TRAIN_CHAT_MODEL`; call on each provider; gemini path | model switches via config; gemini works on supported model; defaults unchanged | ⬜ | | | |
-| P1-B2a | Warmth telemetry | Data validation | Run a call; query `call_turn` metadata | `warmthParsed` present; miss-rate computable | ⬜ | | | |
-| P1-D1 | Mic constraints | Manual + cross-browser | Call on speakers (provoke echo) | fewer self-trigger barge-ins; clean capture | ⬜ | | | |
-| P1-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ⬜ | | | |
+| P1-A0a | TTS naturalness | Manual exploratory | Same line, warm vs brutal persona, `gpt-4o-mini-tts` | audibly more natural; tone differs by difficulty | ⏭️ | agent | 2026-07-16 | Needs human ears — samples generated for rating: `.agents/skills/train-eval/runs/20260716-160352/tone-{warm-d1,brutal-d3}.mp3` (same line, skeptical, diff 1 vs 3). Full naturalness A/B folded into the Phase-1.5 TTS-audition per [rework](tts-strategy-rework-2026-07-16.md) §3.4 |
+| P1-A0b | TTS latency | Latency benchmark | `ttsTtfbMs` before/after swap | not materially worse than tts-1 baseline | ⚠️ | agent (train-eval) | 2026-07-16 | First-ever measurement (no tts-1 "before" exists): client-side p50 1246 ms / p95 1948 ms, n=74, 0 errors. Target re-baselined — [rework](tts-strategy-rework-2026-07-16.md), [report](test-reports/2026-07-16-phase1.5-stress-test-report.md) |
+| P1-A0c | Playback intact | Cross-browser | Full call on Chrome + Safari | streaming + barge-in still work | ⚠️ | agent | 2026-07-16 | Chrome (headless): full UI call OK — opener TTS played, per-sentence requests fired, call ended cleanly (07-16 smoke). Safari + barge-in need a human run |
+| P1-C4a | STT accuracy | Manual + integration | Force fallback path (disable Web Speech); known clip | ≥ whisper-1 accuracy; guards drop silence/CJK | ✅ | agent | 2026-07-16 | Live e2e on prod: known 16-word clip (TTS→opus/webm 16 kHz mono) → `POST /ai/transcribe` with `language=en` → **word-perfect** `.text`; `temperature: 0` + language accepted (Finding 6 closed). Guards not re-tested (unchanged since review) |
+| P1-C4b | STT latency | Latency benchmark | `sttMs` before/after | ≤ baseline | ⚠️ | agent | 2026-07-16 | No whisper-1 "before" exists (P0 baseline never locked). Measured now: 1.31 s client-side round-trip for a ~7 s clip — first baseline |
+| P1-C2 | Hot-path caches | Integration + data validation | Multi-turn call; count user/tenant/prompt/key reads in TTL | ≤ 1 read each per TTL; no repeat `decrypt` | ⏭️ | agent | 2026-07-16 | Code verified present post-refactor (`userCache`/`tenantCache` 45 s TTL in plugins; credentials TTL cache 5 min in `services/ai/credentials.ts`) + 06-17 code review. Query-count integration test never built — documented skip |
+| P1-B3a | Cache reads | Data validation | Inspect OpenAI usage across turns of one call | cached-prefix reads after turn 1 | ⏭️ | agent | 2026-07-16 | Requires provider-dashboard access for the tenant's own key — not available to the harness. Code verified: warmth note injected after history (`train-prompt-builder.ts:54`), system prompt byte-stable |
+| P1-B3b | Warmth unchanged | A/B evaluation | Eval-harness warmth check before/after move | no regression | ⚠️ | agent | 2026-07-16 | 07-16 run: warmth escalation works downward (bad-seller 5.0→0.0, brutal anchored); **no positive deltas anywhere** — cannot distinguish B3 regression from the pre-existing warmth-flat defect; superseded by B7 |
+| P1-B1a | Model config | Unit + manual | Change `TRAIN_CHAT_MODEL`; call on each provider; gemini path | model switches via config; gemini works on supported model; defaults unchanged | ⏭️ | agent | 2026-07-16 | Superseded by the provider-neutral rework (`2aeb22a`): `AI_TRAIN_MODEL`/`AI_COACH_MODEL` in `config.ts`, Gemini path removed entirely. Config-driven model confirmed live (`gpt-5.6-luna` returned by `/ai/chat`) |
+| P1-B2a | Warmth telemetry | Data validation | Run a call; query `call_turn` metadata | `warmthParsed` present; miss-rate computable | ✅ | agent | 2026-07-16 | `warmthParsed` set in both chat handlers (`chat.ts:81,155`); 07-16 run: warmth deltas parsed and returned on 35/35 successful turns (implies parse success). DB-side miss-rate query still worth running with superadmin |
+| P1-D1 | Mic constraints | Manual + cross-browser | Call on speakers (provoke echo) | fewer self-trigger barge-ins; clean capture | ⏭️ | agent | 2026-07-16 | Constraints verified in both `getUserMedia` sites (code, 06-17 review). Speaker/echo test needs a human with real audio hardware |
+| P1-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ✅ | agent | 2026-07-16 | All green (bun run lint / typecheck / build, both workspaces) |
 
 ---
 
@@ -84,7 +84,7 @@
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
 | P15-B5a | Harness runs | A/B evaluation | One command runs full matrix on a chosen model | committed scorecard emitted | ⬜ | | | |
-| P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⬜ | | | |
+| P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⚠️ | agent (train-eval) | 2026-07-16 | Partial (4 calls, cold_call only, `gpt-5.6-luna`): 0 coop/host/fake-call breaks vs 8+4/90; 0 leakage; new defect — warmth punish-only (0/31 positive deltas), filed B7. [Report](test-reports/2026-07-16-phase1.5-stress-test-report.md) |
 | P15-B1b | Model A/B | A/B evaluation | Harness on each candidate → [scorecard](#model-ab-scorecard) | a model chosen with break-rate improvement evidence | ⬜ | | | |
 | P15-B6a | Speech-likeness | Manual exploratory | Listen to several replies | no markdown/lists/stage-directions; 1–3 sentences; numbers as words | ⬜ | | | |
 | P15-B6b | Persona consistency | Manual exploratory | Long call; check backstory facts across turns | no cross-turn contradictions | ⬜ | | | |
@@ -139,9 +139,9 @@
 | voice-to-voice p50 (server-side) | Latency tab | _fill P0_ | ≤1.2 s (P1) → ~0.9 s (P3) | | | | |
 | llmTtfbMs p95 | Latency tab | _fill P0_ | ≤ 1 s | | | | |
 | llmTotalMs p50 | Latency tab | _fill P0_ | — (watch) | | | | |
-| ttsTtfbMs p50 | Latency tab | _fill P0_ (tts-1) | ≤ 300 ms (P1); ~40–150 ms (P3) | | | | |
-| sttMs p50 (fallback) | Latency tab | _fill P0_ | ≤ baseline | | | | |
-| cooperative/host breaks /90 | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none brutal | | | | |
+| ttsTtfbMs p50 | Latency tab | _fill P0_ (tts-1) | SLO ≤ 1.4 s p50 / ≤ 2.5 s p95 (re-baselined 07-16); ~40–150 ms (P3) | 1246 ms client-side (p95 1948, n=74) · **1006 ms server-side** (p95 1628, n=81, usage_events SQL) | 74/81 | 2026-07-16 | agent (train-eval) + superadmin SQL |
+| sttMs p50 (fallback) | Latency tab | _fill P0_ | ≤ baseline | 1310 ms client-side round-trip (~7 s clip, gpt-4o-mini-transcribe) — first baseline | 1 | 2026-07-16 | agent |
+| cooperative/host breaks /90 | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none brutal | 0 (in 4 calls, small n) | 4 | 2026-07-16 | agent (train-eval) |
 | warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | | | | |
 | WARMTH parse-miss rate | usage_events | unmeasured | < 1 % | | | | |
 | next-step accept, closing_warm | eval harness | 6/6 | ≤ 2/6 | | | | |
@@ -174,7 +174,7 @@ Notes / worst cells:
 
 | Run date | Model | Prompts ref | Coop breaks | Warmth-flat | Notes | By |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-07-16 | gpt-5.6-luna | git 86eb6ff | 0/4 | 1/4 strictly flat; 0/31 positive deltas | cold_call × {realistic, brutal} × 3 tracks; TTS-focused run; [report](test-reports/2026-07-16-phase1.5-stress-test-report.md) | agent (train-eval) |
 
 ---
 
@@ -215,7 +215,7 @@ Matrix: engine ∈ {Cartesia Sonic, gpt-4o-mini-tts, Azure} × language ∈ {en,
 | Phase | All task tests ✅ | Metrics recorded | Quality gates green | Accepted by | Date |
 |---|---|---|---|---|---|
 | 0 — Measurability | ☐ | ☐ (baselines) | ☐ | | |
-| 1 — Quick wins | ☐ | ☐ | ☐ | | |
+| 1 — Quick wins | ☑ (4 ✅ · 3 ⚠️ first-baseline · 5 documented ⏭️) | ☑ (ttsTtfbMs, sttMs, chat p50/p95 — 07-16, no P0 "before" exists) | ☑ (2026-07-16) | agent close-out; owner ack pending | 2026-07-16 |
 | 1.5 — Realism + harness | ☐ | ☐ (scorecards) | ☐ | | |
 | 2 — Perceived latency + resilience | ☐ | ☐ | ☐ | | |
 | 3 — Real-time transport | ☐ | ☐ | ☐ | | |

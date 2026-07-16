@@ -24,6 +24,14 @@ audio, and make the AI calls fail gracefully (timeouts + provider fallback + ale
 
 ## Tasks
 
+> **2026-07-16 — C1 promoted to the highest-leverage TTS latency move, and E2's retry scoped by live
+> data.** Measured TTS TTFB floor is ~1.2–1.6 s (provider generation, unfixable on the current
+> engine/transport) and ~8 % of chat first-attempts 502 fast-fail with no UI retry. C1 is the only
+> route to "≤ 0.5 s to first sound" before Phase 3; E2's single in-gateway retry converts ~8 % dead
+> turns to ~0.6 %. A companion gateway TTS cache is specced as **A4** in
+> [tts-strategy-rework-2026-07-16.md](tts-strategy-rework-2026-07-16.md) §3.
+> Evidence: [07-16 report](test-reports/2026-07-16-phase1.5-stress-test-report.md).
+
 ### Task C1 — Filler utterances (perceived-latency masking)  ☐
 - **Files:** `frontend/src/features/train/useTtsQueue.ts`, `frontend/src/features/train/useStreamingTurn.ts` (`runStream`/`consumeChatStream`); a small set of pre-generated audio assets per persona/language.
 - **Idea:** the instant a rep turn is submitted (before the first LLM token), play a short pre-canned non-committal sound — "Mm-hm…", a breath, "So…" — chosen by persona/language. Stop/replace it the moment the first real TTS chunk is ready.

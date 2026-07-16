@@ -131,11 +131,17 @@ the prompt pack helps but doesn't replace the capacity question. The Realtime sp
 The single source of truth for targets + recorded results is [testing-and-acceptance.md](testing-and-acceptance.md).
 Headline targets:
 
+> **2026-07-16 — TTS targets re-baselined.** The first measured TTS baseline (74 probes, live) showed
+> the ≤ 300 ms ttsTtfbMs target is not achievable on `gpt-4o-mini-tts` over request/response HTTP
+> (provider generation floor ≈ 1 s). See [tts-strategy-rework-2026-07-16.md](tts-strategy-rework-2026-07-16.md)
+> for the reworked TTS workstream and
+> [the report](test-reports/2026-07-16-phase1.5-stress-test-report.md) for evidence.
+
 | Metric | Source | Today | Target |
 |---|---|---|---|
-| Server-side voice-to-voice p50 | Latency tab | baseline in Phase 0 | ≤ 1.2 s (P1) → ~0.9 s (P3) |
+| Server-side voice-to-voice p50 | Latency tab | ~3.8 s measured client-side 07-16 | ≤ 0.5 s to first sound (filler) · ~0.9 s (P3 streaming) |
 | llmTtfbMs p95 | Latency tab | unknown | ≤ 1 s |
-| ttsTtfbMs p50 | Latency tab | unknown (tts-1) | ≤ 300 ms |
+| ttsTtfbMs p50 | Latency tab | **1246 ms client-side (07-16, n=74, gpt-4o-mini-tts)** | SLO ≤ 1.4 s p50 / ≤ 2.5 s p95 (current engine); ~40–150 ms (P3 streaming) |
 | Cooperative/host breaks per 90-call run | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none in brutal |
 | Warmth-flat scenarios per run | eval harness | 74/90 | ≤ 20/90 |
 | WARMTH parse-miss rate | usage_events | unmeasured | < 1% |

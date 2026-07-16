@@ -93,8 +93,9 @@ real AI provider money — say the estimated request counts out loud before proc
 ### 6. Login (agent-browser)
 
 ```bash
-agent-browser --session train-eval open "<frontendUrl>/login" \
-  --args "use-fake-ui-for-media-stream,use-fake-device-for-media-stream,autoplay-policy=no-user-gesture-required"
+agent-browser --session train-eval \
+  --args "--use-fake-ui-for-media-stream,--use-fake-device-for-media-stream,--autoplay-policy=no-user-gesture-required" \
+  open "<frontendUrl>/login"
 ```
 
 (The fake-media flags pre-empt the mic permission prompt the call screen triggers; the

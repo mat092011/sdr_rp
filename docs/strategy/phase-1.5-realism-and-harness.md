@@ -57,7 +57,8 @@ All edits go through the DB prompt system (`train_prompts` / `ai_prompts`) and *
 
 ### Task TTS-audition — engine + voice-map decision  ☐
 - **Depends on:** Phase-1 A0 (so `gpt-4o-mini-tts` is one of the candidates).
-- **Method:** [../tts-research-and-plan.md §7](../tts-research-and-plan.md) — blind side-by-side samples (Cartesia Sonic vs `gpt-4o-mini-tts` vs Azure) across en/de/pl/uk, per persona, telephony vs HD; 2 reps rate naturalness + "sounds like a real phone prospect".
+- **Scope updated 2026-07-16** (see [tts-strategy-rework-2026-07-16.md](tts-strategy-rework-2026-07-16.md) §3.5): candidates = `gpt-4o-mini-tts` (incumbent) · Cartesia Sonic · OpenAI Realtime voices (prod ceiling reference) · Azure (optional); languages en/de/ru/uk (matches the shipped UI selector — not pl); additionally record measured streaming TTFB per candidate.
+- **Method:** blind side-by-side samples per persona, telephony vs HD; 2 reps rate naturalness + "sounds like a real phone prospect".
 - **Acceptance:** a chosen primary engine + a locked per-persona/per-language voice map + default audio profile, recorded for Phase 3 to build.
 - **Tests:** blind subjective scorecard (see [testing-and-acceptance.md → TTS audition](testing-and-acceptance.md#tts-audition-scorecard)).
 
@@ -87,9 +88,11 @@ All edits go through the DB prompt system (`train_prompts` / `ai_prompts`) and *
 
 | Date | Who | Task | Scorecard / result |
 |---|---|---|---|
-| | | | |
+| 2026-07-16 | agent (train-eval, 3× Haiku personas) | B5 (partial — skill harness, not `gateway/scripts/stress-test/`) | 4 calls, cold_call × {realistic, brutal}: **0 cooperative/host/fake-call breaks** (06-01: 8+4/90) incl. the elite track; 0 leakage/format/language fails; **warmth punish-only — 0/31 positive deltas** (new defect, filed as B7). [Report](test-reports/2026-07-16-phase1.5-stress-test-report.md). |
 
 ## Open questions / backlog
 
 - Warmth fallback judge (post-hoc cheap-model scoring when the marker is missing) — build **only if** miss-rate stays > 2–3 % after the model upgrade (B1b). Tracked here, deferred.
 - Model-per-plan (cheap model for demo tenants) — natural follow-up once B1b lands.
+- **B7 (new, 2026-07-16) — make warmth bidirectional.** Live run showed 0/31 positive `warmthDelta` across bad/good/elite selling: the feedback signal only punishes. Fix in the prompt matrix / warmth-anchor rules (earned concessions must be able to raise warmth), then verify with the harness. Evidence: [07-16 report](test-reports/2026-07-16-phase1.5-stress-test-report.md) §B.
+- **B1b candidate list is stale** (2026-07-16): Train now runs `gpt-5.6-luna` via openai-compatible, and the 06-01 collapse modes did not reproduce on it (0 breaks in 4 calls). Re-anchor the A/B on current defaults before spending on model comparison.

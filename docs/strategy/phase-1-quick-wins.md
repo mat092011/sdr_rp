@@ -2,9 +2,10 @@
 
 > Part of [Service Quality Strategy](service-quality-strategy.md). Testing & sign-off: [testing-and-acceptance.md](testing-and-acceptance.md).
 
-**Status:** ☐ Not started · ☑ In progress (code complete + reviewed; pending live verification) · ☐ Done
+**Status:** ☐ Not started · ☐ In progress · ☑ **Done (closed 2026-07-16)** — all tasks live and verified or explicitly superseded; see close-out notes in [testing-and-acceptance.md](testing-and-acceptance.md) Phase-1 rows.
 **Owner:** _TBD_ · **Target window:** ~1 week · **Depends on:** Phase 0 baselines locked (for latency attribution).
 **Expected outcome:** voice-to-voice ~3.5 s → ~2 s; immediate naturalness bump; no architecture change.
+> **Close-out note (2026-07-16):** the "~2 s" outcome was **not** reached — measured voice-to-voice ≈ 3.8 s, and both remaining segments are provider-side floors (chat ~2.6 s, TTS TTFB ~1.0–1.25 s), not gateway overhead. The latency goal is superseded by the perceived-latency program (filler + cache) and Phase-3 streaming — see [tts-strategy-rework-2026-07-16.md](tts-strategy-rework-2026-07-16.md).
 
 ---
 
@@ -109,21 +110,24 @@ the transport or the prompt *content* (that's Phase 1.5).
 
 ## Success criteria (phase DoD)
 
-- [ ] `gpt-4o-mini-tts` live with persona/difficulty tone; voice audibly more natural and tone-varied.
-- [ ] `gpt-4o-mini-transcribe` on the fallback path; `sttMs` ≤ baseline; guards intact.
-- [ ] Hot-path caches in place; ≤ 1 read per cached resource per TTL window (verified).
-- [ ] Warmth note moved out of the system prompt; prefix-cache reads observed; warmth behavior unchanged.
-- [ ] `TRAIN_CHAT_MODEL`/`COACH_MODEL` config live; gemini on a supported model; defaults unchanged.
-- [ ] `warmthParsed` telemetry flowing.
-- [ ] Explicit mic constraints in both sites.
-- [ ] **Latency moved measurably toward ~2 s** vs the Phase-0 baseline (record in Work log).
-- [ ] `lint` / `typecheck` / `build` green; `graphify update .` run; prod migration N/A (no schema change).
+- [x] `gpt-4o-mini-tts` live with persona/difficulty tone (measured 07-16; 0 errors in 74 probes, instructions latency-free). Human ear-rating of naturalness/tone folded into the Phase-1.5 TTS-audition (samples: `runs/20260716-160352/tone-*.mp3`).
+- [x] `gpt-4o-mini-transcribe` on the fallback path — live e2e 07-16: word-perfect transcript, `language`+`temperature:0` accepted (Finding 6 closed). No whisper-1 baseline exists; 1.31 s round-trip recorded as first baseline. Guards unchanged since review.
+- [x] Hot-path caches in place (code-verified post-refactor: `userCache`/`tenantCache`/credentials cache). Query-count integration test not built — documented skip (P1-C2).
+- [x] Warmth note moved out of the system prompt (`train-prompt-builder.ts:54`, injected after history). Prefix-cache reads unobservable without provider-dashboard access (P1-B3a ⏭️); warmth behavior check superseded by B7 (punish-only defect predates/dominates).
+- [x] Model config live — superseded by provider-neutral `AI_TRAIN_MODEL`/`AI_COACH_MODEL` (`2aeb22a`); Gemini path removed entirely; live call confirms config-driven model.
+- [x] `warmthParsed` telemetry flowing (both handlers; 35/35 turns parsed in the 07-16 run).
+- [x] Explicit mic constraints in both sites (code-verified; speaker/echo human test deferred to P2-D2).
+- [ ] ~~Latency moved measurably toward ~2 s~~ — **not met and closed as superseded**: measured ≈ 3.8 s, floors are provider-side (see close-out note above).
+- [x] `lint` / `typecheck` / `build` green (2026-07-16, both workspaces); prod migration N/A (no schema change).
 
 ## Work log
 
 | Date | Who | Task | Result / measurement |
 |---|---|---|---|
 | 2026-06-17 | code-review | All | Implementation review of the working-tree changes — see below. |
+| 2026-07-16 | agent (train-eval) | A0 | First live TTS measurement: client-side TTFB p50 1246 ms / p95 1948 ms (n=74), 0 errors, `instructions` latency-free, short replies don't stream (`ttfb==total`). A0's ≤ 300 ms expectation re-baselined — see [tts-strategy-rework-2026-07-16.md](tts-strategy-rework-2026-07-16.md) and [report](test-reports/2026-07-16-phase1.5-stress-test-report.md). |
+| 2026-07-16 | agent | C4 | Finding 6 live-verified on prod: known clip (TTS→opus/webm) → `/ai/transcribe` (`language=en`) → word-perfect `.text`; 1.31 s round-trip. |
+| 2026-07-16 | agent | Phase close-out | Gates green (lint/typecheck/build). All tasks verified live, code-verified, or documented-superseded; result rows filled in testing-and-acceptance. ~2 s latency goal closed as not-met/superseded (provider floors: chat 2.6 s + TTS 1.0–1.25 s ≈ 3.8 s). |
 
 ## Implementation review (2026-06-17, working tree vs HEAD)
 

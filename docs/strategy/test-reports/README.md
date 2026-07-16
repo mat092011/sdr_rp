@@ -36,4 +36,4 @@ After writing a report: copy the headline numbers into the matching result row i
 
 | Date | Report | Phase | Type | Author |
 |---|---|---|---|---|
-| | | | | |
+| 2026-07-16 | [2026-07-16-phase1.5-stress-test-report.md](2026-07-16-phase1.5-stress-test-report.md) | 1.5 | stress-test (TTS-focused, live) | agent (train-eval, 3× Haiku personas) |
