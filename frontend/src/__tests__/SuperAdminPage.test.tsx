@@ -20,9 +20,25 @@ vi.mock('../api/gateway', () => ({
 }));
 
 import { SuperAdminPage } from '../features/admin/SuperAdminPage';
+import { TenantContext, type TenantContextValue } from '../contexts/TenantContext';
+
+// TenantsTab (rendered by SuperAdminPage) calls useTenant(), so the page must
+// sit under a TenantContext. A stub value avoids pulling in TenantProvider's
+// auth/data-fetching; these tests only care about React Query fetch dedupe.
+const tenantCtx: TenantContextValue = {
+  tenant: null,
+  role: 'superadmin',
+  isLoading: false,
+  isDemo: false,
+  refresh: async () => {},
+};
 
 function Wrapper({ children, client }: { children: ReactNode; client: QueryClient }) {
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <TenantContext.Provider value={tenantCtx}>{children}</TenantContext.Provider>
+    </QueryClientProvider>
+  );
 }
 
 function makeClient() {

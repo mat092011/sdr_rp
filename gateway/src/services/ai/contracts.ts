@@ -45,6 +45,10 @@ export interface AiTextOptions {
   temperature?: number;
   maxTokens?: number;
   expectJson?: boolean;
+  // Per-request SDK overrides for callers that manage their own resilience (Train chat turn):
+  // undefined keeps the SDK/client defaults for every other caller.
+  timeoutMs?: number;
+  maxRetries?: number;
 }
 
 export type AiStreamEvent =
@@ -84,6 +88,7 @@ export interface AiSpeechResult {
   stream: NodeJS.ReadableStream;
   model: string;
   provider: AiProviderId;
+  cacheHit?: boolean;
 }
 
 export interface AiRealtimeOptions {
@@ -126,7 +131,7 @@ export interface AiProviderAdapter {
 
 export class AiProviderError extends Error {
   constructor(
-    public readonly code: 'AI_PROVIDER_NOT_CONFIGURED' | 'AI_CAPABILITY_UNSUPPORTED' | 'AI_PROVIDER_REQUEST_FAILED',
+    public readonly code: 'AI_PROVIDER_NOT_CONFIGURED' | 'AI_CAPABILITY_UNSUPPORTED' | 'AI_PROVIDER_REQUEST_FAILED' | 'AI_PROVIDER_TIMEOUT',
     message: string,
     public readonly provider?: AiProviderId,
     public readonly cause?: unknown,

@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { config } from '../config.js';
 import { AiProviderError } from '../services/ai/contracts.js';
+import { AI_RETRY_AFTER_SECONDS } from '../lib/constants.js';
 
 // In prod, never leak raw 5xx text (Postgres/Supabase messages carry column
 // names, constraints, sometimes values). The `code` is always preserved.
@@ -26,11 +27,16 @@ export const errorHandler = fp(async (fastify: FastifyInstance) => {
     }
 
     if (error instanceof AiProviderError) {
-      const statusCode = error.code === 'AI_PROVIDER_REQUEST_FAILED' ? 502 : 409;
+      const statusCode =
+        error.code === 'AI_PROVIDER_TIMEOUT' ? 504
+        : error.code === 'AI_PROVIDER_REQUEST_FAILED' ? 502
+        : 409;
       return reply.status(statusCode).send({
         error: {
           code: error.code,
           message: error.message,
+          // 502/504 are transient — tell the client when a retry is reasonable.
+          ...(statusCode >= 502 ? { retryAfter: AI_RETRY_AFTER_SECONDS } : {}),
         },
       });
     }

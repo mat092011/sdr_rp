@@ -64,7 +64,7 @@
 
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
-| P1-A0a | TTS naturalness | Manual exploratory | Same line, warm vs brutal persona, `gpt-4o-mini-tts` | audibly more natural; tone differs by difficulty | ⏭️ | agent | 2026-07-16 | Needs human ears — samples generated for rating: `.agents/skills/train-eval/runs/20260716-160352/tone-{warm-d1,brutal-d3}.mp3` (same line, skeptical, diff 1 vs 3). Full naturalness A/B folded into the Phase-1.5 TTS-audition per [rework](tts-strategy-rework-2026-07-16.md) §3.4 |
+| P1-A0a | TTS naturalness | Manual exploratory | Same line, warm vs brutal persona, `gpt-4o-mini-tts` | audibly more natural; tone differs by difficulty | ✅ | Artem | 2026-07-17 | Owner ear-check on generated samples (`runs/20260716-160352/tone-{warm-d1,brutal-d3}.mp3`, same line, skeptical, diff 1 vs 3): tone matches the difficulty descriptions. Full multi-engine naturalness rating remains in the Phase-1.5 TTS-audition per [rework](tts-strategy-rework-2026-07-16.md) §3.4 |
 | P1-A0b | TTS latency | Latency benchmark | `ttsTtfbMs` before/after swap | not materially worse than tts-1 baseline | ⚠️ | agent (train-eval) | 2026-07-16 | First-ever measurement (no tts-1 "before" exists): client-side p50 1246 ms / p95 1948 ms, n=74, 0 errors. Target re-baselined — [rework](tts-strategy-rework-2026-07-16.md), [report](test-reports/2026-07-16-phase1.5-stress-test-report.md) |
 | P1-A0c | Playback intact | Cross-browser | Full call on Chrome + Safari | streaming + barge-in still work | ⚠️ | agent | 2026-07-16 | Chrome (headless): full UI call OK — opener TTS played, per-sentence requests fired, call ended cleanly (07-16 smoke). Safari + barge-in need a human run |
 | P1-C4a | STT accuracy | Manual + integration | Force fallback path (disable Web Speech); known clip | ≥ whisper-1 accuracy; guards drop silence/CJK | ✅ | agent | 2026-07-16 | Live e2e on prod: known 16-word clip (TTS→opus/webm 16 kHz mono) → `POST /ai/transcribe` with `language=en` → **word-perfect** `.text`; `temperature: 0` + language accepted (Finding 6 closed). Guards not re-tested (unchanged since review) |
@@ -99,13 +99,14 @@
 
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
-| P2-C1a | Filler perception | Manual A/B | Reps run calls with/without filler | perceived gap noticeably shorter | ⬜ | | | |
-| P2-C1b | No double-talk | Manual + cross-browser | Watch filler→real handoff | filler cancels on first real chunk; never overruns | ⬜ | | | |
-| P2-D2 | AEC barge-in | Manual (speakers) | Call on speakers; count self-triggers | self-triggers ≈ 0; threshold tuned from data | ⬜ | | | |
-| P2-E2a | Timeout | Fault-injection | Mock a stalled provider | turn fails within budget; no infinite hang | ⬜ | | | |
-| P2-E2b | Fallback | Fault-injection | Kill primary mid-call (non-streaming path) | falls back; fallback logged | ⬜ | | | |
-| P2-E2c | Hang rate | Data validation | Read turn-hang counter over traffic | < 0.5 % | ⬜ | | | |
-| P2-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ⬜ | | | |
+| P2-C1a | Filler perception | Manual A/B | Reps run calls with/without filler | perceived gap noticeably shorter | ⚠️ | agent (Haiku UI driver) | 2026-07-18 | Instrumented UI turn (local, mock provider): turn-submit → first audible sound ≈ **17 ms** (filler; target ≤ 500 ms) vs ~3.8 s baseline to real audio. Human perception A/B by reps still pending — [report](test-reports/2026-07-18-phase2-resilience-report.md) |
+| P2-C1b | No double-talk | Manual + cross-browser | Watch filler→real handoff | filler cancels on first real chunk; never overruns | ⚠️ | agent (Haiku UI driver) | 2026-07-18 | Audio-event log: filler `emptied` 2 ms after first real TTS response, then real slot plays; single `<audio>` element makes overlap structurally impossible; 1.2 s hard cap covered by fake-timer unit test. Safari + speakers listen pending |
+| P2-D2 | AEC barge-in | Manual (speakers) | Call on speakers; count self-triggers | self-triggers ≈ 0; threshold tuned from data | ⚠️ | agent | 2026-07-18 | **Instrumentation shipped**: `bargeInCount` per call → `completeSession` → `call_turn` completion metadata (precedent `hintCount`). Threshold tuning needs a human with speakers — manual-pending |
+| P2-E2a | Timeout | Fault-injection | Mock a stalled provider | turn fails within budget; no infinite hang | ✅ | agent | 2026-07-18 | Stalled mock: non-stream → 504 `AI_PROVIDER_TIMEOUT` at total budget (8028 ms vs 8000 local); stream → typed SSE `error` at TTFB budget (3017 ms vs 3000 local). Prod defaults 5 s TTFB / 30 s total (`AI_CHAT_*_BUDGET_MS`). Timeouts never retried |
+| P2-E2b | Retry (fallback descoped) | Fault-injection | 502 the provider first attempt; then twice | one in-gateway retry when nothing streamed; double-fail → typed retryable error; every retry logged | ✅ | agent | 2026-07-18 | 502-once → invisible retry (both paths, `retryCount:1`, warn logged); 502×2 → `{code:AI_PROVIDER_REQUEST_FAILED, retryAfter:3}` (HTTP 502 / SSE error event), UI stays alive. **Cross-provider fallback descoped** per [07-16 rework](tts-strategy-rework-2026-07-16.md) provider-isolation rule |
+| P2-E2c | Hang rate | Data validation | Read turn-hang counter over traffic | < 0.5 % | ⚠️ | agent | 2026-07-18 | Counters live: `retryCount` + `turnFailed` on every `call_turn` (success and failure paths) — verified in local `usage_events`. Rate needs prod traffic post-deploy |
+| P2-A4 | TTS cache | Integration + data validation | Repeat identical TTS text; check metadata | cache hit ~0 ms TTFB; `cacheHit` tracked; no cross-tone hits | ✅ | agent | 2026-07-18 | Miss 821 ms → hit 7–12 ms, byte-identical; `tts_generated` metadata `cacheHit:true, ttsTtfbMs:1`; toned request = distinct key. LRU 50 MB / TTL 6 h (`AI_TTS_CACHE_*`); unit-tested eviction/TTL/truncation-guard |
+| P2-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ✅ | agent | 2026-07-18 | All green both workspaces; gateway `bun test` 46/46; frontend Vitest 25/27 (2 failures pre-existing on `main` in `SuperAdminPage.test.tsx`, unrelated) |
 
 ---
 
@@ -140,6 +141,8 @@
 | llmTtfbMs p95 | Latency tab | _fill P0_ | ≤ 1 s | | | | |
 | llmTotalMs p50 | Latency tab | _fill P0_ | — (watch) | | | | |
 | ttsTtfbMs p50 | Latency tab | _fill P0_ (tts-1) | SLO ≤ 1.4 s p50 / ≤ 2.5 s p95 (re-baselined 07-16); ~40–150 ms (P3) | 1246 ms client-side (p95 1948, n=74) · **1006 ms server-side** (p95 1628, n=81, usage_events SQL) | 74/81 | 2026-07-16 | agent (train-eval) + superadmin SQL |
+| turn-submit → first audible sound (filler counts) | instrumented UI | ≈ 3.8 s (07-16: nothing audible before chat+TTS) | ≤ 0.5 s (rework §2) | **≈ 17 ms** (local instrumented turn, filler; prod confirmation pending post-deploy) | 1 | 2026-07-18 | agent (Haiku UI driver), [report](test-reports/2026-07-18-phase2-resilience-report.md) |
+| TTS cacheHit latency / rate | usage_events | every identical line re-paid ~1.0 s generation | hit ≈ network-bound; rate: observe | hit 7–12 ms (local, byte-identical); prod hit-rate pending post-deploy | 3 | 2026-07-18 | agent |
 | sttMs p50 (fallback) | Latency tab | _fill P0_ | ≤ baseline | 1310 ms client-side round-trip (~7 s clip, gpt-4o-mini-transcribe) — first baseline | 1 | 2026-07-16 | agent |
 | cooperative/host breaks /90 | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none brutal | 0 (in 4 calls, small n) | 4 | 2026-07-16 | agent (train-eval) |
 | warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | | | | |
@@ -215,7 +218,7 @@ Matrix: engine ∈ {Cartesia Sonic, gpt-4o-mini-tts, Azure} × language ∈ {en,
 | Phase | All task tests ✅ | Metrics recorded | Quality gates green | Accepted by | Date |
 |---|---|---|---|---|---|
 | 0 — Measurability | ☐ | ☐ (baselines) | ☐ | | |
-| 1 — Quick wins | ☑ (4 ✅ · 3 ⚠️ first-baseline · 5 documented ⏭️) | ☑ (ttsTtfbMs, sttMs, chat p50/p95 — 07-16, no P0 "before" exists) | ☑ (2026-07-16) | agent close-out; owner ack pending | 2026-07-16 |
+| 1 — Quick wins | ☑ (5 ✅ · 3 ⚠️ first-baseline · 4 documented ⏭️) | ☑ (ttsTtfbMs, sttMs, chat p50/p95 — 07-16, no P0 "before" exists) | ☑ (2026-07-16) | Artem (A0a ear-check 07-17) + agent close-out | 2026-07-17 |
 | 1.5 — Realism + harness | ☐ | ☐ (scorecards) | ☐ | | |
 | 2 — Perceived latency + resilience | ☐ | ☐ | ☐ | | |
 | 3 — Real-time transport | ☐ | ☐ | ☐ | | |

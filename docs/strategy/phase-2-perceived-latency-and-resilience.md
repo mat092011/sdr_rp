@@ -2,7 +2,7 @@
 
 > Part of [Service Quality Strategy](service-quality-strategy.md). Testing & sign-off: [testing-and-acceptance.md](testing-and-acceptance.md).
 
-**Status:** ☐ Not started · ☐ In progress · ☐ Done
+**Status:** ☐ Not started · ☑ In progress (code + A4 shipped 2026-07-18; human A/B + D2 tuning + prod metrics outstanding) · ☐ Done
 **Owner:** _TBD_ · **Target window:** ~1 week · **Depends on:** Phase 1 (mic constraints help barge-in).
 **Expected outcome:** the call *feels* about twice as fast for near-zero real optimization; a slow/hung
 provider no longer hangs the turn.
@@ -80,17 +80,22 @@ audio, and make the AI calls fail gracefully (timeouts + provider fallback + ale
 
 ## Success criteria (phase DoD)
 
-- [ ] Filler utterances live; perceived gap noticeably shorter; no double-talk; filler never delays real audio.
-- [ ] AEC barge-in: self-triggers during playback ≈ 0; RMS threshold tuned from activation data.
-- [ ] Resilience: timeouts + cross-provider fallback + p95 alerts in place; forced stall no longer hangs the turn.
-- [ ] Turn-hang rate measurable and < 0.5 %.
-- [ ] `lint` / `typecheck` / `build` green; `graphify update .` run.
+- [x] Filler utterances live; perceived gap noticeably shorter; no double-talk; filler never delays real audio. *(Instrumented: turn-submit → first sound ≈ 17 ms vs ~3.8 s baseline; filler cancelled 2 ms after real audio ready; single `<audio>` element. Rep perception A/B still pending — [P2-C1a](testing-and-acceptance.md).)*
+- [ ] AEC barge-in: self-triggers during playback ≈ 0; RMS threshold tuned from activation data. *(Instrumentation shipped 07-18: `bargeInCount` in completion `usage_events` metadata. Tuning needs a human with speakers.)*
+- [x] Resilience: timeouts + retry + typed errors in place; forced stall no longer hangs the turn. *(As re-scoped by the [07-16 rework](tts-strategy-rework-2026-07-16.md): one in-gateway retry on pre-first-token 5xx; TTFB 5 s + total 30 s budgets; cross-provider fallback and p95 alerting deliberately descoped — provider-isolation rule, no notification path.)*
+- [ ] Turn-hang rate measurable and < 0.5 %. *(Measurable now — `retryCount`/`turnFailed` on every `call_turn`; the rate itself needs prod traffic post-deploy.)*
+- [x] `lint` / `typecheck` / `build` green; `graphify update .` run.
 
 ## Work log
 
 | Date | Who | Task | Result / measurement |
 |---|---|---|---|
-| | | | |
+| 2026-07-17 | agent | C1 assets | 192-file filler bank (4 langs × {5 personalities × 3 difficulties + neutral} × 3 variants, 4.6 MB) generated via **live gateway `/ai/tts`** (exact `ttsInstructions()` path, tenant key) by `gateway/scripts/generate-fillers.ts`; committed under `frontend/public/fillers/` |
+| 2026-07-18 | agent | A4 | In-process LRU TTS cache in `synthesizeSpeech` seam (`services/ai/tts-cache.ts`): sha256(text\|voice\|instructions\|model), 50 MB / 6 h (`AI_TTS_CACHE_*`), store-on-clean-end tee; `cacheHit` in `tts_generated`. Live-local: miss 821 ms → hit 7–12 ms, byte-identical |
+| 2026-07-18 | agent | E2 | Retry-once on pre-first-token 5xx + TTFB/total budgets in `routes/ai/chat-resilience.ts` (Train chat only; per-request SDK `maxRetries:0`+`timeout` so nothing double-stacks); typed envelopes with `retryAfter` (502/504 + SSE error payload); `retryCount`/`turnFailed` tracked incl. failure paths. Fault-injection 10/10 |
+| 2026-07-18 | agent | C1 frontend | Filler = slot 0 in `useTtsQueue` (`seedFiller` + cancel-on-real-slot-ready + 1.2 s cap), seeded in `runStream` for rep turns only (opener excluded); `useFillerAudio` preloads 3 variants per call with rotation; instrumented UI turn: first sound ≈ 17 ms after submit |
+| 2026-07-18 | agent | D2 | `bargeInCount` counter (TrainPage) → `completeSession` → completion `call_turn` metadata. Threshold tuning left manual |
+| 2026-07-18 | agent | Verification | [2026-07-18 phase2 resilience report](test-reports/2026-07-18-phase2-resilience-report.md); unit: 22 new gateway tests + 9 new frontend tests; gates green; `graphify update .` run |
 
 ## Open questions / backlog
 

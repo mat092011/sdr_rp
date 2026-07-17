@@ -106,6 +106,11 @@ export interface UsageEventMetadata {
   warmthToolCalls?: number;
   fallbackReason?: string;
   hintCount?: number;
+  // ─── Phase 2 metrics ───
+  cacheHit?: boolean;
+  retryCount?: number;
+  turnFailed?: boolean;
+  bargeInCount?: number;
 }
 
 export type EventType =

@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { config } from '../../config.js';
 import { logger } from '../../lib/logger.js';
 import type {
@@ -5,6 +6,7 @@ import type {
 } from './contracts.js';
 import { AiProviderError } from './contracts.js';
 import { resolveProviderCredentials, invalidateProviderCredentials } from './credentials.js';
+import { captureForCache, ttsCache, ttsCacheKey } from './tts-cache.js';
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
 import { OpenAiCompatibleAdapter } from './adapters/openai-compatible.adapter.js';
 
@@ -55,9 +57,11 @@ const MIN_AUDIO_BYTES = 1200;
 const CJK_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 const CJK_LANGS = new Set(['ja', 'ko', 'zh']);
 
-type TtsPersonality = 'skeptical' | 'friendly' | 'busy' | 'analytical' | 'champion';
+export type TtsPersonality = 'skeptical' | 'friendly' | 'busy' | 'analytical' | 'champion';
 
-function ttsInstructions(personality?: TtsPersonality, difficulty?: number): string | undefined {
+// Exported for scripts/generate-fillers.ts: filler assets must be generated with the exact
+// instruction strings the live TTS path uses, or their timbre drifts from the real replies.
+export function ttsInstructions(personality?: TtsPersonality, difficulty?: number): string | undefined {
   if (!personality || !difficulty) return undefined;
   const tone: Record<TtsPersonality, string> = {
     skeptical: 'doubtful, measured, questioning', friendly: 'warm, open, conversational',
@@ -101,6 +105,8 @@ export class AiApi {
         temperature: options.temperature ?? 0.7,
         maxTokens: options.maxTokens ?? 2048,
         expectJson: options.expectJson ?? false,
+        timeoutMs: options.timeoutMs,
+        maxRetries: options.maxRetries,
       });
     } catch (error) {
       rethrowProviderFailure(tenantId, provider, error);
@@ -139,6 +145,8 @@ export class AiApi {
         temperature: options.temperature ?? 0.7,
         maxTokens: options.maxTokens ?? 2048,
         expectJson: false,
+        timeoutMs: options.timeoutMs,
+        maxRetries: options.maxRetries,
       });
     } catch (error) {
       rethrowProviderFailure(tenantId, provider, error);
@@ -176,11 +184,25 @@ export class AiApi {
   ) {
     const provider = capabilityProviders.speech;
     const adapter = adapterFor('speech', provider);
-    return adapter.synthesizeSpeech!(await resolveProviderCredentials(tenantId, provider), text, {
-      model: config.AI_TTS_MODEL,
+    const model = config.AI_TTS_MODEL;
+    const instructions = ttsInstructions(options.personality, options.difficulty);
+
+    const key = ttsCacheKey(text, voice, instructions, model);
+    const cached = ttsCache.get(key);
+    if (cached) {
+      return { stream: Readable.from(cached), model, provider, cacheHit: true };
+    }
+
+    const result = await adapter.synthesizeSpeech!(await resolveProviderCredentials(tenantId, provider), text, {
+      model,
       voice,
-      instructions: ttsInstructions(options.personality, options.difficulty),
+      instructions,
     });
+    return {
+      ...result,
+      cacheHit: false,
+      stream: captureForCache(result.stream, config.AI_TTS_CACHE_MAX_BYTES, (body) => ttsCache.set(key, body)),
+    };
   }
 
   async createRealtimeSession(tenantId: string, options: Omit<AiRealtimeOptions, 'ttlSeconds' | 'transcriptionModel'>) {

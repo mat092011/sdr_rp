@@ -38,6 +38,7 @@ const completeSchema = z.object({
     mode: z.enum(['realtime', 'http']).optional(),
     fallbackReason: z.string().max(300).optional(),
     hintCount: z.number().int().min(0).optional(),
+    bargeInCount: z.number().int().min(0).optional(),
   }).optional(),
 });
 
@@ -162,6 +163,7 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
           mode: body.usage.mode,
           fallbackReason: body.usage.fallbackReason,
           hintCount: body.usage.hintCount,
+          bargeInCount: body.usage.bargeInCount,
         },
       });
     }

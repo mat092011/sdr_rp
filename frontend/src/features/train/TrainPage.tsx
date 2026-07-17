@@ -7,6 +7,7 @@ import { useCallSession } from './useCallSession';
 import type { CallConfig, ResumePayload } from './useCallSession';
 import { useBargeIn } from './useBargeIn';
 import { useTtsQueue } from './useTtsQueue';
+import { useFillerAudio } from './useFillerAudio';
 import { useStreamingTurn } from './useStreamingTurn';
 import { useOpenerLoading } from './useOpenerLoading';
 import { useBargeInController } from './useBargeInController';
@@ -118,14 +119,9 @@ export function TrainPage() {
     transcribeChunk,
   });
 
+  // Voice 'nova' is also baked into the pre-generated filler bank (gateway/scripts/
+  // generate-fillers.ts) — regenerate the bank if this ever changes.
   const ttsQueue = useTtsQueue(audioRef, 'nova', session.persona?.personality, session.difficulty);
-
-  const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
-  const { submitStreamingTurn, streamOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
-    sessionRef,
-    mutations,
-    ttsQueue,
-  );
 
   const realtime = useRealtimeCall({
     audioRef,
@@ -138,14 +134,37 @@ export function TrainPage() {
     uiLanguage: i18n.language,
   });
 
+  // Filler audio (Phase 2 C1): preload only for HTTP-mode calls — realtime never runs the
+  // streaming-turn pipeline, so fillers would be dead weight there.
+  const fillers = useFillerAudio({
+    enabled:
+      (session.state === 'active' || session.state === 'processing') && !realtime.isRealtimeActive,
+    language: session.language,
+    personality: session.persona?.personality,
+    difficulty: session.difficulty,
+  });
+
+  const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
+  const { submitStreamingTurn, streamOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
+    sessionRef,
+    mutations,
+    ttsQueue,
+    fillers.nextFillerUrl,
+  );
+
   const { openerLoading, startOpenerLoading, armWatchdog, stopOpenerLoading } = useOpenerLoading(
     ttsQueue.isPlaying,
   );
+
+  // Barge-in activations per call (Phase 2 D2) — reported in the completion usage event so RMS
+  // threshold tuning can run on real activation data instead of anecdotes.
+  const bargeInCountRef = useRef(0);
 
   const handleBargeIn = useCallback(() => {
     // Ignore if user is already recording — re-triggering would reset the in-progress
     // transcription and discard partials.
     if (isRecording) return;
+    bargeInCountRef.current += 1;
     abortCurrentTurn();
     void startRecording();
   }, [isRecording, abortCurrentTurn, startRecording]);
@@ -265,9 +284,16 @@ export function TrainPage() {
     if (isRecording) stopRecording();
     ttsQueue.reset();
     const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
-    const completionUsage = realtimeUsage ?? (fallbackReasonRef.current
-      ? { mode: 'http' as const, fallbackReason: fallbackReasonRef.current }
-      : undefined);
+    const bargeInCount = bargeInCountRef.current;
+    const completionUsage = realtimeUsage
+      ? { ...realtimeUsage, ...(bargeInCount > 0 ? { bargeInCount } : {}) }
+      : fallbackReasonRef.current || bargeInCount > 0
+        ? {
+            mode: 'http' as const,
+            ...(fallbackReasonRef.current ? { fallbackReason: fallbackReasonRef.current } : {}),
+            ...(bargeInCount > 0 ? { bargeInCount } : {}),
+          }
+        : undefined;
     stopOpenerLoading();
     endCall();
     // Finalize the persisted draft so it no longer surfaces as resumable.
@@ -305,6 +331,7 @@ export function TrainPage() {
     setIsProcessing(true);
     setRealtimeFallbackNotice(null);
     fallbackReasonRef.current = null;
+    bargeInCountRef.current = 0;
     let usedRealtime = false;
     try {
       configureSession(config);

@@ -8,6 +8,9 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getTrainPrompts } from '../../services/train-prompts.service.js';
 import { config } from '../../config.js';
 import { buildChatPromptParts } from '../../services/train-prompt-builder.js';
+import { AiProviderError } from '../../services/ai/contracts.js';
+import { AI_RETRY_AFTER_SECONDS } from '../../lib/constants.js';
+import { generateWithRetry, isProviderTimeout, streamWithRetry } from './chat-resilience.js';
 
 const messageSchema = z.object({
   role: z.enum(['user', 'assistant']),
@@ -56,12 +59,41 @@ export async function chatRoutes(fastify: FastifyInstance) {
     const prompts = await getTrainPrompts(tenant.id);
     const messages = buildChatPromptParts(body, prompts);
 
+    const provider = aiApi.providerFor('text');
+    let retryCount = 0;
     const t0 = Date.now();
-    const aiResponse = await aiApi.generateText(tenant.id, messages, {
-      temperature: 0.8,
-      maxTokens: 300,
-      model: config.AI_TRAIN_MODEL,
-    });
+    let aiResponse;
+    try {
+      aiResponse = await generateWithRetry(
+        () =>
+          aiApi.generateText(tenant.id, messages, {
+            temperature: 0.8,
+            maxTokens: 300,
+            model: config.AI_TRAIN_MODEL,
+            timeoutMs: config.AI_CHAT_TOTAL_BUDGET_MS,
+            maxRetries: 0,
+          }),
+        {
+          log: request.log,
+          provider,
+          budgetMs: config.AI_CHAT_TOTAL_BUDGET_MS,
+          onRetry: () => { retryCount += 1; },
+        },
+      );
+    } catch (error) {
+      await track({
+        tenantId: tenant.id,
+        userId: user.id,
+        eventType: 'call_turn',
+        feature: 'train',
+        tokensIn: 0,
+        tokensOut: 0,
+        aiProvider: provider,
+        aiModel: config.AI_TRAIN_MODEL,
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTotalMs: Date.now() - t0, retryCount, turnFailed: true },
+      });
+      throw error;
+    }
     const llmTotalMs = Date.now() - t0;
 
     const warmthMatch = aiResponse.content.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
@@ -78,7 +110,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
       tokensOut: aiResponse.tokensOut,
       aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
-      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTotalMs, warmthParsed: warmthMatch !== null },
+      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTotalMs, warmthParsed: warmthMatch !== null, retryCount },
     });
 
     return reply.send({ prospectResponse, warmthDelta, model: aiResponse.model });
@@ -109,17 +141,30 @@ export async function chatRoutes(fastify: FastifyInstance) {
     let provider = aiApi.providerFor('text');
     let clientGone = false;
     let warmthParsed = false;
+    let retryCount = 0;
     request.raw.on('close', () => { clientGone = true; });
 
     const t0 = Date.now();
     let llmTtfbMs: number | undefined;
 
     try {
-      for await (const event of aiApi.streamText(tenant.id, messages, {
-        temperature: 0.8,
-        maxTokens: 300,
-        model: config.AI_TRAIN_MODEL,
-      })) {
+      for await (const event of streamWithRetry(
+        () =>
+          aiApi.streamText(tenant.id, messages, {
+            temperature: 0.8,
+            maxTokens: 300,
+            model: config.AI_TRAIN_MODEL,
+            timeoutMs: config.AI_CHAT_TOTAL_BUDGET_MS,
+            maxRetries: 0,
+          }),
+        {
+          log: request.log,
+          provider,
+          ttfbBudgetMs: config.AI_CHAT_TTFB_BUDGET_MS,
+          shouldAbort: () => clientGone,
+          onRetry: () => { retryCount += 1; },
+        },
+      )) {
         if (clientGone) break;
         if (event.type === 'token') {
           if (llmTtfbMs === undefined) llmTtfbMs = Date.now() - t0;
@@ -152,12 +197,28 @@ export async function chatRoutes(fastify: FastifyInstance) {
         tokensOut,
         aiProvider: provider,
         aiModel: model,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTtfbMs, llmTotalMs, warmthParsed },
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTtfbMs, llmTotalMs, warmthParsed, retryCount },
       });
     } catch (err) {
       if (!clientGone) {
-        sseStream.write(`event: error\ndata: ${JSON.stringify({ message: (err as Error).message })}\n\n`);
+        // Additive typed payload — the SSE event names (token|done|error) are the contract.
+        const code =
+          err instanceof AiProviderError
+            ? isProviderTimeout(err) ? 'AI_PROVIDER_TIMEOUT' : err.code
+            : 'INTERNAL_ERROR';
+        sseStream.write(`event: error\ndata: ${JSON.stringify({ code, message: (err as Error).message, retryAfter: AI_RETRY_AFTER_SECONDS })}\n\n`);
       }
+      await track({
+        tenantId: tenant.id,
+        userId: user.id,
+        eventType: 'call_turn',
+        feature: 'train',
+        tokensIn,
+        tokensOut,
+        aiProvider: provider,
+        aiModel: model || config.AI_TRAIN_MODEL,
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTtfbMs, llmTotalMs: Date.now() - t0, warmthParsed, retryCount, turnFailed: true },
+      });
     } finally {
       sseStream.end();
     }

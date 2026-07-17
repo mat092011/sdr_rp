@@ -10,6 +10,7 @@
     "lint": "eslint src --ext .ts",
     "test": "bun test test/",
     "dump-prompts": "bun --env-file=.env scripts/dump-prompts.ts",
+    "generate-fillers": "bun --env-file=.env scripts/generate-fillers.ts",
     "update-prompts": "bun --env-file=.env scripts/update-prompts.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src"
