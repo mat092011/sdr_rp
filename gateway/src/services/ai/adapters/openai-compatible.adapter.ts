@@ -49,6 +49,16 @@ function failure(error: unknown, context: { method: string; model: string }) {
   return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The OpenAI-compatible request failed.', 'openai-compatible', error);
 }
 
+// SDK per-request overrides (2nd argument of create()) — only for callers that opted in. The
+// cached client keeps timeout 60s / maxRetries 2 for everyone else; the Train chat turn passes
+// maxRetries 0 so the gateway's own retry doesn't stack on the SDK's.
+function requestOptions(options: AiTextOptions) {
+  return {
+    ...(options.timeoutMs !== undefined ? { timeout: options.timeoutMs } : {}),
+    ...(options.maxRetries !== undefined ? { maxRetries: options.maxRetries } : {}),
+  };
+}
+
 export class OpenAiCompatibleAdapter implements AiProviderAdapter {
   readonly id = 'openai-compatible' as const;
   readonly capabilities = new Set(['text'] as const);
@@ -61,7 +71,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
         ...(options.expectJson ? { response_format: { type: 'json_object' as const } } : {}),
-      });
+      }, requestOptions(options));
       return {
         content: response.choices[0]?.message?.content ?? '',
         tokensIn: response.usage?.prompt_tokens ?? 0,
@@ -114,7 +124,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
         stream: true,
         stream_options: { include_usage: true },
-      });
+      }, requestOptions(options));
       let tokensIn = 0;
       let tokensOut = 0;
       let model = options.model;

@@ -61,6 +61,53 @@ test('OpenAI adapter requests JSON output when expectJson is set', async () => {
   }
 });
 
+test('OpenAI adapter per-request maxRetries: 0 stops SDK retries on a 500', async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ error: { message: 'boom' } }), { status: 500 });
+  };
+
+  try {
+    // Distinct key: the adapter caches OpenAI clients (and their fetch) per apiKey.
+    await expect(
+      new OpenAiAdapter().generateText!(
+        { apiKey: 'test-key-noretry' },
+        [{ role: 'user', content: 'Hi' }],
+        { model: 'gpt-5.6-luna', maxTokens: 300, maxRetries: 0 },
+      ),
+    ).rejects.toMatchObject({ code: 'AI_PROVIDER_REQUEST_FAILED' });
+    expect(calls).toBe(1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('OpenAI adapter per-request timeoutMs aborts a stalled request', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (_input, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () =>
+        reject(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+      );
+    });
+
+  try {
+    const start = Date.now();
+    await expect(
+      new OpenAiAdapter().generateText!(
+        { apiKey: 'test-key-timeout' },
+        [{ role: 'user', content: 'Hi' }],
+        { model: 'gpt-5.6-luna', maxTokens: 300, timeoutMs: 50, maxRetries: 0 },
+      ),
+    ).rejects.toMatchObject({ code: 'AI_PROVIDER_REQUEST_FAILED' });
+    expect(Date.now() - start).toBeLessThan(2000);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('OpenAI adapter conditionally maps Realtime audio and reasoning options', async () => {
   const requestBodies: Record<string, unknown>[] = [];
   const fetchImpl: typeof fetch = async (_input, init) => {

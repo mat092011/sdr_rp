@@ -33,6 +33,7 @@ export function useStreamingTurn(
   sessionRef: RefObject<CallSession>,
   mutations: SessionMutations,
   ttsQueue: TtsQueue,
+  getFillerUrl?: () => string | null,
 ) {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState('');
@@ -83,8 +84,15 @@ export function useStreamingTurn(
   // flags, open a fresh AbortController, consume the stream, and handle abort/errors.
   // `openStream` does any per-turn prep (e.g. transcription) and returns the chat stream.
   const runStream = useCallback(
-    async (openStream: (signal: AbortSignal) => Promise<ChatStream>) => {
+    async (openStream: (signal: AbortSignal) => Promise<ChatStream>, opts?: { useFiller?: boolean }) => {
       ttsQueue.reset();
+      // Filler (Phase 2 C1): seed slot 0 right after the reset so something is audible within
+      // ~0.5 s of turn submit — it masks STT + LLM TTFB + TTS TTFB and is cancelled by the
+      // first real sentence becoming ready (or the hard cap in useTtsQueue).
+      if (opts?.useFiller) {
+        const fillerUrl = getFillerUrl?.();
+        if (fillerUrl) ttsQueue.seedFiller(fillerUrl);
+      }
       mutations.setSessionError(null);
       mutations.setProcessing();
       setIsStreaming(true);
@@ -118,7 +126,7 @@ export function useStreamingTurn(
         mutations.setSessionError(err instanceof Error ? err.message : 'An error occurred');
       }
     },
-    [mutations, ttsQueue, consumeChatStream],
+    [mutations, ttsQueue, consumeChatStream, getFillerUrl],
   );
 
   const submitStreamingTurn = useCallback(
@@ -164,7 +172,7 @@ export function useStreamingTurn(
           },
           signal,
         );
-      }),
+      }, { useFiller: true }),
     [sessionRef, mutations, runStream],
   );
 

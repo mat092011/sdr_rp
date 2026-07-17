@@ -37,6 +37,7 @@ export async function ttsRoutes(fastify: FastifyInstance) {
         model: result.model,
         personality: body.personality,
         difficulty: body.difficulty,
+        cacheHit: result.cacheHit,
       },
     });
 

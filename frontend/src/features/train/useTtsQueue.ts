@@ -9,7 +9,10 @@ const canStream =
   'MediaSource' in window &&
   MediaSource.isTypeSupported(MS_MIME);
 
-type Slot = { url: string; cleanup: () => void } | null | undefined;
+type Slot = { url: string; cleanup: () => void; isFiller?: boolean } | null | undefined;
+
+// Hard cap on filler playback so it can never overrun the real reply (Phase 2 C1).
+const FILLER_MAX_MS = 1200;
 
 function pipeToMediaSource(
   ms: MediaSource,
@@ -82,8 +85,20 @@ export function useTtsQueue(
   const nextPlayIndex = useRef(0);
   const isPlayingRef = useRef(false);
   const resetRequestedRef = useRef(false);
+  const fillerIndexRef = useRef<number | null>(null);
+  const fillerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // enqueue → cancelFiller → tryPlayOrdered form a cycle; break it with a function ref.
+  const cancelFillerRef = useRef<() => void>(() => {});
 
   const [isPlaying, setIsPlaying] = useState(false);
+
+  const clearFillerState = useCallback(() => {
+    if (fillerTimerRef.current !== null) {
+      clearTimeout(fillerTimerRef.current);
+      fillerTimerRef.current = null;
+    }
+    fillerIndexRef.current = null;
+  }, []);
 
   const tryPlayOrdered = useCallback(() => {
     if (!audioRef.current || isPlayingRef.current || resetRequestedRef.current) return;
@@ -92,6 +107,16 @@ export function useTtsQueue(
     if (idx >= nextEnqueueIndex.current) return;
     const slot = slots.current[idx];
     if (slot === undefined) return;
+
+    // A queued filler is pointless when the first real slot is already ready (cache hit /
+    // near-instant TTS) — skip straight to the real audio.
+    if (slot?.isFiller && slots.current[idx + 1]) {
+      nextPlayIndex.current++;
+      slot.cleanup();
+      clearFillerState();
+      tryPlayOrdered();
+      return;
+    }
 
     nextPlayIndex.current++;
 
@@ -102,21 +127,76 @@ export function useTtsQueue(
 
     isPlayingRef.current = true;
     setIsPlaying(true);
+    if (slot.isFiller) {
+      fillerTimerRef.current = setTimeout(() => cancelFillerRef.current(), FILLER_MAX_MS);
+    }
     // Setting src here triggers MediaSource sourceopen → piping starts
     audioRef.current.src = slot.url;
     audioRef.current.onended = () => {
+      if (slot.isFiller) clearFillerState();
       slot.cleanup();
       isPlayingRef.current = false;
       setIsPlaying(false);
       if (!resetRequestedRef.current) tryPlayOrdered();
     };
     void audioRef.current.play().catch(() => {
+      if (slot.isFiller) clearFillerState();
       slot.cleanup();
       isPlayingRef.current = false;
       setIsPlaying(false);
       if (!resetRequestedRef.current) tryPlayOrdered();
     });
-  }, [audioRef]);
+  }, [audioRef, clearFillerState]);
+
+  // Cancel the filler the moment the first real slot is ready (or on the hard cap): stop its
+  // playback and hand the audio element straight to the ordered queue. Idempotent.
+  const cancelFiller = useCallback(() => {
+    const idx = fillerIndexRef.current;
+    if (idx === null || resetRequestedRef.current) return;
+    if (nextPlayIndex.current <= idx) {
+      // Not started yet — drop the slot so playback skips it.
+      slots.current[idx]?.cleanup();
+      slots.current[idx] = null;
+      clearFillerState();
+      tryPlayOrdered();
+      return;
+    }
+    // The filler is the currently playing slot (it is always the first one).
+    if (isPlayingRef.current && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.onended = null;
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+      clearFillerState();
+      tryPlayOrdered();
+    }
+  }, [audioRef, clearFillerState, tryPlayOrdered]);
+  cancelFillerRef.current = cancelFiller;
+
+  /**
+   * Seed a preloaded filler clip as slot 0 before the first real sentence enqueues (Phase 2 C1).
+   * The caller owns the object URL — it is reused across turns, so the slot cleanup is a no-op
+   * and reset() must never revoke it. No-op unless the queue is empty.
+   */
+  const seedFiller = useCallback(
+    (url: string) => {
+      if (resetRequestedRef.current || nextEnqueueIndex.current !== 0) return;
+      const idx = nextEnqueueIndex.current++;
+      fillerIndexRef.current = idx;
+      slots.current[idx] = { url, cleanup: () => {}, isFiller: true };
+      tryPlayOrdered();
+    },
+    [tryPlayOrdered],
+  );
+
+  // The filler's cancel signal: the first real slot after it turned ready (its TTS response
+  // arrived — for short replies the whole MP3 arrives with the headers). Failed slots don't
+  // cancel; the filler keeps masking the gap until the next sentence or the hard cap.
+  const handoverFromFiller = useCallback((idx: number) => {
+    if (fillerIndexRef.current !== null && idx === fillerIndexRef.current + 1) {
+      cancelFillerRef.current();
+    }
+  }, []);
 
   const enqueue = useCallback(
     (text: string) => {
@@ -140,12 +220,14 @@ export function useTtsQueue(
             // Slot ready immediately — sourceopen fires when audio.src is set in tryPlayOrdered
             slots.current[idx] = { url, cleanup };
             pipeToMediaSource(ms, res.body, ctrl.signal);
+            handoverFromFiller(idx);
             tryPlayOrdered();
           } else {
             const blob = await aiApi.tts(text, voice, ctrl.signal, personality, difficulty);
             if (resetRequestedRef.current) return;
             const url = URL.createObjectURL(blob);
             slots.current[idx] = { url, cleanup: () => URL.revokeObjectURL(url) };
+            handoverFromFiller(idx);
             tryPlayOrdered();
           }
         } catch (err) {
@@ -155,11 +237,13 @@ export function useTtsQueue(
         }
       })();
     },
-    [voice, personality, difficulty, tryPlayOrdered],
+    [voice, personality, difficulty, tryPlayOrdered, handoverFromFiller],
   );
 
   const reset = useCallback(() => {
     resetRequestedRef.current = true;
+
+    clearFillerState();
 
     for (const ctrl of abortCtrls.current) ctrl?.abort();
     abortCtrls.current = [];
@@ -181,7 +265,7 @@ export function useTtsQueue(
     setIsPlaying(false);
 
     resetRequestedRef.current = false;
-  }, [audioRef]);
+  }, [audioRef, clearFillerState]);
 
-  return { enqueue, reset, isPlaying };
+  return { enqueue, seedFiller, reset, isPlaying };
 }

@@ -676,6 +676,7 @@ export const trainSessionApi = {
     mode?: 'realtime' | 'http';
     fallbackReason?: string;
     hintCount?: number;
+    bargeInCount?: number;
   }) =>
     gatewayFetch<{ success: boolean }>('/ai/call-session/complete', {
       method: 'POST',
