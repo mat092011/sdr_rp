@@ -80,7 +80,15 @@
       "Bash(agent-browser --session p2-local wait --url \"**/dashboard\" --timeout 20000)",
       "Bash(agent-browser --session p2-local open \"http://localhost:5173/train\")",
       "Bash(agent-browser --session p2-local snapshot -i)",
-      "Bash(agent-browser --session p2-local eval --stdin)"
+      "Bash(agent-browser --session p2-local eval --stdin)",
+      "Bash(agent-browser:*)",
+      "Bash(mkdir:*)",
+      "Bash(cat:*)",
+      "Bash(printf:*)",
+      "Bash(git status:*)",
+      "Bash(git check-ignore:*)",
+      "Write(/Users/artem/Desktop/sdr_rp/.agents/skills/train-eval/runs/**)",
+      "Write(/Users/artem/Desktop/sdr_rp/docs/strategy/test-reports/**)"
     ]
   },
   "enabledPlugins": {}

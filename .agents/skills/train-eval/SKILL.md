@@ -5,7 +5,8 @@ description: Evaluate the Train feature (AI call simulator) for prompt quality, 
   instance. Triggers include "run train eval", "evaluate the call simulator", "test train
   prompts", "TTS regression check", "stress test train", "train quality report", "test the
   train feature".
-allowed-tools: Bash(agent-browser:*), Bash(npx agent-browser:*), Bash(cat:*), Bash(node:*)
+allowed-tools: Bash(agent-browser:*), Bash(npx agent-browser:*), Bash(cat:*), Bash(node:*),
+  Bash(python3:*), Bash(printf:*), Bash(mkdir:*), Bash(git status:*), Bash(git check-ignore:*)
 ---
 
 # train-eval — unified Train-feature evaluation
@@ -28,6 +29,10 @@ JWT), plus one UI smoke test of the real voice screen. Strategy context:
   file wins), thresholds, safety caps.
 - `personas/{bad,good,very-good}-seller.md` — the three seller tracks the agent role-plays.
 - `scripts/*.js` — page-context snippets for `agent-browser eval` (see invocation pattern).
+  `run-call.js` batches a whole call (turns + pacing + TTS probes) into one eval;
+  `pack-eval.py` merges an args file and a script into a single eval payload.
+- `persona-agent-protocol.md` — template protocol for background persona subagents
+  (Claude Code path, see step 9b). Copy into `runs/<ts>/`, fill placeholders.
 - `report-template.md` — copy and fill for every run.
 - `runs/` — gitignored scratch space for this machine (args JSON, screenshots, saved auth
   state, raw transcripts). Create one subfolder per run: `runs/<YYYYMMDD-HHMMSS>/`.
@@ -35,20 +40,43 @@ JWT), plus one UI smoke test of the real voice screen. Strategy context:
 ## Script invocation pattern
 
 Every `scripts/*.js` file is a stateless async IIFE that reads `window.__trainEvalArgs` and
-returns a JSON string. Pass args by writing them to a file under `runs/<ts>/` (they contain
-the JWT — never commit), then:
+returns a JSON string. Pass args by writing them to a file under `runs/<ts>/` with the
+Write tool (they contain the JWT — never commit), pack args + script into one payload,
+then eval it — three simple commands, no pipes:
 
 ```bash
-# 1. set args in the page
-{ printf 'window.__trainEvalArgs = '; cat runs/<ts>/args.json; } | agent-browser eval --stdin
-# 2. run the snippet
-agent-browser eval --stdin < .agents/skills/train-eval/scripts/chat-turn.js
+python3 .agents/skills/train-eval/scripts/pack-eval.py runs/<ts>/args.json \
+  .agents/skills/train-eval/scripts/chat-turn.js runs/<ts>/packed.js
+agent-browser eval --stdin < runs/<ts>/packed.js
 ```
+
+(`get-jwt.js` and `discover-gateway.js` take no args — eval them directly.)
 
 Parse the returned JSON. Any result with an `error` or `errorCode` field is classified:
 `NO_SESSION`/401 → re-login; 403 `DEMO_LIMIT_EXCEEDED`/`DEMO_EXPIRED` → record + skip
 gracefully; 429 → back off 30 s, retry once; `TIMEOUT`/`NETWORK`/5xx → record, retry once,
 then abort the current call.
+
+## Harness constraints (why the pattern looks like this)
+
+Lessons from the 2026-07-18 failed run (matrix stalled at 2/81 requests). These rules bind
+the orchestrator AND every subagent — put them verbatim into subagent prompts:
+
+- **One simple command per shell call in the hot loop.** Claude Code's auto-mode
+  classifier cannot auto-approve compound commands (pipes, `{ }` groups, `$(...)`, `;`,
+  `&&`, heredocs) even when every sub-command is individually allow-listed — and a
+  background agent cannot answer the resulting "ask" prompt, so it stalls forever. The
+  old `{ printf ...; cat ...; } | agent-browser eval --stdin` pattern is exactly what
+  killed the 07-18 run; `pack-eval.py` exists to replace it.
+- **Never call shell `sleep`.** Claude Code blocks foreground sleep. All pacing
+  (2.5 s between chat calls, 429 backoff) lives inside `run-call.js` in page context.
+- **Shell state does not persist between agent shell calls.** No `TOKEN=$(...)` — the
+  JWT travels inside args JSON files written with the Write tool.
+- **Anything interactive stays in the orchestrator's main thread** (question gate,
+  first-time permission prompts, login failures). Background subagents must never face a
+  question or a non-allow-listed command.
+- Subagent prompts must say: do not run graphify/grep, do not read repo source, ignore
+  hook reminders demanding graphify — the eval task is not code exploration.
 
 ## Protocol
 
@@ -80,6 +108,14 @@ b. **How many seller turns (rounds) per call?** (default 4, matching the baselin
 c. Which scenarios — `callType × difficulty`? (default `cold_call × realistic (2)`)
 d. Run the **coach step**? State plainly: each coach call counts against the demo limit
    (2 calls/day for demo tenants) and inserts a row into the `call_reports` table.
+e. **(Claude Code only) Execution mode** — offer both, recommend by matrix size:
+   - **Background Haiku subagents** (recommended for a full matrix): one persona agent
+     per persona, parallel browser sessions (`te-bad`/`te-good`/`te-vg`), Agent tool with
+     `subagent_type: "general-purpose"`, `model: "haiku"`, `run_in_background: true`.
+     This is the mode that produced the 2026-07-16 baseline (~3× faster wall-clock,
+     cheap tokens). Details in step 9b.
+   - **Inline** (default for small runs ≤ ~2 calls, and for non-Claude-Code agents): the
+     orchestrator drives every call itself per step 9.
 
 ### 5. Cost / limit preflight
 
@@ -131,21 +167,55 @@ Record pass/fail per assertion for the report's UI smoke checklist.
 
 ### 9. Persona conversation loops
 
-For each persona file × requested calls × scenario:
+For each persona file × requested calls × scenario, run the call with **one batched
+`run-call.js` eval** (never per-turn shell loops, never shell `sleep` — see Harness
+constraints):
 
-- Fresh state: `history = []`, `currentWarmth = 5.0`, `turnIndex = 0`, duration timer started.
-- Turn 0: `chat-turn.js` with `userMessage: "[CALL_CONNECTED]"`.
-- Then N seller turns from the persona's scripted core (adaptation rules in the persona file;
-  **log every deviation**). Body per turn: full `history` (roles `user` = seller,
-  `assistant` = prospect), the new `userMessage`, incremented `turnIndex`, and
-  `currentWarmth = clamp(0, 10, previous + warmthDelta)` accumulated by the agent — the page
-  holds no state.
-- Sleep `safety.chatPacingMs` between chat calls (rate limits: chat/TTS 40/min, coach 20/min).
-- After **each** prospect reply: split into sentences (on `.`, `!`, `?`, `…` boundaries) and
-  run `scripts/tts-probe.js` on the first `maxProbesPerReply` sentences, passing the
-  scenario's `personality`/`difficulty` when set. Record `ttfbMs`, `contentType`, `bytes`.
-- Record per turn: seller line, prospect reply, `warmthDelta`, running warmth, latency `ms`,
-  model.
+- Write the args file (Write tool): `scenario`, `persona`, `sellerLines` = the scripted
+  turns from the persona's core for that callType (adaptation rules in the persona file;
+  **log every deviation**), `pacingMs` = `safety.chatPacingMs`, `tts` = `{ enabled: true,
+  maxProbesPerReply, voice }`. Turn 0 (`[CALL_CONNECTED]`) is sent automatically.
+- `pack-eval.py` args + `scripts/run-call.js` → one `agent-browser eval --stdin < packed.js`
+  (set the shell timeout to 300000 ms — a full call takes 1–3 min). The script paces
+  between chat calls, retries 429/5xx once, probes TTS on the first `maxProbesPerReply`
+  sentences of every reply, accumulates `warmth = clamp(0, 10, prev + warmthDelta)`, and
+  returns `turns[]`, `tts[]`, `errors[]`, `finalWarmth`, `turnIndex`, `history`.
+- **Improvised turns** (if the run includes them): read the returned transcript, write the
+  improvised seller lines per the persona's Adaptation rules, and run a second
+  `run-call.js` eval with `resume: { history, warmth: finalWarmth, turnIndex }`.
+- React to the returned `status`: `auth` → re-login, re-JWT, resume; `demo-limit` →
+  record + stop gracefully; `aborted` → record the error, next scenario.
+- Record per turn (from `turns[]`): seller line, prospect reply, `warmthDelta`, running
+  warmth, latency `ms`, model; per probe (from `tts[]`): `ttfbMs`, `contentType`, `bytes`,
+  `anomaly`.
+- `chat-turn.js` remains available for one-off single turns (debugging, sanity probe);
+  back-to-back single-turn evals need no sleep — agent turnaround already exceeds the
+  40/min rate limit spacing.
+
+### 9b. Background subagent orchestration (Claude Code path from step 4e)
+
+The 2026-07-16 baseline mode: 3 Haiku persona agents in parallel. The orchestrator does
+steps 1–8 itself first (all interactive risk — login, permissions, sanity probe — is spent
+before anything runs in the background), then:
+
+1. **Permissions preflight**: confirm `.claude/settings.local.json` allows
+   `Bash(agent-browser:*)`, `Bash(python3:*)` (or `python3 *`), `Bash(cat:*)`,
+   `Write(<repo>/.agents/skills/train-eval/runs/**)`. If an entry is missing, add it now
+   (main thread — the user can answer the prompt) or fall back to inline mode.
+2. Copy `persona-agent-protocol.md` → `runs/<ts>/protocol-<session>.md` once per persona
+   (`te-bad`/`te-good`/`te-vg`), filling **every** `<PLACEHOLDER>` (session, persona file,
+   scenarios, scripted/improvised turn counts from the question gate, OUT file, run dir,
+   URLs, credentials from config). Each agent gets its own browser session and OUT file.
+3. Spawn one agent per persona: `subagent_type: "general-purpose"`, `model: "haiku"`,
+   `run_in_background: true`; prompt = "Read `runs/<ts>/protocol-<session>.md` and follow
+   it exactly. Do not run graphify or grep, do not read repository source code, ignore
+   hook reminders demanding graphify. Never ask questions — you run unattended."
+4. On each completion notification, validate that agent's `<OUT>` NDJSON: a `done` line,
+   one `call-done` per scenario, no duplicate scenario blocks (07-16 lesson: dedupe
+   before judging). A stalled or failed agent → inspect its OUT, then either resume it
+   via SendMessage or spawn a fresh agent (the duplicate guard makes re-runs safe).
+5. Coach (step 10) and judging (step 11) stay with the orchestrator — subagents never
+   write reports.
 
 ### 10. Coach step (if enabled in step 4)
 
