@@ -119,13 +119,23 @@ ssh-keygen -t ed25519 -C "your-email"
 neurobound.tech {
     root * /home/deploy/sdr_rp/frontend/dist
     encode gzip zstd
-    try_files {path} /index.html
-    file_server
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
         X-Content-Type-Options "nosniff"
         Referrer-Policy "strict-origin-when-cross-origin"
         -Server
+    }
+
+    # Static audio assets must 404 when missing — the SPA fallback would return
+    # index.html (200 text/html) and surface as an audio-decode error instead.
+    @fillers path /fillers/*
+    handle @fillers {
+        file_server
+    }
+
+    handle {
+        try_files {path} /index.html
+        file_server
     }
 }
 
