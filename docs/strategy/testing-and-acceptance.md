@@ -25,7 +25,7 @@
 | Quality gates | `npm run lint`, `npm run typecheck`, `npm run build` (must be green before sign-off) |
 | Latency data | superadmin → **Latency** tab; or `select * from latency_stats(<days>);` |
 | Browsers | Chrome + Safari at minimum (audio paths differ); test **speakers, not headphones**, for echo/barge-in |
-| Eval harness | `gateway/scripts/stress-test/` (built in Phase 1.5) — the regression instrument |
+| Eval harness | `train-eval` skill (`.agents/skills/train-eval/`) — adopted as the official harness 2026-07-19 (B5 re-scoped; the in-repo `gateway/scripts/stress-test/` port was dropped) |
 | Prod note | code deploy ≠ migration; run `supabase db push` if a phase added schema |
 
 ## Test-type glossary
@@ -83,9 +83,9 @@
 
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
-| P15-B5a | Harness runs | A/B evaluation | One command runs full matrix on a chosen model | committed scorecard emitted | ⬜ | | | |
+| P15-B5a | Harness runs | A/B evaluation | One command runs full matrix on a chosen model | committed scorecard emitted | ✅ | agent | 2026-07-19 | Re-scoped: `train-eval` skill adopted as the official harness (three committed reports: 07-16, 07-18, 07-19); in-repo port dropped |
 | P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⚠️ | agent (train-eval) | 2026-07-16 | Partial (4 calls, cold_call only, `gpt-5.6-luna`): 0 coop/host/fake-call breaks vs 8+4/90; 0 leakage; new defect — warmth punish-only (0/31 positive deltas), filed B7. [Report](test-reports/2026-07-16-phase1.5-stress-test-report.md) |
-| P15-B1b | Model A/B | A/B evaluation | Harness on each candidate → [scorecard](#model-ab-scorecard) | a model chosen with break-rate improvement evidence | ⬜ | | | |
+| P15-B1b | Model A/B | A/B evaluation | Harness on each candidate → [scorecard](#model-ab-scorecard) | a model chosen with break-rate improvement evidence | ⏭️ | Artem + agent | 2026-07-19 | Closed as superseded: 0 breaks on `gpt-5.6-luna` across 07-16/07-19 runs; warmth was a parser bug (B7), not model capacity. Demo-tenant cheap model stays in backlog |
 | P15-B6a | Speech-likeness | Manual exploratory | Listen to several replies | no markdown/lists/stage-directions; 1–3 sentences; numbers as words | ⬜ | | | |
 | P15-B6b | Persona consistency | Manual exploratory | Long call; check backstory facts across turns | no cross-turn contradictions | ⬜ | | | |
 | P15-B6c | Anti-drift | A/B evaluation | Harness on long calls | warmth doesn't drift up unearned; duration cap fires | ⬜ | | | |
@@ -103,8 +103,8 @@
 | P2-C1b | No double-talk | Manual + cross-browser | Watch filler→real handoff | filler cancels on first real chunk; never overruns | ⚠️ | agent (Haiku UI driver) | 2026-07-18 | Audio-event log: filler `emptied` 2 ms after first real TTS response, then real slot plays; single `<audio>` element makes overlap structurally impossible; 1.2 s hard cap covered by fake-timer unit test. Safari + speakers listen pending |
 | P2-D2 | AEC barge-in | Manual (speakers) | Call on speakers; count self-triggers | self-triggers ≈ 0; threshold tuned from data | ⚠️ | agent | 2026-07-18 | **Instrumentation shipped**: `bargeInCount` per call → `completeSession` → `call_turn` completion metadata (precedent `hintCount`). Threshold tuning needs a human with speakers — manual-pending |
 | P2-E2a | Timeout | Fault-injection | Mock a stalled provider | turn fails within budget; no infinite hang | ✅ | agent | 2026-07-18 | Stalled mock: non-stream → 504 `AI_PROVIDER_TIMEOUT` at total budget (8028 ms vs 8000 local); stream → typed SSE `error` at TTFB budget (3017 ms vs 3000 local). Prod defaults 5 s TTFB / 30 s total (`AI_CHAT_*_BUDGET_MS`). Timeouts never retried |
-| P2-E2b | Retry (fallback descoped) | Fault-injection | 502 the provider first attempt; then twice | one in-gateway retry when nothing streamed; double-fail → typed retryable error; every retry logged | ✅ | agent | 2026-07-18 | 502-once → invisible retry (both paths, `retryCount:1`, warn logged); 502×2 → `{code:AI_PROVIDER_REQUEST_FAILED, retryAfter:3}` (HTTP 502 / SSE error event), UI stays alive. **Cross-provider fallback descoped** per [07-16 rework](tts-strategy-rework-2026-07-16.md) provider-isolation rule |
-| P2-E2c | Hang rate | Data validation | Read turn-hang counter over traffic | < 0.5 % | ⚠️ | agent | 2026-07-18 | Counters live: `retryCount` + `turnFailed` on every `call_turn` (success and failure paths) — verified in local `usage_events`. Rate needs prod traffic post-deploy |
+| P2-E2b | Retry (fallback descoped) | Fault-injection | 502 the provider first attempt; then twice | one in-gateway retry when nothing streamed; double-fail → typed retryable error; every retry logged | ✅ | agent | 2026-07-18 | 502-once → invisible retry (both paths, `retryCount:1`, warn logged); 502×2 → `{code:AI_PROVIDER_REQUEST_FAILED, retryAfter:3}` (HTTP 502 / SSE error event), UI stays alive. **Cross-provider fallback descoped** per [07-16 rework](tts-strategy-rework-2026-07-16.md) provider-isolation rule. 07-19 addendum: upstream 401/403 now typed `AI_PROVIDER_AUTH_FAILED` (502, no retryAfter, never retried — PR #34) after the legacy-key incident showed auth failures masquerading as outages |
+| P2-E2c | Hang rate | Data validation | Read turn-hang counter over traffic | < 0.5 % | ⚠️ | agent | 2026-07-18 | Counters live: `retryCount` + `turnFailed` on every `call_turn` (success and failure paths) — verified in local `usage_events`. Rate needs prod traffic post-deploy; exclude the 07-19 legacy-key 401 window (~27 %, fixed same day) from the measurement |
 | P2-A4 | TTS cache | Integration + data validation | Repeat identical TTS text; check metadata | cache hit ~0 ms TTFB; `cacheHit` tracked; no cross-tone hits | ✅ | agent | 2026-07-18 | Miss 821 ms → hit 7–12 ms, byte-identical; `tts_generated` metadata `cacheHit:true, ttsTtfbMs:1`; toned request = distinct key. LRU 50 MB / TTL 6 h (`AI_TTS_CACHE_*`); unit-tested eviction/TTL/truncation-guard |
 | P2-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ✅ | agent | 2026-07-18 | All green both workspaces; gateway `bun test` 46/46; frontend Vitest 25/27 (2 failures pre-existing on `main` in `SuperAdminPage.test.tsx`, unrelated) |
 
@@ -139,14 +139,14 @@
 |---|---|---|---|---|---|---|---|
 | voice-to-voice p50 (server-side) | Latency tab | _fill P0_ | ≤1.2 s (P1) → ~0.9 s (P3) | | | | |
 | llmTtfbMs p95 | Latency tab | _fill P0_ | ≤ 1 s | | | | |
-| llmTotalMs p50 | Latency tab | _fill P0_ | — (watch) | | | | |
-| ttsTtfbMs p50 | Latency tab | _fill P0_ (tts-1) | SLO ≤ 1.4 s p50 / ≤ 2.5 s p95 (re-baselined 07-16); ~40–150 ms (P3) | 1246 ms client-side (p95 1948, n=74) · **1006 ms server-side** (p95 1628, n=81, usage_events SQL) | 74/81 | 2026-07-16 | agent (train-eval) + superadmin SQL |
+| llmTotalMs p50 | Latency tab | _fill P0_ | — (watch) | 1767 ms client-side round-trip (p95 2807; was ~2.6 s on 07-16) | 16 | 2026-07-19 | agent (train-eval) |
+| ttsTtfbMs p50 | Latency tab | _fill P0_ (tts-1) | SLO ≤ 1.4 s p50 / ≤ 2.5 s p95 (re-baselined 07-16); ~40–150 ms (P3) | **954 ms** client-side (p95 1314, n=20, 07-19 — 6/20 sub-300 ms A4 cache hits pull p50 down); prior: 1246 ms client / 1006 ms server (n=74/81, 07-16) | 20 | 2026-07-19 | agent (train-eval) |
 | turn-submit → first audible sound (filler counts) | instrumented UI | ≈ 3.8 s (07-16: nothing audible before chat+TTS) | ≤ 0.5 s (rework §2) | **≈ 17 ms** (local instrumented turn, filler; prod confirmation pending post-deploy) | 1 | 2026-07-18 | agent (Haiku UI driver), [report](test-reports/2026-07-18-phase2-resilience-report.md) |
 | TTS cacheHit latency / rate | usage_events | every identical line re-paid ~1.0 s generation | hit ≈ network-bound; rate: observe | hit 7–12 ms (local, byte-identical); prod hit-rate pending post-deploy | 3 | 2026-07-18 | agent |
 | sttMs p50 (fallback) | Latency tab | _fill P0_ | ≤ baseline | 1310 ms client-side round-trip (~7 s clip, gpt-4o-mini-transcribe) — first baseline | 1 | 2026-07-16 | agent |
 | cooperative/host breaks /90 | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none brutal | 0 (in 4 calls, small n) | 4 | 2026-07-16 | agent (train-eval) |
-| warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | | | | |
-| WARMTH parse-miss rate | usage_events | unmeasured | < 1 % | | | | |
+| warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | root cause fixed 07-19: gateway regex dropped `+N` deltas (`8ffdaca`); post-fix probes +2/+2/+1/+2 — full-run re-measure pending | 4 probes | 2026-07-19 | agent |
+| WARMTH parse-miss rate | usage_events | unmeasured | < 1 % | measurable via `warmthParsed` metadata (07-16: 35/35 parsed); dedicated SQL still pending | | | |
 | next-step accept, closing_warm | eval harness | 6/6 | ≤ 2/6 | | | | |
 | voice realism (1–5, blind) | audition | ~2 | ≥ 4 | | | | |
 | turn-hang rate | resilience metrics | unmeasured | < 0.5 % | | | | |
@@ -178,6 +178,7 @@ Notes / worst cells:
 | Run date | Model | Prompts ref | Coop breaks | Warmth-flat | Notes | By |
 |---|---|---|---|---|---|---|
 | 2026-07-16 | gpt-5.6-luna | git 86eb6ff | 0/4 | 1/4 strictly flat; 0/31 positive deltas | cold_call × {realistic, brutal} × 3 tracks; TTS-focused run; [report](test-reports/2026-07-16-phase1.5-stress-test-report.md) | agent (train-eval) |
+| 2026-07-19 | gpt-5.6-luna | git 7e04255 | 0/16 turns | 3/5 evaluable flat; 0 positive deltas (pre-fix) | cold_call × 3 difficulties × 3 tracks; run truncated by upstream-key 401s (~27 %, fixed same day); warmth `+N` parser bug found & fixed (`8ffdaca`) — post-fix probes +2/+2/+1/+2; [report](test-reports/2026-07-19-phase2-stress-test-report.md) | agent (train-eval) |
 
 ---
 
@@ -193,7 +194,7 @@ Notes / worst cells:
 | claude-haiku-4-5 | | | | | | ~$0.07 | |
 | claude-sonnet-4-6 (ceiling) | | | | | | ~$0.20 | |
 
-**Decision:** _model = ____ · date ____ · by ____ · rationale _____
+**Decision:** model = **gpt-5.6-luna (keep current default; no A/B run)** · date 2026-07-19 · by Artem + agent · rationale: B1b closed as superseded — 0 collapse breaks in two live runs on the current default, and the warmth-flat signal was a gateway parser bug (B7), so neither trigger for a model comparison survives. Revisit only as "cheaper model for demo tenants" if economics demand.
 
 ---
 
