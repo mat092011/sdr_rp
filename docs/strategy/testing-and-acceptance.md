@@ -52,11 +52,11 @@
 
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
-| P0-1 | Timings written | Data validation | Run a training call; query `usage_events` for the call | `sttMs` (if fallback used), `llmTtfbMs`, `llmTotalMs`, `ttsTtfbMs` populated | ⬜ | | | |
-| P0-2 | Percentile fn | Unit (SQL) | `select * from latency_stats(7);` | rows for all 5 metrics with p50/p95/n | ⬜ | | | |
+| P0-1 | Timings written | Data validation | Run a training call; query `usage_events` for the call | `sttMs` (if fallback used), `llmTtfbMs`, `llmTotalMs`, `ttsTtfbMs` populated | ✅ | Artem (SQL) | 2026-07-19 | All metrics populated at scale in prod: sttMs n=174, llmTtfbMs n=102, llmTotalMs n=494, ttsTtfbMs n=807 (7d) |
+| P0-2 | Percentile fn | Unit (SQL) | `select * from latency_stats(7);` | rows for all 5 metrics with p50/p95/n | ✅ | Artem (SQL) | 2026-07-19 | Returned p50/p95/n for all metrics + per-feature `aiMs` rows |
 | P0-3 | RBAC | Security | `GET /admin/latency` as non-superadmin, then superadmin | 403, then 200 | ⬜ | | | |
 | P0-4 | UI i18n | i18n smoke | Open Latency tab on en/ru/uk; switch 24h/7d/30d | renders + period switch works on all three | ⬜ | | | |
-| P0-5 | Baseline lock | Latency benchmark | After ≥1 wk prod, read 7d p50/p95 | filled into [Metric tracking](#metric-tracking) **before** column | ⬜ | | | |
+| P0-5 | Baseline lock | Latency benchmark | After ≥1 wk prod, read 7d p50/p95 | filled into [Metric tracking](#metric-tracking) **before** column | ✅ | Artem (SQL) | 2026-07-19 | Locked on the current stack (gpt-5.6-luna / gpt-4o-mini-tts / gpt-4o-mini-transcribe) — no pre-P1 "before" exists; also recorded in the [phase-0 baseline table](phase-0-measurability.md) |
 
 ---
 
@@ -138,15 +138,15 @@
 | Metric | Source | Before (baseline) | Target | Latest measured | n | Date | By |
 |---|---|---|---|---|---|---|---|
 | voice-to-voice p50 (server-side) | Latency tab | _fill P0_ | ≤1.2 s (P1) → ~0.9 s (P3) | | | | |
-| llmTtfbMs p95 | Latency tab | _fill P0_ | ≤ 1 s | | | | |
-| llmTotalMs p50 | Latency tab | _fill P0_ | — (watch) | 1767 ms client-side round-trip (p95 2807; was ~2.6 s on 07-16) | 16 | 2026-07-19 | agent (train-eval) |
-| ttsTtfbMs p50 | Latency tab | _fill P0_ (tts-1) | SLO ≤ 1.4 s p50 / ≤ 2.5 s p95 (re-baselined 07-16); ~40–150 ms (P3) | **954 ms** client-side (p95 1314, n=20, 07-19 — 6/20 sub-300 ms A4 cache hits pull p50 down); prior: 1246 ms client / 1006 ms server (n=74/81, 07-16) | 20 | 2026-07-19 | agent (train-eval) |
+| llmTtfbMs p95 | Latency tab | **locked 2026-07-19** (gpt-5.6-luna): p50 1380 / p95 2428 ms (n=102, 7d server-side) | ≤ 1 s | **2428 ms — above target**; provider-side floor on the current engine, no gateway lever left (rework §1); revisit with Phase 3 streaming | 102 | 2026-07-19 | Artem (SQL) |
+| llmTotalMs p50 | Latency tab | **locked 2026-07-19**: p50 1505 / p95 2649 ms (n=494, 7d server-side) | — (watch) | 1505 ms server-side; 1767 ms client-side round-trip in the 07-19 run (p95 2807, n=16) | 494 | 2026-07-19 | Artem (SQL) + agent |
+| ttsTtfbMs p50 | Latency tab | **locked 2026-07-19** (gpt-4o-mini-tts + A4 cache): p50 871 / p95 1616 ms (n=807, 7d server-side) | SLO ≤ 1.4 s p50 / ≤ 2.5 s p95 (re-baselined 07-16); ~40–150 ms (P3) | **871 ms — within SLO** (11.9 % cache hits pull p50 down); prior: 954 ms client (n=20, 07-19 run), 1246/1006 ms (07-16) | 807 | 2026-07-19 | Artem (SQL) |
 | turn-submit → first audible sound (filler counts) | instrumented UI | ≈ 3.8 s (07-16: nothing audible before chat+TTS) | ≤ 0.5 s (rework §2) | **≈ 17 ms** (local instrumented turn, filler; prod confirmation pending post-deploy) | 1 | 2026-07-18 | agent (Haiku UI driver), [report](test-reports/2026-07-18-phase2-resilience-report.md) |
-| TTS cacheHit latency / rate | usage_events | every identical line re-paid ~1.0 s generation | hit ≈ network-bound; rate: observe | hit 7–12 ms (local, byte-identical); prod hit-rate pending post-deploy | 3 | 2026-07-18 | agent |
-| sttMs p50 (fallback) | Latency tab | _fill P0_ | ≤ baseline | 1310 ms client-side round-trip (~7 s clip, gpt-4o-mini-transcribe) — first baseline | 1 | 2026-07-16 | agent |
+| TTS cacheHit latency / rate | usage_events | every identical line re-paid ~1.0 s generation | hit ≈ network-bound; rate: observe | prod hit-rate **11.9 %** (96/807, 7d); local hit 7–12 ms byte-identical | 807 | 2026-07-19 | Artem (SQL) |
+| sttMs p50 (fallback) | Latency tab | **locked 2026-07-19** (gpt-4o-mini-transcribe): p50 808 / p95 3292 ms (n=174, 7d server-side) | ≤ baseline | 808 ms server-side; 1310 ms client-side round-trip for a ~7 s clip (07-16) | 174 | 2026-07-19 | Artem (SQL) |
 | cooperative/host breaks /90 | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none brutal | 0 (in 4 calls, small n) | 4 | 2026-07-16 | agent (train-eval) |
 | warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | root cause fixed 07-19: gateway regex dropped `+N` deltas (`8ffdaca`); post-fix probes +2/+2/+1/+2 — full-run re-measure pending | 4 probes | 2026-07-19 | agent |
-| WARMTH parse-miss rate | usage_events | unmeasured | < 1 % | measurable via `warmthParsed` metadata (07-16: 35/35 parsed); dedicated SQL still pending | | | |
+| WARMTH parse-miss rate | usage_events | **56.31 %** (250/444, 14d window to 07-19, gpt-5.6-luna) — pre-fix: the `-?\d+` regex counted **every `+N` reward as a miss**, so this number is the measured scale of the B7 parser bug, not a prompt-compliance rate | < 1 % | re-measure on post-`8ffdaca` traffic only (`created_at` after the 07-19 deploy) | 444 | 2026-07-19 | Artem (SQL) |
 | next-step accept, closing_warm | eval harness | 6/6 | ≤ 2/6 | | | | |
 | voice realism (1–5, blind) | audition | ~2 | ≥ 4 | | | | |
 | turn-hang rate | resilience metrics | unmeasured | < 0.5 % | | | | |
@@ -218,7 +218,7 @@ Matrix: engine ∈ {Cartesia Sonic, gpt-4o-mini-tts, Azure} × language ∈ {en,
 
 | Phase | All task tests ✅ | Metrics recorded | Quality gates green | Accepted by | Date |
 |---|---|---|---|---|---|
-| 0 — Measurability | ☐ | ☐ (baselines) | ☐ | | |
+| 0 — Measurability | ☐ (P0-1/2/5 ✅ · P0-3 RBAC + P0-4 i18n smoke still ⬜) | ☑ (baselines locked 2026-07-19) | ☐ | | |
 | 1 — Quick wins | ☑ (5 ✅ · 3 ⚠️ first-baseline · 4 documented ⏭️) | ☑ (ttsTtfbMs, sttMs, chat p50/p95 — 07-16, no P0 "before" exists) | ☑ (2026-07-16) | Artem (A0a ear-check 07-17) + agent close-out | 2026-07-17 |
 | 1.5 — Realism + harness | ☐ | ☐ (scorecards) | ☐ | | |
 | 2 — Perceived latency + resilience | ☐ | ☐ | ☐ | | |

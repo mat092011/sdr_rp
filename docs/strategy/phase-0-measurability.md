@@ -3,7 +3,7 @@
 > Part of [Service Quality Strategy](service-quality-strategy.md). Testing & sign-off: [testing-and-acceptance.md](testing-and-acceptance.md).
 
 **Status:** ✅ **DONE — shipped** (commit `8294e9c`, "Add latency metrics & admin Latency tab").
-**Remaining action:** read the dashboard and **lock baselines** (§Work log).
+**Remaining action:** ~~read the dashboard and **lock baselines** (§Work log).~~ **Baselines locked 2026-07-19** (see table below). Phase closed.
 **Owner:** _TBD_ · **Depends on:** nothing.
 
 ---
@@ -62,7 +62,7 @@ Supporting pieces:
 - [x] Non-superadmin `GET /admin/latency` → 403.
 - [x] `lint` / `typecheck` / `build` green.
 - [x] Metric-write failure cannot break the call (guaranteed by `track()` swallowing its own errors).
-- [ ] **Baselines locked** — ≥ 1 week of production p50/p95 recorded below. ← only open item.
+- [x] **Baselines locked** — 7d production p50/p95 recorded below (2026-07-19). Note: locked on the **current** stack (post-Phase-1/2 models + A4 cache) — the original tts-1/whisper-1/gpt-4o-mini "before" was never captured and no longer exists.
 
 ---
 
@@ -73,16 +73,23 @@ Supporting pieces:
 | Date | Who | What | Result |
 |---|---|---|---|
 | 2026-06-?? | — | Phase 0 implemented & merged (`8294e9c`) | shipped |
-| | | Lock baselines (1 week prod) | _pending_ |
+| 2026-07-19 | Artem (SQL) + agent | Lock baselines (7d prod, `latency_stats(7)`) | table below filled; copied into [Metric tracking](testing-and-acceptance.md#metric-tracking) |
 
-### Baseline table — fill from the Latency tab (period: 7d, record date + sample size)
+### Baseline table — locked 2026-07-19 (period: 7d, prod `latency_stats(7)`)
+
+> Models are the **current** stack (post-Phase-1/2), not the originals this table was drafted for —
+> the pre-swap "before" was never captured. These rows are the comparison base for all later claims.
 
 | Metric | p50 | p95 | n | Recorded on |
 |---|---|---|---|---|
-| sttMs (whisper-1, fallback path) | | | | |
-| llmTtfbMs (gpt-4o-mini) | | | | |
-| llmTotalMs (gpt-4o-mini) | | | | |
-| ttsTtfbMs (tts-1) | | | | |
+| sttMs (gpt-4o-mini-transcribe, fallback path) | 808 | 3292 | 174 | 2026-07-19 |
+| llmTtfbMs (gpt-5.6-luna, stream path) | 1380 | 2428 | 102 | 2026-07-19 |
+| llmTotalMs (gpt-5.6-luna) | 1505 | 2649 | 494 | 2026-07-19 |
+| ttsTtfbMs (gpt-4o-mini-tts + A4 cache, 11.9 % hits) | 871 | 1616 | 807 | 2026-07-19 |
+
+Non-voice reference points from the same query: email generation `aiMs` p50 5.0 s / p95 13.5 s
+(n=133); research `aiMs` p50 24.3 s (n=2, web-search Responses call); coach `call_completed`
+`aiMs` p50 2.4 s / p95 8.4 s (n=11).
 
 > These four rows are the **before** column for every Phase 1–3 latency claim. Do not start Phase 1
 > latency work until this table is filled — otherwise wins can't be attributed.
