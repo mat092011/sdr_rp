@@ -54,6 +54,20 @@ bun run supabase:reset     # wipe + reapply migrations + seed
 bun run local:admin        # create/reset the local super-admin from .env.local
 ```
 
+### Local quirks after `supabase db reset`
+
+- **`service_role` may lack DML grants on `public` tables** after a reset, which surfaces as
+  gateway "permission denied" errors on inserts. Fix via psql until a grants migration exists:
+  ```sql
+  GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+  ```
+- **AI env-key fallback needs an opt-in per tenant.** The gateway resolves tenant-stored AI keys
+  first and only falls back to the platform key / `AI_*` env keys when the tenant's
+  `settings.features.usePlatformAiKey` is `true`. A fresh local tenant without that flag gets the
+  expected "No API key for provider" error — set the flag on your test tenant instead of
+  hardcoding keys.
+
 ---
 
 ## Production deployment

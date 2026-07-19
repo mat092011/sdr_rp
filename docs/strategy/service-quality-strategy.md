@@ -124,6 +124,13 @@ voice/latency. The model A/B (Phase 1.5, B1b) — decided by the eval harness (B
 the prompt pack helps but doesn't replace the capacity question. The Realtime speech-to-speech API is
 **deliberately deferred**: it would cost the warmth mechanics + per-tenant providers that *are* the product.
 
+> **Update 2026-07-19:** both halves of that critical path are resolved. B5 — the `train-eval` skill
+> is adopted as the official harness (in-repo port dropped). B1b — closed as superseded: the collapse
+> modes don't reproduce on `gpt-5.6-luna` and warmth-flat was a gateway parser bug, so the capacity
+> question is answered. The Realtime deferral was already reversed 2026-07-11 (feature-flagged path;
+> see [phase-3](phase-3-realtime-transport.md)). Remaining first-class brain work: the B6 prompt pack
+> + TTS audition.
+
 ---
 
 ## 4. Success metrics (master)
@@ -136,6 +143,15 @@ Headline targets:
 > (provider generation floor ≈ 1 s). See [tts-strategy-rework-2026-07-16.md](tts-strategy-rework-2026-07-16.md)
 > for the reworked TTS workstream and
 > [the report](test-reports/2026-07-16-phase1.5-stress-test-report.md) for evidence.
+
+> **2026-07-19 — two long-standing defects root-caused and fixed** (see the
+> [07-19 report §Resolution](test-reports/2026-07-19-phase2-stress-test-report.md)):
+> **(1) warmth-flat** was a gateway parser bug — the regex dropped the `+N` rewards the model was
+> emitting (fixed `8ffdaca`, verified live). The 74/90 baseline number predates the fix; the ≤ 20/90
+> target needs a fresh harness run. **(2)** the chat "502" noise (~8→27 %) was a legacy user-owned
+> OpenAI key intermittently returning 401, masked as generic 502 — replaced with a service-account
+> key; upstream 401/403 is now typed `AI_PROVIDER_AUTH_FAILED` so key problems are distinguishable
+> from provider outages.
 
 | Metric | Source | Today | Target |
 |---|---|---|---|

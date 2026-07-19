@@ -83,7 +83,7 @@ audio, and make the AI calls fail gracefully (timeouts + provider fallback + ale
 - [x] Filler utterances live; perceived gap noticeably shorter; no double-talk; filler never delays real audio. *(Instrumented: turn-submit → first sound ≈ 17 ms vs ~3.8 s baseline; filler cancelled 2 ms after real audio ready; single `<audio>` element. Rep perception A/B still pending — [P2-C1a](testing-and-acceptance.md).)*
 - [ ] AEC barge-in: self-triggers during playback ≈ 0; RMS threshold tuned from activation data. *(Instrumentation shipped 07-18: `bargeInCount` in completion `usage_events` metadata. Tuning needs a human with speakers.)*
 - [x] Resilience: timeouts + retry + typed errors in place; forced stall no longer hangs the turn. *(As re-scoped by the [07-16 rework](tts-strategy-rework-2026-07-16.md): one in-gateway retry on pre-first-token 5xx; TTFB 5 s + total 30 s budgets; cross-provider fallback and p95 alerting deliberately descoped — provider-isolation rule, no notification path.)*
-- [ ] Turn-hang rate measurable and < 0.5 %. *(Measurable now — `retryCount`/`turnFailed` on every `call_turn`; the rate itself needs prod traffic post-deploy.)*
+- [ ] Turn-hang rate measurable and < 0.5 %. *(Measurable now — `retryCount`/`turnFailed` on every `call_turn`; the rate itself needs prod traffic post-deploy. Note: the 07-19 ~27 % failure window was the legacy-key 401 incident, fixed same day — measure the steady-state rate on post-fix traffic only.)*
 - [x] `lint` / `typecheck` / `build` green; `graphify update .` run.
 
 ## Work log
@@ -96,6 +96,10 @@ audio, and make the AI calls fail gracefully (timeouts + provider fallback + ale
 | 2026-07-18 | agent | C1 frontend | Filler = slot 0 in `useTtsQueue` (`seedFiller` + cancel-on-real-slot-ready + 1.2 s cap), seeded in `runStream` for rep turns only (opener excluded); `useFillerAudio` preloads 3 variants per call with rotation; instrumented UI turn: first sound ≈ 17 ms after submit |
 | 2026-07-18 | agent | D2 | `bargeInCount` counter (TrainPage) → `completeSession` → completion `call_turn` metadata. Threshold tuning left manual |
 | 2026-07-18 | agent | Verification | [2026-07-18 phase2 resilience report](test-reports/2026-07-18-phase2-resilience-report.md); unit: 22 new gateway tests + 9 new frontend tests; gates green; `graphify update .` run |
+| 2026-07-19 | agent (train-eval) | Prod stress test | [07-19 report](test-reports/2026-07-19-phase2-stress-test-report.md): chat p50 1.77 s (was 2.6 s), TTS TTFB p50 0.95 s with 6/20 A4 cache hits **confirmed live in prod**, filler bank 13/13 servable, 0 rubric breaks incl. elite track. Run dominated by ~27 % chat 502s — root-caused same day (below) |
+| 2026-07-19 | agent + Artem | E2 root cause + ops | The "502s" were upstream `401 insufficient permissions` from a legacy **user-owned** OpenAI key, masked as generic 502; E2 retry correctly never fired (it only retries ≥ 500). Fixed by swapping both platform credential slots to a **service-account** key; post-swap probe 8/8 chat 200 + TTS 200 |
+| 2026-07-19 | agent | E2 hardening | Upstream 401/403 now classified as `AI_PROVIDER_AUTH_FAILED` (502, **no** `retryAfter`, never retried) in both adapters, so a bad key is distinguishable from a provider outage without SSH access (merged PR #34). Tenant Keys modal gained a Clear action (delete stored key + cache bust, PR #33) |
+| 2026-07-19 | agent + Artem | C1 robustness | Unknown `/fillers/*` paths returned SPA `index.html` (200) instead of 404 — Caddy `try_files` fallback. Scoped `handle @fillers { file_server }` block added on the server + README (PR #32); verified 200/404/200 via curl |
 
 ## Open questions / backlog
 

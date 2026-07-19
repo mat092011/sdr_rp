@@ -73,8 +73,10 @@ These are the load-bearing conventions; violating them breaks things silently.
 - Run the **recommended tests for the task** (listed under each task in the phase file) and record results in
   the matching row of [testing-and-acceptance.md](testing-and-acceptance.md) — fill **Result / Tester / Date /
   Notes** in place and commit the row.
-- **Any prompt or model change** must run the **eval harness** (`gateway/scripts/stress-test/`) on the affected
-  matrix cells **before** it ships, and produce a scorecard. No harness run → don't merge the change.
+- **Any prompt or model change** must run the **eval harness** — the `train-eval` skill
+  (`.agents/skills/train-eval/`, adopted as the official harness 2026-07-19; the planned
+  `gateway/scripts/stress-test/` port was dropped) — on the affected matrix cells **before** it
+  ships, and produce a scorecard. No harness run → don't merge the change.
 - For a full run/evaluation/benchmark, write a report in [test-reports/](test-reports/README.md) (naming +
   required contents in that folder's README), then copy headline numbers into the result/metric tables.
 - Latency claims compare against the **Phase-0 baseline table**; always record sample size **n** and date.
