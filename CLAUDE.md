@@ -283,6 +283,12 @@ AI_TTS_PROVIDER=openai
 AI_REALTIME_PROVIDER=openai
 AI_OPENAI_COMPATIBLE_BASE_URL=https://api.openai.com/v1
 AI_OPENAI_COMPATIBLE_API_KEY=
+AI_DEFAULT_TEXT_MODEL=gpt-5.6-luna        # generate/sequences/campaign-chat; unset in prod = this default
+AI_TRAIN_MODEL=gpt-5.6-luna               # Train chat; unset in prod = this default
+AI_COACH_MODEL=gpt-5.6-luna               # coach reports; unset in prod = this default
+AI_RESEARCH_MODEL=gpt-5.6-terra           # research; unset in prod = this default
+AI_TRANSCRIPTION_MODEL=gpt-4o-mini-transcribe
+AI_TTS_MODEL=gpt-4o-mini-tts
 AI_REALTIME_MODEL=gpt-realtime-2.1-mini
 AI_REALTIME_VOICE=marin
 AI_REALTIME_SECRET_TTL_SECONDS=300
