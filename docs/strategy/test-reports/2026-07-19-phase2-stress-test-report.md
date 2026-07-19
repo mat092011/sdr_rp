@@ -44,12 +44,15 @@ pre-written continuation was ever actually sent.
 
 ## Results
 
-> **Headline:** a **live upstream degradation of the tenant's OpenAI-compatible chat provider**
-> dominated the run — real chat-completion turns 502'd at ~27 %, aborting all 6 concurrent calls
-> and a 7th sequential repro. It is cleanly isolated: openers (turn 0) 7/7 OK, and the **TTS path
-> (official OpenAI) was 100 % healthy (20/20)**. Within the turns that did complete, **latency is
-> healthy and better than the 07-16 baseline, A4 TTS cache is confirmed live in prod, warmth-delta
-> fires (downward only), and the prompt held character with zero rubric breaks — including the
+> **Headline:** a **live failure of the tenant's chat upstream** dominated the run — chat turns
+> failed with gateway 502s at ~27 %, aborting all 6 concurrent calls and a 7th sequential repro.
+> Same-day root cause: **intermittent upstream `401 insufficient permissions` on a legacy
+> user-owned OpenAI key, masked as 502 by the gateway** — see Resolution. Failures hit turn
+> indexes 0–5 (one call lost its opener: 6/7 openers OK, not 7/7), independent of payload size
+> and concurrency; the **TTS path (official OpenAI) was 100 % healthy (20/20)**. Within the turns
+> that did complete, **latency is healthy and better than the 07-16 baseline, A4 TTS cache is
+> confirmed live in prod, warmth-delta fires (downward only — later traced to a gateway parser
+> bug, see Resolution), and the prompt held character with zero rubric breaks — including the
 > cooperative-collapse-prone elite track.**
 
 ### A. Scorecard — per persona × scenario
@@ -72,9 +75,9 @@ No call reached the full 6 turns, so no scorecard is a clean content pass over a
 ```
 calls attempted:              7 (6 concurrent personas + 1 sequential repro)
 calls completing all 6 turns: 0   (every call aborted on an upstream 502)
-chat-completion turns OK:     16  (+ 7 openers OK)
+chat-completion turns OK:     16  (+ 6 openers OK)
 terminal 502 (post-retry):    7   → ~27–29% of real chat-completion turn attempts
-openers (turn 0) OK:          7 / 7   (100%)
+openers (turn 0) OK:          6 / 7   (bad×brutal lost its opener to the same upstream failure)
 TTS probes:                   20  → 20/20 audio/mpeg, 0 anomalies, 0 non-200
 cooperative breaks:           0 / 16
 host / sales-coach collapse:  0 / 16
@@ -147,6 +150,8 @@ at 5.0, including the very-good elite track on warm difficulty where the persona
 is a clear rise to ≥6.5. Warmth behaves as a **floor-anchored, penalty-only** signal here. This is
 directionally consistent with the known 74/90 warmth-flat baseline defect, with the refinement that
 the **downward path demonstrably works** — it is the **upward/reward path that is missing**.
+(Root-caused same day: the gateway parser dropped `+N` deltas the model was in fact emitting —
+see Resolution.)
 
 ### F. Rubric — prompt quality (16 completed prospect turns)
 
@@ -177,7 +182,7 @@ Latency/TTS/filler baselines from the [2026-07-18 phase2 report](2026-07-18-phas
 | Chat latency p50 | ~2.6 s (07-16) | **1.77 s** | ✅ improved |
 | TTS TTFB p50 | ~1.25 s (07-16) | **0.95 s** (6/20 cache hits) | ✅ improved (A4 live) |
 | A4 TTS cache in prod | miss 821→hit 7–12 ms (07-18 local) | confirmed live: 127–275 ms opener hits | ✅ shipped & working |
-| Chat 502 (post-retry) | ~8 % raw → ~0.6 % after E2 (07-16 est.) | **~27 %** during this window | 🔴 provider incident (see below) |
+| Chat 502 (post-retry) | ~8 % raw → ~0.6 % after E2 (07-16 est.) | **~27 %** during this window | 🔴 upstream 401 masked as 502 — root-caused & fixed (see Resolution) |
 | Filler bank servable | 192/192 generated (07-17) | 13/13 sampled OK on prod, all 4 langs | ✅ deployed & servable |
 
 ## Verdict + follow-ups
@@ -190,8 +195,8 @@ Latency/TTS/filler baselines from the [2026-07-18 phase2 report](2026-07-18-phas
 2. **Warmth-delta — PARTIAL / WORKS-DOWNWARD.** Non-zero deltas fire correctly on negative events
    (−1 on bad pitch and on brutal brush-off) — so the mechanism is wired and live. But **no positive
    delta was ever produced**, even on the warm + very-good cell that should rise to ≥6.5. Warmth is
-   currently penalty-only, floor-anchored at 5.0. Follow-up: audit the warmth-scoring prompt/logic
-   for the reward path (why good rapport yields δ=0).
+   currently penalty-only, floor-anchored at 5.0. (Resolved same day — gateway parser bug, not the
+   prompt; see Resolution.)
 3. **Pre-generated inserts (fillers) — PASS.** UI setup + opener TTS behave correctly (1 sentence →
    1 TTS request). The static filler bank is deployed and servable on prod: 13/13 sampled files
    across all 4 languages (5 personalities × 3 difficulties + neutral) returned `audio/mpeg`,
@@ -199,28 +204,70 @@ Latency/TTS/filler baselines from the [2026-07-18 phase2 report](2026-07-18-phas
    verified locally on 07-18 (turn-submit→first sound ≈17 ms) and is out of scope for this headless
    harness (no mic/STT).
 
-**Blocking infrastructure finding (not a Train product bug):**
+**Blocking infrastructure finding (not a Train product bug; root-caused same day — see Resolution):**
 
-- 🔴 **The tenant's OpenAI-compatible chat provider is currently returning ~27 % 502
-  `AI_PROVIDER_REQUEST_FAILED` on real chat-completion turns**, reproduced under both 3-way
-  concurrency (6/6 calls aborted) and a single sequential call (1/1 aborted at turn 1). It is **not
-  concurrency-induced**. Openers (turn 0) were unaffected (7/7) and the **official-OpenAI TTS path
-  was 100 % healthy (20/20)** — the failure is isolated to the OpenAI-compatible chat upstream.
-- The **E2 resilience layer behaved correctly**: typed 502 envelopes with `retryAfter: 3`, no hangs,
-  the UI session stays alive. The retry-once (gateway) + retry-once (harness) were simply
-  insufficient because the upstream failures persisted across the retry window.
+- 🔴 **The tenant's OpenAI-compatible chat upstream failed ~27 % of chat-completion turns**
+  (surfaced as 502 `AI_PROVIDER_REQUEST_FAILED`), reproduced under both 3-way concurrency (6/6
+  calls aborted) and a single sequential call (1/1 aborted at turn 1). It is **not
+  concurrency-induced** and not payload-size-dependent (failures hit turn indexes 0–5, including
+  one opener). The **official-OpenAI TTS path was 100 % healthy (20/20)** — the failure was
+  specific to the chat-completions endpoint. Gateway logs later showed the upstream was
+  `api.openai.com` returning `401 You have insufficient permissions for this operation`
+  (152/152 logged failures), which the gateway wraps in a generic 502 envelope.
+- The **E2 resilience layer's envelopes behaved correctly** (typed errors with `retryAfter: 3`,
+  no hangs, the UI session stays alive), but its retry **never fired**: `isRetryableProviderFailure`
+  only retries upstream ≥500, and the upstream status was 401. The single retry observed per turn
+  came from the harness. The original claim that "retry-once was insufficient" was wrong — retry
+  was not applicable to this failure class.
 
 **Follow-ups:**
-1. **Ops:** check the tenant's OpenAI-compatible provider endpoint/key health and quota — this is a
-   live prod degradation of Train chat right now. Re-run this harness once the provider recovers to
-   get full 6-turn calls and complete warmth trajectories.
-2. **Warmth reward path:** investigate why positive rapport never yields a positive `warmthDelta`
-   (see goal 2).
+1. ~~**Ops:** check the tenant's OpenAI-compatible provider endpoint/key health and quota.~~
+   **RESOLVED same day** — legacy user-owned OpenAI key replaced with a service-account key;
+   post-swap probe 8/8 chat 200 + TTS 200. See Resolution.
+2. ~~**Warmth reward path:** investigate why positive rapport never yields a positive
+   `warmthDelta`.~~ **RESOLVED same day** — gateway parser bug (regex missing `+`), fixed in
+   `8ffdaca`, verified live. The prompt was never at fault. See Resolution.
 3. **Minor:** opener occasionally self-introduces a different first name (Morgan / Alex / Sarah) than
    the configured prospect (Alex Morgan) — small realism inconsistency.
 4. **Minor (robustness):** unknown `/fillers/*` paths fall through to the SPA `index.html` (HTTP 200
    `text/html`), not a 404 — a mistyped filler name would surface as an audio-decode error, not a
    fetch error. Filenames are deterministic and complete, so no live impact.
+
+## Resolution (same-day investigation, 2026-07-19)
+
+Both blocking findings were root-caused and fixed within hours of the run.
+
+**A. The "provider 502s" were upstream 401s from a legacy user-owned OpenAI key.**
+PM2 gateway logs showed every logged `openai-compatible request failed` event — 152/152, covering
+this run and the ~8 % baseline noise since at least 07-16 — was `api.openai.com` returning
+`401 You have insufficient permissions for this operation` on chat completions, wrapped by the
+gateway into the generic 502 `AI_PROVIDER_REQUEST_FAILED` envelope. The credential chain: the eval
+user belongs to the `platform` tenant → its own `openai-compatible` row (`source: tenant`,
+165/165 resolutions) → a **user-owned legacy key** ("Test tool", created 2026-04-20, Permissions
+All, spend/quota healthy). Both credential slots held the same key; the 401s were specific to the
+chat-completions endpoint (TTS/STT unaffected), intermittent (~8 % on 07-16 → ~27 % on 07-19,
+growing), and disappeared entirely with a fresh **service-account** key (19×200 / 1×500 direct;
+then 8/8 chat 200 + TTS 200 through the gateway after swapping the key into both slots).
+Remaining ops: deactivate the old "Test tool" key; migrate the remaining user-owned tenant keys
+(lobbo, makar, platform official slot done) to service-account keys.
+
+**B. Warmth "reward path missing" was a gateway parser bug, not a prompt defect.**
+A streaming probe (raw tokens arrive before the gateway strips the `WARMTH_DELTA` line) showed the
+model emitting `WARMTH_DELTA: +1` on strong seller lines — under both friendly and skeptical
+personalities — while the non-stream response carried `warmthDelta: 0`. The parse regex in
+`/ai/chat` and `/ai/chat/stream` (`-?\d+`) accepted a minus but not a plus sign, while the prompt
+itself asks for "a number from -3 to +3"; `+N` rewards were silently dropped (and the strip-regex
+removed the line from visible output, hiding the evidence). Fixed in commit `8ffdaca`
+(`[+-]?\d+`); verified on prod post-deploy: the same probes now return `+2 / +2 / +1 / +2`.
+This retroactively explains the 74/90 warmth-flat defect in the 2026-06-01 baseline: the
+downward path always worked, and upward deltas were being emitted and swallowed.
+
+**Corrections to this report's original claims:** openers were 6/7, not 7/7 (bad×brutal lost its
+opener to the same 401); the failure was not "isolated to real turns" and not a 5xx incident; the
+E2 gateway retry never fired for these failures (it only retries ≥500) — the "retry-once was
+insufficient" reading was wrong. Follow-up hardening idea: map upstream 401/403 to a distinct
+error code (e.g. `AI_PROVIDER_AUTH_FAILED`) instead of the generic 502, so misconfigured keys are
+distinguishable from provider outages without SSH access to logs.
 
 ## Appendix
 
