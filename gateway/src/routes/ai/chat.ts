@@ -96,7 +96,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     }
     const llmTotalMs = Date.now() - t0;
 
-    const warmthMatch = aiResponse.content.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
+    const warmthMatch = aiResponse.content.match(/WARMTH_DELTA:\s*([+-]?\d+(?:\.\d+)?)/);
     const rawDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
     const warmthDelta = Math.max(-3, Math.min(3, rawDelta));
     const prospectResponse = aiResponse.content.replace(/\s*WARMTH_DELTA:.*$/m, '').trim();
@@ -179,7 +179,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
       }
 
       if (!clientGone) {
-        const warmthMatch = fullContent.match(/WARMTH_DELTA:\s*(-?\d+(?:\.\d+)?)/);
+        const warmthMatch = fullContent.match(/WARMTH_DELTA:\s*([+-]?\d+(?:\.\d+)?)/);
         warmthParsed = warmthMatch !== null;
         const rawDelta = warmthMatch ? parseFloat(warmthMatch[1] ?? '0') : 0;
         const warmthDelta = Math.max(-3, Math.min(3, rawDelta));
