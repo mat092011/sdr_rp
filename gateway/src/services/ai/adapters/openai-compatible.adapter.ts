@@ -46,6 +46,11 @@ function failure(error: unknown, context: { method: string; model: string }) {
     },
     'openai-compatible request failed',
   );
+  // Upstream 401/403 means the stored tenant key is invalid/insufficient — permanent until the
+  // key is fixed, so it must not look like a transient provider outage (no retryAfter, no retry).
+  if (e?.status === 401 || e?.status === 403) {
+    return new AiProviderError('AI_PROVIDER_AUTH_FAILED', 'The AI provider rejected the configured API key.', 'openai-compatible', error);
+  }
   return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The OpenAI-compatible request failed.', 'openai-compatible', error);
 }
 
