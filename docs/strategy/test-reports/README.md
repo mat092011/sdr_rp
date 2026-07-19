@@ -38,4 +38,4 @@ After writing a report: copy the headline numbers into the matching result row i
 |---|---|---|---|---|
 | 2026-07-16 | [2026-07-16-phase1.5-stress-test-report.md](2026-07-16-phase1.5-stress-test-report.md) | 1.5 | stress-test (TTS-focused, live) | agent (train-eval, 3× Haiku personas) |
 | 2026-07-18 | [2026-07-18-phase2-resilience-report.md](2026-07-18-phase2-resilience-report.md) | 2 | resilience (C1/A4/E2/D2, local fault-injection + instrumented UI) | agent (+ Haiku UI driver) |
-| 2026-07-19 | [2026-07-19-phase2-stress-test-report.md](2026-07-19-phase2-stress-test-report.md) | 2 | stress-test (latency + warmth-delta + fillers, live; found prod chat-provider 502 incident) | agent (train-eval, 3× Haiku personas) |
+| 2026-07-19 | [2026-07-19-phase2-stress-test-report.md](2026-07-19-phase2-stress-test-report.md) | 2 | stress-test (latency + warmth-delta + fillers, live; "502s" root-caused to legacy-key upstream 401s + warmth `+N` parser bug — both fixed same day, see Resolution) | agent (train-eval, 3× Haiku personas) |
