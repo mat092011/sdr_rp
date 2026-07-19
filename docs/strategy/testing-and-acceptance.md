@@ -84,7 +84,7 @@
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
 | P15-B5a | Harness runs | A/B evaluation | One command runs full matrix on a chosen model | committed scorecard emitted | ✅ | agent | 2026-07-19 | Re-scoped: `train-eval` skill adopted as the official harness (three committed reports: 07-16, 07-18, 07-19); in-repo port dropped |
-| P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⚠️ | agent (train-eval) | 2026-07-16 | Partial (4 calls, cold_call only, `gpt-5.6-luna`): 0 coop/host/fake-call breaks vs 8+4/90; 0 leakage; new defect — warmth punish-only (0/31 positive deltas), filed B7. [Report](test-reports/2026-07-16-phase1.5-stress-test-report.md) |
+| P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⚠️ | agent (train-eval) | 2026-07-19 | Three partial runs committed (07-16, 07-19 phase2, 07-19 phase1.5 post-fix): 0 coop/host/fake-call breaks anywhere vs 8+4/90; warmth-flat 0/3 post-`8ffdaca` vs 74/90. Still cold_call-only — full-matrix run (incl. closing_warm next-step) remains open |
 | P15-B1b | Model A/B | A/B evaluation | Harness on each candidate → [scorecard](#model-ab-scorecard) | a model chosen with break-rate improvement evidence | ⏭️ | Artem + agent | 2026-07-19 | Closed as superseded: 0 breaks on `gpt-5.6-luna` across 07-16/07-19 runs; warmth was a parser bug (B7), not model capacity. Demo-tenant cheap model stays in backlog |
 | P15-B6a | Speech-likeness | Manual exploratory | Listen to several replies | no markdown/lists/stage-directions; 1–3 sentences; numbers as words | ⬜ | | | |
 | P15-B6b | Persona consistency | Manual exploratory | Long call; check backstory facts across turns | no cross-turn contradictions | ⬜ | | | |
@@ -145,7 +145,7 @@
 | TTS cacheHit latency / rate | usage_events | every identical line re-paid ~1.0 s generation | hit ≈ network-bound; rate: observe | prod hit-rate **11.9 %** (96/807, 7d); local hit 7–12 ms byte-identical | 807 | 2026-07-19 | Artem (SQL) |
 | sttMs p50 (fallback) | Latency tab | **locked 2026-07-19** (gpt-4o-mini-transcribe): p50 808 / p95 3292 ms (n=174, 7d server-side) | ≤ baseline | 808 ms server-side; 1310 ms client-side round-trip for a ~7 s clip (07-16) | 174 | 2026-07-19 | Artem (SQL) |
 | cooperative/host breaks /90 | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none brutal | 0 (in 4 calls, small n) | 4 | 2026-07-16 | agent (train-eval) |
-| warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | root cause fixed 07-19: gateway regex dropped `+N` deltas (`8ffdaca`); post-fix probes +2/+2/+1/+2 — full-run re-measure pending | 4 probes | 2026-07-19 | agent |
+| warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | **0/3 flat** in the first post-fix run (07-19 phase1.5): all three tracks moved every turn, elite track 5.0→10.0 on earned `+2`s — bidirectional warmth confirmed live at conversation scale; larger-matrix confirmation still open | 3 calls | 2026-07-19 | agent (train-eval, inline) |
 | WARMTH parse-miss rate | usage_events | **56.31 %** (250/444, 14d window to 07-19, gpt-5.6-luna) — pre-fix: the `-?\d+` regex counted **every `+N` reward as a miss**, so this number is the measured scale of the B7 parser bug, not a prompt-compliance rate | < 1 % | re-measure on post-`8ffdaca` traffic only (`created_at` after the 07-19 deploy) | 444 | 2026-07-19 | Artem (SQL) |
 | next-step accept, closing_warm | eval harness | 6/6 | ≤ 2/6 | | | | |
 | voice realism (1–5, blind) | audition | ~2 | ≥ 4 | | | | |
@@ -179,6 +179,7 @@ Notes / worst cells:
 |---|---|---|---|---|---|---|
 | 2026-07-16 | gpt-5.6-luna | git 86eb6ff | 0/4 | 1/4 strictly flat; 0/31 positive deltas | cold_call × {realistic, brutal} × 3 tracks; TTS-focused run; [report](test-reports/2026-07-16-phase1.5-stress-test-report.md) | agent (train-eval) |
 | 2026-07-19 | gpt-5.6-luna | git 7e04255 | 0/16 turns | 3/5 evaluable flat; 0 positive deltas (pre-fix) | cold_call × 3 difficulties × 3 tracks; run truncated by upstream-key 401s (~27 %, fixed same day); warmth `+N` parser bug found & fixed (`8ffdaca`) — post-fix probes +2/+2/+1/+2; [report](test-reports/2026-07-19-phase2-stress-test-report.md) | agent (train-eval) |
+| 2026-07-19 (post-fix) | gpt-5.6-luna | git 4b49bca | 0/3 | **0/3** — every call moved every turn; bad 5→0, good 5→4 (for the right reason), elite 5→**10** with no cooperative collapse | cold_call × realistic × 3 tracks, coach off; 0 infra failures (24/24 TTS, all chat turns OK — key swap holds); clean pre-change baseline for the B6.5/B6.6 drafts; [report](test-reports/2026-07-19-phase1.5-stress-test-report.md) | agent (train-eval, inline) |
 
 ---
 
