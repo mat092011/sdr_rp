@@ -14,6 +14,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const [chatApiKey, setChatApiKey] = useState('');
   const [openaiApiKey, setOpenaiApiKey] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
+  const [clearKeys, setClearKeys] = useState<Record<string, boolean>>({});
   const [saved, flashSaved] = useTransientFlag(3000);
   const [platformKey, setPlatformKey] = useState(tenant.settings?.features?.usePlatformAiKey ?? false);
 
@@ -31,11 +32,14 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const { mutate, isPending, errorMessage } = useFormMutation({
     mutationFn: () => tenantApi.setAiKeys(tenant.id, {
       providers: [
-        { provider: 'openai-compatible', baseUrl: chatBaseUrl || undefined, apiKey: chatApiKey || undefined },
-        { provider: 'openai', apiKey: openaiApiKey || undefined },
+        // null = delete the stored credential (gateway removes the row and busts its caches);
+        // undefined = leave untouched.
+        { provider: 'openai-compatible', baseUrl: chatBaseUrl || undefined, apiKey: clearKeys.chat ? null : chatApiKey || undefined },
+        { provider: 'openai', apiKey: clearKeys.openai ? null : openaiApiKey || undefined },
       ],
     }),
     onSuccess: () => {
+      setClearKeys({});
       void queryClient.invalidateQueries({ queryKey: qk.aiKeyStatus(tenant.id) });
       flashSaved();
     },
@@ -77,9 +81,23 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
         </div>
         {fields.map(({ id, label, value, set, placeholder, isSet }) => (
           <div key={id}>
-            <div className="flex items-center justify-between mb-1"><label className="text-sm font-medium text-content-muted">{label}</label><Badge className={isSet ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}>{isSet ? 'Key set' : 'Not set'}</Badge></div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-sm font-medium text-content-muted">{label}</label>
+              <div className="flex items-center gap-2">
+                {isSet && (
+                  <button
+                    type="button"
+                    onClick={() => { set(''); setClearKeys((previous) => ({ ...previous, [id]: !previous[id] })); }}
+                    className="text-xs text-red-600 hover:underline"
+                  >
+                    {clearKeys[id] ? 'Undo' : 'Clear'}
+                  </button>
+                )}
+                <Badge className={clearKeys[id] ? 'bg-amber-100 text-amber-700' : isSet ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}>{clearKeys[id] ? 'Removed on save' : isSet ? 'Key set' : 'Not set'}</Badge>
+              </div>
+            </div>
             <div className="relative">
-              <input type={showKeys[id] ? 'text' : 'password'} value={value} onChange={(event) => set(event.target.value)} placeholder={isSet ? '••••••••••••••••' : placeholder} className={`w-full ${inputClass} pr-10 font-mono`} />
+              <input type={showKeys[id] ? 'text' : 'password'} value={value} onChange={(event) => set(event.target.value)} disabled={clearKeys[id]} placeholder={clearKeys[id] ? 'key will be removed' : isSet ? '••••••••••••••••' : placeholder} className={`w-full ${inputClass} pr-10 font-mono disabled:opacity-50`} />
               <button type="button" onClick={() => toggleShow(id)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary">{showKeys[id] ? 'Hide' : 'Show'}</button>
             </div>
           </div>
