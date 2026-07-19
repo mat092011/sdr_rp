@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '../lib/supabase.js';
 import { createTtlCache } from '../lib/cache.js';
+import { logger } from '../lib/logger.js';
 
 // TTL 5 min — busted on prompt writes; short enough to not surprise admins.
 const trainPromptsCache = createTtlCache<string, TrainPrompts>(5 * 60_000);
@@ -194,5 +195,20 @@ export async function deleteTenantPromptDefault(tenantId: string, promptKey: str
 
 /** Replace {{key}} placeholders in a template. */
 export function interpolate(template: string, vars: Record<string, string>): string {
-  return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? '');
+  // A token the caller doesn't supply (e.g. a placeholder renamed in the DB prompt) still
+  // resolves to '' so the call keeps working, but it silently deletes that prompt section —
+  // warn so a broken prompt is visible in logs instead of only in model behaviour.
+  const unresolved = new Set<string>();
+  const result = template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
+    const value = vars[key];
+    if (value === undefined) unresolved.add(key);
+    return value ?? '';
+  });
+  if (unresolved.size > 0) {
+    logger.warn(
+      { placeholders: [...unresolved] },
+      'interpolate: unresolved {{placeholders}} replaced with empty string — check the prompt template against the caller\'s vars',
+    );
+  }
+  return result;
 }
