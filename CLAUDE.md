@@ -45,33 +45,35 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 
 ## Commands
 
+Package manager is **Bun** (`bun.lock` at the root; workspaces are `frontend` + `gateway`). Use `bun run <script>` for everything below.
+
 ```bash
 # First-time setup (copies .env.example files, resets DB, starts both servers)
-npm run init-setup-launch
+bun run init-setup-launch
 
 # Normal development (separate terminals)
-npm run dev:gateway           # :3001, bun --watch
-npm run dev:frontend          # :5173, vite
+bun run dev:gateway           # :3001, bun --watch
+bun run dev:frontend          # :5173, vite
 
 # Testing
-npm run test -w gateway       # bun test; runs gateway/test/
-npm run test -w frontend      # vitest run (single pass)
-npm run test:watch -w frontend  # vitest watch mode
+cd gateway && bun test test/                # bun test runner; single file: bun test test/chat-resilience.test.ts
+cd frontend && bun run test                  # vitest run (single pass)
+cd frontend && bun run test:watch            # vitest watch mode
 
 # Quality (runs both workspaces)
-npm run lint
-npm run typecheck
-npm run build
+bun run lint
+bun run typecheck
+bun run build
 
 # Supabase
-npm run supabase:start
-npm run supabase:reset        # applies all migrations + seed
-npm run supabase:status
-npm run local:admin           # create/reset local super-admin from .env.local
+bun run supabase:start
+bun run supabase:reset        # applies all migrations + seed
+bun run supabase:status
+bun run local:admin           # create/reset local super-admin from .env.local
 
-# Prompt management (gateway workspace)
-npm run dump-prompts -w gateway   # export DB prompts to files
-npm run update-prompts -w gateway # push prompt file edits back to DB
+# Prompt management (run from gateway/, requires .env)
+bun run dump-prompts     # export DB prompts (train_prompts + ai_prompts) to files
+bun run update-prompts   # push prompt file edits back to DB
 ```
 
 ## Database Schema
@@ -191,7 +193,13 @@ Route-level guards in `plugins/guards.ts`:
 - `requireTenantConsistency()` — asserts JWT tenant == resolved tenant (used on all AI routes)
 
 ### Usage Tracking
-Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws.
+Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws. Exception: in `routes/ai/tts.ts`, `track()` runs *before* `reply.send(stream)` so it doesn't delay the first audio byte — don't reorder it.
+
+### Streaming (chat.ts)
+`routes/ai/chat.ts` streams via raw SSE (`event: token|done|error`), not a library wrapper. It tracks client disconnects with `request.raw.on('close', ...)` → `clientGone` flag, checked between chunks so an abandoned request stops calling the AI provider. Preserve this shape and the `clientGone` check when touching streaming routes.
+
+### Routes
+`routes/` is organized by feature, one subfolder (or file) per domain: `ai/` (chat, generate-emails, research, coach, coach-report, sequences, campaign-chat, assistant, realtime, transcribe, tts, call-sessions, chat-resilience), plus `campaigns/`, `apollo/`, `tenants/`, `usage/`, `reports/`, `train-prompts/`, `ai-prompts/`, `problem-reports/`, `health.ts`. Route handlers apply the `guards.ts` functions (`requireRole`, `requireSameTenant`, `requireTenantConsistency`) rather than re-checking role/tenant logic inline.
 
 ### AI Abstraction
 `services/ai/ai-api.service.ts` is the provider-neutral gateway facade. Routes call its text, streaming, research, transcription, speech, and Realtime operations; provider SDKs stay inside adapters under `services/ai/adapters/`.
@@ -239,6 +247,7 @@ HTTP status codes: 400 validation, 401 unauthenticated, 403 forbidden/demo limit
 - Reconciliation rule on login: local language wins unless local=`'en'` (device default), in which case DB value is applied.
 - Multi-namespace hooks: `useTranslation(['admin', 'train'])`; cross-namespace lookup: `t('key', { ns: 'train' })`
 - **Never put brand name `Neurobound` in translation strings** — use `{{brand}}` interpolation with `BRAND` constant from `src/i18n/index.ts`
+- Files committed to the repo (code, comments, docs) are English-only — this applies regardless of what language the user chats in.
 
 ### API Client
 All gateway calls go through `src/api/gateway.ts` — a typed fetch wrapper that:
@@ -287,40 +296,11 @@ VITE_SUPABASE_ANON_KEY=      # local: local-Supabase anon; prod: sb_publishable_
 VITE_GATEWAY_URL=http://localhost:3001
 ```
 
-<<<<<<< HEAD
-## Development Workflow
-
-```bash
-# First-time setup (copies .env.example files, resets DB, starts both servers)
-bun run init-setup-launch
-
-# Normal development (separate terminals)
-bun run dev:gateway           # :3001, Bun watch
-bun run dev:frontend          # :5173, vite
-
-# Supabase
-bun run supabase:start
-bun run supabase:reset        # applies all migrations + seed
-bun run supabase:status
-
-# Quality (runs both workspaces)
-bun run lint
-bun run typecheck
-bun run build
-```
-
 ## Production Deployment
 
-- **Production**: https://neurobound.tech — Hetzner Cloud CPX22. Caddy terminates TLS, serves `frontend/dist` static, and proxies API calls to the gateway; PM2 runs the gateway daemon. Full runbook in `README.md`.
+- **Production**: https://neurobound.tech — Hetzner Cloud CPX22. Caddy terminates TLS, serves `frontend/dist` static, and proxies API calls to the gateway; PM2 runs the gateway daemon. Full runbook (server layout, Caddyfile, DNS) in `README.md`.
 - **Auto-deploy**: push to `main` triggers `.github/workflows/deploy.yml` → SSH to server → `git reset --hard origin/main` → `bun install --frozen-lockfile` + `bun run build` → `pm2 startOrReload gateway/ecosystem.config.cjs --update-env` → health check.
 - **Deploy ships code only — migrations are NOT applied automatically.** After merging schema changes, run `bunx supabase db push` against prod, otherwise the gateway fails with "schema cache" / table-not-found errors.
-=======
-## Production Deployment
-
-- **Production**: https://neurobound.tech — Hetzner Cloud CPX22. Caddy terminates TLS, serves `frontend/dist` static, and proxies API calls to the gateway; PM2 runs the gateway daemon.
-- **Auto-deploy**: push to `main` triggers `.github/workflows/deploy.yml` → SSH to server → `git reset --hard origin/main` → `npm install` + `npm run build` → `pm2 restart gateway` → health check.
-- **Deploy ships code only — migrations are NOT applied automatically.** After merging schema changes, run `npx supabase db push` against prod, otherwise the gateway fails with "schema cache" / table-not-found errors.
->>>>>>> 8ec2d21 (docs: update CLAUDE.md — fix i18n languages, add test commands and state management)
 - `compose.yml` at the repo root is an optional Docker dev setup, not used in production.
 
 ## Key Decisions
@@ -331,6 +311,14 @@ bun run build
 - **pg_cron for aggregates** — avoids external cron service
 - **Fastify over Express** — better TypeScript support, built-in schema validation, faster
 - **Single Supabase project** — RLS handles isolation; separate projects per tenant not needed at this scale
+
+## Agent Routing
+
+`AGENTS.md` (repo root) is the vendor-neutral entry point for coding agents — it exists so Codex/Cursor/etc. get the same rules Claude Code gets from this file. Root rules in this `CLAUDE.md` always win over anything else.
+
+For work under the **Service Quality Strategy** (`docs/strategy/`) — chat latency, TTS, resilience, realtime transport — read `docs/strategy/AGENTS.md` before starting: it defines phase ordering (`0 → 1 → 1.5 → 2 → 3`), requires an eval-harness run before any prompt/model change ships (target location `gateway/scripts/stress-test/`, task B5 — until that lands, the `.agents/skills/train-eval` skill is the stand-in), and has a Definition-of-Done checklist (result rows in `testing-and-acceptance.md`, Work log entry, `graphify update .`, prompt dump if prompts changed).
+
+Reusable agent skills live under `.agents/skills/<name>/SKILL.md` (Claude Code discovers them via `.claude/skills/` symlinks). `train-eval` evaluates the Train call-simulator (prompt quality + TTS regressions) via the `agent-browser` CLI and writes reports to `docs/strategy/test-reports/`.
 
 ## graphify
 
