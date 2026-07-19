@@ -206,7 +206,8 @@ export async function chatRoutes(fastify: FastifyInstance) {
           err instanceof AiProviderError
             ? isProviderTimeout(err) ? 'AI_PROVIDER_TIMEOUT' : err.code
             : 'INTERNAL_ERROR';
-        sseStream.write(`event: error\ndata: ${JSON.stringify({ code, message: (err as Error).message, retryAfter: AI_RETRY_AFTER_SECONDS })}\n\n`);
+        const transient = code !== 'AI_PROVIDER_AUTH_FAILED';
+        sseStream.write(`event: error\ndata: ${JSON.stringify({ code, message: (err as Error).message, ...(transient ? { retryAfter: AI_RETRY_AFTER_SECONDS } : {}) })}\n\n`);
       }
       await track({
         tenantId: tenant.id,

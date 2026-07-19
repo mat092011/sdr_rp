@@ -131,7 +131,7 @@ export interface AiProviderAdapter {
 
 export class AiProviderError extends Error {
   constructor(
-    public readonly code: 'AI_PROVIDER_NOT_CONFIGURED' | 'AI_CAPABILITY_UNSUPPORTED' | 'AI_PROVIDER_REQUEST_FAILED' | 'AI_PROVIDER_TIMEOUT',
+    public readonly code: 'AI_PROVIDER_NOT_CONFIGURED' | 'AI_CAPABILITY_UNSUPPORTED' | 'AI_PROVIDER_REQUEST_FAILED' | 'AI_PROVIDER_AUTH_FAILED' | 'AI_PROVIDER_TIMEOUT',
     message: string,
     public readonly provider?: AiProviderId,
     public readonly cause?: unknown,

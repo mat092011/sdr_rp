@@ -29,14 +29,15 @@ export const errorHandler = fp(async (fastify: FastifyInstance) => {
     if (error instanceof AiProviderError) {
       const statusCode =
         error.code === 'AI_PROVIDER_TIMEOUT' ? 504
-        : error.code === 'AI_PROVIDER_REQUEST_FAILED' ? 502
+        : error.code === 'AI_PROVIDER_REQUEST_FAILED' || error.code === 'AI_PROVIDER_AUTH_FAILED' ? 502
         : 409;
+      // Transient failures get a retry hint; AUTH_FAILED is permanent until the key is fixed.
+      const transient = error.code === 'AI_PROVIDER_TIMEOUT' || error.code === 'AI_PROVIDER_REQUEST_FAILED';
       return reply.status(statusCode).send({
         error: {
           code: error.code,
           message: error.message,
-          // 502/504 are transient — tell the client when a retry is reasonable.
-          ...(statusCode >= 502 ? { retryAfter: AI_RETRY_AFTER_SECONDS } : {}),
+          ...(transient ? { retryAfter: AI_RETRY_AFTER_SECONDS } : {}),
         },
       });
     }

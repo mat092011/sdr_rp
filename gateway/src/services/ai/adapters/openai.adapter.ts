@@ -22,6 +22,10 @@ function messagesForSdk(messages: AiMessage[]) {
 }
 
 function providerFailure(error: unknown): AiProviderError {
+  const status = (error as { status?: number })?.status;
+  if (status === 401 || status === 403) {
+    return new AiProviderError('AI_PROVIDER_AUTH_FAILED', 'The AI provider rejected the configured API key.', 'openai', error);
+  }
   return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The OpenAI request failed.', 'openai', error);
 }
 
