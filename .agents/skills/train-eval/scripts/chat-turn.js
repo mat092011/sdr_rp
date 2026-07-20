@@ -1,14 +1,60 @@
 // train-eval: run one seller turn against POST /ai/chat (non-stream).
-// Args via window.__trainEvalArgs = { gatewayUrl, token, body, timeoutMs? } set by a
-// preceding eval; then: agent-browser eval --stdin < scripts/chat-turn.js
+// Args via window.__trainEvalArgs = { gatewayUrl?, body, timeoutMs? } set by a preceding
+// eval; then: agent-browser eval --stdin < scripts/chat-turn.js
+// The session JWT is read from localStorage in the page (never passed in args); gatewayUrl
+// is optional and auto-discovered from page API traffic when omitted.
 // `body` must match gateway/src/routes/ai/chat.ts: { callType, persona{name,title,company,
 // personality?}, language, difficulty, currentWarmth, history[{role:'user'|'assistant',
 // content}], userMessage, turnIndex }. Turn 0 uses userMessage '[CALL_CONNECTED]'.
 (async () => {
+  const readToken = () => {
+    try {
+      const ks = Object.keys(localStorage);
+      const baseKey = ks.find((k) => /^sb-.+-auth-token$/.test(k));
+      let raw = baseKey
+        ? localStorage.getItem(baseKey)
+        : ks
+            .filter((k) => /^sb-.+-auth-token\.\d+$/.test(k))
+            .sort((a, b) => Number(a.split('.').pop()) - Number(b.split('.').pop()))
+            .map((k) => localStorage.getItem(k))
+            .join('') || null;
+      if (!raw) return null;
+      if (raw.startsWith('base64-')) raw = atob(raw.slice(7));
+      return JSON.parse(raw).access_token || null;
+    } catch {
+      return null;
+    }
+  };
+  const discoverGateway = () => {
+    const RE = /\/(ai|usage|tenants|campaigns|reports|apollo|train-prompts|ai-prompts|problem-reports)(\/|$)/;
+    for (const e of performance.getEntriesByType('resource')) {
+      if (e.initiatorType !== 'fetch' && e.initiatorType !== 'xmlhttprequest') continue;
+      let u;
+      try {
+        u = new URL(e.name);
+      } catch {
+        continue;
+      }
+      const m = u.pathname.match(RE);
+      if (!m) continue;
+      return (u.origin + u.pathname.slice(0, m.index)).replace(/\/$/, '');
+    }
+    return null;
+  };
+
   const args = window.__trainEvalArgs || {};
-  const { gatewayUrl, token, body, timeoutMs } = args;
-  if (!gatewayUrl || !token || !body) {
-    return JSON.stringify({ error: 'BAD_ARGS', need: ['gatewayUrl', 'token', 'body'] });
+  const { body, timeoutMs } = args;
+  if (!body) {
+    return JSON.stringify({ error: 'BAD_ARGS', need: ['body'] });
+  }
+  const token = readToken();
+  if (!token) return JSON.stringify({ error: 'NO_SESSION' });
+  const gatewayUrl = args.gatewayUrl || discoverGateway();
+  if (!gatewayUrl) {
+    return JSON.stringify({
+      error: 'NO_GATEWAY',
+      hint: 'Pass args.gatewayUrl, or load /dashboard first so page API traffic can be sampled.',
+    });
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs || 30000);

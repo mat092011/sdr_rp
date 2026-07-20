@@ -40,9 +40,13 @@ JWT), plus one UI smoke test of the real voice screen. Strategy context:
 ## Script invocation pattern
 
 Every `scripts/*.js` file is a stateless async IIFE that reads `window.__trainEvalArgs` and
-returns a JSON string. Pass args by writing them to a file under `runs/<ts>/` with the
-Write tool (they contain the JWT — never commit), pack args + script into one payload,
-then eval it — three simple commands, no pipes:
+returns a JSON string. **The session JWT is never handled by the agent** — every fetch
+script reads the token straight from the page's `localStorage` and always uses the freshest
+one supabase-js holds (so a silent mid-run token refresh needs no re-login). `gatewayUrl` is
+optional too: omit it and the script discovers the base URL from the page's own API traffic.
+So args carry only non-secret call data (`scenario`, `persona`, `sellerLines`, …) — no token
+to round-trip, no secret written to disk. Write args to a file under `runs/<ts>/` with the
+Write tool, pack args + script into one payload, then eval it — two simple commands, no pipes:
 
 ```bash
 python3 .agents/skills/train-eval/scripts/pack-eval.py runs/<ts>/args.json \
@@ -50,7 +54,8 @@ python3 .agents/skills/train-eval/scripts/pack-eval.py runs/<ts>/args.json \
 agent-browser eval --stdin < runs/<ts>/packed.js
 ```
 
-(`get-jwt.js` and `discover-gateway.js` take no args — eval them directly.)
+(`get-jwt.js` and `discover-gateway.js` take no args and are only diagnostic helpers —
+a fetch script no longer needs either to run.)
 
 Parse the returned JSON. Any result with an `error` or `errorCode` field is classified:
 `NO_SESSION`/401 → re-login; 403 `DEMO_LIMIT_EXCEEDED`/`DEMO_EXPIRED` → record + skip
@@ -70,8 +75,11 @@ the orchestrator AND every subagent — put them verbatim into subagent prompts:
   killed the 07-18 run; `pack-eval.py` exists to replace it.
 - **Never call shell `sleep`.** Claude Code blocks foreground sleep. All pacing
   (2.5 s between chat calls, 429 backoff) lives inside `run-call.js` in page context.
-- **Shell state does not persist between agent shell calls.** No `TOKEN=$(...)` — the
-  JWT travels inside args JSON files written with the Write tool.
+- **Never handle the JWT in the agent layer.** The fetch scripts read the session token
+  from the page's `localStorage` themselves — no `get-jwt` round-trip, no token in args, no
+  `TOKEN=$(...)` (shell state does not persist between calls anyway). This kills the biggest
+  token/action sink of the old flow, where the JWT was dumped into agent context twice per
+  call (get-jwt output + args-file write).
 - **Anything interactive stays in the orchestrator's main thread** (question gate,
   first-time permission prompts, login failures). Background subagents must never face a
   question or a non-allow-listed command.
@@ -143,14 +151,16 @@ rendered in en/ru/uk — do not match on English placeholder text) → click sig
 for faster re-runs (gitignored). On failure: retry once, then stop and surface the auth error
 verbatim.
 
-### 7. JWT + gateway URL + sanity probe
+### 7. Sanity probe (one call — also proves auth + gateway)
 
-- Run `scripts/get-jwt.js` → `accessToken`. `NO_SESSION` → re-login.
-- If the environment's `gatewayUrl` is empty (live default): make sure `/dashboard` finished
-  loading, then run `scripts/discover-gateway.js`.
-- Run **one** throwaway `scripts/chat-turn.js` call (`userMessage: "[CALL_CONNECTED]"`,
-  `turnIndex: 0`, `history: []`, `currentWarmth: 5`, default scenario/prospect). Abort the
-  whole run early on 401/403/5xx — do not burn budget on a broken setup.
+Make sure `/dashboard` finished loading (so the page has made ≥1 gateway call for URL
+discovery), then run **one** throwaway `scripts/chat-turn.js` call (`body`:
+`userMessage: "[CALL_CONNECTED]"`, `turnIndex: 0`, `history: []`, `currentWarmth: 5`, default
+scenario/prospect). For **live**, either pass `gatewayUrl` from `discover-gateway.js` or omit
+it and let the probe self-discover; for **local**, pass `gatewayUrl: "http://localhost:3001"`.
+The probe self-fetches the JWT, so its result doubles as the auth check: `NO_SESSION` →
+re-login; `NO_GATEWAY` → confirm `/dashboard` loaded (or pass `gatewayUrl` explicitly); abort
+the whole run early on 401/403/5xx — do not burn budget on a broken setup.
 
 ### 8. UI smoke test (once per run — this is the TTS *behaviour* check)
 
@@ -174,7 +184,9 @@ constraints):
 - Write the args file (Write tool): `scenario`, `persona`, `sellerLines` = the scripted
   turns from the persona's core for that callType (adaptation rules in the persona file;
   **log every deviation**), `pacingMs` = `safety.chatPacingMs`, `tts` = `{ enabled: true,
-  maxProbesPerReply, voice }`. Turn 0 (`[CALL_CONNECTED]`) is sent automatically.
+  maxProbesPerReply, voice }`. Add `gatewayUrl` for **local** (`http://localhost:3001`); on
+  **live** omit it to auto-discover. No `token` — the script self-fetches it. Turn 0
+  (`[CALL_CONNECTED]`) is sent automatically.
 - `pack-eval.py` args + `scripts/run-call.js` → one `agent-browser eval --stdin < packed.js`
   (set the shell timeout to 300000 ms — a full call takes 1–3 min). The script paces
   between chat calls, retries 429/5xx once, probes TTS on the first `maxProbesPerReply`
@@ -183,8 +195,9 @@ constraints):
 - **Improvised turns** (if the run includes them): read the returned transcript, write the
   improvised seller lines per the persona's Adaptation rules, and run a second
   `run-call.js` eval with `resume: { history, warmth: finalWarmth, turnIndex }`.
-- React to the returned `status`: `auth` → re-login, re-JWT, resume; `demo-limit` →
-  record + stop gracefully; `aborted` → record the error, next scenario.
+- React to the returned `status`: `auth`/`NO_SESSION` → re-login, then resume (the script
+  re-reads the refreshed token itself); `demo-limit` → record + stop gracefully; `aborted` →
+  record the error, next scenario.
 - Record per turn (from `turns[]`): seller line, prospect reply, `warmthDelta`, running
   warmth, latency `ms`, model; per probe (from `tts[]`): `ttfbMs`, `contentType`, `bytes`,
   `anomaly`.

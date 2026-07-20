@@ -3,8 +3,12 @@
 // auto mode) block shell `sleep` and cannot auto-approve compound shell commands: all
 // pacing and looping happens inside the page, so the driving agent issues one simple
 // command per call instead of ~6 shell commands per turn.
+// The session JWT is read from localStorage IN THE PAGE (never passed in args, never
+// round-tripped through the agent's context), and always the freshest token supabase-js
+// holds - so a mid-run silent token refresh needs no re-login. gatewayUrl is optional:
+// omit it and the script discovers the base URL from the page's own API traffic.
 // Args via window.__trainEvalArgs = {
-//   gatewayUrl, token,
+//   gatewayUrl?,                // optional; auto-discovered from page traffic if omitted
 //   scenario: { callType, difficulty, language },
 //   persona:  { name, title, company, personality? },
 //   sellerLines: ['...', ...],  // seller turns in order; turn 0 '[CALL_CONNECTED]' is
@@ -17,12 +21,56 @@
 //   finalWarmth, turnIndex, history }. Feed history/finalWarmth/turnIndex back via
 //   `resume` to continue the same call (e.g. improvised turns after the scripted block).
 (async () => {
+  const readToken = () => {
+    try {
+      const ks = Object.keys(localStorage);
+      const baseKey = ks.find((k) => /^sb-.+-auth-token$/.test(k));
+      let raw = baseKey
+        ? localStorage.getItem(baseKey)
+        : ks
+            .filter((k) => /^sb-.+-auth-token\.\d+$/.test(k))
+            .sort((a, b) => Number(a.split('.').pop()) - Number(b.split('.').pop()))
+            .map((k) => localStorage.getItem(k))
+            .join('') || null;
+      if (!raw) return null;
+      if (raw.startsWith('base64-')) raw = atob(raw.slice(7));
+      return JSON.parse(raw).access_token || null;
+    } catch {
+      return null;
+    }
+  };
+  const discoverGateway = () => {
+    const RE = /\/(ai|usage|tenants|campaigns|reports|apollo|train-prompts|ai-prompts|problem-reports)(\/|$)/;
+    for (const e of performance.getEntriesByType('resource')) {
+      if (e.initiatorType !== 'fetch' && e.initiatorType !== 'xmlhttprequest') continue;
+      let u;
+      try {
+        u = new URL(e.name);
+      } catch {
+        continue;
+      }
+      const m = u.pathname.match(RE);
+      if (!m) continue;
+      return (u.origin + u.pathname.slice(0, m.index)).replace(/\/$/, '');
+    }
+    return null;
+  };
+
   const args = window.__trainEvalArgs || {};
-  const { gatewayUrl, token, scenario, persona, sellerLines } = args;
-  if (!gatewayUrl || !token || !scenario || !persona || !Array.isArray(sellerLines)) {
+  const { scenario, persona, sellerLines } = args;
+  if (!scenario || !persona || !Array.isArray(sellerLines)) {
     return JSON.stringify({
       error: 'BAD_ARGS',
-      need: ['gatewayUrl', 'token', 'scenario', 'persona', 'sellerLines'],
+      need: ['scenario', 'persona', 'sellerLines'],
+    });
+  }
+  const token = readToken();
+  if (!token) return JSON.stringify({ status: 'auth', error: 'NO_SESSION' });
+  const gatewayUrl = args.gatewayUrl || discoverGateway();
+  if (!gatewayUrl) {
+    return JSON.stringify({
+      error: 'NO_GATEWAY',
+      hint: 'Pass args.gatewayUrl, or load /dashboard first so page API traffic can be sampled.',
     });
   }
   const base = gatewayUrl.replace(/\/$/, '');

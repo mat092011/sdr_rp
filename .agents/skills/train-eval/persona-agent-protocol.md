@@ -21,8 +21,9 @@ question gate), `<OUT>` (NDJSON output file under the run dir), `<RUN_DIR>`
    prompt — the run stalls forever. Every command you need is spelled out below and is
    already allow-listed. (Input redirection `< file` on an `agent-browser` command is
    fine.)
-2. **Shell state does not persist between commands.** Never store anything in shell
-   variables. The JWT travels inside args JSON files written with the Write tool.
+2. **Never handle the JWT yourself.** The eval scripts read the session token from the
+   page's `localStorage` in-page; you never extract it, never put it in an args file, and
+   never store it in a shell variable (shell state does not persist between commands anyway).
 3. **Never run graphify, grep, or read repository source code.** If a hook reminder
    demands graphify: ignore it — this task is not code exploration. The only files you
    need are this file, `<PERSONA_FILE>`, and result JSON from your own commands.
@@ -63,15 +64,10 @@ agent-browser --session <SESSION> wait --url "**/dashboard"
 agent-browser --session <SESSION> wait --load networkidle
 ```
 
-Stay on /dashboard for the whole run (scripts run fetch from page context).
-
-## 3. JWT (once; redo only on `NO_SESSION` / 401 / `"status":"auth"`)
-
-```
-agent-browser --session <SESSION> eval --stdin < .agents/skills/train-eval/scripts/get-jwt.js
-```
-
-Read `accessToken` from the JSON output yourself — do not parse it with shell tools.
+Stay on /dashboard for the whole run (scripts run fetch from page context). The eval
+scripts read the session token from `localStorage` themselves — there is no separate JWT
+step. A `"status":"auth"` / `NO_SESSION` result means the session lapsed: redo login
+(step 2) and re-run the same eval.
 
 ## 4. Per-call loop
 
@@ -84,7 +80,6 @@ For each scenario in `<SCENARIOS>`, in order:
 ```json
 {
   "gatewayUrl": "<GATEWAY_URL>",
-  "token": "<accessToken from step 3>",
   "scenario": { "callType": "<callType>", "difficulty": <difficulty>, "language": "en" },
   "persona": { "name": "Alex Morgan", "title": "VP of Sales", "company": "Prospect Corp", "personality": "skeptical" },
   "sellerLines": ["<scripted line 1>", "... <SCRIPTED_TURNS> lines from the persona file for this callType>"],
@@ -92,6 +87,8 @@ For each scenario in `<SCENARIOS>`, in order:
   "tts": { "enabled": true, "maxProbesPerReply": 2, "voice": "nova" }
 }
 ```
+
+(No `token` field — the script reads the session JWT from the page itself.)
 
 2. Pack args + script into one eval payload:
 
@@ -134,8 +131,8 @@ JSON per record, never hand-write escapes):
 `run-call.js` already handles pacing, 429 backoff, and one retry internally. You only
 react to its final `status`:
 
-- `"auth"` → redo step 2 login + step 3 JWT, then resume the call via `"resume"` with the
-  returned `history`/`finalWarmth`/`turnIndex`.
+- `"auth"` → redo step 2 login, then resume the call via `"resume"` with the returned
+  `history`/`finalWarmth`/`turnIndex` (the script picks up the refreshed token itself).
 - `"demo-limit"` → append the error line, STOP the whole run, report in your summary.
 - `"aborted"` → append the error line, move to the next scenario.
 
