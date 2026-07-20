@@ -4,12 +4,9 @@ interface Brand {
 }
 
 const BRANDS: Brand[] = [
-  { name: 'Meridian AI', mark: 'M' },
-  { name: 'Stackline', mark: 'S' },
-  { name: 'Vaultex', mark: 'V' },
-  { name: 'Orbis Labs', mark: 'O' },
-  { name: 'Crescent IO', mark: 'C' },
-  { name: 'Nexlayer', mark: 'N' },
+  { name: 'X', mark: 'X' },
+  { name: 'Z', mark: 'Z' },
+  { name: 'Y', mark: 'Y' },
 ];
 
 function LogoItem({ name, mark }: Brand) {
