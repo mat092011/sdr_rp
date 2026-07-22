@@ -29,6 +29,15 @@ gateway (`gateway-staging`, port 3002), served at `https://staging.neurobound.te
    The workflow auto-applies that branch's `supabase/migrations/*` to the staging DB, then
    rebuilds the frontend + gateway on the server and reloads `gateway-staging`.
 
+   **Switching to a branch with divergent migrations?** Add `-f reset=true` to rebuild the
+   staging DB from scratch (drop schema objects, replay this branch's migrations, reseed from
+   prod). Incremental deploys share one linear migration history, so a reused/out-of-order
+   migration number from another branch otherwise errors or is silently skipped. `reset=true`
+   wipes staging data (including other consultants' test data), so use it deliberately:
+   ```bash
+   gh workflow run deploy-staging.yml -f branch="$(git rev-parse --abbrev-ref HEAD)" -f reset=true
+   ```
+
 3. Watch it finish:
    ```bash
    sleep 3

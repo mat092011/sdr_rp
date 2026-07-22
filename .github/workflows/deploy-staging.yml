@@ -7,6 +7,10 @@ on:
         description: 'Branch to deploy to staging'
         required: true
         default: 'main'
+      reset:
+        description: 'Reset staging DB from scratch (drop schema objects, replay this branch''s migrations, reseed from prod). Use when switching between branches with divergent migrations.'
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-staging
@@ -36,13 +40,15 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           BRANCH: ${{ inputs.branch }}
+          RESET: ${{ inputs.reset }}
         run: |
           # Migrations run on the server (not the runner): the staging DB is only
           # reachable over IPv6, which GitHub runners lack. The server sources the
           # staging DB URL from ~/.seed-staging.env, so no DB secret is needed here.
-          ssh -o BatchMode=yes -o ConnectTimeout=15 "$SSH_USER@$SSH_HOST" bash -s -- "$BRANCH" <<'REMOTE'
+          ssh -o BatchMode=yes -o ConnectTimeout=15 "$SSH_USER@$SSH_HOST" bash -s -- "$BRANCH" "$RESET" <<'REMOTE'
           set -euo pipefail
           BRANCH="$1"
+          RESET="$2"
           export BUN_INSTALL="$HOME/.bun"; export PATH="$BUN_INSTALL/bin:$PATH"
           cd ~/sdr_rp-staging
           echo "=== checkout $BRANCH ==="
@@ -51,9 +57,14 @@ jobs:
           echo "=== bun install ==="
           command -v bun >/dev/null || curl -fsSL https://bun.sh/install | bash
           bun install --frozen-lockfile
-          echo "=== apply migrations to staging DB ==="
-          set -a; source ~/.seed-staging.env; set +a
-          bunx --bun supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
+          if [ "$RESET" = "true" ]; then
+            echo "=== RESET staging DB (drop + replay branch migrations + reseed) ==="
+            bash scripts/reset-staging-db.sh
+          else
+            echo "=== apply migrations to staging DB (incremental) ==="
+            set -a; source ~/.seed-staging.env; set +a
+            bunx --bun supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
+          fi
           echo "=== build ==="
           export NODE_ENV=production
           export NODE_OPTIONS=--max-old-space-size=1536

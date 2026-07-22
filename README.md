@@ -239,6 +239,27 @@ runner because the staging DB is reachable only over IPv6 (GitHub runners have n
 also means no DB URL lives in GitHub secrets. Claude Code users can just say "deploy to
 staging" (see the `deploy-staging` skill).
 
+### Divergent migrations across branches (`reset=true`)
+
+Staging is one shared database with one linear migration history, but feature branches don't
+share history. Incremental `db push` from branch B works only if B contains every migration
+already applied to staging. If B is missing a migration another branch applied, push errors
+(remote version not found locally); if B reuses an already-applied migration number with
+different content, that migration is **silently skipped**. So when moving staging between
+branches whose migrations diverge, deploy with reset:
+
+```bash
+gh workflow run deploy-staging.yml -f branch=<branch> -f reset=true
+```
+
+`reset=true` runs `scripts/reset-staging-db.sh` on the server: it drops every object inside
+the `public` schema (keeping the schema itself so Supabase's default grants survive), clears
+the migration history, replays the branch's migrations from scratch, and reseeds from prod.
+This wipes all staging data (including other consultants' test data), so use it deliberately.
+The `custom_access_token_hook` function is recreated with the same name, so the dashboard
+auth-hook toggle stays valid. Day-to-day, keep incremental deploys and only finalise migration
+numbers when a branch merges to `main`.
+
 ### Seeding staging data from prod
 
 Data is copied on demand, not automatically:
