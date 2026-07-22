@@ -31,7 +31,7 @@ qa-realtime-output/
 docs/server-setup-from-scratch.ru.md
 docs/ssh-keys-guide.ru.md
 docs/decrypt-platform-key.ru.md
-.claude/settings.json
+.claude/settings.local.json
 
 # train-eval skill: local credentials + run artifacts
 .agents/skills/train-eval/config.local.json
