@@ -209,6 +209,104 @@ pm2 startOrReload gateway/ecosystem.config.cjs --update-env
 
 ---
 
+## Staging environment
+
+A parallel stack on the **same server** lets consultants test branches — including all AI
+features — before merging to `main`. Prod is never touched: separate checkout, separate PM2
+app, separate Supabase project, additive-only Caddy blocks.
+
+| | Production | Staging |
+|---|---|---|
+| Frontend URL | `https://neurobound.tech` | `https://staging.neurobound.tech` (basic auth: `user` / `neurobound123`) |
+| API URL | `https://api.neurobound.tech` | `https://api-staging.neurobound.tech` |
+| Server checkout | `/home/deploy/sdr_rp` | `/home/deploy/sdr_rp-staging` |
+| PM2 app | `gateway` (:3001) | `gateway-staging` (:3002) |
+| Supabase project | `lxpjkfjufpybvdixcwrg` | separate free-tier project |
+| Deploy trigger | push to `main` | `gh workflow run deploy-staging.yml -f branch=<branch>` |
+
+### Deploying a branch to staging
+
+```bash
+git push -u origin <branch>
+gh workflow run deploy-staging.yml -f branch=<branch>
+```
+
+The `deploy-staging.yml` workflow SSHes to the server, checks out the requested branch into
+`~/sdr_rp-staging`, `bun install`, applies **that branch's** `supabase/migrations/*` to the
+staging DB (`supabase db push`, reading `STAGING_DB_URL` from `~/.seed-staging.env`), then
+`bun run build` and reloads `gateway-staging`. Migrations run on the server rather than the
+runner because the staging DB is reachable only over IPv6 (GitHub runners have none), which
+also means no DB URL lives in GitHub secrets. Claude Code users can just say "deploy to
+staging" (see the `deploy-staging` skill).
+
+### Seeding staging data from prod
+
+Data is copied on demand, not automatically:
+
+```bash
+ssh deploy@135.181.207.204 'bash ~/sdr_rp-staging/scripts/seed-staging-from-prod.sh'
+```
+
+Copies `auth.users` + `auth.identities` (so prod logins work on staging) and all `public.*`
+data **except** AI credential tables (`tenant_ai_provider_credentials`, `tenant_ai_keys` — the
+staging gateway has its own `ENCRYPTION_KEY`, so prod ciphertext can't be decrypted) and usage
+logs. Every tenant is then flipped to `usePlatformAiKey = true` so AI runs on the shared
+platform key in the staging gateway `.env`. The script reads `PROD_DB_URL` / `STAGING_DB_URL`
+(both **session-pooler** strings, port 5432) from `~/.seed-staging.env` and refuses to run if
+the target looks like prod.
+
+### Staging Caddy blocks (`/etc/caddy/Caddyfile`)
+
+```
+staging.neurobound.tech {
+	root * /home/deploy/sdr_rp-staging/frontend/dist
+	encode gzip
+	basic_auth {
+		user <bcrypt-hash-of-neurobound123>
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+api-staging.neurobound.tech {
+	reverse_proxy 127.0.0.1:3002
+}
+```
+
+Generate the hash with `caddy hash-password --plaintext 'neurobound123'`. Basic auth gates the
+frontend only; the API host is separate so gateway calls (which carry a Supabase JWT) are
+unaffected.
+
+### One-time staging setup checklist
+
+1. **Supabase**: create a free-tier project; grab the ref, DB password, `sb_publishable_…` /
+   `sb_secret_…` keys, and the **session-pooler** connection string (port 5432).
+2. In the Supabase dashboard → Authentication → Hooks, enable **Customize Access Token (JWT)
+   Claims** → `public.custom_access_token_hook` (required for `tenant_id` / `role` claims;
+   without it logins succeed but every gateway call 403s).
+3. **DNS (Vercel)**: A records `staging.neurobound.tech` and `api-staging.neurobound.tech` →
+   `135.181.207.204`.
+4. **Server**: `git clone` into `~/sdr_rp-staging`; install `postgresql-client-17`; add a 2 GB
+   swapfile; create `~/.seed-staging.env` (chmod 600) with `PROD_DB_URL` and `STAGING_DB_URL`
+   (used by both the seed script and the deploy workflow's migration step — percent-encode any
+   `?`/`#` in the password); write `gateway/.env` (own `ENCRYPTION_KEY`, `PORT=3002`, staging
+   Supabase keys, `AI_TEXT_PROVIDER=openai` + `AI_OPENAI_API_KEY`,
+   `CORS_ORIGIN`/`FRONTEND_URL=https://staging.neurobound.tech`) and `frontend/.env` (staging
+   `VITE_*`).
+5. **Caddy**: append the two blocks above; `sudo systemctl reload caddy`. Generate the
+   basic-auth hash with `caddy hash-password --plaintext 'neurobound123'`.
+6. First deploy: `gh workflow run deploy-staging.yml -f branch=main`, then run the seed script.
+
+No extra GitHub secret is required — the deploy workflow reuses the existing `SSH_*` secrets
+and reads the staging DB URL from `~/.seed-staging.env` on the server.
+
+> Free-tier Supabase auto-pauses after ~7 idle days; if a staging deploy's migration step
+> fails with a connection error, unpause the project in the dashboard and re-run.
+
+---
+
 ## Common operations
 
 ### Gateway
