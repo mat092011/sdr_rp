@@ -821,6 +821,108 @@ export const campaignApi = {
     gatewayFetch<void>(`/campaigns/${campaignId}/research/${entryId}`, { method: 'DELETE' }),
 };
 
+// --- Agent Creator endpoints (an Agent extends a Campaign) ---
+
+export interface AgentBoundaryRule {
+  topic: string;
+  detail?: string;
+}
+export interface GraduationCriteria {
+  minSendCount?: number;
+  minPositiveReplyRate?: number;
+  minDaysActive?: number;
+}
+export interface AgentConfig {
+  canDo: AgentBoundaryRule[];
+  cannotDo: AgentBoundaryRule[];
+  sendAutonomy: 'approval_required' | 'auto';
+  graduationCriteria: GraduationCriteria;
+  segmentType: string | null;
+  segmentSize: number | null;
+}
+export type AgentStepType = 'research' | 'email' | 'call' | 'wait' | 'branch';
+export interface AgentStep {
+  id: string;
+  agentId: string;
+  stepOrder: number;
+  stepType: AgentStepType;
+  config: Record<string, unknown>;
+}
+export interface AgentStepInput {
+  stepOrder: number;
+  stepType: AgentStepType;
+  config?: Record<string, unknown>;
+}
+export interface GraduationCheck {
+  criterion: string;
+  required: number;
+  actual: number;
+  met: boolean;
+}
+export interface GraduationStatus {
+  stats: { sendCount: number; positiveReplyRate: number; daysActive: number };
+  eligible: boolean;
+  checks: GraduationCheck[];
+}
+export interface AgentActivity {
+  id: string;
+  agentId: string | null;
+  leadKey: string | null;
+  actor: 'system' | 'user';
+  activityType: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+export interface AgentApproval {
+  id: string;
+  agentId: string;
+  leadKey: string | null;
+  stepOrder: number | null;
+  emailNumber: number | null;
+  subject: string | null;
+  body: string;
+  status: string;
+  reviewReason: string | null;
+  matchedTopics: string[];
+  createdAt: string;
+}
+
+export const agentApi = {
+  getConfig: (id: string) => gatewayFetch<AgentConfig>(`/agents/${id}/config`),
+
+  updateConfig: (id: string, patch: Partial<AgentConfig>) =>
+    gatewayFetch<AgentConfig>(`/agents/${id}/config`, { method: 'PATCH', body: JSON.stringify(patch) }),
+
+  getSteps: (id: string) => gatewayFetch<AgentStep[]>(`/agents/${id}/steps`),
+
+  putSteps: (id: string, steps: AgentStepInput[]) =>
+    gatewayFetch<AgentStep[]>(`/agents/${id}/steps`, { method: 'PUT', body: JSON.stringify({ steps }) }),
+
+  startLead: (id: string, leadId: string) =>
+    gatewayFetch<{ id: string; status: string }>(`/agents/${id}/leads/${leadId}/start`, { method: 'POST' }),
+
+  setAutonomy: (id: string, mode: 'auto' | 'approval_required') =>
+    gatewayFetch<{ sendAutonomy: string; evaluation?: GraduationStatus }>(`/agents/${id}/autonomy`, {
+      method: 'POST',
+      body: JSON.stringify({ mode }),
+    }),
+
+  graduation: (id: string) => gatewayFetch<GraduationStatus>(`/agents/${id}/graduation`),
+
+  activity: (id: string, limit = 100) =>
+    gatewayFetch<AgentActivity[]>(`/agents/${id}/activity?limit=${limit}`),
+
+  approvals: (id: string) => gatewayFetch<AgentApproval[]>(`/agents/${id}/approvals`),
+
+  approve: (id: string, messageId: string) =>
+    gatewayFetch<{ status: string }>(`/agents/${id}/approvals/${messageId}/approve`, { method: 'POST' }),
+
+  reject: (id: string, messageId: string) =>
+    gatewayFetch<{ status: string }>(`/agents/${id}/approvals/${messageId}/reject`, { method: 'POST' }),
+
+  run: (id: string) => gatewayFetch<{ executed: number }>(`/agents/${id}/run`, { method: 'POST' }),
+};
+
 // --- Problem report endpoints ---
 export type ProblemCategory = 'technical' | 'ai_behavior' | 'visual' | 'language';
 

@@ -1,0 +1,87 @@
+{
+  "list": {
+    "title": "Agents",
+    "subtitle": "Configure agents that research, write, and send on your behalf.",
+    "emptyTitle": "No agents yet",
+    "emptyDescription": "Create a campaign to get started — every campaign is an agent."
+  },
+  "detail": {
+    "title": "Agent",
+    "back": "Back to agents",
+    "notFound": "Agent configuration not found."
+  },
+  "common": {
+    "add": "Add",
+    "saving": "Saving…"
+  },
+  "config": {
+    "title": "Boundaries & targeting",
+    "cannotDo": "Cannot do",
+    "cannotDoHint": "Topics the agent must never handle autonomously. Any draft touching these is forced to human review before send, regardless of autonomy.",
+    "canDo": "Can do",
+    "canDoHint": "Topics the agent is explicitly cleared to handle.",
+    "noTopics": "None set",
+    "topicPlaceholder": "e.g. pricing",
+    "graduation": "Graduation criteria (for auto-send)",
+    "minSends": "Min sends",
+    "minReplyRate": "Min reply rate",
+    "minDays": "Min days active",
+    "segment": "Segment",
+    "segmentNone": "No segment",
+    "segmentSize": "Segment size (100–500)",
+    "save": "Save configuration"
+  },
+  "steps": {
+    "title": "Sequence steps",
+    "empty": "No steps yet. Add steps below.",
+    "days": "days",
+    "humanRequired": "Human required",
+    "save": "Save sequence",
+    "type": {
+      "research": "Research",
+      "email": "Email",
+      "call": "Call",
+      "wait": "Wait",
+      "branch": "Branch"
+    }
+  },
+  "autonomy": {
+    "title": "Send autonomy",
+    "description": "New agents require approval for every send. Graduate to auto-send only once your criteria are met — the switch is never automatic.",
+    "auto": "Auto-send",
+    "approvalRequired": "Approval required",
+    "graduate": "Graduate to auto-send",
+    "revert": "Switch to approval required",
+    "notEligible": "Graduation criteria not yet met",
+    "noCriteria": "Set graduation criteria above to enable auto-send.",
+    "runOnce": "Run once",
+    "running": "Running…",
+    "ran": "Executed {{count}} lead(s)",
+    "criterion": {
+      "minSendCount": "Sends",
+      "minPositiveReplyRate": "Positive reply rate",
+      "minDaysActive": "Days active"
+    }
+  },
+  "approvals": {
+    "title": "Pending approvals",
+    "empty": "Nothing awaiting review.",
+    "approve": "Approve & send",
+    "reject": "Reject"
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No activity yet."
+  },
+  "segments": {
+    "website_visitors": "Website visitors",
+    "inbound_leads": "Inbound leads",
+    "abandoned_trials": "Abandoned trials",
+    "event_leads": "Event leads",
+    "former_customers_job_change": "Former customers who changed jobs",
+    "current_customers_expansion": "Current customers (expansion)",
+    "never_followed_up": "Leads never followed up with",
+    "sponsors": "Lapsed / current sponsors",
+    "previous_attendees": "Previous attendees"
+  }
+}

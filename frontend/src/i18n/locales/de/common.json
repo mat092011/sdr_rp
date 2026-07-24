@@ -33,6 +33,7 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
+    "agents": "Agenten",
     "train": "Training",
     "generate": "Generieren",
     "campaigns": "Kampagnen",

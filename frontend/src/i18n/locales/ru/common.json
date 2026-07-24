@@ -38,6 +38,7 @@
   },
   "sidebar": {
     "dashboard": "Дашборд",
+    "agents": "Агенты",
     "train": "Тренажёр",
     "generate": "Генерация",
     "campaigns": "Кампании",

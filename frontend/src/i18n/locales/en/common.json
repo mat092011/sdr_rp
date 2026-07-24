@@ -38,6 +38,7 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
+    "agents": "Agents",
     "train": "Train",
     "generate": "Generate",
     "campaigns": "Campaigns",

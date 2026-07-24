@@ -1,0 +1,87 @@
+{
+  "list": {
+    "title": "Agenten",
+    "subtitle": "Konfigurieren Sie Agenten, die in Ihrem Namen recherchieren, schreiben und senden.",
+    "emptyTitle": "Noch keine Agenten",
+    "emptyDescription": "Erstellen Sie eine Kampagne, um zu beginnen — jede Kampagne ist ein Agent."
+  },
+  "detail": {
+    "title": "Agent",
+    "back": "Zurück zu den Agenten",
+    "notFound": "Agentenkonfiguration nicht gefunden."
+  },
+  "common": {
+    "add": "Hinzufügen",
+    "saving": "Wird gespeichert…"
+  },
+  "config": {
+    "title": "Grenzen & Zielgruppe",
+    "cannotDo": "Darf nicht",
+    "cannotDoHint": "Themen, die der Agent niemals autonom bearbeiten darf. Jeder Entwurf, der diese berührt, wird vor dem Senden zwingend zur menschlichen Prüfung geleitet — unabhängig von der Autonomie.",
+    "canDo": "Darf",
+    "canDoHint": "Themen, für die der Agent ausdrücklich freigegeben ist.",
+    "noTopics": "Keine festgelegt",
+    "topicPlaceholder": "z. B. Preisgestaltung",
+    "graduation": "Freigabekriterien (für autonomen Versand)",
+    "minSends": "Min. Sendungen",
+    "minReplyRate": "Min. Antwortrate",
+    "minDays": "Min. aktive Tage",
+    "segment": "Segment",
+    "segmentNone": "Kein Segment",
+    "segmentSize": "Segmentgröße (100–500)",
+    "save": "Konfiguration speichern"
+  },
+  "steps": {
+    "title": "Sequenzschritte",
+    "empty": "Noch keine Schritte. Fügen Sie unten Schritte hinzu.",
+    "days": "Tage",
+    "humanRequired": "Mensch erforderlich",
+    "save": "Sequenz speichern",
+    "type": {
+      "research": "Recherche",
+      "email": "E-Mail",
+      "call": "Anruf",
+      "wait": "Warten",
+      "branch": "Verzweigung"
+    }
+  },
+  "autonomy": {
+    "title": "Sendeautonomie",
+    "description": "Neue Agenten benötigen für jeden Versand eine Freigabe. Wechseln Sie erst zum autonomen Versand, wenn Ihre Kriterien erfüllt sind — der Wechsel erfolgt nie automatisch.",
+    "auto": "Autonomer Versand",
+    "approvalRequired": "Freigabe erforderlich",
+    "graduate": "Zu autonomem Versand wechseln",
+    "revert": "Zu Freigabe wechseln",
+    "notEligible": "Freigabekriterien noch nicht erfüllt",
+    "noCriteria": "Legen Sie oben Freigabekriterien fest, um autonomen Versand zu aktivieren.",
+    "runOnce": "Einmal ausführen",
+    "running": "Wird ausgeführt…",
+    "ran": "{{count}} Lead(s) verarbeitet",
+    "criterion": {
+      "minSendCount": "Sendungen",
+      "minPositiveReplyRate": "Positive Antwortrate",
+      "minDaysActive": "Aktive Tage"
+    }
+  },
+  "approvals": {
+    "title": "Ausstehende Freigaben",
+    "empty": "Nichts zur Prüfung ausstehend.",
+    "approve": "Freigeben & senden",
+    "reject": "Ablehnen"
+  },
+  "activity": {
+    "title": "Aktivität",
+    "empty": "Noch keine Aktivität."
+  },
+  "segments": {
+    "website_visitors": "Website-Besucher",
+    "inbound_leads": "Inbound-Leads",
+    "abandoned_trials": "Abgebrochene Testphasen",
+    "event_leads": "Event-Leads",
+    "former_customers_job_change": "Ehemalige Kunden mit Jobwechsel",
+    "current_customers_expansion": "Bestandskunden (Expansion)",
+    "never_followed_up": "Nie kontaktierte Leads",
+    "sponsors": "Frühere / aktuelle Sponsoren",
+    "previous_attendees": "Frühere Teilnehmer"
+  }
+}
