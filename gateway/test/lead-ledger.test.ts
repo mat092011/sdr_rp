@@ -12,6 +12,18 @@ test('prefers Apollo id over every other identity', () => {
   ).toBe('apollo:5f3a');
 });
 
+test('uses email (lowercased) when no Apollo id, above LinkedIn/name', () => {
+  expect(
+    computeLeadKey({ apolloPersonId: null, email: 'Alex@Acme.COM', linkedinUrl: 'https://linkedin.com/in/alex', fullName: 'Alex', company: 'Acme' }),
+  ).toBe('email:alex@acme.com');
+});
+
+test('Apollo id still wins over email (stable import key)', () => {
+  expect(
+    computeLeadKey({ apolloPersonId: '5f3a', email: 'alex@acme.com', linkedinUrl: null, fullName: null, company: null }),
+  ).toBe('apollo:5f3a');
+});
+
 test('falls back to a normalized LinkedIn URL when no Apollo id', () => {
   const key = computeLeadKey({
     apolloPersonId: null,

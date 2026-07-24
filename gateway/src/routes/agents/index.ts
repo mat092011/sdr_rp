@@ -9,6 +9,7 @@ import {
   computeAgentStats,
 } from '../../services/agent.service.js';
 import { getSteps, startLeadInSequence } from '../../services/sequence-engine.service.js';
+import { computeLeadKey } from '../../services/lead-ledger.service.js';
 import {
   runDueLeads,
   resumeAfterApproval,
@@ -268,9 +269,12 @@ export async function agentRoutes(fastify: FastifyInstance) {
         });
         return res.sequence;
       },
-      // campaign_leads has no email column yet; the mock ignores toEmail. A real
-      // vendor needs an Apollo email reveal here (future).
-      resolveRecipient: async () => null,
+      // Recipient address from the lead's email (Apollo reveal / manual). Null
+      // when unknown — the mock ignores it; a real SMTP send needs it.
+      resolveRecipient: async (state) => {
+        const lead = await loadLead(state.leadId, request.tenant.id);
+        return lead?.email ?? null;
+      },
     };
 
     const agentsById = new Map([[id, agent]]);
@@ -289,34 +293,29 @@ interface LeadRow {
   title: string | null;
   company: string | null;
   linkedin_url: string | null;
+  email: string | null;
 }
 
 async function loadLead(leadId: string, tenantId: string): Promise<LeadRow | null> {
   const { data } = await supabaseAdmin
     .from('campaign_leads')
-    .select('id, apollo_person_id, full_name, title, company, linkedin_url')
+    .select('id, apollo_person_id, full_name, title, company, linkedin_url, email')
     .eq('id', leadId)
     .eq('tenant_id', tenantId)
     .maybeSingle();
   return (data as LeadRow | null) ?? null;
 }
 
+// Single source of truth for the lock key — delegates to the service so the
+// route and the ledger can never drift.
 function leadKeyFor(lead: LeadRow): string {
-  // Mirrors computeLeadKey precedence (Apollo > LinkedIn > name+company).
-  if (lead.apollo_person_id?.trim()) return `apollo:${lead.apollo_person_id.trim()}`;
-  const li = lead.linkedin_url?.trim().toLowerCase();
-  if (li) {
-    const stripped = li
-      .replace(/^https?:\/\//, '')
-      .replace(/^([a-z]{2,3}\.)?linkedin\.com\//, '')
-      .replace(/[?#].*$/, '')
-      .replace(/\/+$/, '');
-    if (stripped) return `li:${stripped}`;
-  }
-  const name = lead.full_name?.trim().toLowerCase();
-  const company = lead.company?.trim().toLowerCase();
-  if (name && company) return `nc:${name}|${company}`;
-  throw createAppError('LEAD_UNIDENTIFIABLE', 'Lead has no usable identity to lock on', 400);
+  return computeLeadKey({
+    apolloPersonId: lead.apollo_person_id,
+    email: lead.email,
+    linkedinUrl: lead.linkedin_url,
+    fullName: lead.full_name,
+    company: lead.company,
+  });
 }
 
 interface PendingMessage {

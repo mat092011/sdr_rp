@@ -8,19 +8,24 @@ import type { ApolloLeadCandidate, LeadLedgerEntry } from '../types/index.js';
 export type LeadIdentity = Pick<
   ApolloLeadCandidate,
   'apolloPersonId' | 'linkedinUrl' | 'fullName' | 'company'
->;
+> & { email?: string | null };
 
 /**
  * Deterministically derive the cross-agent person key for the lead ledger.
  *
- * Priority: Apollo id → LinkedIn URL → name+company. Namespaced so two sources
- * can never collide. Pure and side-effect free (unit-tested). Throws when the
- * lead carries no usable identity — an unidentifiable person cannot be locked,
- * so it must not silently enter a sequence.
+ * Priority: Apollo id → email → LinkedIn URL → name+company. Apollo id is first
+ * because it's stable from import (email may arrive later via reveal, so keying
+ * on it first would drift the key). Namespaced so two sources can never
+ * collide. Pure and side-effect free (unit-tested). Throws when the lead
+ * carries no usable identity — an unidentifiable person cannot be locked, so it
+ * must not silently enter a sequence.
  */
 export function computeLeadKey(lead: LeadIdentity): string {
   const apollo = lead.apolloPersonId?.trim();
   if (apollo) return `apollo:${apollo}`;
+
+  const email = lead.email?.trim().toLowerCase();
+  if (email) return `email:${email}`;
 
   const linkedin = normalizeLinkedin(lead.linkedinUrl);
   if (linkedin) return `li:${linkedin}`;
@@ -31,7 +36,7 @@ export function computeLeadKey(lead: LeadIdentity): string {
 
   throw createAppError(
     'LEAD_UNIDENTIFIABLE',
-    'Lead has no Apollo id, LinkedIn URL, or name+company to lock on.',
+    'Lead has no Apollo id, email, LinkedIn URL, or name+company to lock on.',
     400,
   );
 }
