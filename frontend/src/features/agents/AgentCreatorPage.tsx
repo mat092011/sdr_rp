@@ -6,9 +6,8 @@ import { agentApi, campaignApi } from '../../api/gateway';
 import type { AgentConfig, AgentStep, AgentStepInput, AgentStepType } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { Card, Spinner, Badge, TextInput, Select, EmptyState, FormError } from '../../components/ui';
+import { ApolloImportPanel } from '../campaigns/components/ApolloImportPanel';
 
-// Fixed, signal-based segment keys (seeded in migration 0044). Surfaced
-// client-side; labels come from the agents i18n namespace.
 const SEGMENT_KEYS = [
   'website_visitors', 'inbound_leads', 'abandoned_trials', 'event_leads',
   'former_customers_job_change', 'current_customers_expansion', 'never_followed_up',
@@ -16,6 +15,9 @@ const SEGMENT_KEYS = [
 ] as const;
 
 const STEP_TYPES: AgentStepType[] = ['research', 'email', 'call', 'wait', 'branch'];
+
+const WIZARD_STEPS = ['identity', 'audience', 'boundaries', 'sequence', 'launch'] as const;
+type WizardStep = (typeof WIZARD_STEPS)[number];
 
 const btn = 'px-3 py-1.5 rounded-lg text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed';
 const btnPrimary = `${btn} bg-brand-600 text-white hover:bg-brand-500`;
@@ -26,6 +28,7 @@ export function AgentCreatorPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [step, setStep] = useState<WizardStep>('identity');
 
   const agent = useQuery({ queryKey: qk.campaign(id), queryFn: () => campaignApi.get(id) });
   const configQ = useQuery({ queryKey: qk.agentConfig(id), queryFn: () => agentApi.getConfig(id) });
@@ -37,9 +40,13 @@ export function AgentCreatorPage() {
   if (agent.isLoading || configQ.isLoading) {
     return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
   }
-  if (!configQ.data) {
+  if (!configQ.data || !agent.data) {
     return <div className="max-w-3xl mx-auto px-4 py-10"><EmptyState message={t('detail.notFound')} /></div>;
   }
+
+  const idx = WIZARD_STEPS.indexOf(step);
+  const invalidate = (keys: readonly (readonly unknown[])[]) =>
+    keys.forEach((k) => void qc.invalidateQueries({ queryKey: k }));
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
@@ -48,22 +55,56 @@ export function AgentCreatorPage() {
           <button className="text-xs text-content-muted hover:text-content-primary mb-1" onClick={() => navigate('/agents')}>
             ← {t('detail.back')}
           </button>
-          <h1 className="text-2xl font-bold text-content-primary">{agent.data?.name ?? t('detail.title')}</h1>
+          <h1 className="text-2xl font-bold text-content-primary">{agent.data.name}</h1>
         </div>
         <AutonomyBadge mode={configQ.data.sendAutonomy} t={t} />
       </div>
 
-      <ConfigSection id={id} config={configQ.data} onSaved={() => void qc.invalidateQueries({ queryKey: qk.agentConfig(id) })} />
-      <StepsSection id={id} steps={stepsQ.data ?? []} loading={stepsQ.isLoading} onSaved={() => void qc.invalidateQueries({ queryKey: qk.agentSteps(id) })} />
-      <AutonomySection id={id} config={configQ.data} graduation={gradQ.data} onChanged={() => {
-        void qc.invalidateQueries({ queryKey: qk.agentConfig(id) });
-        void qc.invalidateQueries({ queryKey: qk.agentGraduation(id) });
-      }} />
-      <ApprovalsSection id={id} approvals={approvalsQ.data ?? []} onChanged={() => {
-        void qc.invalidateQueries({ queryKey: qk.agentApprovals(id) });
-        void qc.invalidateQueries({ queryKey: qk.agentActivity(id) });
-      }} />
-      <ActivitySection activity={activityQ.data ?? []} />
+      {/* Stepper */}
+      <nav className="flex flex-wrap gap-1.5">
+        {WIZARD_STEPS.map((s, i) => (
+          <button
+            key={s}
+            onClick={() => setStep(s)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${s === step ? 'bg-brand-600 text-white' : 'bg-surface-raised text-content-secondary hover:text-content-primary ring-1 ring-white/10'}`}
+          >
+            <span className="opacity-60 mr-1">{i + 1}</span>{t(`builder.steps.${s}`)}
+          </button>
+        ))}
+      </nav>
+
+      {step === 'identity' && (
+        <IdentitySection id={id} name={agent.data.name} goal={agent.data.goal ?? ''} onSaved={() => invalidate([qk.campaign(id)])} />
+      )}
+      {step === 'audience' && (
+        <>
+          <AudienceSection id={id} config={configQ.data} onSaved={() => invalidate([qk.agentConfig(id)])} />
+          <Card className="p-5">
+            <h2 className="font-semibold text-content-primary mb-3">{t('audience.leadsTitle')}</h2>
+            <ApolloImportPanel campaign={agent.data} />
+          </Card>
+        </>
+      )}
+      {step === 'boundaries' && (
+        <BoundariesSection id={id} config={configQ.data} onSaved={() => invalidate([qk.agentConfig(id), qk.agentGraduation(id)])} />
+      )}
+      {step === 'sequence' && (
+        <StepsSection id={id} steps={stepsQ.data ?? []} loading={stepsQ.isLoading} onSaved={() => invalidate([qk.agentSteps(id)])} />
+      )}
+      {step === 'launch' && (
+        <>
+          <AutonomySection id={id} config={configQ.data} graduation={gradQ.data} onChanged={() => invalidate([qk.agentConfig(id), qk.agentGraduation(id), qk.agentApprovals(id), qk.agentActivity(id)])} />
+          <ApprovalsSection id={id} approvals={approvalsQ.data ?? []} onChanged={() => invalidate([qk.agentApprovals(id), qk.agentActivity(id)])} />
+          <ActivitySection activity={activityQ.data ?? []} />
+        </>
+      )}
+
+      {/* Prev / next */}
+      <div className="flex justify-between pt-2">
+        <button className={btnGhost} disabled={idx === 0} onClick={() => setStep(WIZARD_STEPS[idx - 1])}>← {t('builder.back')}</button>
+        <span className="text-xs text-content-muted self-center">{t('builder.stepOf', { n: idx + 1, total: WIZARD_STEPS.length })}</span>
+        <button className={btnGhost} disabled={idx === WIZARD_STEPS.length - 1} onClick={() => setStep(WIZARD_STEPS[idx + 1])}>{t('builder.next')} →</button>
+      </div>
     </div>
   );
 }
@@ -72,16 +113,91 @@ function AutonomyBadge({ mode, t }: { mode: string; t: (k: string) => string }) 
   return <Badge>{mode === 'auto' ? t('autonomy.auto') : t('autonomy.approvalRequired')}</Badge>;
 }
 
-// ── Config: canDo / cannotDo / graduation criteria / segment ────────────────
-function ConfigSection({ id, config, onSaved }: { id: string; config: AgentConfig; onSaved: () => void }) {
+// ── Step 1: Identity & Goals ────────────────────────────────────────────────
+function IdentitySection({ id, name, goal, onSaved }: { id: string; name: string; goal: string; onSaved: () => void }) {
+  const { t } = useTranslation('agents');
+  const navigate = useNavigate();
+  const [draft, setDraft] = useState(goal);
+  useEffect(() => setDraft(goal), [goal]);
+
+  const save = useMutation({ mutationFn: () => campaignApi.update(id, { goal: draft }), onSuccess: onSaved });
+
+  return (
+    <Card className="p-5 space-y-4">
+      <h2 className="font-semibold text-content-primary">{t('identity.title')}</h2>
+      <div>
+        <p className="text-sm font-medium text-content-secondary mb-1">{t('identity.nameLabel')}</p>
+        <p className="text-content-primary">{name}</p>
+      </div>
+      <div>
+        <p className="text-sm font-medium text-content-secondary mb-1">{t('identity.goalLabel')}</p>
+        <textarea
+          className="w-full rounded-lg bg-surface-raised ring-1 ring-white/10 p-2 text-sm text-content-primary"
+          rows={3}
+          value={draft}
+          placeholder={t('identity.goalPlaceholder')}
+          onChange={(e) => setDraft(e.target.value)}
+        />
+      </div>
+      <div className="rounded-lg bg-surface-raised ring-1 ring-white/10 p-3 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-content-primary">{t('identity.workWithAi')}</p>
+          <p className="text-xs text-content-muted">{t('identity.workWithAiHint')}</p>
+        </div>
+        <button className={btnGhost} onClick={() => navigate(`/campaigns/${id}/chat`)}>{t('identity.workWithAiCta')} →</button>
+      </div>
+      {save.isError && <FormError message={(save.error as Error).message} />}
+      <div className="flex justify-end">
+        <button className={btnPrimary} disabled={save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? t('common.saving') : t('identity.saveGoal')}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+// ── Step 2: Audience (segment) ──────────────────────────────────────────────
+function AudienceSection({ id, config, onSaved }: { id: string; config: AgentConfig; onSaved: () => void }) {
+  const { t } = useTranslation('agents');
+  const [segmentType, setSegmentType] = useState(config.segmentType ?? '');
+  const [segmentSize, setSegmentSize] = useState<number | ''>(config.segmentSize ?? '');
+
+  const save = useMutation({
+    mutationFn: () => agentApi.updateConfig(id, { segmentType: segmentType || null, segmentSize: segmentSize === '' ? null : Number(segmentSize) }),
+    onSuccess: onSaved,
+  });
+
+  return (
+    <Card className="p-5 space-y-4">
+      <div>
+        <h2 className="font-semibold text-content-primary">{t('audience.title')}</h2>
+        <p className="text-sm text-content-muted">{t('audience.subtitle')}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Select label={t('config.segment')} value={segmentType} onChange={(e) => setSegmentType(e.target.value)}>
+          <option value="">{t('config.segmentNone')}</option>
+          {SEGMENT_KEYS.map((k) => <option key={k} value={k}>{t(`segments.${k}`)}</option>)}
+        </Select>
+        <TextInput label={t('config.segmentSize')} type="number" min={100} max={500} value={segmentSize} onChange={(e) => setSegmentSize(e.target.value === '' ? '' : Number(e.target.value))} />
+      </div>
+      {save.isError && <FormError message={(save.error as Error).message} />}
+      <div className="flex justify-end">
+        <button className={btnPrimary} disabled={save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? t('common.saving') : t('audience.save')}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+// ── Step 3: Boundaries (canDo / cannotDo / graduation) ──────────────────────
+function BoundariesSection({ id, config, onSaved }: { id: string; config: AgentConfig; onSaved: () => void }) {
   const { t } = useTranslation('agents');
   const [cannotDo, setCannotDo] = useState<string[]>(config.cannotDo.map((r) => r.topic));
   const [canDo, setCanDo] = useState<string[]>(config.canDo.map((r) => r.topic));
-  const [minSendCount, setMinSendCount] = useState(config.graduationCriteria.minSendCount ?? '');
-  const [minRate, setMinRate] = useState(config.graduationCriteria.minPositiveReplyRate ?? '');
-  const [minDays, setMinDays] = useState(config.graduationCriteria.minDaysActive ?? '');
-  const [segmentType, setSegmentType] = useState(config.segmentType ?? '');
-  const [segmentSize, setSegmentSize] = useState<number | ''>(config.segmentSize ?? '');
+  const [minSendCount, setMinSendCount] = useState<number | ''>(config.graduationCriteria.minSendCount ?? '');
+  const [minRate, setMinRate] = useState<number | ''>(config.graduationCriteria.minPositiveReplyRate ?? '');
+  const [minDays, setMinDays] = useState<number | ''>(config.graduationCriteria.minDaysActive ?? '');
 
   const save = useMutation({
     mutationFn: () =>
@@ -93,8 +209,6 @@ function ConfigSection({ id, config, onSaved }: { id: string; config: AgentConfi
           ...(minRate !== '' ? { minPositiveReplyRate: Number(minRate) } : {}),
           ...(minDays !== '' ? { minDaysActive: Number(minDays) } : {}),
         },
-        segmentType: segmentType || null,
-        segmentSize: segmentSize === '' ? null : Number(segmentSize),
       }),
     onSuccess: onSaved,
   });
@@ -102,10 +216,8 @@ function ConfigSection({ id, config, onSaved }: { id: string; config: AgentConfi
   return (
     <Card className="p-5 space-y-4">
       <h2 className="font-semibold text-content-primary">{t('config.title')}</h2>
-
       <TopicEditor label={t('config.cannotDo')} hint={t('config.cannotDoHint')} topics={cannotDo} onChange={setCannotDo} />
       <TopicEditor label={t('config.canDo')} hint={t('config.canDoHint')} topics={canDo} onChange={setCanDo} />
-
       <div>
         <p className="text-sm font-medium text-content-secondary mb-2">{t('config.graduation')}</p>
         <div className="grid grid-cols-3 gap-2">
@@ -114,15 +226,6 @@ function ConfigSection({ id, config, onSaved }: { id: string; config: AgentConfi
           <TextInput label={t('config.minDays')} type="number" min={0} value={minDays} onChange={(e) => setMinDays(e.target.value === '' ? '' : Number(e.target.value))} />
         </div>
       </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <Select label={t('config.segment')} value={segmentType} onChange={(e) => setSegmentType(e.target.value)}>
-          <option value="">{t('config.segmentNone')}</option>
-          {SEGMENT_KEYS.map((k) => <option key={k} value={k}>{t(`segments.${k}`)}</option>)}
-        </Select>
-        <TextInput label={t('config.segmentSize')} type="number" min={100} max={500} value={segmentSize} onChange={(e) => setSegmentSize(e.target.value === '' ? '' : Number(e.target.value))} />
-      </div>
-
       {save.isError && <FormError message={(save.error as Error).message} />}
       <div className="flex justify-end">
         <button className={btnPrimary} disabled={save.isPending} onClick={() => save.mutate()}>
@@ -162,7 +265,7 @@ function TopicEditor({ label, hint, topics, onChange }: { label: string; hint: s
   );
 }
 
-// ── Steps builder (ordered list; visual drag-and-drop is a follow-up) ────────
+// ── Step 4: Sequence builder ────────────────────────────────────────────────
 function StepsSection({ id, steps, loading, onSaved }: { id: string; steps: AgentStep[]; loading: boolean; onSaved: () => void }) {
   const { t } = useTranslation('agents');
   const [rows, setRows] = useState<AgentStepInput[]>([]);
@@ -232,7 +335,7 @@ function StepsSection({ id, steps, loading, onSaved }: { id: string; steps: Agen
   );
 }
 
-// ── Autonomy + graduation + manual run ──────────────────────────────────────
+// ── Step 5: Launch & Monitor ────────────────────────────────────────────────
 function AutonomySection({ id, config, graduation, onChanged }: {
   id: string;
   config: AgentConfig;
@@ -240,15 +343,8 @@ function AutonomySection({ id, config, graduation, onChanged }: {
   onChanged: () => void;
 }) {
   const { t } = useTranslation('agents');
-  const qc = useQueryClient();
   const setAuto = useMutation({ mutationFn: (mode: 'auto' | 'approval_required') => agentApi.setAutonomy(id, mode), onSuccess: onChanged });
-  const run = useMutation({
-    mutationFn: () => agentApi.run(id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.agentApprovals(id) });
-      void qc.invalidateQueries({ queryKey: qk.agentActivity(id) });
-    },
-  });
+  const run = useMutation({ mutationFn: () => agentApi.run(id), onSuccess: onChanged });
 
   const eligible = graduation?.eligible ?? false;
   const isAuto = config.sendAutonomy === 'auto';
@@ -289,7 +385,6 @@ function AutonomySection({ id, config, graduation, onChanged }: {
   );
 }
 
-// ── Approval inbox ──────────────────────────────────────────────────────────
 function ApprovalsSection({ id, approvals, onChanged }: {
   id: string;
   approvals: import('../../api/gateway').AgentApproval[];
@@ -321,7 +416,6 @@ function ApprovalsSection({ id, approvals, onChanged }: {
   );
 }
 
-// ── Activity feed ───────────────────────────────────────────────────────────
 function ActivitySection({ activity }: { activity: import('../../api/gateway').AgentActivity[] }) {
   const { t } = useTranslation('agents');
   return (

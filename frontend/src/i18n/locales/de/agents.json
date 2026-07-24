@@ -14,6 +14,34 @@
     "add": "Hinzufügen",
     "saving": "Wird gespeichert…"
   },
+  "builder": {
+    "back": "Zurück",
+    "next": "Weiter",
+    "stepOf": "Schritt {{n}} von {{total}}",
+    "steps": {
+      "identity": "Identität & Ziele",
+      "audience": "Zielgruppe",
+      "boundaries": "Grenzen",
+      "sequence": "Sequenz",
+      "launch": "Start & Überwachung"
+    }
+  },
+  "identity": {
+    "title": "Identität & Ziele",
+    "nameLabel": "Agentenname",
+    "goalLabel": "Ziel",
+    "goalPlaceholder": "Was soll dieser Agent erreichen?",
+    "saveGoal": "Ziel speichern",
+    "workWithAi": "Mit KI arbeiten",
+    "workWithAiHint": "Führen Sie ein geführtes Gespräch, um ICP, Tonalität und Belege festzulegen.",
+    "workWithAiCta": "Öffnen"
+  },
+  "audience": {
+    "title": "Zielgruppe",
+    "subtitle": "Wählen Sie das signalbasierte Segment und die Größe, dann Leads finden und importieren.",
+    "save": "Zielgruppe speichern",
+    "leadsTitle": "Leads finden & verbinden"
+  },
   "config": {
     "title": "Grenzen & Zielgruppe",
     "cannotDo": "Darf nicht",

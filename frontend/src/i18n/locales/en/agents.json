@@ -14,6 +14,34 @@
     "add": "Add",
     "saving": "Saving…"
   },
+  "builder": {
+    "back": "Back",
+    "next": "Next",
+    "stepOf": "Step {{n}} of {{total}}",
+    "steps": {
+      "identity": "Identity & goals",
+      "audience": "Audience",
+      "boundaries": "Boundaries",
+      "sequence": "Sequence",
+      "launch": "Launch & monitor"
+    }
+  },
+  "identity": {
+    "title": "Identity & goals",
+    "nameLabel": "Agent name",
+    "goalLabel": "Goal",
+    "goalPlaceholder": "What should this agent achieve?",
+    "saveGoal": "Save goal",
+    "workWithAi": "Work with AI",
+    "workWithAiHint": "Have a guided conversation to set ICP, voice, and proof points.",
+    "workWithAiCta": "Open"
+  },
+  "audience": {
+    "title": "Audience",
+    "subtitle": "Pick the signal-based segment and size, then find and import leads.",
+    "save": "Save audience",
+    "leadsTitle": "Find & connect leads"
+  },
   "config": {
     "title": "Boundaries & targeting",
     "cannotDo": "Cannot do",
