@@ -200,3 +200,79 @@ export const DEFAULT_DEMO_LIMITS: DemoLimits = {
   callsPerDay: 2,
   tokensPerDay: 50000,
 };
+
+// ── Agent Creator (Phase 1a foundation) ──────────────────────────────────
+
+// An Agent extends the Campaign Card. New agents always start approval_required;
+// the switch to 'auto' is user-triggered and gated by graduationCriteria.
+export type AgentSendAutonomy = 'approval_required' | 'auto';
+
+// A single canDo / cannotDo boundary rule. cannotDo rules are enforced by the
+// Phase 1c pre-send gate, not just declared. `topic` is the classifier target
+// (e.g. 'pricing', 'roadmap', 'custom_terms'); `detail` is human-facing config.
+export interface AgentBoundaryRule {
+  topic: string;
+  detail?: string;
+}
+
+// User-defined graduation thresholds. All optional; only the ones the customer
+// sets are tracked. An agent becomes graduation-eligible once every set
+// threshold is met — the user still confirms the switch to 'auto'.
+export interface GraduationCriteria {
+  minSendCount?: number;
+  minPositiveReplyRate?: number; // 0..1
+  minDaysActive?: number;
+}
+
+// Global, signal-based segment reference type (segment_types table).
+export interface SegmentType {
+  key: string;
+  label: string;
+  description: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+// One authoritative row per (tenant, leadKey): who currently owns this person
+// and the cooldown window after they exit a sequence.
+export interface LeadLedgerEntry {
+  id: string;
+  tenantId: string;
+  leadKey: string;
+  activeAgentId: string | null;
+  cooldownUntil: string | null;
+  firstSeenAt: string;
+  lastExitedAt: string | null;
+  updatedAt: string;
+}
+
+// Append-only agent activity. Free-text at the DB layer; this union is the
+// app-side source of truth for known types (extend as later phases add them).
+export type AgentActivityType =
+  | 'lead_claimed'
+  | 'lead_released'
+  | 'lead_claim_blocked'
+  | 'research_run'
+  | 'email_sent'
+  | 'reply_received'
+  | 'reply_classified'
+  | 'autonomy_changed'
+  | 'graduation_eligible'
+  | 'qa_sample';
+
+export type AgentActivityActor = 'system' | 'user';
+
+export interface AgentActivity {
+  id: string;
+  tenantId: string;
+  agentId: string | null;
+  leadKey: string | null;
+  leadId: string | null;
+  actor: AgentActivityActor;
+  activityType: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+
+// Default cooldown (days) before a released lead can re-enter a sequence.
+export const DEFAULT_LEAD_COOLDOWN_DAYS = 14;
