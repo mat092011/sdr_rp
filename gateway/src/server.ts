@@ -31,6 +31,7 @@ import { problemReportsRoutes } from './routes/problem-reports/index.js';
 import { agentRoutes } from './routes/agents/index.js';
 import { replyWebhookRoutes } from './routes/webhooks/replies.js';
 import { mailboxRoutes } from './routes/mailbox/index.js';
+import { startAgentScheduler } from './services/agent-scheduler.service.js';
 
 const fastify = Fastify({
   logger: {
@@ -104,6 +105,7 @@ buildApp()
   .then((app) => app.listen({ port: config.PORT, host: '0.0.0.0' }))
   .then(() => {
     console.log(`🚀 Gateway running on port ${config.PORT}`);
+    startAgentScheduler();
   })
   .catch((err: unknown) => {
     console.error('Failed to start server:', err);

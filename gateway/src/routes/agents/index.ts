@@ -10,20 +10,13 @@ import {
 } from '../../services/agent.service.js';
 import { getSteps, startLeadInSequence } from '../../services/sequence-engine.service.js';
 import { computeLeadKey } from '../../services/lead-ledger.service.js';
-import {
-  runDueLeads,
-  resumeAfterApproval,
-  type ExecutorAgent,
-  type ExecutorDeps,
-} from '../../services/sequence-executor.service.js';
+import { runDueLeads, type ExecutorAgent, resumeAfterApproval } from '../../services/sequence-executor.service.js';
+import { buildExecutorDeps } from '../../services/agent-run.service.js';
 import { switchToAuto, switchToApprovalRequired, evaluateGraduation } from '../../services/autonomy.service.js';
 import { listActivity } from '../../services/activity-log.service.js';
 import { getSendingProvider } from '../../services/sending/index.js';
-import { generateSequence } from '../../services/step-content.service.js';
-import { getRecentResearchForCompany } from '../../services/research.service.js';
-import { getMailboxForAgent } from '../../services/mailbox.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
-import type { LeadSequenceState, SequenceEmail } from '../../types/index.js';
+import type { LeadSequenceState } from '../../types/index.js';
 
 const boundaryRule = z.object({ topic: z.string().min(1), detail: z.string().optional() });
 const configPatchSchema = z.object({
@@ -54,8 +47,6 @@ const stepsSchema = z.object({
 
 const autonomySchema = z.object({ mode: z.enum(['auto', 'approval_required']) });
 const activityQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(500).default(100) });
-
-const RESEARCH_REUSE_DAYS = 30;
 
 // Authorize agent access via campaign ownership; throws 404 when not the
 // caller's. Returns nothing — the guard is the throw.
@@ -242,43 +233,7 @@ export async function agentRoutes(fastify: FastifyInstance) {
       cannotDo: cfg.cannotDo,
     };
     const steps = await getSteps(request.tenant.id, id);
-    const tenant = request.tenant;
-
-    const deps: ExecutorDeps = {
-      provider: getSendingProvider(),
-      // Reuse recent research; fresh generation is wired when the research route
-      // logic is extracted (documented seam) — reuse keeps the loop cheap.
-      runResearch: async (state) => {
-        const lead = await loadLead(state.leadId, request.tenant.id);
-        if (!lead?.company) return null;
-        const recent = await getRecentResearchForCompany(
-          request.tenant.id,
-          request.user.id,
-          lead.company,
-          null,
-          RESEARCH_REUSE_DAYS,
-        );
-        return recent?.id ?? null;
-      },
-      generateEmails: async (state): Promise<SequenceEmail[]> => {
-        const lead = await loadLead(state.leadId, request.tenant.id);
-        if (!lead) return [];
-        const res = await generateSequence(tenant, {
-          prospectName: lead.full_name ?? 'there',
-          prospectTitle: lead.title ?? 'Decision maker',
-          prospectCompany: lead.company ?? 'the company',
-        });
-        return res.sequence;
-      },
-      // Recipient address from the lead's email (Apollo reveal / manual). Null
-      // when unknown — the mock ignores it; a real SMTP send needs it.
-      resolveRecipient: async (state) => {
-        const lead = await loadLead(state.leadId, request.tenant.id);
-        return lead?.email ?? null;
-      },
-      // The agent owner's connected mailbox (per-user SMTP/IMAP send).
-      resolveMailbox: () => getMailboxForAgent(id, request.tenant.id),
-    };
+    const deps = buildExecutorDeps(request.tenant, request.user.id, id);
 
     const agentsById = new Map([[id, agent]]);
     const stepsByAgent = new Map([[id, steps]]);

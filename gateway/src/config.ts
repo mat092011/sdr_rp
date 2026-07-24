@@ -41,6 +41,13 @@ const configSchema = z.object({
   // and the reply webhook is disabled (fail-closed) until a secret is set.
   SENDING_PROVIDER: z.string().default('mock'),
   AGENT_WEBHOOK_SECRET: z.string().optional(),
+  // Background scheduler: drives due sends + polls mailboxes for replies.
+  // Off by default; enable on exactly one gateway instance.
+  AGENT_SCHEDULER_ENABLED: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true' || v === '1'),
+  AGENT_SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(15000).default(60000),
 });
 
 // Legacy env names (pre provider-neutral rework) still documented in CLAUDE.md
