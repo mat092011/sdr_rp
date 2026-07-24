@@ -48,6 +48,10 @@ const configSchema = z.object({
     .optional()
     .transform((v) => v === 'true' || v === '1'),
   AGENT_SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(15000).default(60000),
+  // Teleprompter dialer transport. 'none' = browser-mic only (default); a real
+  // dialer (e.g. 'twilio') streams both-sides audio server-side and needs its
+  // own credentials — added in a later increment.
+  TELEPROMPTER_DIALER_PROVIDER: z.enum(['none', 'twilio']).default('none'),
 });
 
 // Legacy env names (pre provider-neutral rework) still documented in CLAUDE.md
