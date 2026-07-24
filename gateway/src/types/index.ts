@@ -276,3 +276,81 @@ export interface AgentActivity {
 
 // Default cooldown (days) before a released lead can re-enter a sequence.
 export const DEFAULT_LEAD_COOLDOWN_DAYS = 14;
+
+// ── Agent Creator (Phase 1b) — sequence engine ───────────────────────────
+
+export type StepType = 'research' | 'email' | 'call' | 'wait' | 'branch';
+
+// Engagement signals a Branch step can route on (populated by the sending
+// vendor in Phase 1d).
+export type EngagementSignal =
+  | 'opened'
+  | 'clicked'
+  | 'replied'
+  | 'no_response'
+  | 'unsubscribed';
+
+export interface ResearchStepConfig {
+  // If the newest research for the company is younger than this, reuse it
+  // instead of running again ("if nothing material changed, say so").
+  forceRefreshDays?: number;
+}
+export interface EmailStepConfig {
+  emailNumber: number; // 1..5 — which email of the generated sequence this step emits
+}
+export interface CallStepConfig {
+  callType?: string;
+  teleprompterRef: null; // Phase-2 stub; Call steps are always human-required
+}
+export interface WaitStepConfig {
+  delayDays: number;
+}
+export interface BranchCondition {
+  signal: EngagementSignal;
+  targetStepOrder: number;
+}
+export interface BranchStepConfig {
+  conditions: BranchCondition[];
+  defaultTargetStepOrder?: number;
+}
+
+export type StepConfig =
+  | ResearchStepConfig
+  | EmailStepConfig
+  | CallStepConfig
+  | WaitStepConfig
+  | BranchStepConfig;
+
+export interface SequenceStep {
+  id: string;
+  tenantId: string;
+  agentId: string;
+  stepOrder: number;
+  stepType: StepType;
+  config: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LeadSequenceStatus =
+  | 'active'
+  | 'waiting'
+  | 'blocked_research'
+  | 'paused_reply'
+  | 'completed'
+  | 'exited';
+
+export interface LeadSequenceState {
+  id: string;
+  tenantId: string;
+  agentId: string;
+  leadId: string;
+  leadKey: string;
+  currentStepOrder: number | null;
+  status: LeadSequenceStatus;
+  nextRunAt: string | null;
+  pauseReason: string | null;
+  lastResearchRunId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
