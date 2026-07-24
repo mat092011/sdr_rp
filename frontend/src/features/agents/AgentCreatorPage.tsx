@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { agentApi, campaignApi } from '../../api/gateway';
+import { agentApi, apolloApi, campaignApi, GatewayError } from '../../api/gateway';
 import type { AgentConfig, AgentStep, AgentStepInput, AgentStepType } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { Card, Spinner, Badge, TextInput, Select, EmptyState, FormError } from '../../components/ui';
@@ -83,6 +83,7 @@ export function AgentCreatorPage() {
             <h2 className="font-semibold text-content-primary mb-3">{t('audience.leadsTitle')}</h2>
             <ApolloImportPanel campaign={agent.data} />
           </Card>
+          <EnrollLeadsSection id={id} onEnrolled={() => invalidate([qk.agentActivity(id)])} />
         </>
       )}
       {step === 'boundaries' && (
@@ -186,6 +187,67 @@ function AudienceSection({ id, config, onSaved }: { id: string; config: AgentCon
           {save.isPending ? t('common.saving') : t('audience.save')}
         </button>
       </div>
+    </Card>
+  );
+}
+
+// ── Step 2b: enroll imported leads into the sequence (wires startLead) ──────
+type EnrollResult = 'enrolled' | 'locked' | 'error';
+
+function EnrollLeadsSection({ id, onEnrolled }: { id: string; onEnrolled: () => void }) {
+  const { t } = useTranslation('agents');
+  const [results, setResults] = useState<Record<string, EnrollResult>>({});
+
+  const leadsQ = useQuery({ queryKey: ['campaign-leads', id], queryFn: () => apolloApi.listLeads(id) });
+  const leads = leadsQ.data?.data ?? [];
+
+  const enroll = useMutation({
+    mutationFn: (leadId: string) => agentApi.startLead(id, leadId),
+    onSuccess: (_res, leadId) => {
+      setResults((r) => ({ ...r, [leadId]: 'enrolled' }));
+      onEnrolled();
+    },
+    onError: (err, leadId) => {
+      // 409 LEAD_LOCKED = the cross-agent collision guardrail (active elsewhere / cooldown).
+      const locked = err instanceof GatewayError && err.code === 'LEAD_LOCKED';
+      setResults((r) => ({ ...r, [leadId]: locked ? 'locked' : 'error' }));
+    },
+  });
+
+  return (
+    <Card className="p-5 space-y-3">
+      <div>
+        <h2 className="font-semibold text-content-primary">{t('enroll.title')}</h2>
+        <p className="text-sm text-content-muted">{t('enroll.subtitle')}</p>
+      </div>
+      {leads.length === 0 ? (
+        <p className="text-xs text-content-muted">{t('enroll.empty')}</p>
+      ) : (
+        <ul className="space-y-1.5">
+          {leads.map((lead) => {
+            const r = results[lead.id];
+            return (
+              <li key={lead.id} className="flex items-center gap-2 p-2 rounded-lg bg-surface-raised ring-1 ring-white/10">
+                <div className="min-w-0">
+                  <p className="text-sm text-content-primary truncate">{lead.fullName ?? '—'}</p>
+                  <p className="text-xs text-content-muted truncate">{[lead.title, lead.company].filter(Boolean).join(' · ')}</p>
+                </div>
+                <div className="ml-auto">
+                  {r === 'enrolled' ? (
+                    <span className="text-xs text-green-400">{t('enroll.enrolled')}</span>
+                  ) : r === 'locked' ? (
+                    <span className="text-xs text-amber-400">{t('enroll.locked')}</span>
+                  ) : r === 'error' ? (
+                    <span className="text-xs text-red-400">{t('enroll.error')}</span>
+                  ) : (
+                    <button className={btnGhost} disabled={enroll.isPending} onClick={() => enroll.mutate(lead.id)}>{t('enroll.add')}</button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Card>
   );
 }

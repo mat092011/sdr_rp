@@ -42,6 +42,15 @@
     "save": "Save audience",
     "leadsTitle": "Find & connect leads"
   },
+  "enroll": {
+    "title": "Enroll into sequence",
+    "subtitle": "Add imported leads to this agent's sequence.",
+    "empty": "No leads imported yet.",
+    "add": "Add to sequence",
+    "enrolled": "Enrolled",
+    "locked": "In another sequence / cooldown",
+    "error": "Couldn't enroll"
+  },
   "config": {
     "title": "Boundaries & targeting",
     "cannotDo": "Cannot do",

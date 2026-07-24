@@ -42,6 +42,15 @@
     "save": "Zielgruppe speichern",
     "leadsTitle": "Leads finden & verbinden"
   },
+  "enroll": {
+    "title": "In Sequenz aufnehmen",
+    "subtitle": "Importierte Leads zur Sequenz dieses Agenten hinzufügen.",
+    "empty": "Noch keine Leads importiert.",
+    "add": "Zur Sequenz hinzufügen",
+    "enrolled": "Aufgenommen",
+    "locked": "In anderer Sequenz / Abklingzeit",
+    "error": "Aufnahme fehlgeschlagen"
+  },
   "config": {
     "title": "Grenzen & Zielgruppe",
     "cannotDo": "Darf nicht",
