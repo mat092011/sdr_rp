@@ -216,6 +216,7 @@ export async function advanceLead(
     .from('lead_sequence_state')
     .update(patch)
     .eq('id', state.id)
+    .eq('tenant_id', state.tenantId)
     .select('*')
     .single();
 
@@ -252,7 +253,8 @@ export async function completeResearchStep(
   const { error } = await supabaseAdmin
     .from('lead_sequence_state')
     .update({ last_research_run_id: researchRunId, updated_at: new Date().toISOString() })
-    .eq('id', state.id);
+    .eq('id', state.id)
+    .eq('tenant_id', state.tenantId);
 
   if (error) {
     logger.error({ err: error, stateId: state.id }, 'completeResearchStep failed');
@@ -280,7 +282,8 @@ export async function pauseForReply(state: LeadSequenceState, reason: string): P
   const { error } = await supabaseAdmin
     .from('lead_sequence_state')
     .update({ status: 'paused_reply', pause_reason: reason, updated_at: new Date().toISOString() })
-    .eq('id', state.id);
+    .eq('id', state.id)
+    .eq('tenant_id', state.tenantId);
 
   if (error) {
     logger.error({ err: error, stateId: state.id }, 'pauseForReply failed');
@@ -298,7 +301,8 @@ export async function reschedule(
   const { error } = await supabaseAdmin
     .from('lead_sequence_state')
     .update({ status: 'waiting', next_run_at: nextRunAt, updated_at: now.toISOString() })
-    .eq('id', state.id);
+    .eq('id', state.id)
+    .eq('tenant_id', state.tenantId);
 
   if (error) {
     logger.error({ err: error, stateId: state.id }, 'reschedule failed');
@@ -315,7 +319,8 @@ export async function exitLead(
   const { error } = await supabaseAdmin
     .from('lead_sequence_state')
     .update({ status: 'exited', pause_reason: reason, updated_at: new Date().toISOString() })
-    .eq('id', state.id);
+    .eq('id', state.id)
+    .eq('tenant_id', state.tenantId);
 
   if (error) {
     logger.error({ err: error, stateId: state.id }, 'exitLead failed');

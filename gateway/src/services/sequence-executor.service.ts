@@ -200,7 +200,8 @@ export async function executeStep(
       await supabaseAdmin
         .from('lead_sequence_state')
         .update({ status: 'paused_approval', pause_reason: action.reason, updated_at: now.toISOString() })
-        .eq('id', state.id);
+        .eq('id', state.id)
+        .eq('tenant_id', state.tenantId);
       await logActivity({
         tenantId: agent.tenantId,
         agentId: agent.id,

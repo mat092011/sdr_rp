@@ -200,10 +200,11 @@ export async function agentRoutes(fastify: FastifyInstance) {
         error: result.error ?? null,
         sent_at: result.status === 'sent' ? new Date().toISOString() : null,
       })
-      .eq('id', messageId);
+      .eq('id', messageId)
+      .eq('tenant_id', request.tenant.id);
 
     // Resume the lead past the held email step.
-    const state = await loadLeadState(id, msg.lead_id);
+    const state = await loadLeadState(id, msg.lead_id, request.tenant.id);
     if (state && state.status === 'paused_approval') {
       const steps = await getSteps(request.tenant.id, id);
       await resumeAfterApproval(state, steps);
@@ -215,9 +216,9 @@ export async function agentRoutes(fastify: FastifyInstance) {
     const { id, messageId } = request.params as { id: string; messageId: string };
     await assertAgent(id, request.tenant.id, request.user.id);
     const msg = await loadPendingMessage(messageId, id, request.tenant.id);
-    await supabaseAdmin.from('outbound_messages').update({ status: 'suppressed' }).eq('id', messageId);
+    await supabaseAdmin.from('outbound_messages').update({ status: 'suppressed' }).eq('id', messageId).eq('tenant_id', request.tenant.id);
     // Advance the lead so the sequence continues past the rejected email.
-    const state = await loadLeadState(id, msg.lead_id);
+    const state = await loadLeadState(id, msg.lead_id, request.tenant.id);
     if (state && state.status === 'paused_approval') {
       const steps = await getSteps(request.tenant.id, id);
       await resumeAfterApproval(state, steps);
@@ -340,10 +341,11 @@ async function loadPendingMessage(messageId: string, agentId: string, tenantId: 
   return row;
 }
 
-async function loadLeadState(agentId: string, leadId: string): Promise<LeadSequenceState | null> {
+async function loadLeadState(agentId: string, leadId: string, tenantId: string): Promise<LeadSequenceState | null> {
   const { data } = await supabaseAdmin
     .from('lead_sequence_state')
     .select('*')
+    .eq('tenant_id', tenantId)
     .eq('agent_id', agentId)
     .eq('lead_id', leadId)
     .maybeSingle();

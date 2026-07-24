@@ -111,12 +111,14 @@ export async function handleReply(reply: InboundReply): Promise<{ classification
     });
   }
 
-  // Find the active sequence state for this lead to route against.
+  // Find the active sequence state for this lead to route against. Scoped to
+  // the tenant derived from the matched outbound (never cross-tenant).
   let state: LeadSequenceState | null = null;
-  if (outbound?.agent_id && outbound.lead_id) {
+  if (outbound?.tenant_id && outbound.agent_id && outbound.lead_id) {
     const { data } = await supabaseAdmin
       .from('lead_sequence_state')
       .select('*')
+      .eq('tenant_id', outbound.tenant_id)
       .eq('agent_id', outbound.agent_id)
       .eq('lead_id', outbound.lead_id)
       .maybeSingle();
