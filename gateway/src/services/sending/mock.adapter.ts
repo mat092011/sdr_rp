@@ -7,6 +7,7 @@ import type { InboundReply, OutboundEmail, SendResult, SendingProvider } from '.
 // Instantly/Smartlead adapters implement the same SendingProvider interface.
 export const mockSendingProvider: SendingProvider = {
   name: 'mock',
+  replyMode: 'push',
 
   async send(email: OutboundEmail): Promise<SendResult> {
     // Deterministic id (no Date.now/random) so tests and replays are stable.

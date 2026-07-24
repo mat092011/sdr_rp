@@ -923,6 +923,36 @@ export const agentApi = {
   run: (id: string) => gatewayFetch<{ executed: number }>(`/agents/${id}/run`, { method: 'POST' }),
 };
 
+// --- Sending mailbox (per-user SMTP/IMAP) ---
+
+export interface MailboxStatus {
+  connected: boolean;
+  fromEmail?: string;
+  fromName?: string | null;
+  smtpHost?: string;
+  imapHost?: string;
+  isActive?: boolean;
+}
+export interface MailboxInput {
+  fromEmail: string;
+  fromName?: string;
+  smtpHost: string;
+  smtpPort?: number;
+  smtpSecure?: boolean;
+  imapHost: string;
+  imapPort?: number;
+  authUser?: string;
+  password: string;
+}
+
+export const mailboxApi = {
+  status: () => gatewayFetch<MailboxStatus>('/mailbox'),
+  test: (input: MailboxInput) =>
+    gatewayFetch<{ smtp: boolean; imap: boolean; error?: string }>('/mailbox/test', { method: 'POST', body: JSON.stringify(input) }),
+  save: (input: MailboxInput) =>
+    gatewayFetch<MailboxStatus>('/mailbox', { method: 'POST', body: JSON.stringify(input) }),
+};
+
 // --- Problem report endpoints ---
 export type ProblemCategory = 'technical' | 'ai_behavior' | 'visual' | 'language';
 

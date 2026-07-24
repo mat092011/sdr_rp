@@ -26,6 +26,7 @@ import {
 import type {
   EngagementSignal,
   LeadSequenceState,
+  MailboxCredentials,
   PreSendDecision,
   SendingProvider,
   SequenceEmail,
@@ -116,6 +117,8 @@ export interface ExecutorDeps {
   generateEmails: (state: LeadSequenceState) => Promise<SequenceEmail[]>;
   // Recipient address for a lead (vendor needs it; gateway keeps it out of the JWT path).
   resolveRecipient: (state: LeadSequenceState) => Promise<string | null>;
+  // The mailbox to send from (per-user SMTP/IMAP providers). null = none connected.
+  resolveMailbox?: () => Promise<MailboxCredentials | null>;
   // Injected for determinism in tests.
   now?: () => Date;
   sampleDraw?: () => number;
@@ -214,15 +217,19 @@ export async function executeStep(
 
     // action.kind === 'send'
     const toEmail = (await deps.resolveRecipient(state)) ?? '';
-    const result = await provider.send({
-      tenantId: agent.tenantId,
-      agentId: agent.id,
-      leadId: state.leadId,
-      leadKey: state.leadKey,
-      toEmail,
-      subject: email.subject,
-      body: email.body,
-    });
+    const mailbox = deps.resolveMailbox ? (await deps.resolveMailbox()) ?? undefined : undefined;
+    const result = await provider.send(
+      {
+        tenantId: agent.tenantId,
+        agentId: agent.id,
+        leadId: state.leadId,
+        leadKey: state.leadKey,
+        toEmail,
+        subject: email.subject,
+        body: email.body,
+      },
+      { mailbox },
+    );
 
     await supabaseAdmin.from('outbound_messages').insert({
       tenant_id: agent.tenantId,

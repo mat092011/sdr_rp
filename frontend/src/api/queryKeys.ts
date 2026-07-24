@@ -21,6 +21,7 @@ export const qk = {
   agentGraduation: (id: string) => ['agent-graduation', id] as const,
   agentActivity: (id: string) => ['agent-activity', id] as const,
   agentApprovals: (id: string) => ['agent-approvals', id] as const,
+  mailbox: ['mailbox'] as const,
   researchHistory: ['research-history'] as const,
   researchHistoryGrouped: ['research-history-grouped'] as const,
   researchRun: (id: string) => ['research-run', id] as const,

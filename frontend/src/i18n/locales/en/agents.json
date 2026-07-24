@@ -110,6 +110,22 @@
     "title": "Activity",
     "empty": "No activity yet."
   },
+  "mailbox": {
+    "title": "Sending mailbox",
+    "subtitle": "The agent sends from your own mailbox and reads replies back.",
+    "notConnected": "Not connected",
+    "connect": "Connect mailbox",
+    "reconnect": "Reconnect",
+    "fromEmail": "From email",
+    "fromName": "From name",
+    "smtpHost": "SMTP host",
+    "imapHost": "IMAP host",
+    "password": "App password",
+    "appPasswordHint": "Use an app-specific password (e.g. Zoho → Security → App Passwords), not your login password.",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "save": "Save & connect"
+  },
   "segments": {
     "website_visitors": "Website visitors",
     "inbound_leads": "Inbound leads",

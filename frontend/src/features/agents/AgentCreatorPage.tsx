@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { agentApi, apolloApi, campaignApi, GatewayError } from '../../api/gateway';
-import type { AgentConfig, AgentStep, AgentStepInput, AgentStepType } from '../../api/gateway';
+import { agentApi, apolloApi, campaignApi, mailboxApi, GatewayError } from '../../api/gateway';
+import type { AgentConfig, AgentStep, AgentStepInput, AgentStepType, MailboxInput } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { Card, Spinner, Badge, TextInput, Select, EmptyState, FormError } from '../../components/ui';
 import { ApolloImportPanel } from '../campaigns/components/ApolloImportPanel';
@@ -94,6 +94,7 @@ export function AgentCreatorPage() {
       )}
       {step === 'launch' && (
         <>
+          <MailboxSection />
           <AutonomySection id={id} config={configQ.data} graduation={gradQ.data} onChanged={() => invalidate([qk.agentConfig(id), qk.agentGraduation(id), qk.agentApprovals(id), qk.agentActivity(id)])} />
           <ApprovalsSection id={id} approvals={approvalsQ.data ?? []} onChanged={() => invalidate([qk.agentApprovals(id), qk.agentActivity(id)])} />
           <ActivitySection activity={activityQ.data ?? []} />
@@ -393,6 +394,65 @@ function StepsSection({ id, steps, loading, onSaved }: { id: string; steps: Agen
           {save.isPending ? t('common.saving') : t('steps.save')}
         </button>
       </div>
+    </Card>
+  );
+}
+
+// ── Step 5: sending mailbox (per-user SMTP/IMAP connect) ────────────────────
+const EMPTY_MAILBOX: MailboxInput = {
+  fromEmail: '', fromName: '', smtpHost: 'smtp.zoho.com', smtpPort: 465, smtpSecure: true,
+  imapHost: 'imap.zoho.com', imapPort: 993, password: '',
+};
+
+function MailboxSection() {
+  const { t } = useTranslation('agents');
+  const qc = useQueryClient();
+  const statusQ = useQuery({ queryKey: qk.mailbox, queryFn: () => mailboxApi.status() });
+  const [form, setForm] = useState<MailboxInput>(EMPTY_MAILBOX);
+  const [open, setOpen] = useState(false);
+
+  const test = useMutation({ mutationFn: () => mailboxApi.test(form) });
+  const save = useMutation({
+    mutationFn: () => mailboxApi.save(form),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.mailbox }); setOpen(false); },
+  });
+
+  const connected = statusQ.data?.connected;
+
+  return (
+    <Card className="p-5 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold text-content-primary">{t('mailbox.title')}</h2>
+          <p className="text-sm text-content-muted">{t('mailbox.subtitle')}</p>
+        </div>
+        {connected ? <Badge>{statusQ.data?.fromEmail}</Badge> : <Badge>{t('mailbox.notConnected')}</Badge>}
+      </div>
+
+      {!open ? (
+        <button className={btnGhost} onClick={() => setOpen(true)}>{connected ? t('mailbox.reconnect') : t('mailbox.connect')}</button>
+      ) : (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <TextInput label={t('mailbox.fromEmail')} value={form.fromEmail} onChange={(e) => setForm({ ...form, fromEmail: e.target.value })} />
+            <TextInput label={t('mailbox.fromName')} value={form.fromName ?? ''} onChange={(e) => setForm({ ...form, fromName: e.target.value })} />
+            <TextInput label={t('mailbox.smtpHost')} value={form.smtpHost} onChange={(e) => setForm({ ...form, smtpHost: e.target.value })} />
+            <TextInput label={t('mailbox.imapHost')} value={form.imapHost} onChange={(e) => setForm({ ...form, imapHost: e.target.value })} />
+            <TextInput label={t('mailbox.password')} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          </div>
+          <p className="text-xs text-content-muted">{t('mailbox.appPasswordHint')}</p>
+          {test.data && (
+            <p className={`text-xs ${test.data.smtp && test.data.imap ? 'text-green-400' : 'text-amber-400'}`}>
+              SMTP {test.data.smtp ? '✓' : '✕'} · IMAP {test.data.imap ? '✓' : '✕'}{test.data.error ? ` — ${test.data.error}` : ''}
+            </p>
+          )}
+          {save.isError && <FormError message={(save.error as Error).message} />}
+          <div className="flex gap-2 justify-end">
+            <button className={btnGhost} disabled={test.isPending} onClick={() => test.mutate()}>{test.isPending ? t('mailbox.testing') : t('mailbox.test')}</button>
+            <button className={btnPrimary} disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? t('common.saving') : t('mailbox.save')}</button>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

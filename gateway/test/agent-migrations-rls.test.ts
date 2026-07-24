@@ -32,12 +32,13 @@ beforeAll(async () => {
       SELECT coalesce(current_setting('request.jwt.claims', true), '{}')::jsonb $$;
     CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT gen_random_uuid() $$;
     CREATE TABLE tenants (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
+    CREATE TABLE users (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
     CREATE TABLE campaigns (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE);
     CREATE TABLE research_runs (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
     CREATE TABLE campaign_leads (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid);
     CREATE TABLE campaign_emails (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
   `);
-  for (const n of ['0044_agent_creator_foundation', '0045_agent_sequence_engine', '0046_agent_content_qa', '0047_agent_sending_replies', '0048_campaign_leads_email']) {
+  for (const n of ['0044_agent_creator_foundation', '0045_agent_sequence_engine', '0046_agent_content_qa', '0047_agent_sending_replies', '0048_campaign_leads_email', '0049_user_mailboxes']) {
     await db.exec(readFileSync(join(MIG, `${n}.sql`), 'utf8'));
   }
   tenantA = (await db.query<{ id: string }>(`INSERT INTO tenants DEFAULT VALUES RETURNING id`)).rows[0].id;

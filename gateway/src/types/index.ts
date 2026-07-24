@@ -444,12 +444,43 @@ export interface InboundReply {
   text: string;
 }
 
-// The pluggable sending vendor. The mock adapter satisfies this now; real
-// Instantly/Smartlead adapters drop in behind the same shape once keys exist.
+// Decrypted mailbox connection used by an SMTP/IMAP provider to send + poll.
+export interface MailboxCredentials {
+  fromEmail: string;
+  fromName: string | null;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  imapHost: string;
+  imapPort: number;
+  authUser: string;
+  password: string;
+}
+
+// Extra context a provider may need per send (e.g. which mailbox to send from).
+export interface SendContext {
+  mailbox?: MailboxCredentials;
+  // In-reply-to threading target so follow-up emails thread correctly.
+  inReplyTo?: string;
+}
+
+// Result of an IMAP poll: new replies + the highest UID processed (cursor).
+export interface PollResult {
+  replies: InboundReply[];
+  lastUid?: number;
+}
+
+// The pluggable sending provider. `replyMode` declares how replies arrive:
+// 'push' (vendor webhook → parseReplyWebhook) or 'poll' (IMAP → pollReplies).
+// The mock is push; the SMTP/IMAP adapter is poll; Instantly/Smartlead push.
 export interface SendingProvider {
   readonly name: string;
-  send(email: OutboundEmail): Promise<SendResult>;
-  parseReplyWebhook(payload: unknown): InboundReply;
+  readonly replyMode: 'push' | 'poll';
+  send(email: OutboundEmail, ctx?: SendContext): Promise<SendResult>;
+  // Present when replyMode === 'push'.
+  parseReplyWebhook?(payload: unknown): InboundReply;
+  // Present when replyMode === 'poll'.
+  pollReplies?(mailbox: MailboxCredentials, sinceUid?: number): Promise<PollResult>;
 }
 
 export type ReplyClassification =

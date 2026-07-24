@@ -18,7 +18,13 @@ export async function replyWebhookRoutes(fastify: FastifyInstance) {
       return reply.status(401).send({ error: { code: 'UNAUTHORIZED', message: 'Invalid webhook secret' } });
     }
 
-    const parsed = getSendingProvider().parseReplyWebhook(request.body);
+    const provider = getSendingProvider();
+    // Only push-mode providers ingest replies via webhook; poll-mode (SMTP/IMAP)
+    // pulls them on the scheduler instead.
+    if (provider.replyMode !== 'push' || !provider.parseReplyWebhook) {
+      return reply.status(400).send({ error: { code: 'WEBHOOK_NOT_APPLICABLE', message: 'Active sending provider does not use reply webhooks' } });
+    }
+    const parsed = provider.parseReplyWebhook(request.body);
     try {
       const outcome = await handleReply(parsed);
       return reply.send({ ok: true, ...outcome });

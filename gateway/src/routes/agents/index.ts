@@ -21,6 +21,7 @@ import { listActivity } from '../../services/activity-log.service.js';
 import { getSendingProvider } from '../../services/sending/index.js';
 import { generateSequence } from '../../services/step-content.service.js';
 import { getRecentResearchForCompany } from '../../services/research.service.js';
+import { getMailboxForAgent } from '../../services/mailbox.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import type { LeadSequenceState, SequenceEmail } from '../../types/index.js';
 
@@ -275,6 +276,8 @@ export async function agentRoutes(fastify: FastifyInstance) {
         const lead = await loadLead(state.leadId, request.tenant.id);
         return lead?.email ?? null;
       },
+      // The agent owner's connected mailbox (per-user SMTP/IMAP send).
+      resolveMailbox: () => getMailboxForAgent(id, request.tenant.id),
     };
 
     const agentsById = new Map([[id, agent]]);

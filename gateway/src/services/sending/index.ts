@@ -7,9 +7,11 @@ import { config } from '../../config.js';
 import { logger } from '../../lib/logger.js';
 import type { SendingProvider } from '../../types/index.js';
 import { mockSendingProvider } from './mock.adapter.js';
+import { smtpImapProvider } from './smtp-imap.adapter.js';
 
 const REGISTRY: Record<string, SendingProvider> = {
   mock: mockSendingProvider,
+  smtp: smtpImapProvider, // direct-mailbox: SMTP send + IMAP reply poll (per-user creds)
   // instantly: instantlySendingProvider,   // Phase 1.5+ (needs API key)
   // smartlead: smartleadSendingProvider,
 };

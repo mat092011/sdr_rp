@@ -30,6 +30,7 @@ import { apolloRoutes } from './routes/apollo/index.js';
 import { problemReportsRoutes } from './routes/problem-reports/index.js';
 import { agentRoutes } from './routes/agents/index.js';
 import { replyWebhookRoutes } from './routes/webhooks/replies.js';
+import { mailboxRoutes } from './routes/mailbox/index.js';
 
 const fastify = Fastify({
   logger: {
@@ -94,6 +95,7 @@ async function buildApp() {
   await fastify.register(apolloRoutes);
   await fastify.register(agentRoutes);
   await fastify.register(replyWebhookRoutes);
+  await fastify.register(mailboxRoutes);
 
   return fastify;
 }
