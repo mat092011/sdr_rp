@@ -43,6 +43,7 @@ const CampaignDetailPage = lazy(() => import('./features/campaigns/CampaignDetai
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const AgentsListPage = lazy(() => import('./features/agents/AgentsListPage').then(m => ({ default: m.AgentsListPage })));
 const AgentCreatorPage = lazy(() => import('./features/agents/AgentCreatorPage').then(m => ({ default: m.AgentCreatorPage })));
+const TeleprompterPage = lazy(() => import('./features/teleprompter/TeleprompterPage').then(m => ({ default: m.TeleprompterPage })));
 
 const RouteFallback = () => (
   <div className="flex items-center justify-center min-h-screen">
@@ -72,6 +73,7 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/dashboard', element: <DashboardPage /> },
   { path: '/agents', element: <AgentsListPage /> },
   { path: '/agents/:id', element: <AgentCreatorPage /> },
+  { path: '/teleprompter', element: <TeleprompterPage /> },
   { path: '/campaigns', element: <CampaignsPage /> },
   { path: '/campaigns/:id/chat', element: <CampaignChatPage /> },
   { path: '/campaigns/:id', element: <CampaignDetailPage /> },

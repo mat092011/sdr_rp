@@ -945,6 +945,55 @@ export interface MailboxInput {
   password: string;
 }
 
+// --- Teleprompter (Phase 2 live-call co-pilot) ---
+
+export type CueKind = 'objection' | 'answer' | 'question' | 'proof' | 'warning';
+export interface Cue { kind: CueKind; text: string; at?: string }
+export type TranscriptSpeaker = 'rep' | 'prospect';
+export interface TranscriptSegment { speaker: TranscriptSpeaker; text: string; at: string }
+export interface TeleprompterSession {
+  id: string;
+  source: 'browser' | 'dialer';
+  status: 'active' | 'ended';
+  transcript: TranscriptSegment[];
+  cues: Cue[];
+  startedAt: string;
+  endedAt: string | null;
+}
+export interface TransportInfo { source: 'browser' | 'dialer'; available: boolean; detail: string }
+
+export const teleprompterApi = {
+  transports: () => gatewayFetch<{ transports: TransportInfo[] }>('/ai/teleprompter/transports'),
+
+  start: (body: { agentId?: string; leadId?: string; researchRunId?: string; source?: 'browser' | 'dialer' }) =>
+    gatewayFetch<TeleprompterSession>('/ai/teleprompter/sessions', { method: 'POST', body: JSON.stringify(body) }),
+
+  segment: (id: string, speaker: TranscriptSpeaker, text: string) =>
+    gatewayFetch<{ cues: Cue[]; session: TeleprompterSession }>(`/ai/teleprompter/sessions/${id}/segment`, {
+      method: 'POST',
+      body: JSON.stringify({ speaker, text }),
+    }),
+
+  // Multipart audio chunk → transcribe + ingest. Raw fetch (FormData), like transcribe.
+  audio: async (id: string, blob: Blob, speaker: TranscriptSpeaker, language?: string) => {
+    const token = await getToken();
+    const fd = new FormData();
+    fd.append('speaker', speaker);
+    if (language) fd.append('language', language);
+    fd.append('file', blob, 'chunk.webm');
+    const res = await fetch(`${GATEWAY_URL}/ai/teleprompter/sessions/${id}/audio`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+    });
+    if (!res.ok) throw new GatewayError(res.status, 'TELEPROMPTER_AUDIO_ERROR', 'Audio ingest failed');
+    return res.json() as Promise<{ text: string; cues: Cue[]; session: TeleprompterSession }>;
+  },
+
+  end: (id: string) => gatewayFetch<{ ok: boolean }>(`/ai/teleprompter/sessions/${id}/end`, { method: 'POST' }),
+  get: (id: string) => gatewayFetch<TeleprompterSession>(`/ai/teleprompter/sessions/${id}`),
+};
+
 export const mailboxApi = {
   status: () => gatewayFetch<MailboxStatus>('/mailbox'),
   test: (input: MailboxInput) =>

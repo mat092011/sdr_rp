@@ -52,7 +52,8 @@
     "superAdmin": "Супер-адмін",
     "collapse": "Згорнути",
     "expand": "Розгорнути панель",
-    "collapseHint": "Згорнути панель"
+    "collapseHint": "Згорнути панель",
+    "teleprompter": "Телесуфлер"
   },
   "demoBanner": {
     "badge": "ДЕМО-РЕЖИМ",
