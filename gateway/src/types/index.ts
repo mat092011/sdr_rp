@@ -254,6 +254,8 @@ export type AgentActivityType =
   | 'lead_claim_blocked'
   | 'research_run'
   | 'email_sent'
+  | 'email_pending_review'
+  | 'call_ready'
   | 'reply_received'
   | 'reply_classified'
   | 'autonomy_changed'
@@ -337,6 +339,7 @@ export type LeadSequenceStatus =
   | 'waiting'
   | 'blocked_research'
   | 'paused_reply'
+  | 'paused_approval'
   | 'completed'
   | 'exited';
 
@@ -411,3 +414,52 @@ export interface ContentQaSample {
 // Default spot-check rate for QA sampling of auto-sent content.
 export const DEFAULT_QA_SAMPLE_RATE = 0.2;
 export const DEFAULT_QA_THRESHOLD = 3;
+
+// ── Agent Creator (Phase 1d) — sending + replies ──────────────────────────
+
+// One outbound email to send through the vendor. Recipient identity stays
+// vendor-side; the gateway references the lead, not a raw address.
+export interface OutboundEmail {
+  tenantId: string;
+  agentId: string;
+  leadId: string | null;
+  leadKey: string | null;
+  toEmail: string;
+  subject: string;
+  body: string;
+}
+
+export interface SendResult {
+  providerMessageId: string;
+  status: 'sent' | 'failed';
+  error?: string;
+}
+
+// Normalized inbound reply parsed from a vendor webhook. providerMessageId ties
+// it back to the outbound_messages row it answers.
+export interface InboundReply {
+  provider: string;
+  providerMessageId: string | null;
+  leadKey: string | null;
+  text: string;
+}
+
+// The pluggable sending vendor. The mock adapter satisfies this now; real
+// Instantly/Smartlead adapters drop in behind the same shape once keys exist.
+export interface SendingProvider {
+  readonly name: string;
+  send(email: OutboundEmail): Promise<SendResult>;
+  parseReplyWebhook(payload: unknown): InboundReply;
+}
+
+export type ReplyClassification =
+  | 'positive'
+  | 'objection'
+  | 'out_of_office'
+  | 'unsubscribe'
+  | 'unclear';
+
+// How a classified reply was handled by the router.
+export type ReplyHandling = 'escalated' | 'suppressed' | 'rescheduled' | 'ignored';
+
+export type OutboundStatus = 'pending_review' | 'approved' | 'sent' | 'failed' | 'suppressed';

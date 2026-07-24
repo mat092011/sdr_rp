@@ -271,6 +271,41 @@ export async function completeResearchStep(
   return advanceLead({ ...state, lastResearchRunId: researchRunId }, steps);
 }
 
+/**
+ * Pause a lead because a real conversational reply (positive/objection) came in.
+ * The sequence stops firing scripted touches for this lead until a human acts.
+ * The lock is NOT released — the lead is still owned by this agent.
+ */
+export async function pauseForReply(state: LeadSequenceState, reason: string): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from('lead_sequence_state')
+    .update({ status: 'paused_reply', pause_reason: reason, updated_at: new Date().toISOString() })
+    .eq('id', state.id);
+
+  if (error) {
+    logger.error({ err: error, stateId: state.id }, 'pauseForReply failed');
+    throw createAppError('SEQUENCE_PAUSE_FAILED', 'Could not pause lead', 500);
+  }
+}
+
+/** Push a lead's next run out by `days` (e.g. an out-of-office reply). */
+export async function reschedule(
+  state: LeadSequenceState,
+  days: number,
+  now: Date = new Date(),
+): Promise<void> {
+  const nextRunAt = new Date(now.getTime() + days * 86_400_000).toISOString();
+  const { error } = await supabaseAdmin
+    .from('lead_sequence_state')
+    .update({ status: 'waiting', next_run_at: nextRunAt, updated_at: now.toISOString() })
+    .eq('id', state.id);
+
+  if (error) {
+    logger.error({ err: error, stateId: state.id }, 'reschedule failed');
+    throw createAppError('SEQUENCE_RESCHEDULE_FAILED', 'Could not reschedule lead', 500);
+  }
+}
+
 /** Hard-stop a lead (unsubscribe / manual removal) and release its lock. */
 export async function exitLead(
   state: LeadSequenceState,
