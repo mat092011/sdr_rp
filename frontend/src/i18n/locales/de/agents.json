@@ -70,6 +70,7 @@
   },
   "steps": {
     "title": "Sequenzschritte",
+    "hint": "Schritte laufen von oben nach unten. Ein Verzweigungsschritt leitet je nach Interaktion des Leads zu einem bestimmten Schritt.",
     "empty": "Noch keine Schritte. Fügen Sie unten Schritte hinzu.",
     "days": "Tage",
     "humanRequired": "Mensch erforderlich",
@@ -80,6 +81,21 @@
       "call": "Anruf",
       "wait": "Warten",
       "branch": "Verzweigung"
+    },
+    "branch": {
+      "title": "Verzweigungsbedingungen",
+      "if": "Wenn",
+      "goTo": "gehe zu",
+      "end": "Sequenz beenden",
+      "default": "Andernfalls",
+      "addCondition": "Bedingung hinzufügen",
+      "signal": {
+        "opened": "Geöffnet",
+        "clicked": "Geklickt",
+        "replied": "Geantwortet",
+        "no_response": "Keine Antwort",
+        "unsubscribed": "Abgemeldet"
+      }
     }
   },
   "autonomy": {

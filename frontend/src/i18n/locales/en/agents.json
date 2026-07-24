@@ -70,6 +70,7 @@
   },
   "steps": {
     "title": "Sequence steps",
+    "hint": "Steps run top to bottom. A Branch step routes to a specific step based on how the lead engaged.",
     "empty": "No steps yet. Add steps below.",
     "days": "days",
     "humanRequired": "Human required",
@@ -80,6 +81,21 @@
       "call": "Call",
       "wait": "Wait",
       "branch": "Branch"
+    },
+    "branch": {
+      "title": "Branch conditions",
+      "if": "If",
+      "goTo": "go to",
+      "end": "End sequence",
+      "default": "Otherwise",
+      "addCondition": "Add condition",
+      "signal": {
+        "opened": "Opened",
+        "clicked": "Clicked",
+        "replied": "Replied",
+        "no_response": "No response",
+        "unsubscribed": "Unsubscribed"
+      }
     }
   },
   "autonomy": {

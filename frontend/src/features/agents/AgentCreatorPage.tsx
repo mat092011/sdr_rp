@@ -21,7 +21,7 @@ type WizardStep = (typeof WIZARD_STEPS)[number];
 
 const btn = 'px-3 py-1.5 rounded-lg text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed';
 const btnPrimary = `${btn} bg-brand-600 text-white hover:bg-brand-500`;
-const btnGhost = `${btn} bg-surface-raised text-content-secondary hover:text-content-primary ring-1 ring-white/10`;
+const btnGhost = `${btn} bg-surface-input text-content-secondary hover:text-content-primary border border-brand/15`;
 
 export function AgentCreatorPage() {
   const { t } = useTranslation('agents');
@@ -66,7 +66,7 @@ export function AgentCreatorPage() {
           <button
             key={s}
             onClick={() => setStep(s)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${s === step ? 'bg-brand-600 text-white' : 'bg-surface-raised text-content-secondary hover:text-content-primary ring-1 ring-white/10'}`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${s === step ? 'bg-brand-600 text-white' : 'bg-surface-input text-content-secondary hover:text-content-primary border border-brand/15'}`}
           >
             <span className="opacity-60 mr-1">{i + 1}</span>{t(`builder.steps.${s}`)}
           </button>
@@ -134,14 +134,14 @@ function IdentitySection({ id, name, goal, onSaved }: { id: string; name: string
       <div>
         <p className="text-sm font-medium text-content-secondary mb-1">{t('identity.goalLabel')}</p>
         <textarea
-          className="w-full rounded-lg bg-surface-raised ring-1 ring-white/10 p-2 text-sm text-content-primary"
+          className="w-full rounded-lg bg-surface-input border border-brand/15 p-2 text-sm text-content-primary"
           rows={3}
           value={draft}
           placeholder={t('identity.goalPlaceholder')}
           onChange={(e) => setDraft(e.target.value)}
         />
       </div>
-      <div className="rounded-lg bg-surface-raised ring-1 ring-white/10 p-3 flex items-center justify-between gap-3">
+      <div className="rounded-lg bg-surface-input border border-brand/15 p-3 flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-content-primary">{t('identity.workWithAi')}</p>
           <p className="text-xs text-content-muted">{t('identity.workWithAiHint')}</p>
@@ -228,7 +228,7 @@ function EnrollLeadsSection({ id, onEnrolled }: { id: string; onEnrolled: () => 
           {leads.map((lead) => {
             const r = results[lead.id];
             return (
-              <li key={lead.id} className="flex items-center gap-2 p-2 rounded-lg bg-surface-raised ring-1 ring-white/10">
+              <li key={lead.id} className="flex items-center gap-2 p-2 rounded-lg bg-surface-input border border-brand/15">
                 <div className="min-w-0">
                   <p className="text-sm text-content-primary truncate">{lead.fullName ?? '—'}</p>
                   <p className="text-xs text-content-muted truncate">{[lead.title, lead.company].filter(Boolean).join(' · ')}</p>
@@ -313,7 +313,7 @@ function TopicEditor({ label, hint, topics, onChange }: { label: string; hint: s
       <p className="text-xs text-content-muted mb-2">{hint}</p>
       <div className="flex flex-wrap gap-2 mb-2">
         {topics.map((topic) => (
-          <span key={topic} className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-surface-raised ring-1 ring-white/10">
+          <span key={topic} className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-surface-input border border-brand/15">
             {topic}
             <button className="text-content-muted hover:text-red-400" onClick={() => onChange(topics.filter((x) => x !== topic))}>×</button>
           </span>
@@ -324,6 +324,60 @@ function TopicEditor({ label, hint, topics, onChange }: { label: string; hint: s
         <TextInput value={draft} placeholder={t('config.topicPlaceholder')} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
         <button className={btnGhost} onClick={add}>{t('common.add')}</button>
       </div>
+    </div>
+  );
+}
+
+// ── Branch condition editor (maps a branch step to targets per signal) ──────
+const SIGNALS = ['opened', 'clicked', 'replied', 'no_response', 'unsubscribed'] as const;
+
+interface BranchCondition { signal: string; targetStepOrder: number }
+
+// Branch targets are stored as targetStepOrder = (1-based position) * 10, which
+// matches how StepsSection renumbers steps on save. 0 = end the sequence.
+function BranchEditor({ row, stepLabels, onChange }: {
+  row: AgentStepInput;
+  stepLabels: string[];
+  onChange: (patch: Record<string, unknown>) => void;
+}) {
+  const { t } = useTranslation('agents');
+  const conditions = (row.config?.conditions as BranchCondition[] | undefined) ?? [];
+  const defaultTarget = (row.config?.defaultTargetStepOrder as number | undefined) ?? 0;
+
+  const setConditions = (next: BranchCondition[]) => onChange({ conditions: next });
+  const addCondition = () => setConditions([...conditions, { signal: 'replied', targetStepOrder: 0 }]);
+  const updateCondition = (idx: number, patch: Partial<BranchCondition>) =>
+    setConditions(conditions.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
+  const removeCondition = (idx: number) => setConditions(conditions.filter((_, i) => i !== idx));
+
+  const TargetSelect = ({ value, onChange: onSel }: { value: number; onChange: (v: number) => void }) => (
+    <Select className="!w-40" value={String(value)} onChange={(e) => onSel(Number(e.target.value))}>
+      <option value="0">{t('steps.branch.end')}</option>
+      {stepLabels.map((label, i) => (
+        <option key={i} value={(i + 1) * 10}>{label}</option>
+      ))}
+    </Select>
+  );
+
+  return (
+    <div className="border-t border-brand/15 p-3 space-y-2">
+      <p className="text-xs font-medium text-content-secondary">{t('steps.branch.title')}</p>
+      {conditions.map((c, idx) => (
+        <div key={idx} className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-content-muted">{t('steps.branch.if')}</span>
+          <Select className="!w-40" value={c.signal} onChange={(e) => updateCondition(idx, { signal: e.target.value })}>
+            {SIGNALS.map((s) => <option key={s} value={s}>{t(`steps.branch.signal.${s}`)}</option>)}
+          </Select>
+          <span className="text-xs text-content-muted">{t('steps.branch.goTo')}</span>
+          <TargetSelect value={c.targetStepOrder} onChange={(v) => updateCondition(idx, { targetStepOrder: v })} />
+          <button className={btnGhost} onClick={() => removeCondition(idx)}>×</button>
+        </div>
+      ))}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs text-content-muted">{t('steps.branch.default')}</span>
+        <TargetSelect value={defaultTarget} onChange={(v) => onChange({ defaultTargetStepOrder: v })} />
+      </div>
+      <button className={btnGhost} onClick={addCondition}>+ {t('steps.branch.addCondition')}</button>
     </div>
   );
 }
@@ -356,30 +410,45 @@ function StepsSection({ id, steps, loading, onSaved }: { id: string; steps: Agen
     copy[i] = { ...copy[i], config: { ...copy[i].config, [key]: value } };
     setRows(copy);
   };
+  // Merge a partial object into a step's config (used by the branch editor).
+  const patchConfig = (i: number, patch: Record<string, unknown>) => {
+    const copy = [...rows];
+    copy[i] = { ...copy[i], config: { ...copy[i].config, ...patch } };
+    setRows(copy);
+  };
+
+  // Labels for the branch target dropdowns: 1-based position + step type.
+  const stepLabels = rows.map((r, i) => `${i + 1}. ${t(`steps.type.${r.stepType}`)}`);
 
   if (loading) return <Card className="p-5"><Spinner /></Card>;
 
   return (
     <Card className="p-5 space-y-3">
       <h2 className="font-semibold text-content-primary">{t('steps.title')}</h2>
+      <p className="text-xs text-content-muted">{t('steps.hint')}</p>
       {rows.length === 0 && <p className="text-xs text-content-muted">{t('steps.empty')}</p>}
       <ol className="space-y-2">
         {rows.map((r, i) => (
-          <li key={i} className="flex items-center gap-2 p-2 rounded-lg bg-surface-raised ring-1 ring-white/10">
-            <span className="text-xs text-content-muted w-5 text-center">{i + 1}</span>
-            <Badge>{t(`steps.type.${r.stepType}`)}</Badge>
-            {r.stepType === 'email' && (
-              <TextInput type="number" min={1} max={5} className="!w-20" value={(r.config?.emailNumber as number) ?? 1} onChange={(e) => setConfig(i, 'emailNumber', Number(e.target.value))} placeholder="#" />
-            )}
-            {r.stepType === 'wait' && (
-              <TextInput type="number" min={0} className="!w-24" value={(r.config?.delayDays as number) ?? 0} onChange={(e) => setConfig(i, 'delayDays', Number(e.target.value))} placeholder={t('steps.days')} />
-            )}
-            {r.stepType === 'call' && <span className="text-xs text-content-muted">{t('steps.humanRequired')}</span>}
-            <div className="ml-auto flex items-center gap-1">
-              <button className={btnGhost} onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
-              <button className={btnGhost} onClick={() => move(i, 1)} disabled={i === rows.length - 1}>↓</button>
-              <button className={btnGhost} onClick={() => removeRow(i)}>×</button>
+          <li key={i} className="rounded-lg bg-surface-input border border-brand/15">
+            <div className="flex items-center gap-2 p-2">
+              <span className="text-xs font-semibold text-content-muted w-5 text-center">{i + 1}</span>
+              <Badge>{t(`steps.type.${r.stepType}`)}</Badge>
+              {r.stepType === 'email' && (
+                <TextInput type="number" min={1} max={5} className="!w-20" value={(r.config?.emailNumber as number) ?? 1} onChange={(e) => setConfig(i, 'emailNumber', Number(e.target.value))} placeholder="#" />
+              )}
+              {r.stepType === 'wait' && (
+                <TextInput type="number" min={0} className="!w-24" value={(r.config?.delayDays as number) ?? 0} onChange={(e) => setConfig(i, 'delayDays', Number(e.target.value))} placeholder={t('steps.days')} />
+              )}
+              {r.stepType === 'call' && <span className="text-xs text-content-muted">{t('steps.humanRequired')}</span>}
+              <div className="ml-auto flex items-center gap-1">
+                <button className={btnGhost} onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
+                <button className={btnGhost} onClick={() => move(i, 1)} disabled={i === rows.length - 1}>↓</button>
+                <button className={btnGhost} onClick={() => removeRow(i)}>×</button>
+              </div>
             </div>
+            {r.stepType === 'branch' && (
+              <BranchEditor row={r} stepLabels={stepLabels} onChange={(patch) => patchConfig(i, patch)} />
+            )}
           </li>
         ))}
       </ol>
@@ -523,7 +592,7 @@ function ApprovalsSection({ id, approvals, onChanged }: {
         <p className="text-xs text-content-muted">{t('approvals.empty')}</p>
       ) : (
         approvals.map((m) => (
-          <div key={m.id} className="p-3 rounded-lg bg-surface-raised ring-1 ring-white/10 space-y-2">
+          <div key={m.id} className="p-3 rounded-lg bg-surface-input border border-brand/15 space-y-2">
             {m.reviewReason && <Badge>{m.reviewReason}</Badge>}
             {m.subject && <p className="text-sm font-medium text-content-primary">{m.subject}</p>}
             <p className="text-xs text-content-secondary whitespace-pre-wrap line-clamp-4">{m.body}</p>
