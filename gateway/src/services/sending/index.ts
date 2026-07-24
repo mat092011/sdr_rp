@@ -3,6 +3,7 @@
 // system runs end-to-end without vendor credentials. Real adapters register
 // here once their keys are wired.
 
+import { config } from '../../config.js';
 import { logger } from '../../lib/logger.js';
 import type { SendingProvider } from '../../types/index.js';
 import { mockSendingProvider } from './mock.adapter.js';
@@ -17,7 +18,7 @@ let cached: SendingProvider | null = null;
 
 export function getSendingProvider(): SendingProvider {
   if (cached) return cached;
-  const name = process.env.SENDING_PROVIDER ?? 'mock';
+  const name = config.SENDING_PROVIDER;
   const provider = REGISTRY[name];
   if (!provider) {
     logger.warn({ requested: name, available: Object.keys(REGISTRY) }, 'unknown SENDING_PROVIDER; falling back to mock');

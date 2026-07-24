@@ -37,6 +37,10 @@ const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   CORS_ORIGIN: z.string().min(1),
   FRONTEND_URL: z.string().min(1),
+  // Agent Creator sending vendor + webhook auth. Optional: unset = mock vendor,
+  // and the reply webhook is disabled (fail-closed) until a secret is set.
+  SENDING_PROVIDER: z.string().default('mock'),
+  AGENT_WEBHOOK_SECRET: z.string().optional(),
 });
 
 // Legacy env names (pre provider-neutral rework) still documented in CLAUDE.md
