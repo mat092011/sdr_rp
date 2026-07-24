@@ -37,8 +37,17 @@ beforeAll(async () => {
     CREATE TABLE research_runs (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
     CREATE TABLE campaign_leads (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid);
     CREATE TABLE campaign_emails (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
+    -- ai_prompts stub: 0050 seeds a teleprompter prompt via ON CONFLICT(prompt_key).
+    CREATE TABLE ai_prompts (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      category text NOT NULL,
+      prompt_key text NOT NULL UNIQUE,
+      prompt_text text NOT NULL,
+      description text,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
   `);
-  for (const n of ['0044_agent_creator_foundation', '0045_agent_sequence_engine', '0046_agent_content_qa', '0047_agent_sending_replies', '0048_campaign_leads_email', '0049_user_mailboxes']) {
+  for (const n of ['0044_agent_creator_foundation', '0045_agent_sequence_engine', '0046_agent_content_qa', '0047_agent_sending_replies', '0048_campaign_leads_email', '0049_user_mailboxes', '0050_teleprompter']) {
     await db.exec(readFileSync(join(MIG, `${n}.sql`), 'utf8'));
   }
   tenantA = (await db.query<{ id: string }>(`INSERT INTO tenants DEFAULT VALUES RETURNING id`)).rows[0].id;

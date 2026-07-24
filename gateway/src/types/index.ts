@@ -494,3 +494,47 @@ export type ReplyClassification =
 export type ReplyHandling = 'escalated' | 'suppressed' | 'rescheduled' | 'ignored';
 
 export type OutboundStatus = 'pending_review' | 'approved' | 'sent' | 'failed' | 'suppressed';
+
+// ── Phase 2 — Live-Call Teleprompter ──────────────────────────────────────
+
+export type TeleprompterSource = 'browser' | 'dialer';
+export type TeleprompterStatus = 'active' | 'ended';
+export type TranscriptSpeaker = 'rep' | 'prospect';
+
+export interface TranscriptSegment {
+  speaker: TranscriptSpeaker;
+  text: string;
+  at: string; // ISO timestamp
+}
+
+export type CueKind = 'objection' | 'answer' | 'question' | 'proof' | 'warning';
+
+export interface Cue {
+  kind: CueKind;
+  text: string;
+  at?: string;
+}
+
+export interface TeleprompterSession {
+  id: string;
+  tenantId: string;
+  userId: string;
+  agentId: string | null;
+  leadId: string | null;
+  researchRunId: string | null;
+  source: TeleprompterSource;
+  status: TeleprompterStatus;
+  transcript: TranscriptSegment[];
+  cues: Cue[];
+  startedAt: string;
+  endedAt: string | null;
+  updatedAt: string;
+}
+
+// Research context the cue engine grounds cues in.
+export interface CueContext {
+  company?: string | null;
+  overview?: string | null;
+  outreachAngle?: string | null;
+  signals?: { summary: string; relevance?: string }[];
+}

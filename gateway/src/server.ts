@@ -31,6 +31,7 @@ import { problemReportsRoutes } from './routes/problem-reports/index.js';
 import { agentRoutes } from './routes/agents/index.js';
 import { replyWebhookRoutes } from './routes/webhooks/replies.js';
 import { mailboxRoutes } from './routes/mailbox/index.js';
+import { teleprompterRoutes } from './routes/ai/teleprompter.js';
 import { startAgentScheduler } from './services/agent-scheduler.service.js';
 
 const fastify = Fastify({
@@ -97,6 +98,7 @@ async function buildApp() {
   await fastify.register(agentRoutes);
   await fastify.register(replyWebhookRoutes);
   await fastify.register(mailboxRoutes);
+  await fastify.register(teleprompterRoutes);
 
   return fastify;
 }
