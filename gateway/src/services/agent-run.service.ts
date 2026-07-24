@@ -7,7 +7,10 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { getSendingProvider } from './sending/index.js';
 import { generateSequence } from './step-content.service.js';
 import { getRecentResearchForCompany } from './research.service.js';
+import { generateResearch } from './research-generate.service.js';
 import { getMailboxForAgent } from './mailbox.service.js';
+import { getCampaign } from './campaign.service.js';
+import { logger } from '../lib/logger.js';
 import type { ExecutorDeps } from './sequence-executor.service.js';
 import type { SequenceEmail, TenantContext } from '../types/index.js';
 
@@ -34,13 +37,29 @@ export function buildExecutorDeps(tenant: TenantContext, userId: string, agentId
   const tenantId = tenant.id;
   return {
     provider: getSendingProvider(),
-    // Reuse recent research (fresh generation is wired when the research route
-    // logic is extracted — see plan increment 4a).
+    // Single-run research: reuse a recent run for the company if one exists,
+    // else generate fresh (web-grounded, SSRF-verified) and persist it. Grounded
+    // in the agent's campaign context so signals are relevant to what's sold.
     runResearch: async (state) => {
       const lead = await loadLead(state.leadId, tenantId);
       if (!lead?.company) return null;
-      const recent = await getRecentResearchForCompany(tenantId, userId, lead.company, null, RESEARCH_REUSE_DAYS);
-      return recent?.id ?? null;
+      const recent = await getRecentResearchForCompany(tenantId, userId, lead.company, agentId, RESEARCH_REUSE_DAYS);
+      if (recent) return recent.id;
+      try {
+        const campaign = await getCampaign(agentId, tenantId, userId);
+        const out = await generateResearch({
+          tenantId,
+          userId,
+          company: lead.company,
+          prospectName: lead.full_name,
+          campaignId: agentId,
+          campaignCtx: campaign?.context ?? null,
+        });
+        return out?.runId ?? null;
+      } catch (err) {
+        logger.error({ err, agentId, company: lead.company }, 'executor fresh research failed');
+        return null;
+      }
     },
     generateEmails: async (state): Promise<SequenceEmail[]> => {
       const lead = await loadLead(state.leadId, tenantId);
