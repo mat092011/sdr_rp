@@ -3,7 +3,19 @@
     "title": "Agents",
     "subtitle": "Configure agents that research, write, and send on your behalf.",
     "emptyTitle": "No agents yet",
-    "emptyDescription": "Create a campaign to get started — every campaign is an agent."
+    "emptyDescription": "Create your first agent to get started.",
+    "createCta": "Create an Agentic Campaign",
+    "createModal": {
+      "title": "Create an Agentic Campaign",
+      "subtitle": "Give your agent a name and goal. You'll configure the rest in the builder.",
+      "nameLabel": "Agent name",
+      "namePlaceholder": "e.g. Q3 outbound — SaaS founders",
+      "goalLabel": "Goal (optional)",
+      "goalPlaceholder": "What should this agent achieve?",
+      "submit": "Create agent",
+      "creating": "Creating…",
+      "cancel": "Cancel"
+    }
   },
   "detail": {
     "title": "Agent",

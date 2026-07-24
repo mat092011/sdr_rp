@@ -3,7 +3,19 @@
     "title": "Agenten",
     "subtitle": "Konfigurieren Sie Agenten, die in Ihrem Namen recherchieren, schreiben und senden.",
     "emptyTitle": "Noch keine Agenten",
-    "emptyDescription": "Erstellen Sie eine Kampagne, um zu beginnen — jede Kampagne ist ein Agent."
+    "emptyDescription": "Erstellen Sie Ihren ersten Agenten, um zu beginnen.",
+    "createCta": "Agentische Kampagne erstellen",
+    "createModal": {
+      "title": "Agentische Kampagne erstellen",
+      "subtitle": "Geben Sie Ihrem Agenten einen Namen und ein Ziel. Den Rest konfigurieren Sie im Builder.",
+      "nameLabel": "Agentenname",
+      "namePlaceholder": "z. B. Q3-Outbound — SaaS-Gründer",
+      "goalLabel": "Ziel (optional)",
+      "goalPlaceholder": "Was soll dieser Agent erreichen?",
+      "submit": "Agent erstellen",
+      "creating": "Wird erstellt…",
+      "cancel": "Abbrechen"
+    }
   },
   "detail": {
     "title": "Agent",
