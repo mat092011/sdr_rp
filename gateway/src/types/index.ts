@@ -354,3 +354,60 @@ export interface LeadSequenceState {
   createdAt: string;
   updatedAt: string;
 }
+
+// ── Agent Creator (Phase 1c) — safety + autonomy ──────────────────────────
+
+// Content routed for sending. Kept minimal so the gate is reusable across
+// email drafts and (later) reply responses.
+export interface SendableContent {
+  subject?: string;
+  body: string;
+}
+
+// Result of the cannotDo pre-send gate. mustReview forces human review
+// regardless of the agent's send_autonomy when a forbidden topic is matched.
+export interface PreSendDecision {
+  mustReview: boolean;
+  matchedTopics: string[];
+  // 'clean' = nothing matched; 'blocked' = a cannotDo topic matched.
+  verdict: 'clean' | 'blocked';
+}
+
+// Pluggable classifier. The default is a conservative heuristic; the
+// sandbox-validated classifier is dropped in behind this same shape later
+// without touching the enforcement hook.
+export interface CannotDoClassifier {
+  // Returns the cannotDo topics the content appears to touch.
+  match(content: SendableContent, topics: string[]): string[];
+}
+
+// Aggregated stats an agent's graduation criteria are evaluated against.
+export interface AgentStats {
+  sendCount: number;
+  positiveReplyRate: number; // 0..1
+  daysActive: number;
+}
+
+export interface GraduationEvaluation {
+  eligible: boolean;
+  // Per-criterion pass/fail, only for criteria the customer actually set.
+  checks: Array<{ criterion: keyof GraduationCriteria; required: number; actual: number; met: boolean }>;
+}
+
+export interface ContentQaSample {
+  id: string;
+  tenantId: string;
+  agentId: string;
+  emailId: string | null;
+  leadKey: string | null;
+  score: number | null;
+  threshold: number;
+  flagged: boolean;
+  notes: string | null;
+  sampledAt: string;
+  scoredAt: string | null;
+}
+
+// Default spot-check rate for QA sampling of auto-sent content.
+export const DEFAULT_QA_SAMPLE_RATE = 0.2;
+export const DEFAULT_QA_THRESHOLD = 3;
