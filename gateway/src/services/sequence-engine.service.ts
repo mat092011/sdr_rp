@@ -10,6 +10,7 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { logger } from '../lib/logger.js';
 import { claimLead, releaseLead } from './lead-ledger.service.js';
 import { logActivity } from './activity-log.service.js';
+import { isSuppressed } from './compliance.service.js';
 import { createAppError, DEFAULT_LEAD_COOLDOWN_DAYS } from '../types/index.js';
 import type {
   BranchStepConfig,
@@ -128,6 +129,12 @@ export async function startLeadInSequence(params: {
   leadKey: string;
 }): Promise<LeadSequenceState | null> {
   const { tenantId, agentId, leadId, leadKey } = params;
+
+  // Compliance: a suppressed (opted-out) person can never be enrolled.
+  if (await isSuppressed(tenantId, leadKey)) {
+    await logActivity({ tenantId, agentId, leadId, leadKey, activityType: 'lead_claim_blocked', payload: { reason: 'suppressed' } });
+    return null;
+  }
 
   const lock = await claimLead(tenantId, agentId, leadKey);
   if (!lock) {

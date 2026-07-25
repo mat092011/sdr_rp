@@ -60,6 +60,16 @@ export const smtpImapProvider: SendingProvider = {
         text: email.body,
         messageId,
         ...(ctx?.inReplyTo ? { inReplyTo: ctx.inReplyTo, references: ctx.inReplyTo } : {}),
+        // RFC 8058 one-click unsubscribe — required for compliant bulk-ish sending
+        // and a strong deliverability signal.
+        ...(ctx?.unsubscribeUrl
+          ? {
+              headers: {
+                'List-Unsubscribe': `<${ctx.unsubscribeUrl}>`,
+                'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+              },
+            }
+          : {}),
       });
       // We control the Message-ID, so return it as the provider id for reply
       // matching (strip the angle brackets for storage consistency).

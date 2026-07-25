@@ -462,6 +462,8 @@ export interface SendContext {
   mailbox?: MailboxCredentials;
   // In-reply-to threading target so follow-up emails thread correctly.
   inReplyTo?: string;
+  // One-click unsubscribe URL → List-Unsubscribe headers (deliverability + compliance).
+  unsubscribeUrl?: string;
 }
 
 // Result of an IMAP poll: new replies + the highest UID processed (cursor).

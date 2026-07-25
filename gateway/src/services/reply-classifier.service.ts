@@ -15,6 +15,7 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { logger } from '../lib/logger.js';
 import { logActivity } from './activity-log.service.js';
 import { pauseForReply, reschedule, exitLead } from './sequence-engine.service.js';
+import { suppress } from './compliance.service.js';
 import type {
   InboundReply,
   LeadSequenceState,
@@ -123,6 +124,12 @@ export async function handleReply(reply: InboundReply): Promise<{ classification
       .eq('lead_id', outbound.lead_id)
       .maybeSingle();
     state = data ? mapStateRow(data as Record<string, unknown>) : null;
+  }
+
+  // Compliance: an unsubscribe reply suppresses the person permanently, even if
+  // we can't resolve their live sequence state.
+  if (classification === 'unsubscribe' && tenantId && leadKey) {
+    await suppress(tenantId, leadKey, 'reply_unsubscribe');
   }
 
   if (state) {

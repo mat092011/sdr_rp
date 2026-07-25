@@ -52,7 +52,13 @@ export async function tickSends(): Promise<number> {
       const owner = await agentOwner(agentId, tenantId);
       if (!owner) continue;
 
-      const agent: ExecutorAgent = { id: agentId, tenantId, sendAutonomy: cfg.sendAutonomy, cannotDo: cfg.cannotDo };
+      const agent: ExecutorAgent = {
+        id: agentId,
+        tenantId,
+        sendAutonomy: cfg.sendAutonomy,
+        cannotDo: cfg.cannotDo,
+        mailingAddress: (tenant.settings as { mailingAddress?: string } | null)?.mailingAddress ?? null,
+      };
       const steps = await getSteps(tenantId, agentId);
       const deps = buildExecutorDeps(tenant, owner, agentId);
       executed += await runDueLeads(tenantId, new Map([[agentId, agent]]), new Map([[agentId, steps]]), deps);

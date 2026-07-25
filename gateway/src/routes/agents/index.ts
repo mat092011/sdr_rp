@@ -15,6 +15,7 @@ import { buildExecutorDeps } from '../../services/agent-run.service.js';
 import { switchToAuto, switchToApprovalRequired, evaluateGraduation } from '../../services/autonomy.service.js';
 import { listActivity } from '../../services/activity-log.service.js';
 import { getSendingProvider } from '../../services/sending/index.js';
+import { isSuppressed, buildUnsubToken, unsubscribeUrl, appendComplianceFooter } from '../../services/compliance.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
 import type { LeadSequenceState } from '../../types/index.js';
 
@@ -173,16 +174,30 @@ export async function agentRoutes(fastify: FastifyInstance) {
     await assertAgent(id, request.tenant.id, request.user.id);
     const msg = await loadPendingMessage(messageId, id, request.tenant.id);
 
+    // Compliance: don't send to a suppressed person even if it was queued.
+    if (msg.lead_key && (await isSuppressed(request.tenant.id, msg.lead_key))) {
+      await supabaseAdmin.from('outbound_messages').update({ status: 'suppressed' }).eq('id', messageId).eq('tenant_id', request.tenant.id);
+      return reply.send({ status: 'suppressed' });
+    }
+
+    // Attach the compliance footer + one-click unsubscribe at send time.
+    const unsubUrl = msg.lead_key ? unsubscribeUrl(buildUnsubToken(request.tenant.id, msg.lead_key)) : null;
+    const mailingAddress = (request.tenant.settings as { mailingAddress?: string } | null)?.mailingAddress ?? null;
+    const body = appendComplianceFooter(msg.body, { unsubUrl, mailingAddress });
+
     const provider = getSendingProvider();
-    const result = await provider.send({
-      tenantId: request.tenant.id,
-      agentId: id,
-      leadId: msg.lead_id,
-      leadKey: msg.lead_key,
-      toEmail: '',
-      subject: msg.subject ?? '',
-      body: msg.body,
-    });
+    const result = await provider.send(
+      {
+        tenantId: request.tenant.id,
+        agentId: id,
+        leadId: msg.lead_id,
+        leadKey: msg.lead_key,
+        toEmail: '',
+        subject: msg.subject ?? '',
+        body,
+      },
+      { unsubscribeUrl: unsubUrl ?? undefined },
+    );
 
     await supabaseAdmin
       .from('outbound_messages')
@@ -231,6 +246,7 @@ export async function agentRoutes(fastify: FastifyInstance) {
       tenantId: request.tenant.id,
       sendAutonomy: cfg.sendAutonomy,
       cannotDo: cfg.cannotDo,
+      mailingAddress: (request.tenant.settings as { mailingAddress?: string } | null)?.mailingAddress ?? null,
     };
     const steps = await getSteps(request.tenant.id, id);
     const deps = buildExecutorDeps(request.tenant, request.user.id, id);

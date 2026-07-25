@@ -37,6 +37,11 @@ const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   CORS_ORIGIN: z.string().min(1),
   FRONTEND_URL: z.string().min(1),
+  // Public base URL of THIS gateway (e.g. https://api-staging.neurobound.tech),
+  // used to build one-click unsubscribe links in outbound email footers. When
+  // unset, emails still carry a reply-to-unsubscribe instruction (which the
+  // reply classifier honours) — just no clickable link / List-Unsubscribe URL.
+  PUBLIC_API_URL: z.string().url().optional(),
   // Agent Creator sending vendor + webhook auth. Optional: unset = mock vendor,
   // and the reply webhook is disabled (fail-closed) until a secret is set.
   SENDING_PROVIDER: z.string().default('mock'),

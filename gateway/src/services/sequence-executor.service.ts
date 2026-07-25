@@ -22,7 +22,9 @@ import {
   completeResearchStep,
   resolveNextStep,
   evaluateBranch,
+  exitLead,
 } from './sequence-engine.service.js';
+import { isSuppressed, buildUnsubToken, unsubscribeUrl, appendComplianceFooter } from './compliance.service.js';
 import type {
   EngagementSignal,
   LeadSequenceState,
@@ -107,6 +109,8 @@ export interface ExecutorAgent {
   tenantId: string;
   sendAutonomy: string;
   cannotDo: unknown;
+  // Sender's postal address for the CAN-SPAM footer (from tenant settings).
+  mailingAddress?: string | null;
 }
 
 export interface ExecutorDeps {
@@ -176,6 +180,13 @@ export async function executeStep(
 
   // Email: generate → gate → send or hold for review.
   if (step.stepType === 'email') {
+    // Compliance: never contact a suppressed (opted-out) person — exit them.
+    if (await isSuppressed(agent.tenantId, state.leadKey)) {
+      await logActivity({ tenantId: agent.tenantId, agentId: agent.id, leadKey: state.leadKey, activityType: 'email_sent', payload: { skipped: 'suppressed' } });
+      await exitLead(state, 'suppressed');
+      return { ...state, status: 'exited' };
+    }
+
     const emails = await deps.generateEmails(state);
     const email = selectEmail(emails, step);
     if (!email) {
@@ -215,9 +226,11 @@ export async function executeStep(
       return { ...state, status: 'paused_approval', pauseReason: action.reason };
     }
 
-    // action.kind === 'send'
+    // action.kind === 'send' — attach the compliance footer + one-click unsubscribe.
     const toEmail = (await deps.resolveRecipient(state)) ?? '';
     const mailbox = deps.resolveMailbox ? (await deps.resolveMailbox()) ?? undefined : undefined;
+    const unsubUrl = unsubscribeUrl(buildUnsubToken(agent.tenantId, state.leadKey));
+    const body = appendComplianceFooter(email.body, { unsubUrl, mailingAddress: agent.mailingAddress });
     const result = await provider.send(
       {
         tenantId: agent.tenantId,
@@ -226,9 +239,9 @@ export async function executeStep(
         leadKey: state.leadKey,
         toEmail,
         subject: email.subject,
-        body: email.body,
+        body,
       },
-      { mailbox },
+      { mailbox, unsubscribeUrl: unsubUrl ?? undefined },
     );
 
     await supabaseAdmin.from('outbound_messages').insert({
@@ -239,7 +252,7 @@ export async function executeStep(
       step_order: step.stepOrder,
       email_number: email.email,
       subject: email.subject,
-      body: email.body,
+      body,
       status: result.status === 'sent' ? 'sent' : 'failed',
       provider: provider.name,
       provider_message_id: result.providerMessageId,

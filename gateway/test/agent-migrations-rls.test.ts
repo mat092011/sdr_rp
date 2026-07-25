@@ -47,7 +47,7 @@ beforeAll(async () => {
       updated_at timestamptz NOT NULL DEFAULT now()
     );
   `);
-  for (const n of ['0044_agent_creator_foundation', '0045_agent_sequence_engine', '0046_agent_content_qa', '0047_agent_sending_replies', '0048_campaign_leads_email', '0049_user_mailboxes', '0050_teleprompter']) {
+  for (const n of ['0044_agent_creator_foundation', '0045_agent_sequence_engine', '0046_agent_content_qa', '0047_agent_sending_replies', '0048_campaign_leads_email', '0049_user_mailboxes', '0050_teleprompter', '0051_suppressions']) {
     await db.exec(readFileSync(join(MIG, `${n}.sql`), 'utf8'));
   }
   tenantA = (await db.query<{ id: string }>(`INSERT INTO tenants DEFAULT VALUES RETURNING id`)).rows[0].id;
