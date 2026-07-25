@@ -385,6 +385,7 @@ function BranchEditor({ row, stepLabels, onChange }: {
 // ── Step 4: Sequence builder ────────────────────────────────────────────────
 function StepsSection({ id, steps, loading, onSaved }: { id: string; steps: AgentStep[]; loading: boolean; onSaved: () => void }) {
   const { t } = useTranslation('agents');
+  const navigate = useNavigate();
   const [rows, setRows] = useState<AgentStepInput[]>([]);
 
   useEffect(() => {
@@ -439,7 +440,18 @@ function StepsSection({ id, steps, loading, onSaved }: { id: string; steps: Agen
               {r.stepType === 'wait' && (
                 <TextInput type="number" min={0} className="!w-24" value={(r.config?.delayDays as number) ?? 0} onChange={(e) => setConfig(i, 'delayDays', Number(e.target.value))} placeholder={t('steps.days')} />
               )}
-              {r.stepType === 'call' && <span className="text-xs text-content-muted">{t('steps.humanRequired')}</span>}
+              {r.stepType === 'call' && (
+              <>
+                <span className="text-xs text-content-muted">{t('steps.humanRequired')}</span>
+                <button
+                  className={`${btnGhost} !py-1`}
+                  onClick={() => navigate(`/teleprompter?agentId=${id}`)}
+                  title={t('steps.openTeleprompterHint')}
+                >
+                  {t('steps.openTeleprompter')}
+                </button>
+              </>
+            )}
               <div className="ml-auto flex items-center gap-1">
                 <button className={btnGhost} onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
                 <button className={btnGhost} onClick={() => move(i, 1)} disabled={i === rows.length - 1}>↓</button>

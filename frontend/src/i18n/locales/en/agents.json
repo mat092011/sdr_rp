@@ -108,7 +108,9 @@
         "no_response": "No response",
         "unsubscribed": "Unsubscribed"
       }
-    }
+    },
+    "openTeleprompter": "Open teleprompter",
+    "openTeleprompterHint": "Launch the live-call teleprompter for this agent"
   },
   "autonomy": {
     "title": "Send autonomy",

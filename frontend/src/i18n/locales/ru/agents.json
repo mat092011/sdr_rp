@@ -108,7 +108,9 @@
         "no_response": "Нет ответа",
         "unsubscribed": "Отписка"
       }
-    }
+    },
+    "openTeleprompter": "Открыть телесуфлёр",
+    "openTeleprompterHint": "Запустить телесуфлёр для живого звонка этого агента"
   },
   "autonomy": {
     "title": "Автономия отправки",

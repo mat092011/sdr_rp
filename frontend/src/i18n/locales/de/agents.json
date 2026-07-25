@@ -108,7 +108,9 @@
         "no_response": "Keine Antwort",
         "unsubscribed": "Abgemeldet"
       }
-    }
+    },
+    "openTeleprompter": "Teleprompter öffnen",
+    "openTeleprompterHint": "Live-Anruf-Teleprompter für diesen Agenten öffnen"
   },
   "autonomy": {
     "title": "Sendeautonomie",
