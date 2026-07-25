@@ -71,6 +71,7 @@ Source of truth is `supabase/migrations/`. Applied to staging Postgres; **prod n
 | `0048_campaign_leads_email.sql` | `campaign_leads.email` (nullable) + tenant/email index. |
 | `0049_user_mailboxes.sql` | `user_mailboxes` (per-user SMTP/IMAP creds, app password encrypted, IMAP poll cursor). |
 | `0050_teleprompter.sql` | `teleprompter_sessions` (speaker-tagged transcript + cues jsonb, agent/lead/research links, source browser|dialer); seeds `teleprompter_system` cue prompt into `ai_prompts`. |
+| `0051_suppressions.sql` | `suppressions` (per-tenant do-not-contact list, keyed by lead_key) for CAN-SPAM/GDPR opt-out enforcement. |
 
 RLS on every table; writes via service role; reads tenant- (or owner-) scoped. Validated by `gateway/test/agent-migrations-rls.test.ts` (pglite: applies 0044–0050, checks the atomic lock/cooldown + per-tenant RLS isolation).
 
@@ -123,6 +124,8 @@ The full agentic loop as composable services, wired to REST:
 | `AGENT_WEBHOOK_SECRET` | Enables `POST /webhooks/replies` (fail-closed; for future push vendors, not SMTP) |
 | `AGENT_SCHEDULER_ENABLED` / `AGENT_SCHEDULER_INTERVAL_MS` | Background scheduler (drive sends + poll replies). Enable on exactly one instance. |
 | `TELEPROMPTER_DIALER_PROVIDER` | `none` (default, browser-mic only) or `twilio` (needs the unbuilt dialer adapter + keys) |
+| `PUBLIC_API_URL` | Base URL of this gateway (e.g. `https://api-staging.neurobound.tech`) for one-click unsubscribe links. Unset → footer still has reply-to-unsubscribe. |
+| `tenant.settings.mailingAddress` | Per-tenant postal address in the CAN-SPAM footer (data, not env). |
 
 ---
 
@@ -130,7 +133,9 @@ The full agentic loop as composable services, wired to REST:
 
 1. **Live end-to-end test** (deferred, to do together): real Zoho mailbox send/receive loop; real mic transcription + cue quality; the authenticated loop with seeded data. To run: `ssh deploy@135.181.207.204 'bash ~/sdr_rp-staging/scripts/seed-staging-from-prod.sh'`, connect a Zoho mailbox (app password) in an agent's Launch step, set `SENDING_PROVIDER=smtp` + `AGENT_SCHEDULER_ENABLED=true`, reload `gateway-staging`.
 2. **Phase 2 incr 4 — real dialer adapter** (BLOCKED): pick a provider (Twilio Media Streams-class), supply keys; then build the WS media-streams handler behind the existing scaffold.
-3. **Refinements:** Call-step → teleprompter launch is DONE at build-time (agent-grounded, `0bd46ce`); still to do — grounding the teleprompter in a **specific lead's research run** at call-time (pass `researchRunId`), and `teleprompterRef` persistence per step. Also: branch execution needs real engagement signals wired in; unsubscribe-footer/CAN-SPAM compliance on direct sends; Zoho daily-send-limit guards; QA-sampling review UI.
+3. **Refinements:** Call-step → teleprompter launch is DONE at build-time (agent-grounded, `0bd46ce`); still to do — grounding the teleprompter in a **specific lead's research run** at call-time (pass `researchRunId`), and `teleprompterRef` persistence per step. Also: branch execution needs real engagement signals wired in; Zoho daily-send-limit guards; QA-sampling review UI.
+
+   **DONE (`c45755c`) — Compliance hardening for direct sends:** `suppressions` table (migration 0051); `compliance.service` (HMAC one-click unsubscribe token, footer builder, isSuppressed/suppress); send paths skip+exit suppressed leads and append a footer (reply-opt-out always; one-click link + postal address when available) with RFC 8058 `List-Unsubscribe` headers; unsubscribe reply → permanent suppression; enrollment refuses suppressed leads; public `GET/POST /u/:token` one-click endpoint (auth-exempt, token-verified). Postal address = `tenant.settings.mailingAddress`; one-click link needs `PUBLIC_API_URL` set (reply-opt-out works regardless).
 4. **Optional:** hard-redirect bare `/campaigns|/generate|/research` → `/agents` (currently the pages still work; only the earlier nav-removal was reverted).
 
 ---
