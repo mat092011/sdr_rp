@@ -111,6 +111,7 @@ The full agentic loop as composable services, wired to REST:
 - **`dialer-transport.service`** — scaffold: `availableTransports()` + `isDialerConfigured()` gated on `TELEPROMPTER_DIALER_PROVIDER`.
 - **Routes** `routes/ai/teleprompter.ts`: `GET /transports`, `POST /sessions`, `POST /sessions/:id/segment` (text), `POST /sessions/:id/audio` (multipart mic chunk → transcribe → ingest → cues), `POST /sessions/:id/end`, `GET /sessions/:id`.
 - **Frontend** `/teleprompter` page: continuous mic capture (stop/restart per ~5s chunk), live transcript + streaming cue cards (color-coded), Rep/Prospect toggle (single-mic limit) + manual prospect-line fallback. Sidebar entry; `teleprompter` i18n namespace ×4 langs.
+- **Accessible from the sequence builder:** each **Call step** in the Agent Builder (step 4) has an **"Open teleprompter"** action → `/teleprompter?agentId=<id>` (agent-grounded). `0bd46ce`.
 
 ---
 
@@ -129,7 +130,7 @@ The full agentic loop as composable services, wired to REST:
 
 1. **Live end-to-end test** (deferred, to do together): real Zoho mailbox send/receive loop; real mic transcription + cue quality; the authenticated loop with seeded data. To run: `ssh deploy@135.181.207.204 'bash ~/sdr_rp-staging/scripts/seed-staging-from-prod.sh'`, connect a Zoho mailbox (app password) in an agent's Launch step, set `SENDING_PROVIDER=smtp` + `AGENT_SCHEDULER_ENABLED=true`, reload `gateway-staging`.
 2. **Phase 2 incr 4 — real dialer adapter** (BLOCKED): pick a provider (Twilio Media Streams-class), supply keys; then build the WS media-streams handler behind the existing scaffold.
-3. **Refinements:** per-lead Call-step → teleprompter launch (teleprompterRef still a stub); branch execution needs real engagement signals wired in; unsubscribe-footer/CAN-SPAM compliance on direct sends; Zoho daily-send-limit guards; QA-sampling review UI.
+3. **Refinements:** Call-step → teleprompter launch is DONE at build-time (agent-grounded, `0bd46ce`); still to do — grounding the teleprompter in a **specific lead's research run** at call-time (pass `researchRunId`), and `teleprompterRef` persistence per step. Also: branch execution needs real engagement signals wired in; unsubscribe-footer/CAN-SPAM compliance on direct sends; Zoho daily-send-limit guards; QA-sampling review UI.
 4. **Optional:** hard-redirect bare `/campaigns|/generate|/research` → `/agents` (currently the pages still work; only the earlier nav-removal was reverted).
 
 ---
