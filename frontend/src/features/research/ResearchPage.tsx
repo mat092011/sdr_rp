@@ -8,6 +8,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass, inputClass } from '../../lib/styles';
 import { DemoUsagePill, ConfirmDialog } from '../../components/ui';
+import { parseOutreachContactFragment } from './outreach-contact';
 import type { ResearchResult, ResearchRun, Signal } from '../../types';
 
 // Stage labels cycled while a research request is in flight (perceived progress).
@@ -53,10 +54,17 @@ export function ResearchPage() {
   const autoRunRef = useRef((location.state as { autoRun?: boolean } | null)?.autoRun === true);
   const autoRunStartedRef = useRef(false);
   const consumedRef = useRef(false);
+  const [outreachContact, setOutreachContact] = useState(() =>
+    parseOutreachContactFragment(location.hash),
+  );
   const campaignId = assistantPrefillRef.current?.campaignId ?? searchParams.get('campaignId') ?? undefined;
   const runId = searchParams.get('runId') ?? undefined;
-  const [company, setCompany] = useState(assistantPrefillRef.current?.company ?? '');
-  const [prospectName, setProspectName] = useState(assistantPrefillRef.current?.prospectName ?? '');
+  const [company, setCompany] = useState(
+    assistantPrefillRef.current?.company ?? outreachContact?.company ?? '',
+  );
+  const [prospectName, setProspectName] = useState(
+    assistantPrefillRef.current?.prospectName ?? outreachContact?.name ?? '',
+  );
   const [prospectUrl, setProspectUrl] = useState('');
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [stageIdx, setStageIdx] = useState(0);
@@ -93,6 +101,7 @@ export function ResearchPage() {
 
   useEffect(() => {
     if (!deepRun) return;
+    setOutreachContact(null);
     setCompany(deepRun.targetCompany);
     setProspectName(deepRun.prospectName ?? '');
     setProspectUrl(deepRun.prospectUrl ?? '');
@@ -169,6 +178,7 @@ export function ResearchPage() {
   };
 
   const handleOpenRun = (run: ResearchRun) => {
+    setOutreachContact(null);
     setCompany(run.targetCompany);
     setProspectName(run.prospectName ?? '');
     setProspectUrl(run.prospectUrl ?? '');
@@ -183,7 +193,23 @@ export function ResearchPage() {
   };
 
   const handleUseSignal = (signal: Signal) => {
-    navigate('/generate', { state: { signal, campaignId, company: result?.company } });
+    navigate('/generate', {
+      state: {
+        signal,
+        campaignId,
+        company: result?.company,
+        assistantPrefill: {
+          prospectName,
+          prospectCompany: result?.company ?? company,
+          ...(outreachContact
+            ? {
+                prospectEmail: outreachContact.email,
+                prospectTitle: outreachContact.title,
+              }
+            : {}),
+        },
+      },
+    });
   };
 
   const campaignProductLabel = campaign?.context.productName

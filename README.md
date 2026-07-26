@@ -13,6 +13,11 @@ Multi-tenant B2B sales enablement: cold email generation, prospect research, cal
 
 ### Outreach handoff
 
+An Outreach contact can open Neurobound Research through a URL-fragment deep
+link. Research preloads the contact name and company without putting contact
+data in server logs, then preserves the CSV-owned email and title when the user
+chooses a signal for Generate.
+
 The default five-email Generate result includes **Preload in Outreach**. When a
 prospect email is supplied, the button opens the connected Outreach import page
 with the sequence encoded in the URL fragment. Outreach matches that email to
