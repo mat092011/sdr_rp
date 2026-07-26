@@ -7,6 +7,7 @@
 // change, so it does not require an eval-harness run.
 
 import { aiApi } from './ai/ai-api.service.js';
+import { sequenceLanguageInstruction } from './ai/language-instruction.js';
 import type { TenantContext, SequenceEmail } from '../types/index.js';
 
 export interface SequenceInput {
@@ -17,6 +18,7 @@ export interface SequenceInput {
   socialProof?: string;
   senderName?: string;
   senderTitle?: string;
+  language?: string;
 }
 
 export function buildSequenceSystemPrompt(tenant: TenantContext): string {
@@ -183,7 +185,7 @@ Assume it's not a fit. Mention checking back in 30 days.
 Ask for thumbs up or thumbs down. Under 55 words.
 Subject: "closing the loop" or "last note".
 
-Return the complete sequence as the JSON structure specified in your instructions.`;
+Return the complete sequence as the JSON structure specified in your instructions.${sequenceLanguageInstruction(body.language)}`;
 }
 
 export interface GenerateSequenceResult {

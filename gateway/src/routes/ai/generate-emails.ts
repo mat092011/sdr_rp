@@ -13,6 +13,7 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
+import { emailLanguageInstruction } from '../../services/ai/language-instruction.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -24,6 +25,7 @@ const schema = z.object({
   senderName: z.string().optional(),
   senderTitle: z.string().optional(),
   campaignId: z.string().uuid().optional(),
+  language: z.string().default('en'),
 });
 
 export async function generateEmailsRoutes(fastify: FastifyInstance) {
@@ -58,7 +60,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
       context: contextLines,
       frameworkInstruction,
-    });
+    }) + emailLanguageInstruction(body.language);
 
     const t0 = Date.now();
     const aiResponse = await aiApi.generateText(tenant.id, [
@@ -81,6 +83,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         prospectCompany: body.prospectCompany,
         emailCount: body.framework === 'D' ? 5 : 1,
         campaignId: body.campaignId,
+        language: body.language,
         aiMs,
       },
     });

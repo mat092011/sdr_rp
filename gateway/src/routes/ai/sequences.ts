@@ -13,6 +13,7 @@ const schema = z.object({
   socialProof: z.string().optional(),
   senderName: z.string().optional(),
   senderTitle: z.string().optional(),
+  language: z.string().default('en'),
 });
 
 export async function sequencesRoutes(fastify: FastifyInstance) {
@@ -55,6 +56,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         hasSignal: !!body.signal,
         hasSocialProof: !!body.socialProof,
         emailCount: 5,
+        language: body.language,
         aiMs: result.aiMs,
       },
     });
