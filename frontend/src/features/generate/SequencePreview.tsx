@@ -27,6 +27,15 @@ export function SequencePreview({ sequence, importId, prospect }: Props) {
   const { t } = useTranslation('generate');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const outreachImportUrl = prospect.email
+    ? buildOutreachImportUrl({
+        version: 1,
+        source: 'neurobound',
+        importId,
+        prospect,
+        sequence,
+      })
+    : null;
 
   const handleCopy = async (email: SequenceEmail) => {
     const text = `${email.subject}\n\n${email.body}`;
@@ -35,36 +44,32 @@ export function SequencePreview({ sequence, importId, prospect }: Props) {
     setTimeout(() => setCopiedIdx(null), 1500);
   };
 
-  const handleOutreachImport = () => {
-    if (!prospect.email) {
-      setExportError(t('sequencePreview.outreachNeedsEmail'));
-      return;
-    }
-    setExportError(null);
-    const url = buildOutreachImportUrl({
-      version: 1,
-      source: 'neurobound',
-      importId,
-      prospect,
-      sequence,
-    });
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h2 className="text-lg font-bold text-content-primary">
           {t('sequencePreview.header', { count: sequence.length })}
         </h2>
-        <button
-          type="button"
-          onClick={handleOutreachImport}
-          className="text-sm font-semibold px-4 py-2 rounded-xl text-white"
-          style={{ background: 'var(--brand-gradient)' }}
-        >
-          {t('sequencePreview.preloadOutreach')}
-        </button>
+        {outreachImportUrl ? (
+          <a
+            href={outreachImportUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-semibold px-4 py-2 rounded-xl text-white text-center"
+            style={{ background: 'var(--brand-gradient)' }}
+          >
+            {t('sequencePreview.preloadOutreach')}
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setExportError(t('sequencePreview.outreachNeedsEmail'))}
+            className="text-sm font-semibold px-4 py-2 rounded-xl text-white"
+            style={{ background: 'var(--brand-gradient)' }}
+          >
+            {t('sequencePreview.preloadOutreach')}
+          </button>
+        )}
       </div>
       {exportError && (
         <p
