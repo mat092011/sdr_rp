@@ -10,6 +10,9 @@
   "form": {
     "prospectHeader": "Клієнт",
     "fullName": "Повне ім'я",
+    "prospectEmail": "Ел. пошта",
+    "prospectEmailPlaceholder": "sarah@acme.com",
+    "outreachOptional": "(потрібна для завантаження в Outreach)",
     "title": "Посада",
     "company": "Компанія",
     "required": "*",
@@ -34,6 +37,7 @@
   },
   "errors": {
     "prospectName": "Ім'я клієнта обов'язкове",
+    "prospectEmail": "Введіть коректну адресу електронної пошти",
     "prospectTitle": "Посада клієнта обов'язкова",
     "company": "Компанія обов'язкова"
   },
@@ -73,6 +77,8 @@
     "sendDay": "День {{day}}",
     "copy": "Копіювати",
     "copied": "Скопійовано",
+    "preloadOutreach": "Завантажити в Outreach",
+    "outreachNeedsEmail": "Додайте електронну адресу клієнта та згенеруйте ланцюжок знову, щоб завантажити його в Outreach.",
     "types": {
       "problem": "Лист-проблема",
       "bubbleUp": "Нагадування",

@@ -22,7 +22,17 @@ interface LocationState {
 }
 
 type GenerateResult =
-  | { kind: 'sequence'; sequence: SequenceEmail[] }
+  | {
+      kind: 'sequence';
+      sequence: SequenceEmail[];
+      importId: string;
+      prospect: {
+        name: string;
+        email: string;
+        title: string;
+        company: string;
+      };
+    }
   | { kind: 'single'; content: string };
 
 export function GeneratePage() {
@@ -88,7 +98,17 @@ export function GeneratePage() {
 
       if (data.option === 'sequence') {
         const res = await aiApi.sequences(shared);
-        return { kind: 'sequence', sequence: res.sequence };
+        return {
+          kind: 'sequence',
+          sequence: res.sequence,
+          importId: crypto.randomUUID(),
+          prospect: {
+            name: data.prospectName,
+            email: data.prospectEmail?.trim() ?? '',
+            title: data.prospectTitle,
+            company: data.prospectCompany,
+          },
+        };
       }
 
       const res = await aiApi.generateEmails({ ...shared, framework: data.option, campaignId });
@@ -193,7 +213,11 @@ export function GeneratePage() {
 
           {result && !generateMutation.isPending && (
             result.kind === 'sequence' ? (
-              <SequencePreview sequence={result.sequence} />
+              <SequencePreview
+                sequence={result.sequence}
+                importId={result.importId}
+                prospect={result.prospect}
+              />
             ) : (
               <EmailDraftPreview content={result.content} />
             )

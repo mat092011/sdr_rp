@@ -15,6 +15,7 @@ interface Props {
 
 export type ProspectFormData = {
   prospectName: string;
+  prospectEmail?: string;
   prospectTitle: string;
   prospectCompany: string;
   signal?: string;
@@ -90,6 +91,11 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
     () =>
       z.object({
         prospectName: z.string().min(1, t('errors.prospectName')),
+        prospectEmail: z
+          .string()
+          .email(t('errors.prospectEmail'))
+          .or(z.literal(''))
+          .optional(),
         prospectTitle: z.string().min(1, t('errors.prospectTitle')),
         prospectCompany: z.string().min(1, t('errors.company')),
         signal: z.string().optional(),
@@ -139,7 +145,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
       {/* Prospect info */}
       <div>
         <h3 className="text-sm font-semibold text-content-primary mb-3">{t('form.prospectHeader')}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-medium text-content-muted mb-1">
               {t('form.fullName')} <span className="text-red-400">{t('form.required')}</span>
@@ -166,6 +172,26 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
             />
             {errors.prospectTitle && (
               <p className="text-xs text-red-400 mt-1">{errors.prospectTitle.message}</p>
+            )}
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-content-muted mb-1">
+              {t('form.prospectEmail')}{' '}
+              <span className="text-content-faint font-normal">
+                {t('form.outreachOptional')}
+              </span>
+            </label>
+            <input
+              {...register('prospectEmail')}
+              type="email"
+              placeholder={t('form.prospectEmailPlaceholder')}
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+              style={INPUT_STYLE}
+            />
+            {errors.prospectEmail && (
+              <p className="text-xs text-red-400 mt-1">
+                {errors.prospectEmail.message}
+              </p>
             )}
           </div>
           <div>
