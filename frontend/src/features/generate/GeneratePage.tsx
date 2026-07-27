@@ -94,6 +94,7 @@ export function GeneratePage() {
         socialProof: data.socialProof || undefined,
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
+        language: data.language,
       };
 
       if (data.option === 'sequence') {

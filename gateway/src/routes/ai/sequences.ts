@@ -4,6 +4,7 @@ import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
+import { sequenceLanguageInstruction } from '../../services/ai/language-instruction.js';
 import type { TenantContext, SequenceEmail } from '../../types/index.js';
 
 const schema = z.object({
@@ -14,6 +15,7 @@ const schema = z.object({
   socialProof: z.string().optional(),
   senderName: z.string().optional(),
   senderTitle: z.string().optional(),
+  language: z.string().default('en'),
 });
 
 function buildSystemPrompt(tenant: TenantContext): string {
@@ -193,10 +195,15 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
+    // Reinforce the language directive at the system-prompt level too: the
+    // sequence system prompt is dense with English rules/examples, so the
+    // greeting and sign-off otherwise stay in English even when the body is
+    // translated.
+    const langInstruction = sequenceLanguageInstruction(body.language);
     const t0 = Date.now();
     const aiResponse = await aiApi.generateText(tenant.id, [
-      { role: 'system' as const, content: buildSystemPrompt(tenant) },
-      { role: 'user' as const, content: buildUserPrompt(body) },
+      { role: 'system' as const, content: buildSystemPrompt(tenant) + langInstruction },
+      { role: 'user' as const, content: buildUserPrompt(body) + langInstruction },
     ]);
     const aiMs = Date.now() - t0;
 
@@ -235,6 +242,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         hasSignal: !!body.signal,
         hasSocialProof: !!body.socialProof,
         emailCount: 5,
+        language: body.language,
         aiMs,
       },
     });

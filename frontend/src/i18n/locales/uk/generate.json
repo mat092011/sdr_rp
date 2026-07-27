@@ -24,6 +24,8 @@
     "socialProof": "Кейс / соц. доказ",
     "socialProofPlaceholder": "Наприклад: HubSpot збільшив частку відповідей на 40%",
     "optional": "(необов'язково)",
+    "language": "Мова листа",
+    "languageHint": "Згенерований лист буде написано цією мовою.",
     "style": "Тип листа",
     "recommended": "Рекомендуємо",
     "otherStyles": "Інші типи",

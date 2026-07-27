@@ -301,6 +301,7 @@ export const aiApi = {
     senderName?: string;
     senderTitle?: string;
     campaignId?: string;
+    language?: string;
   }) =>
     gatewayFetch<{ content: string; framework: EmailFramework; model: string }>(
       '/ai/generate-emails',
@@ -318,6 +319,7 @@ export const aiApi = {
     socialProof?: string;
     senderName?: string;
     senderTitle?: string;
+    language?: string;
   }) =>
     gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
       method: 'POST',
