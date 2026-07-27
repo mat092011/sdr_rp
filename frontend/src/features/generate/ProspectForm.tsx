@@ -3,8 +3,15 @@ import { z } from 'zod';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { inputStyle as INPUT_STYLE } from '../../lib/styles';
+import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS, type SupportedLanguage } from '../../i18n';
 
 export type GenerateOption = 'sequence' | 'A' | 'B' | 'C';
+
+/** Normalise an i18n language tag (e.g. `en-US`) to a supported base language. */
+function toSupportedLanguage(lang: string): SupportedLanguage {
+  const base = lang.split('-')[0] as SupportedLanguage;
+  return SUPPORTED_LANGUAGES.includes(base) ? base : 'en';
+}
 
 interface Props {
   onSubmit: (data: ProspectFormData) => void;
@@ -17,11 +24,13 @@ export type ProspectFormData = {
   prospectName: string;
   prospectTitle: string;
   prospectCompany: string;
+  prospectEmail?: string;
   signal?: string;
   socialProof?: string;
   option: GenerateOption;
   senderName?: string;
   senderTitle?: string;
+  language: string;
 };
 
 const SINGLE_OPTIONS: GenerateOption[] = ['A', 'B', 'C'];
@@ -81,7 +90,7 @@ function OptionCard({
 }
 
 export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = false }: Props) {
-  const { t } = useTranslation('generate');
+  const { t, i18n } = useTranslation('generate');
   const [showOtherStyles, setShowOtherStyles] = useState(
     !!defaultValues?.option && defaultValues.option !== 'sequence',
   );
@@ -92,11 +101,17 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
         prospectName: z.string().min(1, t('errors.prospectName')),
         prospectTitle: z.string().min(1, t('errors.prospectTitle')),
         prospectCompany: z.string().min(1, t('errors.company')),
+        prospectEmail: z
+          .string()
+          .email(t('errors.prospectEmail'))
+          .optional()
+          .or(z.literal('')),
         signal: z.string().optional(),
         socialProof: z.string().optional(),
         option: z.enum(['sequence', 'A', 'B', 'C'] as const),
         senderName: z.string().optional(),
         senderTitle: z.string().optional(),
+        language: z.string().min(1),
       }),
     [t],
   );
@@ -110,6 +125,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
   } = useForm<ProspectFormData>({
     defaultValues: {
       option: 'sequence',
+      language: toSupportedLanguage(i18n.language),
       ...defaultValues,
     },
   });
@@ -183,6 +199,22 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
             )}
           </div>
         </div>
+        <div className="mt-4">
+          <label className="block text-xs font-medium text-content-muted mb-1">
+            {t('form.prospectEmail')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
+          </label>
+          <input
+            {...register('prospectEmail')}
+            type="email"
+            placeholder={t('form.prospectEmailPlaceholder')}
+            className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+            style={INPUT_STYLE}
+          />
+          {errors.prospectEmail && (
+            <p className="text-xs text-red-400 mt-1">{errors.prospectEmail.message}</p>
+          )}
+          <p className="text-xs text-content-faint mt-1">{t('form.prospectEmailHint')}</p>
+        </div>
       </div>
 
       {/* Signal */}
@@ -210,6 +242,25 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
           className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
           style={INPUT_STYLE}
         />
+      </div>
+
+      {/* Output language */}
+      <div>
+        <label className="block text-xs font-medium text-content-muted mb-1">
+          {t('form.language')}
+        </label>
+        <select
+          {...register('language')}
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600"
+          style={INPUT_STYLE}
+        >
+          {SUPPORTED_LANGUAGES.map((lang) => (
+            <option key={lang} value={lang}>
+              {LANGUAGE_LABELS[lang]}
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-content-faint mt-1">{t('form.languageHint')}</p>
       </div>
 
       {/* Email style */}

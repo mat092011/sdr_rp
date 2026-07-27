@@ -28,6 +28,12 @@ import { campaignRoutes } from './routes/campaigns/index.js';
 import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
 import { apolloRoutes } from './routes/apollo/index.js';
 import { problemReportsRoutes } from './routes/problem-reports/index.js';
+import { agentRoutes } from './routes/agents/index.js';
+import { replyWebhookRoutes } from './routes/webhooks/replies.js';
+import { mailboxRoutes } from './routes/mailbox/index.js';
+import { teleprompterRoutes } from './routes/ai/teleprompter.js';
+import { unsubscribeRoutes } from './routes/unsubscribe.js';
+import { startAgentScheduler } from './services/agent-scheduler.service.js';
 
 const fastify = Fastify({
   logger: {
@@ -90,6 +96,11 @@ async function buildApp() {
   await fastify.register(campaignChatRoutes);
   await fastify.register(problemReportsRoutes);
   await fastify.register(apolloRoutes);
+  await fastify.register(agentRoutes);
+  await fastify.register(replyWebhookRoutes);
+  await fastify.register(mailboxRoutes);
+  await fastify.register(teleprompterRoutes);
+  await fastify.register(unsubscribeRoutes);
 
   return fastify;
 }
@@ -98,6 +109,7 @@ buildApp()
   .then((app) => app.listen({ port: config.PORT, host: '0.0.0.0' }))
   .then(() => {
     console.log(`🚀 Gateway running on port ${config.PORT}`);
+    startAgentScheduler();
   })
   .catch((err: unknown) => {
     console.error('Failed to start server:', err);

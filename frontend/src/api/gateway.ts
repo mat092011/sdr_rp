@@ -295,12 +295,14 @@ export const aiApi = {
     prospectName: string;
     prospectTitle: string;
     prospectCompany: string;
+    prospectEmail?: string;
     signal?: string;
     socialProof?: string;
     framework: EmailFramework;
     senderName?: string;
     senderTitle?: string;
     campaignId?: string;
+    language?: string;
   }) =>
     gatewayFetch<{ content: string; framework: EmailFramework; model: string }>(
       '/ai/generate-emails',
@@ -314,10 +316,12 @@ export const aiApi = {
     prospectName: string;
     prospectTitle: string;
     prospectCompany: string;
+    prospectEmail?: string;
     signal?: string;
     socialProof?: string;
     senderName?: string;
     senderTitle?: string;
+    language?: string;
   }) =>
     gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
       method: 'POST',
@@ -819,6 +823,187 @@ export const campaignApi = {
 
   deleteResearch: (campaignId: string, entryId: string) =>
     gatewayFetch<void>(`/campaigns/${campaignId}/research/${entryId}`, { method: 'DELETE' }),
+};
+
+// --- Agent Creator endpoints (an Agent extends a Campaign) ---
+
+export interface AgentBoundaryRule {
+  topic: string;
+  detail?: string;
+}
+export interface GraduationCriteria {
+  minSendCount?: number;
+  minPositiveReplyRate?: number;
+  minDaysActive?: number;
+}
+export interface AgentConfig {
+  canDo: AgentBoundaryRule[];
+  cannotDo: AgentBoundaryRule[];
+  sendAutonomy: 'approval_required' | 'auto';
+  graduationCriteria: GraduationCriteria;
+  segmentType: string | null;
+  segmentSize: number | null;
+}
+export type AgentStepType = 'research' | 'email' | 'call' | 'wait' | 'branch';
+export interface AgentStep {
+  id: string;
+  agentId: string;
+  stepOrder: number;
+  stepType: AgentStepType;
+  config: Record<string, unknown>;
+}
+export interface AgentStepInput {
+  stepOrder: number;
+  stepType: AgentStepType;
+  config?: Record<string, unknown>;
+}
+export interface GraduationCheck {
+  criterion: string;
+  required: number;
+  actual: number;
+  met: boolean;
+}
+export interface GraduationStatus {
+  stats: { sendCount: number; positiveReplyRate: number; daysActive: number };
+  eligible: boolean;
+  checks: GraduationCheck[];
+}
+export interface AgentActivity {
+  id: string;
+  agentId: string | null;
+  leadKey: string | null;
+  actor: 'system' | 'user';
+  activityType: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+export interface AgentApproval {
+  id: string;
+  agentId: string;
+  leadKey: string | null;
+  stepOrder: number | null;
+  emailNumber: number | null;
+  subject: string | null;
+  body: string;
+  status: string;
+  reviewReason: string | null;
+  matchedTopics: string[];
+  createdAt: string;
+}
+
+export const agentApi = {
+  getConfig: (id: string) => gatewayFetch<AgentConfig>(`/agents/${id}/config`),
+
+  updateConfig: (id: string, patch: Partial<AgentConfig>) =>
+    gatewayFetch<AgentConfig>(`/agents/${id}/config`, { method: 'PATCH', body: JSON.stringify(patch) }),
+
+  getSteps: (id: string) => gatewayFetch<AgentStep[]>(`/agents/${id}/steps`),
+
+  putSteps: (id: string, steps: AgentStepInput[]) =>
+    gatewayFetch<AgentStep[]>(`/agents/${id}/steps`, { method: 'PUT', body: JSON.stringify({ steps }) }),
+
+  startLead: (id: string, leadId: string) =>
+    gatewayFetch<{ id: string; status: string }>(`/agents/${id}/leads/${leadId}/start`, { method: 'POST' }),
+
+  setAutonomy: (id: string, mode: 'auto' | 'approval_required') =>
+    gatewayFetch<{ sendAutonomy: string; evaluation?: GraduationStatus }>(`/agents/${id}/autonomy`, {
+      method: 'POST',
+      body: JSON.stringify({ mode }),
+    }),
+
+  graduation: (id: string) => gatewayFetch<GraduationStatus>(`/agents/${id}/graduation`),
+
+  activity: (id: string, limit = 100) =>
+    gatewayFetch<AgentActivity[]>(`/agents/${id}/activity?limit=${limit}`),
+
+  approvals: (id: string) => gatewayFetch<AgentApproval[]>(`/agents/${id}/approvals`),
+
+  approve: (id: string, messageId: string) =>
+    gatewayFetch<{ status: string }>(`/agents/${id}/approvals/${messageId}/approve`, { method: 'POST' }),
+
+  reject: (id: string, messageId: string) =>
+    gatewayFetch<{ status: string }>(`/agents/${id}/approvals/${messageId}/reject`, { method: 'POST' }),
+
+  run: (id: string) => gatewayFetch<{ executed: number }>(`/agents/${id}/run`, { method: 'POST' }),
+};
+
+// --- Sending mailbox (per-user SMTP/IMAP) ---
+
+export interface MailboxStatus {
+  connected: boolean;
+  fromEmail?: string;
+  fromName?: string | null;
+  smtpHost?: string;
+  imapHost?: string;
+  isActive?: boolean;
+}
+export interface MailboxInput {
+  fromEmail: string;
+  fromName?: string;
+  smtpHost: string;
+  smtpPort?: number;
+  smtpSecure?: boolean;
+  imapHost: string;
+  imapPort?: number;
+  authUser?: string;
+  password: string;
+}
+
+// --- Teleprompter (Phase 2 live-call co-pilot) ---
+
+export type CueKind = 'objection' | 'answer' | 'question' | 'proof' | 'warning';
+export interface Cue { kind: CueKind; text: string; at?: string }
+export type TranscriptSpeaker = 'rep' | 'prospect';
+export interface TranscriptSegment { speaker: TranscriptSpeaker; text: string; at: string }
+export interface TeleprompterSession {
+  id: string;
+  source: 'browser' | 'dialer';
+  status: 'active' | 'ended';
+  transcript: TranscriptSegment[];
+  cues: Cue[];
+  startedAt: string;
+  endedAt: string | null;
+}
+export interface TransportInfo { source: 'browser' | 'dialer'; available: boolean; detail: string }
+
+export const teleprompterApi = {
+  transports: () => gatewayFetch<{ transports: TransportInfo[] }>('/ai/teleprompter/transports'),
+
+  start: (body: { agentId?: string; leadId?: string; researchRunId?: string; source?: 'browser' | 'dialer' }) =>
+    gatewayFetch<TeleprompterSession>('/ai/teleprompter/sessions', { method: 'POST', body: JSON.stringify(body) }),
+
+  segment: (id: string, speaker: TranscriptSpeaker, text: string) =>
+    gatewayFetch<{ cues: Cue[]; session: TeleprompterSession }>(`/ai/teleprompter/sessions/${id}/segment`, {
+      method: 'POST',
+      body: JSON.stringify({ speaker, text }),
+    }),
+
+  // Multipart audio chunk → transcribe + ingest. Raw fetch (FormData), like transcribe.
+  audio: async (id: string, blob: Blob, speaker: TranscriptSpeaker, language?: string) => {
+    const token = await getToken();
+    const fd = new FormData();
+    fd.append('speaker', speaker);
+    if (language) fd.append('language', language);
+    fd.append('file', blob, 'chunk.webm');
+    const res = await fetch(`${GATEWAY_URL}/ai/teleprompter/sessions/${id}/audio`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+    });
+    if (!res.ok) throw new GatewayError(res.status, 'TELEPROMPTER_AUDIO_ERROR', 'Audio ingest failed');
+    return res.json() as Promise<{ text: string; cues: Cue[]; session: TeleprompterSession }>;
+  },
+
+  end: (id: string) => gatewayFetch<{ ok: boolean }>(`/ai/teleprompter/sessions/${id}/end`, { method: 'POST' }),
+  get: (id: string) => gatewayFetch<TeleprompterSession>(`/ai/teleprompter/sessions/${id}`),
+};
+
+export const mailboxApi = {
+  status: () => gatewayFetch<MailboxStatus>('/mailbox'),
+  test: (input: MailboxInput) =>
+    gatewayFetch<{ smtp: boolean; imap: boolean; error?: string }>('/mailbox/test', { method: 'POST', body: JSON.stringify(input) }),
+  save: (input: MailboxInput) =>
+    gatewayFetch<MailboxStatus>('/mailbox', { method: 'POST', body: JSON.stringify(input) }),
 };
 
 // --- Problem report endpoints ---

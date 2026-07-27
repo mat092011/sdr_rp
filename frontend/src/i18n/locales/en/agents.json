@@ -1,0 +1,170 @@
+{
+  "list": {
+    "title": "Agents",
+    "subtitle": "Configure agents that research, write, and send on your behalf.",
+    "emptyTitle": "No agents yet",
+    "emptyDescription": "Create your first agent to get started.",
+    "createCta": "Create an Agentic Campaign",
+    "createModal": {
+      "title": "Create an Agentic Campaign",
+      "subtitle": "Give your agent a name and goal. You'll configure the rest in the builder.",
+      "nameLabel": "Agent name",
+      "namePlaceholder": "e.g. Q3 outbound — SaaS founders",
+      "goalLabel": "Goal (optional)",
+      "goalPlaceholder": "What should this agent achieve?",
+      "submit": "Create agent",
+      "creating": "Creating…",
+      "cancel": "Cancel"
+    }
+  },
+  "detail": {
+    "title": "Agent",
+    "back": "Back to agents",
+    "notFound": "Agent configuration not found."
+  },
+  "common": {
+    "add": "Add",
+    "saving": "Saving…"
+  },
+  "builder": {
+    "back": "Back",
+    "next": "Next",
+    "stepOf": "Step {{n}} of {{total}}",
+    "steps": {
+      "identity": "Identity & goals",
+      "audience": "Audience",
+      "boundaries": "Boundaries",
+      "sequence": "Sequence",
+      "launch": "Launch & monitor"
+    }
+  },
+  "identity": {
+    "title": "Identity & goals",
+    "nameLabel": "Agent name",
+    "goalLabel": "Goal",
+    "goalPlaceholder": "What should this agent achieve?",
+    "saveGoal": "Save goal",
+    "workWithAi": "Work with AI",
+    "workWithAiHint": "Have a guided conversation to set ICP, voice, and proof points.",
+    "workWithAiCta": "Open"
+  },
+  "audience": {
+    "title": "Audience",
+    "subtitle": "Pick the signal-based segment and size, then find and import leads.",
+    "save": "Save audience",
+    "leadsTitle": "Find & connect leads"
+  },
+  "enroll": {
+    "title": "Enroll into sequence",
+    "subtitle": "Add imported leads to this agent's sequence.",
+    "empty": "No leads imported yet.",
+    "add": "Add to sequence",
+    "enrolled": "Enrolled",
+    "locked": "In another sequence / cooldown",
+    "error": "Couldn't enroll"
+  },
+  "config": {
+    "title": "Boundaries & targeting",
+    "cannotDo": "Cannot do",
+    "cannotDoHint": "Topics the agent must never handle autonomously. Any draft touching these is forced to human review before send, regardless of autonomy.",
+    "canDo": "Can do",
+    "canDoHint": "Topics the agent is explicitly cleared to handle.",
+    "noTopics": "None set",
+    "topicPlaceholder": "e.g. pricing",
+    "graduation": "Graduation criteria (for auto-send)",
+    "minSends": "Min sends",
+    "minReplyRate": "Min reply rate",
+    "minDays": "Min days active",
+    "segment": "Segment",
+    "segmentNone": "No segment",
+    "segmentSize": "Segment size (100–500)",
+    "save": "Save configuration"
+  },
+  "steps": {
+    "title": "Sequence steps",
+    "hint": "Steps run top to bottom. A Branch step routes to a specific step based on how the lead engaged.",
+    "empty": "No steps yet. Add steps below.",
+    "days": "days",
+    "humanRequired": "Human required",
+    "save": "Save sequence",
+    "type": {
+      "research": "Research",
+      "email": "Email",
+      "call": "Call",
+      "wait": "Wait",
+      "branch": "Branch"
+    },
+    "branch": {
+      "title": "Branch conditions",
+      "if": "If",
+      "goTo": "go to",
+      "end": "End sequence",
+      "default": "Otherwise",
+      "addCondition": "Add condition",
+      "signal": {
+        "opened": "Opened",
+        "clicked": "Clicked",
+        "replied": "Replied",
+        "no_response": "No response",
+        "unsubscribed": "Unsubscribed"
+      }
+    },
+    "openTeleprompter": "Open teleprompter",
+    "openTeleprompterHint": "Launch the live-call teleprompter for this agent"
+  },
+  "autonomy": {
+    "title": "Send autonomy",
+    "description": "New agents require approval for every send. Graduate to auto-send only once your criteria are met — the switch is never automatic.",
+    "auto": "Auto-send",
+    "approvalRequired": "Approval required",
+    "graduate": "Graduate to auto-send",
+    "revert": "Switch to approval required",
+    "notEligible": "Graduation criteria not yet met",
+    "noCriteria": "Set graduation criteria above to enable auto-send.",
+    "runOnce": "Run once",
+    "running": "Running…",
+    "ran": "Executed {{count}} lead(s)",
+    "criterion": {
+      "minSendCount": "Sends",
+      "minPositiveReplyRate": "Positive reply rate",
+      "minDaysActive": "Days active"
+    }
+  },
+  "approvals": {
+    "title": "Pending approvals",
+    "empty": "Nothing awaiting review.",
+    "approve": "Approve & send",
+    "reject": "Reject"
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No activity yet."
+  },
+  "mailbox": {
+    "title": "Sending mailbox",
+    "subtitle": "The agent sends from your own mailbox and reads replies back.",
+    "notConnected": "Not connected",
+    "connect": "Connect mailbox",
+    "reconnect": "Reconnect",
+    "fromEmail": "From email",
+    "fromName": "From name",
+    "smtpHost": "SMTP host",
+    "imapHost": "IMAP host",
+    "password": "App password",
+    "appPasswordHint": "Use an app-specific password (e.g. Zoho → Security → App Passwords), not your login password.",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "save": "Save & connect"
+  },
+  "segments": {
+    "website_visitors": "Website visitors",
+    "inbound_leads": "Inbound leads",
+    "abandoned_trials": "Abandoned trials",
+    "event_leads": "Event leads",
+    "former_customers_job_change": "Former customers who changed jobs",
+    "current_customers_expansion": "Current customers (expansion)",
+    "never_followed_up": "Leads never followed up with",
+    "sponsors": "Lapsed / current sponsors",
+    "previous_attendees": "Previous attendees"
+  }
+}

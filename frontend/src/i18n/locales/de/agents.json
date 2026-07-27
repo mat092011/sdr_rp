@@ -1,0 +1,170 @@
+{
+  "list": {
+    "title": "Agenten",
+    "subtitle": "Konfigurieren Sie Agenten, die in Ihrem Namen recherchieren, schreiben und senden.",
+    "emptyTitle": "Noch keine Agenten",
+    "emptyDescription": "Erstellen Sie Ihren ersten Agenten, um zu beginnen.",
+    "createCta": "Agentische Kampagne erstellen",
+    "createModal": {
+      "title": "Agentische Kampagne erstellen",
+      "subtitle": "Geben Sie Ihrem Agenten einen Namen und ein Ziel. Den Rest konfigurieren Sie im Builder.",
+      "nameLabel": "Agentenname",
+      "namePlaceholder": "z. B. Q3-Outbound — SaaS-Gründer",
+      "goalLabel": "Ziel (optional)",
+      "goalPlaceholder": "Was soll dieser Agent erreichen?",
+      "submit": "Agent erstellen",
+      "creating": "Wird erstellt…",
+      "cancel": "Abbrechen"
+    }
+  },
+  "detail": {
+    "title": "Agent",
+    "back": "Zurück zu den Agenten",
+    "notFound": "Agentenkonfiguration nicht gefunden."
+  },
+  "common": {
+    "add": "Hinzufügen",
+    "saving": "Wird gespeichert…"
+  },
+  "builder": {
+    "back": "Zurück",
+    "next": "Weiter",
+    "stepOf": "Schritt {{n}} von {{total}}",
+    "steps": {
+      "identity": "Identität & Ziele",
+      "audience": "Zielgruppe",
+      "boundaries": "Grenzen",
+      "sequence": "Sequenz",
+      "launch": "Start & Überwachung"
+    }
+  },
+  "identity": {
+    "title": "Identität & Ziele",
+    "nameLabel": "Agentenname",
+    "goalLabel": "Ziel",
+    "goalPlaceholder": "Was soll dieser Agent erreichen?",
+    "saveGoal": "Ziel speichern",
+    "workWithAi": "Mit KI arbeiten",
+    "workWithAiHint": "Führen Sie ein geführtes Gespräch, um ICP, Tonalität und Belege festzulegen.",
+    "workWithAiCta": "Öffnen"
+  },
+  "audience": {
+    "title": "Zielgruppe",
+    "subtitle": "Wählen Sie das signalbasierte Segment und die Größe, dann Leads finden und importieren.",
+    "save": "Zielgruppe speichern",
+    "leadsTitle": "Leads finden & verbinden"
+  },
+  "enroll": {
+    "title": "In Sequenz aufnehmen",
+    "subtitle": "Importierte Leads zur Sequenz dieses Agenten hinzufügen.",
+    "empty": "Noch keine Leads importiert.",
+    "add": "Zur Sequenz hinzufügen",
+    "enrolled": "Aufgenommen",
+    "locked": "In anderer Sequenz / Abklingzeit",
+    "error": "Aufnahme fehlgeschlagen"
+  },
+  "config": {
+    "title": "Grenzen & Zielgruppe",
+    "cannotDo": "Darf nicht",
+    "cannotDoHint": "Themen, die der Agent niemals autonom bearbeiten darf. Jeder Entwurf, der diese berührt, wird vor dem Senden zwingend zur menschlichen Prüfung geleitet — unabhängig von der Autonomie.",
+    "canDo": "Darf",
+    "canDoHint": "Themen, für die der Agent ausdrücklich freigegeben ist.",
+    "noTopics": "Keine festgelegt",
+    "topicPlaceholder": "z. B. Preisgestaltung",
+    "graduation": "Freigabekriterien (für autonomen Versand)",
+    "minSends": "Min. Sendungen",
+    "minReplyRate": "Min. Antwortrate",
+    "minDays": "Min. aktive Tage",
+    "segment": "Segment",
+    "segmentNone": "Kein Segment",
+    "segmentSize": "Segmentgröße (100–500)",
+    "save": "Konfiguration speichern"
+  },
+  "steps": {
+    "title": "Sequenzschritte",
+    "hint": "Schritte laufen von oben nach unten. Ein Verzweigungsschritt leitet je nach Interaktion des Leads zu einem bestimmten Schritt.",
+    "empty": "Noch keine Schritte. Fügen Sie unten Schritte hinzu.",
+    "days": "Tage",
+    "humanRequired": "Mensch erforderlich",
+    "save": "Sequenz speichern",
+    "type": {
+      "research": "Recherche",
+      "email": "E-Mail",
+      "call": "Anruf",
+      "wait": "Warten",
+      "branch": "Verzweigung"
+    },
+    "branch": {
+      "title": "Verzweigungsbedingungen",
+      "if": "Wenn",
+      "goTo": "gehe zu",
+      "end": "Sequenz beenden",
+      "default": "Andernfalls",
+      "addCondition": "Bedingung hinzufügen",
+      "signal": {
+        "opened": "Geöffnet",
+        "clicked": "Geklickt",
+        "replied": "Geantwortet",
+        "no_response": "Keine Antwort",
+        "unsubscribed": "Abgemeldet"
+      }
+    },
+    "openTeleprompter": "Teleprompter öffnen",
+    "openTeleprompterHint": "Live-Anruf-Teleprompter für diesen Agenten öffnen"
+  },
+  "autonomy": {
+    "title": "Sendeautonomie",
+    "description": "Neue Agenten benötigen für jeden Versand eine Freigabe. Wechseln Sie erst zum autonomen Versand, wenn Ihre Kriterien erfüllt sind — der Wechsel erfolgt nie automatisch.",
+    "auto": "Autonomer Versand",
+    "approvalRequired": "Freigabe erforderlich",
+    "graduate": "Zu autonomem Versand wechseln",
+    "revert": "Zu Freigabe wechseln",
+    "notEligible": "Freigabekriterien noch nicht erfüllt",
+    "noCriteria": "Legen Sie oben Freigabekriterien fest, um autonomen Versand zu aktivieren.",
+    "runOnce": "Einmal ausführen",
+    "running": "Wird ausgeführt…",
+    "ran": "{{count}} Lead(s) verarbeitet",
+    "criterion": {
+      "minSendCount": "Sendungen",
+      "minPositiveReplyRate": "Positive Antwortrate",
+      "minDaysActive": "Aktive Tage"
+    }
+  },
+  "approvals": {
+    "title": "Ausstehende Freigaben",
+    "empty": "Nichts zur Prüfung ausstehend.",
+    "approve": "Freigeben & senden",
+    "reject": "Ablehnen"
+  },
+  "activity": {
+    "title": "Aktivität",
+    "empty": "Noch keine Aktivität."
+  },
+  "mailbox": {
+    "title": "Versand-Postfach",
+    "subtitle": "Der Agent sendet aus Ihrem eigenen Postfach und liest Antworten zurück.",
+    "notConnected": "Nicht verbunden",
+    "connect": "Postfach verbinden",
+    "reconnect": "Neu verbinden",
+    "fromEmail": "Absender-E-Mail",
+    "fromName": "Absendername",
+    "smtpHost": "SMTP-Host",
+    "imapHost": "IMAP-Host",
+    "password": "App-Passwort",
+    "appPasswordHint": "Verwenden Sie ein app-spezifisches Passwort (z. B. Zoho → Sicherheit → App-Passwörter), nicht Ihr Login-Passwort.",
+    "test": "Verbindung testen",
+    "testing": "Wird getestet…",
+    "save": "Speichern & verbinden"
+  },
+  "segments": {
+    "website_visitors": "Website-Besucher",
+    "inbound_leads": "Inbound-Leads",
+    "abandoned_trials": "Abgebrochene Testphasen",
+    "event_leads": "Event-Leads",
+    "former_customers_job_change": "Ehemalige Kunden mit Jobwechsel",
+    "current_customers_expansion": "Bestandskunden (Expansion)",
+    "never_followed_up": "Nie kontaktierte Leads",
+    "sponsors": "Frühere / aktuelle Sponsoren",
+    "previous_attendees": "Frühere Teilnehmer"
+  }
+}

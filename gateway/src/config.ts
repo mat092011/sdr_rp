@@ -37,6 +37,26 @@ const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   CORS_ORIGIN: z.string().min(1),
   FRONTEND_URL: z.string().min(1),
+  // Public base URL of THIS gateway (e.g. https://api-staging.neurobound.tech),
+  // used to build one-click unsubscribe links in outbound email footers. When
+  // unset, emails still carry a reply-to-unsubscribe instruction (which the
+  // reply classifier honours) — just no clickable link / List-Unsubscribe URL.
+  PUBLIC_API_URL: z.string().url().optional(),
+  // Agent Creator sending vendor + webhook auth. Optional: unset = mock vendor,
+  // and the reply webhook is disabled (fail-closed) until a secret is set.
+  SENDING_PROVIDER: z.string().default('mock'),
+  AGENT_WEBHOOK_SECRET: z.string().optional(),
+  // Background scheduler: drives due sends + polls mailboxes for replies.
+  // Off by default; enable on exactly one gateway instance.
+  AGENT_SCHEDULER_ENABLED: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true' || v === '1'),
+  AGENT_SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(15000).default(60000),
+  // Teleprompter dialer transport. 'none' = browser-mic only (default); a real
+  // dialer (e.g. 'twilio') streams both-sides audio server-side and needs its
+  // own credentials — added in a later increment.
+  TELEPROMPTER_DIALER_PROVIDER: z.enum(['none', 'twilio']).default('none'),
 });
 
 // Legacy env names (pre provider-neutral rework) still documented in CLAUDE.md
