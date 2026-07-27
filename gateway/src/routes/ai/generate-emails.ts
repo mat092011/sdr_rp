@@ -47,6 +47,11 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const frameworkInstruction = prompts[frameworkKey] ?? '';
 
     const contextLines = [
+      // Sender's own company/product context (from admin Profile). The sequence
+      // path already injects this via buildSequenceSystemPrompt; the single-email
+      // path previously omitted it, leaving Generate unable to describe the
+      // product honestly when social proof didn't reveal the mechanism.
+      tenant.about ? `About the sender's company (use to describe the product honestly): ${tenant.about}` : '',
       `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
       body.signal ? `Trigger/Signal: ${body.signal}` : '',
       body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
@@ -66,6 +71,10 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
       context: contextLines,
       frameworkInstruction,
+      // Also expose tenant.about under its own placeholder so a DB prompt using
+      // {{tenantContext}} resolves (it previously rendered empty because the var
+      // was never provided). tenant.about is already part of {{context}} above.
+      tenantContext: tenant.about ?? '',
     }) + langInstruction;
 
     const t0 = Date.now();
