@@ -33,7 +33,6 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
-    "agents": "Agenten",
     "train": "Training",
     "generate": "Generieren",
     "campaigns": "Kampagnen",
@@ -47,8 +46,7 @@
     "superAdmin": "Super-Admin",
     "collapse": "Einklappen",
     "expand": "Seitenleiste ausklappen",
-    "collapseHint": "Seitenleiste einklappen",
-    "teleprompter": "Teleprompter"
+    "collapseHint": "Seitenleiste einklappen"
   },
   "demoBanner": {
     "badge": "DEMO-MODUS",

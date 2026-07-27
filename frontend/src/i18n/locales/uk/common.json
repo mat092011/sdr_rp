@@ -38,7 +38,6 @@
   },
   "sidebar": {
     "dashboard": "Дашборд",
-    "agents": "Агенти",
     "train": "Тренажер",
     "generate": "Генерація",
     "campaigns": "Кампанії",
@@ -52,8 +51,7 @@
     "superAdmin": "Супер-адмін",
     "collapse": "Згорнути",
     "expand": "Розгорнути панель",
-    "collapseHint": "Згорнути панель",
-    "teleprompter": "Телесуфлер"
+    "collapseHint": "Згорнути панель"
   },
   "demoBanner": {
     "badge": "ДЕМО-РЕЖИМ",
