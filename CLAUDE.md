@@ -189,7 +189,7 @@ Every table has RLS enabled. The pattern:
 
 ### Tenant Isolation
 - All DB queries filtered by `tenant_id` (RLS + explicit WHERE clauses in gateway)
-- Separate AI provider config per tenant (they can bring their own key or use platform keys)
+- Separate AI provider config per tenant: each tenant gets its own key for every required provider **or** uses the shared platform key — decided by the platform per tenant (keys are provisioned/managed platform-side via the admin panel, not supplied by the tenant)
 - Usage quotas enforced at gateway level before calling AI
 
 ## Gateway Conventions
@@ -216,11 +216,11 @@ research, transcription, speech, and Realtime operations; provider SDKs stay ins
 
 - **Provider selection**: `AI_<CAPABILITY>_PROVIDER` selects text, research, transcription, TTS, and Realtime independently. Startup fails when a selected adapter lacks the capability.
 - **Credential resolution**: one encrypted `tenant_ai_provider_credentials` row per tenant/provider, then provider-specific platform environment fallback. Provider failure never silently sends data to another provider.
-- **In production the platform env keys are intentionally not set** — each tenant brings their own key via the admin panel. A "No API key for provider" error for a tenant without keys is expected behaviour, not a bug.
+- **Key ownership is a platform decision, per tenant:** each tenant either gets its own key for every required provider (encrypted in `tenant_ai_provider_credentials`, set by a super-admin via the admin panel) **or** falls back to the shared platform key (`usePlatformAiKey`, stored on the `platform` tenant / env). Keys are managed platform-side, not supplied by tenants. In prod the platform env keys are typically unset in favour of stored credentials; a "No API key for provider" error for a tenant with neither a provisioned key nor the platform fallback is expected behaviour, not a bug.
 - **Official OpenAI key resolution**: checks the tenant `openai` provider credential, then `AI_OPENAI_API_KEY`.
 - **Realtime Train**: `POST /ai/realtime-session` resolves the same official key and mints a short-lived OpenAI client secret. The browser uses only that ephemeral secret for the direct WebRTC media connection; instructions and the official key remain on the gateway. It is enabled only by `tenant.settings.features.realtimeTrain`. Tenants without an official key, browsers without WebRTC/mic support, and Realtime connection failures fall back to the existing HTTP Train pipeline.
 - **Current model defaults**: `gpt-5.6-luna` for default text/Train/coach, `gpt-5.6-terra` for research, `gpt-4o-mini-transcribe` for STT, and `gpt-4o-mini-tts` for TTS. All use provider-neutral `AI_*_MODEL` variables. Realtime uses `AI_REALTIME_MODEL`, `AI_REALTIME_VOICE`, and `AI_REALTIME_SECRET_TTL_SECONDS`.
-- STT (`/ai/transcribe`) and TTS (`/ai/tts`) always use official OpenAI.
+- STT (`/ai/transcribe`) always uses official OpenAI. TTS (`/ai/tts`) defaults to OpenAI but `AI_TTS_PROVIDER` also accepts `cartesia` (Cartesia Sonic, Phase A: REST `/tts/bytes` MP3 behind the same `synthesizeSpeech` seam; route still streams `audio/mpeg`, frontend unchanged). Cartesia config: `AI_CARTESIA_API_KEY`, `AI_CARTESIA_BASE_URL`, `AI_CARTESIA_TTS_MODEL` (default `sonic-3.5`), `AI_CARTESIA_VERSION`, `AI_CARTESIA_VOICE_ID`, `AI_CARTESIA_SAMPLE_RATE`, `AI_CARTESIA_BIT_RATE`, `AI_CARTESIA_LANGUAGE`. Persona→voiceId map, per-call de/ru/uk wiring, per-tenant creds, and OpenAI fallback are later phases.
 
 ### Train Prompts
 
@@ -275,11 +275,11 @@ Both are guarded by role check in the router.
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=   # local: local-Supabase service_role; prod: sb_secret_… key — never expose to frontend
 ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
-AI_OPENAI_API_KEY=           # optional in config; unset in prod (tenants bring own keys)
+AI_OPENAI_API_KEY=           # optional in config; unset in prod (keys managed platform-side: per-tenant key or shared platform key)
 AI_TEXT_PROVIDER=openai-compatible
 AI_RESEARCH_PROVIDER=openai
 AI_TRANSCRIPTION_PROVIDER=openai
-AI_TTS_PROVIDER=openai
+AI_TTS_PROVIDER=openai       # openai | cartesia
 AI_REALTIME_PROVIDER=openai
 AI_OPENAI_COMPATIBLE_BASE_URL=https://api.openai.com/v1
 AI_OPENAI_COMPATIBLE_API_KEY=
@@ -289,6 +289,15 @@ AI_COACH_MODEL=gpt-5.6-luna               # coach reports; unset in prod = this 
 AI_RESEARCH_MODEL=gpt-5.6-terra           # research; unset in prod = this default
 AI_TRANSCRIPTION_MODEL=gpt-4o-mini-transcribe
 AI_TTS_MODEL=gpt-4o-mini-tts
+# Cartesia Sonic TTS (Phase A) — only read when AI_TTS_PROVIDER=cartesia
+AI_CARTESIA_API_KEY=                       # platform key for the spike; per-tenant creds are Phase B
+AI_CARTESIA_BASE_URL=https://api.cartesia.ai
+AI_CARTESIA_TTS_MODEL=sonic-3.5
+AI_CARTESIA_VERSION=2026-03-01
+AI_CARTESIA_VOICE_ID=                       # default library voice UUID (persona→voiceId map is Phase B)
+AI_CARTESIA_SAMPLE_RATE=24000              # match OpenAI mp3 (24 kHz)
+AI_CARTESIA_BIT_RATE=128000
+AI_CARTESIA_LANGUAGE=en                     # single default; per-call de/ru/uk wiring is Phase B
 AI_REALTIME_MODEL=gpt-realtime-2.1-mini
 AI_REALTIME_VOICE=marin
 AI_REALTIME_SECRET_TTL_SECONDS=300

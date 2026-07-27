@@ -10,7 +10,7 @@ const configSchema = z.object({
   AI_TEXT_PROVIDER: z.enum(['openai', 'openai-compatible']).default('openai-compatible'),
   AI_RESEARCH_PROVIDER: z.literal('openai').default('openai'),
   AI_TRANSCRIPTION_PROVIDER: z.literal('openai').default('openai'),
-  AI_TTS_PROVIDER: z.literal('openai').default('openai'),
+  AI_TTS_PROVIDER: z.enum(['openai', 'cartesia']).default('openai'),
   AI_REALTIME_PROVIDER: z.literal('openai').default('openai'),
   AI_DEFAULT_TEXT_MODEL: z.string().default('gpt-5.6-luna'),
   AI_TRAIN_MODEL: z.string().default('gpt-5.6-luna'),
@@ -18,6 +18,17 @@ const configSchema = z.object({
   AI_RESEARCH_MODEL: z.string().default('gpt-5.6-terra'),
   AI_TRANSCRIPTION_MODEL: z.string().default('gpt-4o-mini-transcribe'),
   AI_TTS_MODEL: z.string().default('gpt-4o-mini-tts'),
+  // Cartesia Sonic (Phase A — REST /tts/bytes MP3 drop-in). All optional/defaulted so an OpenAI-only
+  // deployment is unaffected; only used when AI_TTS_PROVIDER=cartesia. Voice/language default to a single
+  // spike value here — the persona→voiceId map and per-call de/ru/uk wiring land in Phase B.
+  AI_CARTESIA_API_KEY: z.string().optional(),
+  AI_CARTESIA_BASE_URL: z.string().url().default('https://api.cartesia.ai'),
+  AI_CARTESIA_TTS_MODEL: z.string().default('sonic-3.5'),
+  AI_CARTESIA_VERSION: z.string().default('2026-03-01'),
+  AI_CARTESIA_VOICE_ID: z.string().optional(),
+  AI_CARTESIA_SAMPLE_RATE: z.coerce.number().int().default(24000),
+  AI_CARTESIA_BIT_RATE: z.coerce.number().int().default(128000),
+  AI_CARTESIA_LANGUAGE: z.string().default('en'),
   AI_TTS_CACHE_TTL_MS: z.coerce.number().int().min(0).default(6 * 60 * 60 * 1000),
   AI_TTS_CACHE_MAX_BYTES: z.coerce.number().int().min(0).default(50 * 1024 * 1024),
   AI_CHAT_TTFB_BUDGET_MS: z.coerce.number().int().min(1000).default(5000),

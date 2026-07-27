@@ -1,4 +1,4 @@
-export type AiProviderId = 'openai' | 'openai-compatible';
+export type AiProviderId = 'openai' | 'openai-compatible' | 'cartesia';
 export type AiCapability = 'text' | 'research' | 'transcription' | 'speech' | 'realtime';
 
 export interface AiMessage {

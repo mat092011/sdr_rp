@@ -9,10 +9,12 @@ import { resolveProviderCredentials, invalidateProviderCredentials } from './cre
 import { captureForCache, ttsCache, ttsCacheKey } from './tts-cache.js';
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
 import { OpenAiCompatibleAdapter } from './adapters/openai-compatible.adapter.js';
+import { CartesiaAdapter } from './adapters/cartesia.adapter.js';
 
 const adapters = new Map<AiProviderId, AiProviderAdapter>([
   ['openai', new OpenAiAdapter()],
   ['openai-compatible', new OpenAiCompatibleAdapter()],
+  ['cartesia', new CartesiaAdapter()],
 ]);
 
 const capabilityProviders: Record<AiCapability, AiProviderId> = {
@@ -71,6 +73,20 @@ export function ttsInstructions(personality?: TtsPersonality, difficulty?: numbe
   if (difficulty === 1) return `A receptive business contact on a phone call; ${tone[personality]}. Approachable and willing to engage.`;
   if (difficulty === 3) return `A pressed, hard-to-impress executive on a phone call; ${tone[personality]}. Clipped delivery, flat affect, occasionally impatient.`;
   return `A busy professional on a phone call; ${tone[personality]}. Neutral, professional tone.`;
+}
+
+// Cartesia's tone knob is a coarse `generation_config` ({emotion, speed}) — the 5-value emotion enum plus a
+// 0.6–1.5× speed — not OpenAI's free-text `instructions`. Return it as an opaque JSON string the caller
+// passes through as `instructions`; the Cartesia adapter parses it. Defaults are audition-tunable (Phase A
+// gate) — persona expressiveness leans mainly on voiceId selection, per the plan (§7).
+export function cartesiaSpeechConfig(personality?: TtsPersonality, difficulty?: number): string | undefined {
+  if (!personality || !difficulty) return undefined;
+  const emotion: Record<TtsPersonality, string> = {
+    skeptical: 'neutral', friendly: 'content', busy: 'neutral', analytical: 'calm', champion: 'content',
+  };
+  // Difficulty 3 is clipped/impatient → slightly faster; difficulty 1 is receptive → slightly slower.
+  const speed = difficulty === 3 ? 1.1 : difficulty === 1 ? 0.95 : 1.0;
+  return JSON.stringify({ emotion: emotion[personality], speed });
 }
 
 export class AiApi {
@@ -184,10 +200,14 @@ export class AiApi {
   ) {
     const provider = capabilityProviders.speech;
     const adapter = adapterFor('speech', provider);
-    const model = config.AI_TTS_MODEL;
-    const instructions = ttsInstructions(options.personality, options.difficulty);
+    const model = provider === 'cartesia' ? config.AI_CARTESIA_TTS_MODEL : config.AI_TTS_MODEL;
+    // Provider-specific opaque tone value: OpenAI free-text vs Cartesia generation_config JSON.
+    const instructions = provider === 'cartesia'
+      ? cartesiaSpeechConfig(options.personality, options.difficulty)
+      : ttsInstructions(options.personality, options.difficulty);
 
-    const key = ttsCacheKey(text, voice, instructions, model);
+    // Include provider + output format so OpenAI/Cartesia audio (same text/voice) never collide in the cache.
+    const key = ttsCacheKey(text, voice, instructions, model, provider, 'mp3');
     const cached = ttsCache.get(key);
     if (cached) {
       return { stream: Readable.from(cached), model, provider, cacheHit: true };

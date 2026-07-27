@@ -19,6 +19,10 @@ function envPlatformCredentials(provider: AiProviderId): AiProviderCredentials |
   if (provider === 'openai') {
     return config.AI_OPENAI_API_KEY ? { apiKey: config.AI_OPENAI_API_KEY } : null;
   }
+  if (provider === 'cartesia') {
+    // No base_url — Cartesia's endpoint/version live in config, not the credential (plan §3.5).
+    return config.AI_CARTESIA_API_KEY ? { apiKey: config.AI_CARTESIA_API_KEY } : null;
+  }
   const apiKey = config.AI_OPENAI_COMPATIBLE_API_KEY ??
     (config.AI_OPENAI_COMPATIBLE_BASE_URL === 'https://api.openai.com/v1' ? config.AI_OPENAI_API_KEY : undefined);
   return apiKey ? { apiKey, baseUrl: config.AI_OPENAI_COMPATIBLE_BASE_URL } : null;
@@ -119,4 +123,5 @@ export async function resolveProviderCredentials(tenantId: string, provider: AiP
 export function invalidateProviderCredentials(tenantId: string): void {
   cache.delete(`${tenantId}:openai`);
   cache.delete(`${tenantId}:openai-compatible`);
+  cache.delete(`${tenantId}:cartesia`);
 }
