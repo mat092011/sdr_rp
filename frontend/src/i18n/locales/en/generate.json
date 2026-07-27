@@ -16,16 +16,11 @@
     "fullNamePlaceholder": "Sarah Chen",
     "titlePlaceholder": "VP of Sales",
     "companyPlaceholder": "Acme Corp",
-    "prospectEmail": "Prospect email",
-    "prospectEmailPlaceholder": "sarah.chen@acme.com",
-    "prospectEmailHint": "Used to match the contact when syncing to your outbound tool.",
     "triggerSignal": "Trigger signal",
     "triggerSignalPlaceholder": "What triggered this outreach? e.g. They just raised a Series B, posted a job for SDR Manager...",
     "socialProof": "Social proof / case study",
     "socialProofPlaceholder": "e.g. We helped HubSpot increase reply rate by 40%",
     "optional": "(optional)",
-    "language": "Output language",
-    "languageHint": "The generated email(s) will be written in this language.",
     "style": "Email style",
     "recommended": "Recommended",
     "otherStyles": "Other styles",
@@ -40,8 +35,7 @@
   "errors": {
     "prospectName": "Prospect name is required",
     "prospectTitle": "Prospect title is required",
-    "company": "Company is required",
-    "prospectEmail": "Enter a valid email address"
+    "company": "Company is required"
   },
   "options": {
     "sequence": {

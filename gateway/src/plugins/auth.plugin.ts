@@ -24,13 +24,6 @@ const JWKS = createRemoteJWKSet(
 export const authPlugin = fp(async (fastify: FastifyInstance) => {
   fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.url === '/health') return;
-    // Vendor webhooks carry no Supabase JWT; they authenticate with a shared
-    // secret checked in the route. tenantPlugin then skips because request.user
-    // is never set here.
-    if (request.url.startsWith('/webhooks/')) return;
-    // Public one-click unsubscribe links — authenticated by a signed HMAC token
-    // in the URL, not a JWT (see routes/unsubscribe.ts).
-    if (request.url.startsWith('/u/')) return;
 
     const authHeader = request.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {

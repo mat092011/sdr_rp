@@ -16,16 +16,11 @@
     "fullNamePlaceholder": "Sarah Chen",
     "titlePlaceholder": "VP of Sales",
     "companyPlaceholder": "Acme Corp",
-    "prospectEmail": "Email контакта",
-    "prospectEmailPlaceholder": "sarah.chen@acme.com",
-    "prospectEmailHint": "Используется для сопоставления контакта при синхронизации с вашим инструментом рассылки.",
     "triggerSignal": "Триггерный сигнал",
     "triggerSignalPlaceholder": "Что стало триггером? Например: подняли Series B, открыли вакансию SDR Manager...",
     "socialProof": "Кейс / соц. доказательство",
     "socialProofPlaceholder": "Например: HubSpot увеличил долю ответов на 40%",
     "optional": "(необязательно)",
-    "language": "Язык письма",
-    "languageHint": "Сгенерированное письмо будет написано на этом языке.",
     "style": "Тип письма",
     "recommended": "Рекомендуем",
     "otherStyles": "Другие типы",
@@ -40,8 +35,7 @@
   "errors": {
     "prospectName": "Имя клиента обязательно",
     "prospectTitle": "Должность клиента обязательна",
-    "company": "Компания обязательна",
-    "prospectEmail": "Введите корректный адрес электронной почты"
+    "company": "Компания обязательна"
   },
   "options": {
     "sequence": {

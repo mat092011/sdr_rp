@@ -58,16 +58,6 @@ import ukDashboard from './locales/uk/dashboard.json';
 import ukProblemReports from './locales/uk/problemReports.json';
 import ukAssistant from './locales/uk/assistant.json';
 
-import enAgents from './locales/en/agents.json';
-import deAgents from './locales/de/agents.json';
-import ruAgents from './locales/ru/agents.json';
-import ukAgents from './locales/uk/agents.json';
-
-import enTeleprompter from './locales/en/teleprompter.json';
-import deTeleprompter from './locales/de/teleprompter.json';
-import ruTeleprompter from './locales/ru/teleprompter.json';
-import ukTeleprompter from './locales/uk/teleprompter.json';
-
 export const SUPPORTED_LANGUAGES = ['en', 'de', 'ru', 'uk'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
@@ -104,8 +94,6 @@ export const NAMESPACES = [
   'dashboard',
   'problemReports',
   'assistant',
-  'agents',
-  'teleprompter',
 ] as const;
 
 const resources = {
@@ -123,8 +111,6 @@ const resources = {
     dashboard: enDashboard,
     problemReports: enProblemReports,
     assistant: enAssistant,
-    agents: enAgents,
-    teleprompter: enTeleprompter,
   },
   de: {
     common: deCommon,
@@ -140,8 +126,6 @@ const resources = {
     dashboard: deDashboard,
     problemReports: deProblemReports,
     assistant: deAssistant,
-    agents: deAgents,
-    teleprompter: deTeleprompter,
   },
   ru: {
     common: ruCommon,
@@ -157,8 +141,6 @@ const resources = {
     dashboard: ruDashboard,
     problemReports: ruProblemReports,
     assistant: ruAssistant,
-    agents: ruAgents,
-    teleprompter: ruTeleprompter,
   },
   uk: {
     common: ukCommon,
@@ -174,8 +156,6 @@ const resources = {
     dashboard: ukDashboard,
     problemReports: ukProblemReports,
     assistant: ukAssistant,
-    agents: ukAgents,
-    teleprompter: ukTeleprompter,
   },
 };
 

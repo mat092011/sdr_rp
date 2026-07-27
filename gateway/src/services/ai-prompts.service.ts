@@ -12,7 +12,6 @@ export const AI_PROMPT_CATEGORIES = [
   'coach',
   'campaign_chat',
   'assistant',
-  'teleprompter',
 ] as const;
 
 export type AiPromptCategory = (typeof AI_PROMPT_CATEGORIES)[number];
@@ -43,8 +42,6 @@ export const AI_PROMPT_KEYS = [
   'campaign_chat_system',
   // assistant
   'assistant_system',
-  // teleprompter (Phase 2 live-call cue engine)
-  'teleprompter_system',
 ] as const;
 
 export type AiPromptKey = (typeof AI_PROMPT_KEYS)[number];

@@ -38,7 +38,6 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
-    "agents": "Agents",
     "train": "Train",
     "generate": "Generate",
     "campaigns": "Campaigns",
@@ -52,8 +51,7 @@
     "superAdmin": "Super Admin",
     "collapse": "Collapse",
     "expand": "Expand sidebar",
-    "collapseHint": "Collapse sidebar",
-    "teleprompter": "Teleprompter"
+    "collapseHint": "Collapse sidebar"
   },
   "demoBanner": {
     "badge": "DEMO MODE",

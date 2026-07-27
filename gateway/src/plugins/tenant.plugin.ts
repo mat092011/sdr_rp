@@ -16,7 +16,7 @@ type ResolveResult =
 
 // Load a tenant (from cache or DB) and build its context. Returns an error code
 // instead of a context when the tenant is missing or inactive.
-export async function resolveTenant(tenantId: string): Promise<ResolveResult> {
+async function resolveTenant(tenantId: string): Promise<ResolveResult> {
   const cached = tenantCache.get(tenantId);
   if (cached) return { ctx: cached };
 
