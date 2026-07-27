@@ -13,17 +13,20 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
+import { emailLanguageInstruction } from '../../services/ai/language-instruction.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
+  prospectEmail: z.string().email().optional(),
   signal: z.string().optional(),
   socialProof: z.string().optional(),
   framework: z.enum(['A', 'B', 'C', 'D']),
   senderName: z.string().optional(),
   senderTitle: z.string().optional(),
   campaignId: z.string().uuid().optional(),
+  language: z.string().default('en'),
 });
 
 export async function generateEmailsRoutes(fastify: FastifyInstance) {
@@ -44,6 +47,11 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const frameworkInstruction = prompts[frameworkKey] ?? '';
 
     const contextLines = [
+      // Sender's own company/product context (from admin Profile). The sequence
+      // path already injects this via its system prompt; the single-email path
+      // previously omitted it, leaving Generate unable to describe the product
+      // honestly when social proof didn't reveal the mechanism.
+      tenant.about ? `About the sender's company (use to describe the product honestly): ${tenant.about}` : '',
       `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
       body.signal ? `Trigger/Signal: ${body.signal}` : '',
       body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
@@ -54,11 +62,20 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
     ].filter(Boolean).join('\n');
 
-    const systemPrompt = prompts.generate_system ?? '';
+    // Inject the language directive into BOTH the system prompt (highest
+    // priority, overrides the English examples/rules) and the tail of the user
+    // prompt (recency). Belt-and-braces because the greeting/sign-off otherwise
+    // tends to stay in English even when the body is translated.
+    const langInstruction = emailLanguageInstruction(body.language);
+    const systemPrompt = (prompts.generate_system ?? '') + langInstruction;
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
       context: contextLines,
       frameworkInstruction,
-    });
+      // Also expose tenant.about under its own placeholder so a DB prompt using
+      // {{tenantContext}} resolves (it previously rendered empty because the var
+      // was never provided). tenant.about is already part of {{context}} above.
+      tenantContext: tenant.about ?? '',
+    }) + langInstruction;
 
     const t0 = Date.now();
     const aiResponse = await aiApi.generateText(tenant.id, [
@@ -81,6 +98,8 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         prospectCompany: body.prospectCompany,
         emailCount: body.framework === 'D' ? 5 : 1,
         campaignId: body.campaignId,
+        language: body.language,
+        hasProspectEmail: !!body.prospectEmail,
         aiMs,
       },
     });

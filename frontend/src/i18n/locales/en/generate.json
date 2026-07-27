@@ -24,6 +24,8 @@
     "socialProof": "Social proof / case study",
     "socialProofPlaceholder": "e.g. We helped HubSpot increase reply rate by 40%",
     "optional": "(optional)",
+    "language": "Output language",
+    "languageHint": "The generated email(s) will be written in this language.",
     "style": "Email style",
     "recommended": "Recommended",
     "otherStyles": "Other styles",
