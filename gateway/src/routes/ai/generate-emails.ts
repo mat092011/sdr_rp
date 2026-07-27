@@ -19,6 +19,7 @@ const schema = z.object({
   prospectName: z.string().min(1),
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
+  prospectEmail: z.string().email().optional(),
   signal: z.string().optional(),
   socialProof: z.string().optional(),
   framework: z.enum(['A', 'B', 'C', 'D']),
@@ -56,11 +57,16 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
     ].filter(Boolean).join('\n');
 
-    const systemPrompt = prompts.generate_system ?? '';
+    // Inject the language directive into BOTH the system prompt (highest
+    // priority, overrides the English examples/rules) and the tail of the user
+    // prompt (recency). Belt-and-braces because the greeting/sign-off otherwise
+    // tends to stay in English even when the body is translated.
+    const langInstruction = emailLanguageInstruction(body.language);
+    const systemPrompt = (prompts.generate_system ?? '') + langInstruction;
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
       context: contextLines,
       frameworkInstruction,
-    }) + emailLanguageInstruction(body.language);
+    }) + langInstruction;
 
     const t0 = Date.now();
     const aiResponse = await aiApi.generateText(tenant.id, [
@@ -84,6 +90,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         emailCount: body.framework === 'D' ? 5 : 1,
         campaignId: body.campaignId,
         language: body.language,
+        hasProspectEmail: !!body.prospectEmail,
         aiMs,
       },
     });

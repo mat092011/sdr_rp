@@ -206,9 +206,14 @@ export async function generateSequence(
   tenant: TenantContext,
   input: SequenceInput,
 ): Promise<GenerateSequenceResult> {
+  // Reinforce the language directive at the system-prompt level too: the
+  // sequence system prompt is dense with English rules/examples, so the
+  // greeting and sign-off otherwise stay in English even when the body is
+  // translated. buildSequenceUserPrompt already appends the same directive.
+  const langInstruction = sequenceLanguageInstruction(input.language);
   const t0 = Date.now();
   const aiResponse = await aiApi.generateText(tenant.id, [
-    { role: 'system' as const, content: buildSequenceSystemPrompt(tenant) },
+    { role: 'system' as const, content: buildSequenceSystemPrompt(tenant) + langInstruction },
     { role: 'user' as const, content: buildSequenceUserPrompt(input) },
   ]);
 

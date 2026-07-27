@@ -295,6 +295,7 @@ export const aiApi = {
     prospectName: string;
     prospectTitle: string;
     prospectCompany: string;
+    prospectEmail?: string;
     signal?: string;
     socialProof?: string;
     framework: EmailFramework;
@@ -315,6 +316,7 @@ export const aiApi = {
     prospectName: string;
     prospectTitle: string;
     prospectCompany: string;
+    prospectEmail?: string;
     signal?: string;
     socialProof?: string;
     senderName?: string;

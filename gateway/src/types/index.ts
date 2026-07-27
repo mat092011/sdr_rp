@@ -74,6 +74,7 @@ export interface UsageEventMetadata {
   emailCount?: number;
   hasSignal?: boolean;
   hasSocialProof?: boolean;
+  hasProspectEmail?: boolean;
   signalCount?: number;
   strongSignals?: number;
   callType?: string;

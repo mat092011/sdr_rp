@@ -16,6 +16,9 @@
     "fullNamePlaceholder": "Sarah Chen",
     "titlePlaceholder": "VP of Sales",
     "companyPlaceholder": "Acme Corp",
+    "prospectEmail": "Prospect email",
+    "prospectEmailPlaceholder": "sarah.chen@acme.com",
+    "prospectEmailHint": "Used to match the contact when syncing to your outbound tool.",
     "triggerSignal": "Trigger signal",
     "triggerSignalPlaceholder": "What triggered this outreach? e.g. They just raised a Series B, posted a job for SDR Manager...",
     "socialProof": "Social proof / case study",
@@ -37,7 +40,8 @@
   "errors": {
     "prospectName": "Prospect name is required",
     "prospectTitle": "Prospect title is required",
-    "company": "Company is required"
+    "company": "Company is required",
+    "prospectEmail": "Enter a valid email address"
   },
   "options": {
     "sequence": {

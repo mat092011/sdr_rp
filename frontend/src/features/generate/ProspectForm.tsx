@@ -24,6 +24,7 @@ export type ProspectFormData = {
   prospectName: string;
   prospectTitle: string;
   prospectCompany: string;
+  prospectEmail?: string;
   signal?: string;
   socialProof?: string;
   option: GenerateOption;
@@ -100,6 +101,11 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
         prospectName: z.string().min(1, t('errors.prospectName')),
         prospectTitle: z.string().min(1, t('errors.prospectTitle')),
         prospectCompany: z.string().min(1, t('errors.company')),
+        prospectEmail: z
+          .string()
+          .email(t('errors.prospectEmail'))
+          .optional()
+          .or(z.literal('')),
         signal: z.string().optional(),
         socialProof: z.string().optional(),
         option: z.enum(['sequence', 'A', 'B', 'C'] as const),
@@ -192,6 +198,22 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
               <p className="text-xs text-red-400 mt-1">{errors.prospectCompany.message}</p>
             )}
           </div>
+        </div>
+        <div className="mt-4">
+          <label className="block text-xs font-medium text-content-muted mb-1">
+            {t('form.prospectEmail')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
+          </label>
+          <input
+            {...register('prospectEmail')}
+            type="email"
+            placeholder={t('form.prospectEmailPlaceholder')}
+            className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+            style={INPUT_STYLE}
+          />
+          {errors.prospectEmail && (
+            <p className="text-xs text-red-400 mt-1">{errors.prospectEmail.message}</p>
+          )}
+          <p className="text-xs text-content-faint mt-1">{t('form.prospectEmailHint')}</p>
         </div>
       </div>
 

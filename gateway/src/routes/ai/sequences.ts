@@ -9,6 +9,7 @@ const schema = z.object({
   prospectName: z.string().min(1),
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
+  prospectEmail: z.string().email().optional(),
   signal: z.string().optional(),
   socialProof: z.string().optional(),
   senderName: z.string().optional(),

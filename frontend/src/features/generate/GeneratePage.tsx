@@ -80,6 +80,7 @@ export function GeneratePage() {
         prospectName: data.prospectName,
         prospectTitle: data.prospectTitle,
         prospectCompany: data.prospectCompany,
+        prospectEmail: data.prospectEmail || undefined,
         signal: data.signal || undefined,
         socialProof: data.socialProof || undefined,
         senderName: data.senderName || undefined,
