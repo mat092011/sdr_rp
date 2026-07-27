@@ -16,7 +16,7 @@ export function languageName(language?: string): string {
 export function emailLanguageInstruction(language?: string): string {
   if (!language || language === 'en') return '';
   const name = languageName(language);
-  return `\n\nWrite the entire email — subject line and body — in ${name}. Use natural, native-sounding ${name}; do not translate literally. Keep proper nouns (people, companies, products) as given.`;
+  return `\n\nWrite the entire email in ${name} — the subject line, the greeting/salutation (the opening "Hi <name>," line), the body, and the sign-off/closing. Do not leave the greeting or sign-off in English. Use natural, native-sounding ${name}; do not translate literally. Only keep proper nouns (people, companies, products) unchanged.`;
 }
 
 /**
@@ -26,5 +26,5 @@ export function emailLanguageInstruction(language?: string): string {
 export function sequenceLanguageInstruction(language?: string): string {
   if (!language || language === 'en') return '';
   const name = languageName(language);
-  return `\n\nWrite every "subject" and "body" field in ${name}. Use natural, native-sounding ${name}; do not translate literally. Keep JSON keys, the "type" values, numbers, and proper nouns (people, companies, products) in English.`;
+  return `\n\nWrite every "subject" and "body" field entirely in ${name}, including the greeting/salutation (the opening "Hi <name>," line) and the sign-off/closing — do not leave the greeting or sign-off in English. Use natural, native-sounding ${name}; do not translate literally. Keep JSON keys, the "type" values, numbers, and proper nouns (people, companies, products) in English.`;
 }
