@@ -78,6 +78,10 @@
     "copy": "Копировать",
     "copied": "Скопировано",
     "preloadOutreach": "Загрузить в Outreach",
+    "outreachContact": "Контакт Outreach: {{email}}",
+    "copyHandoff": "Скопировать ссылку передачи",
+    "handoffCopied": "Ссылка скопирована",
+    "copyHandoffFailed": "Не удалось скопировать ссылку передачи. Используйте кнопку «Загрузить в Outreach».",
     "outreachNeedsEmail": "Добавьте адрес электронной почты клиента и сгенерируйте цепочку заново, чтобы загрузить её в Outreach.",
     "types": {
       "problem": "Письмо-проблема",

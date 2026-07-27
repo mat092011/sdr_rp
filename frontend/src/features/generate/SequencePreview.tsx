@@ -26,6 +26,7 @@ const TYPE_KEY_MAP: Record<SequenceEmailType, string> = {
 export function SequencePreview({ sequence, importId, prospect }: Props) {
   const { t } = useTranslation('generate');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [handoffCopied, setHandoffCopied] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const outreachImportUrl = prospect.email
     ? buildOutreachImportUrl({
@@ -44,22 +45,55 @@ export function SequencePreview({ sequence, importId, prospect }: Props) {
     setTimeout(() => setCopiedIdx(null), 1500);
   };
 
+  const handleCopyHandoff = async () => {
+    if (!outreachImportUrl) return;
+    try {
+      await navigator.clipboard.writeText(outreachImportUrl);
+      setExportError(null);
+      setHandoffCopied(true);
+      setTimeout(() => setHandoffCopied(false), 1500);
+    } catch {
+      setExportError(t('sequencePreview.copyHandoffFailed'));
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <h2 className="text-lg font-bold text-content-primary">
-          {t('sequencePreview.header', { count: sequence.length })}
-        </h2>
+        <div>
+          <h2 className="text-lg font-bold text-content-primary">
+            {t('sequencePreview.header', { count: sequence.length })}
+          </h2>
+          {prospect.email && (
+            <p className="text-xs text-content-muted mt-1">
+              {t('sequencePreview.outreachContact', { email: prospect.email })}
+            </p>
+          )}
+        </div>
         {outreachImportUrl ? (
-          <a
-            href={outreachImportUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm font-semibold px-4 py-2 rounded-xl text-white text-center"
-            style={{ background: 'var(--brand-gradient)' }}
-          >
-            {t('sequencePreview.preloadOutreach')}
-          </a>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <a
+              href={outreachImportUrl}
+              className="text-sm font-semibold px-4 py-2 rounded-xl text-white text-center"
+              style={{ background: 'var(--brand-gradient)' }}
+            >
+              {t('sequencePreview.preloadOutreach')}
+            </a>
+            <button
+              type="button"
+              onClick={handleCopyHandoff}
+              className="text-sm font-semibold px-4 py-2 rounded-xl text-center"
+              style={{
+                background: 'rgb(var(--brand-rgb) / 0.1)',
+                border: '1px solid rgb(var(--brand-rgb) / 0.25)',
+                color: 'rgb(var(--text-muted))',
+              }}
+            >
+              {handoffCopied
+                ? t('sequencePreview.handoffCopied')
+                : t('sequencePreview.copyHandoff')}
+            </button>
+          </div>
         ) : (
           <button
             type="button"

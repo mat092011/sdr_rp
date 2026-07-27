@@ -78,6 +78,10 @@
     "copy": "Kopieren",
     "copied": "Kopiert",
     "preloadOutreach": "In Outreach vorladen",
+    "outreachContact": "Outreach-Kontakt: {{email}}",
+    "copyHandoff": "Übergabelink kopieren",
+    "handoffCopied": "Link kopiert",
+    "copyHandoffFailed": "Der Übergabelink konnte nicht kopiert werden. Verwenden Sie stattdessen „In Outreach vorladen“.",
     "outreachNeedsEmail": "Fügen Sie die E-Mail-Adresse des Interessenten hinzu und generieren Sie die Sequenz erneut, um sie in Outreach vorzuladen.",
     "types": {
       "problem": "Problem-E-Mail",

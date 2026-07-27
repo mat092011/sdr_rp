@@ -78,6 +78,10 @@
     "copy": "Copy",
     "copied": "Copied",
     "preloadOutreach": "Preload in Outreach",
+    "outreachContact": "Outreach contact: {{email}}",
+    "copyHandoff": "Copy handoff link",
+    "handoffCopied": "Link copied",
+    "copyHandoffFailed": "Could not copy the handoff link. Use the Preload in Outreach button instead.",
     "outreachNeedsEmail": "Add the prospect’s email and generate the sequence again to preload it in Outreach.",
     "types": {
       "problem": "Problem Email",

@@ -78,6 +78,10 @@
     "copy": "Копіювати",
     "copied": "Скопійовано",
     "preloadOutreach": "Завантажити в Outreach",
+    "outreachContact": "Контакт Outreach: {{email}}",
+    "copyHandoff": "Скопіювати посилання передачі",
+    "handoffCopied": "Посилання скопійовано",
+    "copyHandoffFailed": "Не вдалося скопіювати посилання передачі. Скористайтеся кнопкою «Завантажити в Outreach».",
     "outreachNeedsEmail": "Додайте електронну адресу клієнта та згенеруйте ланцюжок знову, щоб завантажити його в Outreach.",
     "types": {
       "problem": "Лист-проблема",
