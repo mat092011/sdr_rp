@@ -19,6 +19,7 @@ const schema = z.object({
   prospectName: z.string().min(1),
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
+  prospectEmail: z.string().email().optional(),
   signal: z.string().optional(),
   socialProof: z.string().optional(),
   framework: z.enum(['A', 'B', 'C', 'D']),
@@ -98,6 +99,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         emailCount: body.framework === 'D' ? 5 : 1,
         campaignId: body.campaignId,
         language: body.language,
+        hasProspectEmail: !!body.prospectEmail,
         aiMs,
       },
     });

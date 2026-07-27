@@ -11,6 +11,7 @@ const schema = z.object({
   prospectName: z.string().min(1),
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
+  prospectEmail: z.string().email().optional(),
   signal: z.string().optional(),
   socialProof: z.string().optional(),
   senderName: z.string().optional(),
@@ -243,6 +244,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         hasSocialProof: !!body.socialProof,
         emailCount: 5,
         language: body.language,
+        hasProspectEmail: !!body.prospectEmail,
         aiMs,
       },
     });
