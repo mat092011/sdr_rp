@@ -11,6 +11,14 @@ Multi-tenant B2B sales enablement: cold email generation, prospect research, cal
 - **Supabase project**: `lxpjkfjufpybvdixcwrg` (West EU, Ireland)
 - **Repo**: https://github.com/mat092011/sdr_rp
 
+### Outreach handoff
+
+The default five-email Generate result includes **Preload in Outreach**. When a
+prospect email is supplied, the button opens the connected Outreach import page
+with the sequence encoded in the URL fragment. Outreach matches that email to
+an existing CSV-imported contact and creates review-and-send drafts; Neurobound
+does not receive Outreach credentials or send the emails itself.
+
 ---
 
 ## Local development

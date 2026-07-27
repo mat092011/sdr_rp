@@ -10,6 +10,9 @@
   "form": {
     "prospectHeader": "Клиент",
     "fullName": "Полное имя",
+    "prospectEmail": "Эл. почта",
+    "prospectEmailPlaceholder": "sarah@acme.com",
+    "outreachOptional": "(нужна для загрузки в Outreach)",
     "title": "Должность",
     "company": "Компания",
     "required": "*",
@@ -34,6 +37,7 @@
   },
   "errors": {
     "prospectName": "Имя клиента обязательно",
+    "prospectEmail": "Введите корректный адрес электронной почты",
     "prospectTitle": "Должность клиента обязательна",
     "company": "Компания обязательна"
   },
@@ -73,6 +77,8 @@
     "sendDay": "День {{day}}",
     "copy": "Копировать",
     "copied": "Скопировано",
+    "preloadOutreach": "Загрузить в Outreach",
+    "outreachNeedsEmail": "Добавьте адрес электронной почты клиента и сгенерируйте цепочку заново, чтобы загрузить её в Outreach.",
     "types": {
       "problem": "Письмо-проблема",
       "bubbleUp": "Напоминание",

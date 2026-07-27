@@ -10,6 +10,9 @@
   "form": {
     "prospectHeader": "Prospect",
     "fullName": "Vollständiger Name",
+    "prospectEmail": "E-Mail",
+    "prospectEmailPlaceholder": "sarah@acme.com",
+    "outreachOptional": "(für das Vorladen in Outreach erforderlich)",
     "title": "Titel",
     "company": "Unternehmen",
     "required": "*",
@@ -34,6 +37,7 @@
   },
   "errors": {
     "prospectName": "Prospect-Name ist erforderlich",
+    "prospectEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
     "prospectTitle": "Prospect-Titel ist erforderlich",
     "company": "Unternehmen ist erforderlich"
   },
@@ -73,6 +77,8 @@
     "sendDay": "Tag {{day}}",
     "copy": "Kopieren",
     "copied": "Kopiert",
+    "preloadOutreach": "In Outreach vorladen",
+    "outreachNeedsEmail": "Fügen Sie die E-Mail-Adresse des Interessenten hinzu und generieren Sie die Sequenz erneut, um sie in Outreach vorzuladen.",
     "types": {
       "problem": "Problem-E-Mail",
       "bubbleUp": "Bubble Up",
