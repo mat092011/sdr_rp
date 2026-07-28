@@ -4,7 +4,7 @@ import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
-import { supabaseAdmin } from '../../lib/supabase.js';
+import { getDb, json } from '../../lib/db.js';
 import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
 import { getAiPrompts, parsePillarLines } from '../../services/ai-prompts.service.js';
 import { config } from '../../config.js';
@@ -200,17 +200,25 @@ export async function coachRoutes(fastify: FastifyInstance) {
           aiMs,
         },
       }),
-      supabaseAdmin.from('call_reports').insert({
-        tenant_id: tenant.id,
-        user_id: user.id,
-        campaign_id: body.campaignId ?? null,
-        call_type: body.callType,
-        language: body.language,
-        transcript: body.transcript,
-        warmth_final: body.finalWarmth,
-        grade: grade ?? null,
-        report: parsed,
-      }).select('id').single<{ id: string }>(),
+      // Saving the report must never fail the response, so the rejection is
+      // caught here rather than propagating out of Promise.all.
+      getDb()
+        .insertInto('call_reports')
+        .values({
+          tenant_id: tenant.id,
+          user_id: user.id,
+          campaign_id: body.campaignId ?? null,
+          call_type: body.callType,
+          language: body.language,
+          transcript: json(body.transcript),
+          warmth_final: body.finalWarmth,
+          grade: grade ?? null,
+          report: json(parsed),
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow()
+        .then((row) => ({ data: row, error: null as Error | null }))
+        .catch((error: Error) => ({ data: null, error })),
     ]);
     if (insertResult.error) {
       request.log.error({ err: insertResult.error, tenantId: tenant.id }, 'failed to save call report');

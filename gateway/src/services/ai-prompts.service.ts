@@ -1,5 +1,5 @@
-import { supabaseAdmin } from '../lib/supabase.js';
 import { createTtlCache } from '../lib/cache.js';
+import { getDb } from '../lib/db.js';
 
 const AI_PROMPTS_CACHE_KEY = '__all__';
 // Single-entry cache; TTL 5 min — busted on any prompt edit via the admin UI.
@@ -59,14 +59,13 @@ export async function getAiPrompts(): Promise<Record<string, string>> {
   const cached = aiPromptsCache.get(AI_PROMPTS_CACHE_KEY);
   if (cached) return cached;
 
-  const { data, error } = await supabaseAdmin
-    .from('ai_prompts')
-    .select('prompt_key, prompt_text');
-
-  if (error) throw error;
+  const rows = await getDb()
+    .selectFrom('ai_prompts')
+    .select(['prompt_key', 'prompt_text'])
+    .execute();
 
   const map: Record<string, string> = {};
-  for (const row of (data ?? []) as { prompt_key: string; prompt_text: string }[]) {
+  for (const row of rows) {
     map[row.prompt_key] = row.prompt_text;
   }
   aiPromptsCache.set(AI_PROMPTS_CACHE_KEY, map);
@@ -75,39 +74,32 @@ export async function getAiPrompts(): Promise<Record<string, string>> {
 
 /** Fetch full rows (with metadata) for admin UI. */
 export async function listAiPrompts(): Promise<AiPromptRow[]> {
-  const { data, error } = await supabaseAdmin
-    .from('ai_prompts')
-    .select('prompt_key, prompt_text, category, description, updated_at')
-    .order('category', { ascending: true })
-    .order('prompt_key', { ascending: true });
+  const rows = await getDb()
+    .selectFrom('ai_prompts')
+    .select(['prompt_key', 'prompt_text', 'category', 'description', 'updated_at'])
+    .orderBy('category', 'asc')
+    .orderBy('prompt_key', 'asc')
+    .execute();
 
-  if (error) throw error;
-
-  return ((data ?? []) as {
-    prompt_key: string;
-    prompt_text: string;
-    category: string;
-    description: string | null;
-    updated_at: string;
-  }[]).map((r) => ({
-    promptKey: r.prompt_key,
-    promptText: r.prompt_text,
-    category: r.category,
-    description: r.description,
-    updatedAt: r.updated_at,
+  return rows.map((row) => ({
+    promptKey: row.prompt_key,
+    promptText: row.prompt_text,
+    category: row.category,
+    description: row.description,
+    updatedAt: row.updated_at.toISOString(),
   }));
 }
 
 /** Update the text of an existing prompt row. Throws if the key does not exist. */
 export async function updateAiPrompt(promptKey: string, promptText: string): Promise<void> {
-  const { data, error } = await supabaseAdmin
-    .from('ai_prompts')
-    .update({ prompt_text: promptText, updated_at: new Date().toISOString() })
-    .eq('prompt_key', promptKey)
-    .select('id');
+  const updated = await getDb()
+    .updateTable('ai_prompts')
+    .set({ prompt_text: promptText, updated_at: new Date() })
+    .where('prompt_key', '=', promptKey)
+    .returning('id')
+    .execute();
 
-  if (error) throw error;
-  if (!data || data.length === 0) {
+  if (updated.length === 0) {
     throw new Error(`Unknown ai_prompts key: ${promptKey}`);
   }
   aiPromptsCache.delete(AI_PROMPTS_CACHE_KEY);

@@ -1,5 +1,5 @@
-import { supabaseAdmin } from '../lib/supabase.js';
 import { createTtlCache } from '../lib/cache.js';
+import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 
 // TTL 5 min — busted on prompt writes; short enough to not surprise admins.
@@ -41,14 +41,13 @@ export async function getTrainPrompts(tenantId: string): Promise<TrainPrompts> {
   const cached = trainPromptsCache.get(tenantId);
   if (cached) return cached;
 
-  const { data, error } = await supabaseAdmin
-    .from('train_prompts')
-    .select('prompt_key, prompt_text, tenant_id')
-    .or(`tenant_id.is.null,tenant_id.eq.${tenantId}`);
-
-  if (error) throw error;
-
-  const rows = (data ?? []) as { prompt_key: string; prompt_text: string; tenant_id: string | null }[];
+  const rows = await getDb()
+    .selectFrom('train_prompts')
+    .select(['prompt_key', 'prompt_text', 'tenant_id'])
+    .where((eb) =>
+      eb.or([eb('tenant_id', 'is', null), eb('tenant_id', '=', tenantId)]),
+    )
+    .execute();
 
   const merged: Partial<TrainPrompts> = {};
 
@@ -69,30 +68,32 @@ export async function getTrainPrompts(tenantId: string): Promise<TrainPrompts> {
 export async function getTenantPromptOverrides(
   tenantId: string,
 ): Promise<{ promptKey: string; promptText: string; updatedAt: string }[]> {
-  const { data, error } = await supabaseAdmin
-    .from('train_prompts')
-    .select('prompt_key, prompt_text, updated_at')
-    .eq('tenant_id', tenantId);
+  const rows = await getDb()
+    .selectFrom('train_prompts')
+    .select(['prompt_key', 'prompt_text', 'updated_at'])
+    .where('tenant_id', '=', tenantId)
+    .execute();
 
-  if (error) throw error;
-
-  return ((data ?? []) as { prompt_key: string; prompt_text: string; updated_at: string }[]).map(
-    (r) => ({ promptKey: r.prompt_key, promptText: r.prompt_text, updatedAt: r.updated_at }),
-  );
+  return rows.map((row) => ({
+    promptKey: row.prompt_key,
+    promptText: row.prompt_text,
+    updatedAt: row.updated_at.toISOString(),
+  }));
 }
 
 /** Get global defaults (tenant_id IS NULL). */
 export async function getGlobalPrompts(): Promise<{ promptKey: string; promptText: string; updatedAt: string }[]> {
-  const { data, error } = await supabaseAdmin
-    .from('train_prompts')
-    .select('prompt_key, prompt_text, updated_at')
-    .is('tenant_id', null);
+  const rows = await getDb()
+    .selectFrom('train_prompts')
+    .select(['prompt_key', 'prompt_text', 'updated_at'])
+    .where('tenant_id', 'is', null)
+    .execute();
 
-  if (error) throw error;
-
-  return ((data ?? []) as { prompt_key: string; prompt_text: string; updated_at: string }[]).map(
-    (r) => ({ promptKey: r.prompt_key, promptText: r.prompt_text, updatedAt: r.updated_at }),
-  );
+  return rows.map((row) => ({
+    promptKey: row.prompt_key,
+    promptText: row.prompt_text,
+    updatedAt: row.updated_at.toISOString(),
+  }));
 }
 
 /** Upsert a prompt row (global or tenant). */
@@ -101,26 +102,26 @@ export async function upsertPrompt(
   promptKey: string,
   promptText: string,
 ): Promise<void> {
-  const now = new Date().toISOString();
+  const db = getDb();
+  const now = new Date();
 
   // Try update first
-  const updateQuery = supabaseAdmin
-    .from('train_prompts')
-    .update({ prompt_text: promptText, updated_at: now })
-    .eq('prompt_key', promptKey);
+  let updateQuery = db
+    .updateTable('train_prompts')
+    .set({ prompt_text: promptText, updated_at: now })
+    .where('prompt_key', '=', promptKey);
 
-  const { data: updated, error: updateError } = await (tenantId
-    ? updateQuery.eq('tenant_id', tenantId)
-    : updateQuery.is('tenant_id', null)
-  ).select('id');
+  updateQuery = tenantId
+    ? updateQuery.where('tenant_id', '=', tenantId)
+    : updateQuery.where('tenant_id', 'is', null);
 
-  if (updateError) throw updateError;
+  const updated = await updateQuery.executeTakeFirst();
 
-  if (!updated || updated.length === 0) {
-    const { error: insertError } = await supabaseAdmin
-      .from('train_prompts')
-      .insert({ tenant_id: tenantId, prompt_key: promptKey, prompt_text: promptText, updated_at: now });
-    if (insertError) throw insertError;
+  if (updated.numUpdatedRows === 0n) {
+    await db
+      .insertInto('train_prompts')
+      .values({ tenant_id: tenantId, prompt_key: promptKey, prompt_text: promptText, updated_at: now })
+      .execute();
   }
 
   // Bust: global change invalidates all tenants; tenant change invalidates just that tenant.
@@ -133,12 +134,11 @@ export async function upsertPrompt(
 
 /** Delete a tenant override (reverts to global). */
 export async function deleteTenantPromptOverride(tenantId: string, promptKey: string): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('train_prompts')
-    .delete()
-    .eq('tenant_id', tenantId)
-    .eq('prompt_key', promptKey);
-  if (error) throw error;
+  await getDb()
+    .deleteFrom('train_prompts')
+    .where('tenant_id', '=', tenantId)
+    .where('prompt_key', '=', promptKey)
+    .execute();
   trainPromptsCache.delete(tenantId);
 }
 
@@ -146,16 +146,17 @@ export async function deleteTenantPromptOverride(tenantId: string, promptKey: st
 export async function getTenantPromptDefaults(
   tenantId: string,
 ): Promise<{ promptKey: string; promptText: string; updatedAt: string }[]> {
-  const { data, error } = await supabaseAdmin
-    .from('tenant_prompt_defaults')
-    .select('prompt_key, prompt_text, updated_at')
-    .eq('tenant_id', tenantId);
+  const rows = await getDb()
+    .selectFrom('tenant_prompt_defaults')
+    .select(['prompt_key', 'prompt_text', 'updated_at'])
+    .where('tenant_id', '=', tenantId)
+    .execute();
 
-  if (error) throw error;
-
-  return ((data ?? []) as { prompt_key: string; prompt_text: string; updated_at: string }[]).map(
-    (r) => ({ promptKey: r.prompt_key, promptText: r.prompt_text, updatedAt: r.updated_at }),
-  );
+  return rows.map((row) => ({
+    promptKey: row.prompt_key,
+    promptText: row.prompt_text,
+    updatedAt: row.updated_at.toISOString(),
+  }));
 }
 
 /** Upsert a tenant prompt default row. */
@@ -164,33 +165,31 @@ export async function upsertTenantPromptDefault(
   promptKey: string,
   promptText: string,
 ): Promise<void> {
-  const now = new Date().toISOString();
+  const db = getDb();
+  const now = new Date();
 
-  const { data: updated, error: updateError } = await supabaseAdmin
-    .from('tenant_prompt_defaults')
-    .update({ prompt_text: promptText, updated_at: now })
-    .eq('tenant_id', tenantId)
-    .eq('prompt_key', promptKey)
-    .select('id');
+  const updated = await db
+    .updateTable('tenant_prompt_defaults')
+    .set({ prompt_text: promptText, updated_at: now })
+    .where('tenant_id', '=', tenantId)
+    .where('prompt_key', '=', promptKey)
+    .executeTakeFirst();
 
-  if (updateError) throw updateError;
-
-  if (!updated || updated.length === 0) {
-    const { error: insertError } = await supabaseAdmin
-      .from('tenant_prompt_defaults')
-      .insert({ tenant_id: tenantId, prompt_key: promptKey, prompt_text: promptText, updated_at: now });
-    if (insertError) throw insertError;
+  if (updated.numUpdatedRows === 0n) {
+    await db
+      .insertInto('tenant_prompt_defaults')
+      .values({ tenant_id: tenantId, prompt_key: promptKey, prompt_text: promptText, updated_at: now })
+      .execute();
   }
 }
 
 /** Delete a tenant prompt default. */
 export async function deleteTenantPromptDefault(tenantId: string, promptKey: string): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('tenant_prompt_defaults')
-    .delete()
-    .eq('tenant_id', tenantId)
-    .eq('prompt_key', promptKey);
-  if (error) throw error;
+  await getDb()
+    .deleteFrom('tenant_prompt_defaults')
+    .where('tenant_id', '=', tenantId)
+    .where('prompt_key', '=', promptKey)
+    .execute();
 }
 
 /** Replace {{key}} placeholders in a template. */

@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '../lib/supabase.js';
+import { getDb } from '../lib/db.js';
 import { decrypt } from './encryption.js';
 import { logger } from '../lib/logger.js';
 import { createAppError } from '../types/index.js';
@@ -16,17 +16,18 @@ const REQUEST_TIMEOUT_MS = 15_000;
  * is no platform env fallback; a missing key is an expected, actionable error.
  */
 export async function resolveApolloKey(tenantId: string): Promise<string> {
-  const { data, error } = await supabaseAdmin
-    .from('tenant_ai_keys')
-    .select('apollo_key_enc')
-    .eq('tenant_id', tenantId)
-    .maybeSingle<{ apollo_key_enc: string | null }>();
-
-  if (error) {
+  let enc: string | null | undefined;
+  try {
+    const row = await getDb()
+      .selectFrom('tenant_ai_keys')
+      .select('apollo_key_enc')
+      .where('tenant_id', '=', tenantId)
+      .executeTakeFirst();
+    enc = row?.apollo_key_enc;
+  } catch (error) {
     logger.error({ err: error }, 'tenant_ai_keys lookup failed (apollo)');
   }
 
-  const enc = data?.apollo_key_enc;
   if (enc) {
     try {
       return decrypt(enc);

@@ -5,6 +5,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
 import { config } from './config.js';
+import { closeDb } from './lib/db.js';
 import { errorHandler } from './plugins/error-handler.js';
 import { authPlugin } from './plugins/auth.plugin.js';
 import { tenantPlugin } from './plugins/tenant.plugin.js';
@@ -40,6 +41,10 @@ const fastify = Fastify({
 });
 
 async function buildApp() {
+  fastify.addHook('onClose', async () => {
+    await closeDb();
+  });
+
   // Error handler first
   await fastify.register(errorHandler);
 

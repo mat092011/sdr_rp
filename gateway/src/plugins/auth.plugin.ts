@@ -2,8 +2,8 @@ import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { config } from '../config.js';
-import { supabaseAdmin } from '../lib/supabase.js';
 import { createTtlCache } from '../lib/cache.js';
+import { getDb } from '../lib/db.js';
 import type { UserRole } from '../types/index.js';
 
 interface CachedUser {
@@ -24,6 +24,9 @@ const JWKS = createRemoteJWKSet(
 export const authPlugin = fp(async (fastify: FastifyInstance) => {
   fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.url === '/health') return;
+    // Screenshots are loaded by <img src>, which cannot carry a bearer token;
+    // that route authenticates via its own HMAC signature instead.
+    if (request.url.startsWith('/problem-reports/screenshot')) return;
 
     const authHeader = request.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
@@ -46,14 +49,16 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
 
     let user = userCache.get(sub);
     if (!user) {
-      const { data } = await supabaseAdmin
-        .from('users')
-        .select('id, tenant_id, email, role, is_active')
-        .eq('id', sub)
-        .single();
-      if (data) {
-        user = data as CachedUser;
+      try {
+        const data = await getDb()
+          .selectFrom('users')
+          .select(['id', 'tenant_id', 'email', 'role', 'is_active'])
+          .where('id', '=', sub)
+          .executeTakeFirstOrThrow();
+        user = data;
         userCache.set(sub, user);
+      } catch {
+        // Preserve the existing lookup behavior: a failed lookup is treated as no user.
       }
     }
 

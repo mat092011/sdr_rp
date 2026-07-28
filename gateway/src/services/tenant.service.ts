@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../lib/supabase.js';
+import { getDb } from '../lib/db.js';
 import { encrypt } from './encryption.js';
 import { createAppError } from '../types/index.js';
 import { PLATFORM_TENANT_ID } from '../lib/constants.js';
@@ -6,24 +7,29 @@ import { config } from '../config.js';
 import { validateProviderBaseUrl } from './ai/endpoint-security.js';
 import { platformKeyAvailable } from './ai/credentials.js';
 import type { AiProviderId } from './ai/contracts.js';
+import type { Selectable, Updateable } from 'kysely';
+import type { TenantTable, UserTable } from '../types/db.js';
+import type { TenantPlan, TenantSettings, UserRole } from '../types/index.js';
 
-function mapTenant(t: Record<string, unknown>) {
+type TenantRow = Selectable<TenantTable> & { users?: Array<{ count: number }> };
+
+function mapTenant(t: TenantRow) {
   return {
     id: t.id,
     name: t.name,
     slug: t.slug,
     plan: t.plan,
     isActive: t.is_active,
-    demoExpiresAt: t.demo_expires_at,
+    demoExpiresAt: t.demo_expires_at?.toISOString() ?? null,
     maxUsers: t.max_users,
     settings: t.settings,
     about: t.about ?? null,
-    createdAt: t.created_at,
+    createdAt: t.created_at.toISOString(),
     users: t.users,
   };
 }
 
-function mapUser(u: Record<string, unknown>) {
+function mapUser(u: Selectable<UserTable>) {
   return {
     id: u.id,
     tenantId: u.tenant_id,
@@ -31,8 +37,8 @@ function mapUser(u: Record<string, unknown>) {
     fullName: u.full_name,
     role: u.role,
     isActive: u.is_active,
-    lastSeenAt: u.last_seen_at,
-    createdAt: u.created_at,
+    lastSeenAt: u.last_seen_at?.toISOString() ?? null,
+    createdAt: u.created_at.toISOString(),
   };
 }
 
@@ -55,17 +61,18 @@ export async function createTenant(params: CreateTenantParams) {
       : null;
 
   // Create tenant
-  const { data: tenant, error: tenantError } = await supabaseAdmin
-    .from('tenants')
-    .insert({ name, slug, plan, max_users: maxUsers, demo_expires_at: demoExpiresAt })
-    .select()
-    .single();
-
-  if (tenantError) {
-    if (tenantError.code === '23505') {
+  let tenant: Selectable<TenantTable>;
+  try {
+    tenant = await getDb()
+      .insertInto('tenants')
+      .values({ name, slug, plan, max_users: maxUsers, demo_expires_at: demoExpiresAt })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') {
       throw createAppError('SLUG_TAKEN', `Tenant slug '${slug}' is already taken`, 409);
     }
-    throw createAppError('DB_ERROR', tenantError.message, 500);
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
   }
 
   // Create Supabase auth user (sends magic link invite)
@@ -76,38 +83,58 @@ export async function createTenant(params: CreateTenantParams) {
 
   if (authError) {
     // Rollback tenant creation
-    await supabaseAdmin.from('tenants').delete().eq('id', tenant.id);
+    try {
+      await getDb().deleteFrom('tenants').where('id', '=', tenant.id).execute();
+    } catch {
+      // Preserve the original auth failure if the compensating cleanup also fails.
+    }
     throw createAppError('AUTH_ERROR', authError.message, 500);
   }
 
   // Create user row linked to tenant
-  const { error: userError } = await supabaseAdmin.from('users').insert({
-    id: authUser.user.id,
-    tenant_id: tenant.id,
-    email: ownerEmail,
-    full_name: ownerName,
-    role: 'owner',
-  });
-
-  if (userError) {
+  try {
+    await getDb()
+      .insertInto('users')
+      .values({
+        id: authUser.user.id,
+        tenant_id: tenant.id,
+        email: ownerEmail,
+        full_name: ownerName,
+        role: 'owner',
+      })
+      .execute();
+  } catch (error) {
     // Roll back both prior steps so a failed users insert leaves no orphaned
     // tenant row and no orphaned auth user.
-    await supabaseAdmin.from('tenants').delete().eq('id', tenant.id);
+    try {
+      await getDb().deleteFrom('tenants').where('id', '=', tenant.id).execute();
+    } catch {
+      // Preserve the users insert failure and continue cleaning up the auth user.
+    }
     await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
-    throw createAppError('DB_ERROR', userError.message, 500);
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
   }
 
-  return mapTenant(tenant as Record<string, unknown>);
+  return mapTenant(tenant);
 }
 
 export async function listTenants() {
-  const { data, error } = await supabaseAdmin
-    .from('tenants')
-    .select('*, users(count)')
-    .order('created_at', { ascending: false });
+  let rows;
+  try {
+    rows = await getDb()
+      .selectFrom('tenants')
+      .leftJoin('users', 'users.tenant_id', 'tenants.id')
+      .selectAll('tenants')
+      .select((eb) => eb.fn.count('users.id').as('user_count'))
+      .groupBy('tenants.id')
+      .orderBy('tenants.created_at', 'desc')
+      .execute();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return (data as Record<string, unknown>[]).map(mapTenant);
+  return rows.map(({ user_count, ...tenant }) =>
+    mapTenant({ ...tenant, users: [{ count: Number(user_count) }] }));
 }
 
 export async function updateTenant(
@@ -123,25 +150,34 @@ export async function updateTenant(
     about: string | null;
   }>,
 ) {
-  const dbUpdates: Record<string, unknown> = {};
+  const dbUpdates: Updateable<TenantTable> = {};
   if (updates.name !== undefined) dbUpdates.name = updates.name;
   if (updates.slug !== undefined) dbUpdates.slug = updates.slug;
-  if (updates.plan !== undefined) dbUpdates.plan = updates.plan;
+  if (updates.plan !== undefined) dbUpdates.plan = updates.plan as TenantPlan;
   if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
   if (updates.demoExpiresAt !== undefined) dbUpdates.demo_expires_at = updates.demoExpiresAt;
   if (updates.maxUsers !== undefined) dbUpdates.max_users = updates.maxUsers;
-  if (updates.settings !== undefined) dbUpdates.settings = updates.settings;
+  if (updates.settings !== undefined) dbUpdates.settings = updates.settings as TenantSettings;
   if (updates.about !== undefined) dbUpdates.about = updates.about;
 
-  const { data, error } = await supabaseAdmin
-    .from('tenants')
-    .update(dbUpdates)
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return mapTenant(data as Record<string, unknown>);
+  let tenant;
+  try {
+    tenant = Object.keys(dbUpdates).length > 0
+      ? await getDb()
+        .updateTable('tenants')
+        .set(dbUpdates)
+        .where('id', '=', id)
+        .returningAll()
+        .executeTakeFirstOrThrow()
+      : await getDb()
+        .selectFrom('tenants')
+        .selectAll()
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
+  return mapTenant(tenant);
 }
 
 // Hard-delete a tenant. The FK on users.tenant_id is ON DELETE SET NULL, so its
@@ -153,45 +189,67 @@ export async function deleteTenant(id: string): Promise<string[]> {
     throw createAppError('FORBIDDEN', 'The platform tenant cannot be deleted', 403);
   }
 
-  const { data: members, error: membersError } = await supabaseAdmin
-    .from('users')
-    .select('id')
-    .eq('tenant_id', id);
-  if (membersError) throw createAppError('DB_ERROR', membersError.message, 500);
+  let members;
+  try {
+    members = await getDb()
+      .selectFrom('users')
+      .select('id')
+      .where('tenant_id', '=', id)
+      .execute();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
-  const { error } = await supabaseAdmin.from('tenants').delete().eq('id', id);
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
+  try {
+    await getDb().deleteFrom('tenants').where('id', '=', id).execute();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
-  return (members as { id: string }[]).map((m) => m.id);
+  return members.map((member) => member.id);
 }
 
 export async function listTenantUsers(tenantId: string) {
-  const { data, error } = await supabaseAdmin
-    .from('users')
-    .select('*')
-    .eq('tenant_id', tenantId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return (data as Record<string, unknown>[]).map(mapUser);
+  let users;
+  try {
+    users = await getDb()
+      .selectFrom('users')
+      .selectAll()
+      .where('tenant_id', '=', tenantId)
+      .orderBy('created_at', 'desc')
+      .execute();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
+  return users.map(mapUser);
 }
 
 export async function inviteUser(tenantId: string, email: string, fullName: string, role: string) {
-  const { data: tenantRow, error: tenantErr } = await supabaseAdmin
-    .from('tenants')
-    .select('max_users')
-    .eq('id', tenantId)
-    .single();
-  if (tenantErr) throw createAppError('DB_ERROR', tenantErr.message, 500);
+  let tenantRow;
+  try {
+    tenantRow = await getDb()
+      .selectFrom('tenants')
+      .select('max_users')
+      .where('id', '=', tenantId)
+      .executeTakeFirstOrThrow();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
-  const { count: seatCount, error: countErr } = await supabaseAdmin
-    .from('users')
-    .select('id', { count: 'exact', head: true })
-    .eq('tenant_id', tenantId)
-    .not('is_active', 'is', false);
-  if (countErr) throw createAppError('DB_ERROR', countErr.message, 500);
+  let seatCount: number | null;
+  try {
+    const countRow = await getDb()
+      .selectFrom('users')
+      .select((eb) => eb.fn.countAll().as('count'))
+      .where('tenant_id', '=', tenantId)
+      .where('is_active', 'is not', false)
+      .executeTakeFirstOrThrow();
+    seatCount = Number(countRow.count);
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
-  const maxUsers = (tenantRow as { max_users: number }).max_users;
+  const maxUsers = tenantRow.max_users;
   if (seatCount !== null && seatCount >= maxUsers) {
     throw createAppError(
       'MAX_USERS_REACHED',
@@ -206,14 +264,23 @@ export async function inviteUser(tenantId: string, email: string, fullName: stri
     });
   if (authError) throw createAppError('AUTH_ERROR', authError.message, 500);
 
-  const { data, error } = await supabaseAdmin
-    .from('users')
-    .insert({ id: authUser.user.id, tenant_id: tenantId, email, full_name: fullName, role })
-    .select()
-    .single();
-
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return mapUser(data as Record<string, unknown>);
+  let user;
+  try {
+    user = await getDb()
+      .insertInto('users')
+      .values({
+        id: authUser.user.id,
+        tenant_id: tenantId,
+        email,
+        full_name: fullName,
+        role: role as UserRole,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
+  return mapUser(user);
 }
 
 export async function updateUser(
@@ -221,40 +288,62 @@ export async function updateUser(
   userId: string,
   updates: { isActive?: boolean; role?: string; fullName?: string; aboutMe?: string | null },
 ) {
-  const dbUpdates: Record<string, unknown> = {};
+  const dbUpdates: Updateable<UserTable> = {};
   if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
-  if (updates.role !== undefined) dbUpdates.role = updates.role;
+  if (updates.role !== undefined) dbUpdates.role = updates.role as UserRole;
   if (updates.fullName !== undefined) dbUpdates.full_name = updates.fullName;
   if (updates.aboutMe !== undefined) dbUpdates.about_me = updates.aboutMe;
 
-  const { data, error } = await supabaseAdmin
-    .from('users')
-    .update(dbUpdates)
-    .eq('id', userId)
-    .eq('tenant_id', tenantId)
-    .select()
-    .single();
-
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return mapUser(data as Record<string, unknown>);
+  let user;
+  try {
+    user = Object.keys(dbUpdates).length > 0
+      ? await getDb()
+        .updateTable('users')
+        .set(dbUpdates)
+        .where('id', '=', userId)
+        .where('tenant_id', '=', tenantId)
+        .returningAll()
+        .executeTakeFirstOrThrow()
+      : await getDb()
+        .selectFrom('users')
+        .selectAll()
+        .where('id', '=', userId)
+        .where('tenant_id', '=', tenantId)
+        .executeTakeFirstOrThrow();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
+  return mapUser(user);
 }
 
 export async function getTenantAiKeyStatus(tenantId: string) {
-  const [{ data, error }, { data: apolloData, error: apolloError }, { data: tenantData, error: tenantError }] = await Promise.all([
-    supabaseAdmin
-    .from('tenant_ai_provider_credentials')
-    .select('provider, base_url')
-    .eq('tenant_id', tenantId)
-    .returns<Array<{ provider: AiProviderId; base_url: string | null }>>(),
-    supabaseAdmin.from('tenant_ai_keys').select('apollo_key_enc').eq('tenant_id', tenantId).maybeSingle(),
-    supabaseAdmin.from('tenants').select('settings').eq('id', tenantId)
-      .maybeSingle<{ settings: { features?: Record<string, boolean> } | null }>(),
-  ]);
+  let rows;
+  let apolloData;
+  let tenantData;
+  try {
+    [rows, apolloData, tenantData] = await Promise.all([
+      getDb()
+        .selectFrom('tenant_ai_provider_credentials')
+        .select(['provider', 'base_url'])
+        .where('tenant_id', '=', tenantId)
+        .execute(),
+      getDb()
+        .selectFrom('tenant_ai_keys')
+        .select('apollo_key_enc')
+        .where('tenant_id', '=', tenantId)
+        .executeTakeFirst()
+        .then((row) => row ?? null),
+      getDb()
+        .selectFrom('tenants')
+        .select('settings')
+        .where('id', '=', tenantId)
+        .executeTakeFirst()
+        .then((row) => row ?? null),
+    ]);
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
-  if (apolloError) throw createAppError('DB_ERROR', apolloError.message, 500);
-  if (tenantError) throw createAppError('DB_ERROR', tenantError.message, 500);
-  const rows = data ?? [];
   const byProvider = new Map(rows.map((row) => [row.provider, row]));
   // The platform key is only a real fallback for a tenant the super-admin has opted in,
   // and only when a shared key actually exists (stored on the `platform` tenant, or env).
@@ -273,53 +362,73 @@ export async function getTenantAiKeyStatus(tenantId: string) {
         source: row ? 'tenant' as const : platformSet ? 'platform' as const : 'missing' as const,
       };
     }),
-    apollo: { keySet: !!(apolloData as { apollo_key_enc?: string } | null)?.apollo_key_enc },
+    apollo: { keySet: !!apolloData?.apollo_key_enc },
   };
 }
 
 // Super-admin toggles whether this tenant may fall back to the shared platform AI
 // key. Merges into settings.features rather than replacing settings wholesale.
 export async function setPlatformKeySharing(tenantId: string, enabled: boolean) {
-  const { data: current, error: readError } = await supabaseAdmin
-    .from('tenants')
-    .select('settings')
-    .eq('id', tenantId)
-    .single();
-  if (readError) throw createAppError('DB_ERROR', readError.message, 500);
+  let current;
+  try {
+    current = await getDb()
+      .selectFrom('tenants')
+      .select('settings')
+      .where('id', '=', tenantId)
+      .executeTakeFirstOrThrow();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
   const settings = (current?.settings as Record<string, unknown> | null) ?? {};
   const features = { ...(settings.features as Record<string, boolean> | undefined), usePlatformAiKey: enabled };
   const nextSettings = { ...settings, features };
 
-  const { data, error } = await supabaseAdmin
-    .from('tenants')
-    .update({ settings: nextSettings })
-    .eq('id', tenantId)
-    .select()
-    .single();
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
-  return mapTenant(data as Record<string, unknown>);
+  let tenant;
+  try {
+    tenant = await getDb()
+      .updateTable('tenants')
+      .set({ settings: nextSettings as TenantSettings })
+      .where('id', '=', tenantId)
+      .returningAll()
+      .executeTakeFirstOrThrow();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
+  return mapTenant(tenant);
 }
 
 export async function listAllUsers() {
-  const [{ data: publicUsers, error }, { data: authData, error: authError }] = await Promise.all([
-    supabaseAdmin.from('users').select('*, tenants(name, slug, plan)').order('created_at', { ascending: false }),
+  const [publicUsers, { data: authData, error: authError }] = await Promise.all([
+    getDb()
+      .selectFrom('users')
+      .leftJoin('tenants', 'tenants.id', 'users.tenant_id')
+      .selectAll('users')
+      .select([
+        'tenants.name as tenant_name',
+        'tenants.slug as tenant_slug',
+        'tenants.plan as tenant_plan',
+      ])
+      .orderBy('users.created_at', 'desc')
+      .execute()
+      .catch((error: unknown) => {
+        throw createAppError('DB_ERROR', (error as Error).message, 500);
+      }),
     supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
   ]);
 
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
   if (authError) throw createAppError('AUTH_ERROR', authError.message, 500);
 
-  const linkedIds = new Set((publicUsers as Record<string, unknown>[]).map((u) => u.id as string));
+  const linkedIds = new Set(publicUsers.map((user) => user.id));
 
-  const linked = (publicUsers as Record<string, unknown>[]).map((u) => ({
-    ...mapUser(u),
-    tenantName: (u.tenants as { name: string } | null)?.name ?? null,
-    tenantSlug: (u.tenants as { slug: string } | null)?.slug ?? null,
-    tenantPlan: (u.tenants as { plan: string } | null)?.plan ?? null,
+  const linked = publicUsers.map((user) => ({
+    ...mapUser(user),
+    tenantName: user.tenant_name,
+    tenantSlug: user.tenant_slug,
+    tenantPlan: user.tenant_plan,
     isOrphaned: false,
     // Had an account but their tenant was deleted (tenant_id set to null).
-    isUnassigned: u.tenant_id === null,
+    isUnassigned: user.tenant_id === null,
   }));
 
   // Auth users that have no public.users row (orphaned / invited but never completed)
@@ -354,27 +463,39 @@ export async function assignOrphanedUser(
   role: string,
   fullName?: string,
 ) {
-  const { data: existing, error: existingErr } = await supabaseAdmin
-    .from('users')
-    .select('id, tenant_id')
-    .eq('id', userId)
-    .maybeSingle();
-  if (existingErr) throw createAppError('DB_ERROR', existingErr.message, 500);
+  let existing;
+  try {
+    existing = await getDb()
+      .selectFrom('users')
+      .select(['id', 'tenant_id'])
+      .where('id', '=', userId)
+      .executeTakeFirst() ?? null;
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
   if (existing) {
-    if ((existing as { tenant_id: string | null }).tenant_id) {
+    if (existing.tenant_id) {
       throw createAppError('CONFLICT', 'User already assigned to a tenant', 409);
     }
-    const update: Record<string, unknown> = { tenant_id: tenantId, role, is_active: true };
+    const update: Updateable<UserTable> = {
+      tenant_id: tenantId,
+      role: role as UserRole,
+      is_active: true,
+    };
     if (fullName) update.full_name = fullName;
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .update(update)
-      .eq('id', userId)
-      .select()
-      .single();
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-    return mapUser(data as Record<string, unknown>);
+    let user;
+    try {
+      user = await getDb()
+        .updateTable('users')
+        .set(update)
+        .where('id', '=', userId)
+        .returningAll()
+        .executeTakeFirstOrThrow();
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
+    return mapUser(user);
   }
 
   // No public.users row — adopt the orphaned auth user.
@@ -384,17 +505,20 @@ export async function assignOrphanedUser(
   const email = authUser.user.email ?? '';
   const name = fullName ?? (authUser.user.user_metadata?.full_name as string | null) ?? email;
 
-  const { data, error } = await supabaseAdmin
-    .from('users')
-    .insert({ id: userId, tenant_id: tenantId, email, full_name: name, role })
-    .select()
-    .single();
-
-  if (error) {
-    if (error.code === '23505') throw createAppError('CONFLICT', 'User already assigned to a tenant', 409);
-    throw createAppError('DB_ERROR', error.message, 500);
+  let user;
+  try {
+    user = await getDb()
+      .insertInto('users')
+      .values({ id: userId, tenant_id: tenantId, email, full_name: name, role: role as UserRole })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') {
+      throw createAppError('CONFLICT', 'User already assigned to a tenant', 409);
+    }
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
   }
-  return mapUser(data as Record<string, unknown>);
+  return mapUser(user);
 }
 
 // Remove a user from a tenant without deleting their account: null the
@@ -402,17 +526,21 @@ export async function assignOrphanedUser(
 // Scoped by both id and old tenant so a stale/mismatched tenant can never null
 // the wrong row. is_active is left untouched, mirroring deleteTenant.
 export async function removeUserFromTenant(tenantId: string, userId: string) {
-  const { data, error } = await supabaseAdmin
-    .from('users')
-    .update({ tenant_id: null })
-    .eq('id', userId)
-    .eq('tenant_id', tenantId)
-    .select()
-    .maybeSingle();
+  let user;
+  try {
+    user = await getDb()
+      .updateTable('users')
+      .set({ tenant_id: null })
+      .where('id', '=', userId)
+      .where('tenant_id', '=', tenantId)
+      .returningAll()
+      .executeTakeFirst();
+  } catch (error) {
+    throw createAppError('DB_ERROR', (error as Error).message, 500);
+  }
 
-  if (error) throw createAppError('DB_ERROR', error.message, 500);
-  if (!data) throw createAppError('NOT_FOUND', 'User not found in this tenant', 404);
-  return mapUser(data as Record<string, unknown>);
+  if (!user) throw createAppError('NOT_FOUND', 'User not found in this tenant', 404);
+  return mapUser(user);
 }
 
 export async function setTenantAiKeys(
@@ -425,30 +553,65 @@ export async function setTenantAiKeys(
   for (const providerInput of keys.providers ?? []) {
     if (providerInput.apiKey === undefined) continue;
     if (providerInput.apiKey === null) {
-      const { error } = await supabaseAdmin.from('tenant_ai_provider_credentials')
-        .delete().eq('tenant_id', tenantId).eq('provider', providerInput.provider);
-      if (error) throw createAppError('DB_ERROR', error.message, 500);
+      try {
+        await getDb()
+          .deleteFrom('tenant_ai_provider_credentials')
+          .where('tenant_id', '=', tenantId)
+          .where('provider', '=', providerInput.provider)
+          .execute();
+      } catch (error) {
+        throw createAppError('DB_ERROR', (error as Error).message, 500);
+      }
       continue;
     }
     const baseUrl = providerInput.provider === 'openai-compatible'
       ? await validateProviderBaseUrl(providerInput.baseUrl ?? '')
       : null;
-    const { error } = await supabaseAdmin.from('tenant_ai_provider_credentials').upsert({
-      tenant_id: tenantId,
-      provider: providerInput.provider,
-      api_key_enc: encrypt(providerInput.apiKey),
-      base_url: baseUrl,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'tenant_id,provider' });
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
+    const encryptedApiKey = encrypt(providerInput.apiKey);
+    const updatedAt = new Date();
+    try {
+      await getDb()
+        .insertInto('tenant_ai_provider_credentials')
+        .values({
+          tenant_id: tenantId,
+          provider: providerInput.provider,
+          api_key_enc: encryptedApiKey,
+          base_url: baseUrl,
+          updated_at: updatedAt,
+        })
+        .onConflict((oc) => oc
+          .columns(['tenant_id', 'provider'])
+          .doUpdateSet({
+            api_key_enc: encryptedApiKey,
+            base_url: baseUrl,
+            updated_at: updatedAt,
+          }))
+        .execute();
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
   }
 
   if (keys.apolloKey !== undefined) {
-    const { error } = await supabaseAdmin.from('tenant_ai_keys').upsert({
-      tenant_id: tenantId,
-      apollo_key_enc: keys.apolloKey ? encrypt(keys.apolloKey) : null,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'tenant_id' });
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
+    const encryptedApolloKey = keys.apolloKey ? encrypt(keys.apolloKey) : null;
+    const updatedAt = new Date();
+    try {
+      await getDb()
+        .insertInto('tenant_ai_keys')
+        .values({
+          tenant_id: tenantId,
+          apollo_key_enc: encryptedApolloKey,
+          updated_at: updatedAt,
+        })
+        .onConflict((oc) => oc
+          .column('tenant_id')
+          .doUpdateSet({
+            apollo_key_enc: encryptedApolloKey,
+            updated_at: updatedAt,
+          }))
+        .execute();
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
   }
 }

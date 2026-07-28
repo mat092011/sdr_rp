@@ -3,6 +3,9 @@ import { z } from 'zod';
 const configSchema = z.object({
   SUPABASE_URL: z.string().url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  // Optional until the gateway's queries move off Supabase — existing envs must still boot.
+  DATABASE_URL: z.string().url().optional(),
+  UPLOADS_DIR: z.string().default('/home/deploy/sdr-uploads'),
   ENCRYPTION_KEY: z.string().length(64, 'ENCRYPTION_KEY must be a 64-char hex string (32 bytes)'),
   AI_OPENAI_API_KEY: z.string().optional(),
   AI_OPENAI_COMPATIBLE_BASE_URL: z.string().url().default('https://api.openai.com/v1'),

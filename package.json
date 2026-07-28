@@ -16,6 +16,8 @@
     "supabase:stop": "bunx supabase stop",
     "supabase:reset": "bunx supabase db reset",
     "supabase:status": "bunx supabase status",
+    "db:migrate": "bun scripts/migrate.ts",
+    "db:reset": "bun scripts/migrate.ts --reset --seed",
     "local:admin": "bun --env-file=.env.local scripts/create-local-admin.ts",
     "init-setup-launch": "cp -n gateway/.env.example gateway/.env 2>/dev/null || true && cp -n frontend/.env.example frontend/.env 2>/dev/null || true && bunx supabase db reset && concurrently --names \"gateway,frontend\" --prefix-colors \"blue,green\" \"bun run dev:gateway\" \"bun run dev:frontend\""
   },
@@ -24,7 +26,9 @@
     "bun": ">=1.2.0"
   },
   "devDependencies": {
+    "@types/pg": "^8.20.0",
     "concurrently": "^9.2.1",
+    "pg": "^8.22.0",
     "supabase": "^2.109.1"
   }
 }

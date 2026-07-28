@@ -5,6 +5,22 @@ version: '3.9'
 # For dev, prefer: bun run dev:gateway && bun run dev:frontend
 
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: sdr_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d sdr_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   gateway:
     build:
       context: ./gateway
@@ -13,10 +29,15 @@ services:
       - '3001:3001'
     env_file:
       - ./gateway/.env
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/sdr_dev
     volumes:
       - ./gateway/src:/app/src
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   frontend:
     build:
@@ -31,3 +52,6 @@ services:
       - ./frontend/public:/app/public
     depends_on:
       - gateway
+
+volumes:
+  postgres_data:

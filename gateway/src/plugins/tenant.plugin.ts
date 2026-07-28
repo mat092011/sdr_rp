@@ -1,9 +1,9 @@
 import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { supabaseAdmin } from '../lib/supabase.js';
 import { createTtlCache } from '../lib/cache.js';
 import { ROLES } from '../lib/roles.js';
 import { PLATFORM_TENANT_ID } from '../lib/constants.js';
+import { getDb } from '../lib/db.js';
 import type { TenantContext, TenantPlan } from '../types/index.js';
 import { DEFAULT_DEMO_LIMITS } from '../types/index.js';
 
@@ -20,13 +20,17 @@ async function resolveTenant(tenantId: string): Promise<ResolveResult> {
   const cached = tenantCache.get(tenantId);
   if (cached) return { ctx: cached };
 
-  const { data: tenant, error } = await supabaseAdmin
-    .from('tenants')
-    .select('*')
-    .eq('id', tenantId)
-    .single();
+  let tenant;
+  try {
+    tenant = await getDb()
+      .selectFrom('tenants')
+      .selectAll()
+      .where('id', '=', tenantId)
+      .executeTakeFirstOrThrow();
+  } catch {
+    return { errorCode: 'TENANT_NOT_FOUND' };
+  }
 
-  if (error || !tenant) return { errorCode: 'TENANT_NOT_FOUND' };
   if (!tenant.is_active) return { errorCode: 'TENANT_INACTIVE' };
 
   const settings = (tenant.settings as TenantContext['settings']) ?? {};
@@ -41,7 +45,7 @@ async function resolveTenant(tenantId: string): Promise<ResolveResult> {
     slug: tenant.slug as string,
     plan: tenant.plan as TenantPlan,
     isActive: tenant.is_active as boolean,
-    demoExpiresAt: tenant.demo_expires_at as string | null,
+    demoExpiresAt: tenant.demo_expires_at?.toISOString() ?? null,
     maxUsers: tenant.max_users as number,
     settings,
     demoLimits,

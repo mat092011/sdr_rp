@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
 import { supabaseAdmin } from '../../lib/supabase.js';
+import { getDb } from '../../lib/db.js';
 import { ROLES, assignableRoles, hasRole, canEditUser } from '../../lib/roles.js';
 import { PLATFORM_TENANT_ID } from '../../lib/constants.js';
 import { requireRole, requireSameTenant } from '../../plugins/guards.js';
@@ -62,12 +63,15 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     });
     const { about } = schema.parse(request.body);
 
-    const { error } = await supabaseAdmin
-      .from('tenants')
-      .update({ about })
-      .eq('id', request.tenant.id);
-
-    if (error) throw createAppError('DB_ERROR', 'Failed to update organisation', 500);
+    try {
+      await getDb()
+        .updateTable('tenants')
+        .set({ about })
+        .where('id', '=', request.tenant.id)
+        .execute();
+    } catch {
+      throw createAppError('DB_ERROR', 'Failed to update organisation', 500);
+    }
 
     tenantCache.delete(request.tenant.id);
     return reply.send({ success: true });
@@ -169,12 +173,12 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
     // confirmation (double-check safeguard). Editing an existing superadmin's
     // other fields stays friction-free.
     if (updates.role === ROLES.SUPERADMIN) {
-      const { data: target } = await supabaseAdmin
-        .from('users')
+      const target = await getDb()
+        .selectFrom('users')
         .select('role')
-        .eq('id', userId)
-        .maybeSingle();
-      const currentRole = (target as { role: UserRole } | null)?.role;
+        .where('id', '=', userId)
+        .executeTakeFirst() ?? null;
+      const currentRole = target?.role;
       if (currentRole !== ROLES.SUPERADMIN && !confirmSuperadmin) {
         throw createAppError('CONFIRMATION_REQUIRED', 'Granting superadmin requires explicit confirmation', 400);
       }
@@ -199,13 +203,16 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
       throw createAppError('FORBIDDEN', 'You cannot remove yourself from the tenant', 403);
     }
 
-    const { data: target, error } = await supabaseAdmin
-      .from('users')
-      .select('role, tenant_id')
-      .eq('id', userId)
-      .maybeSingle();
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-    const targetRow = target as { role: UserRole; tenant_id: string | null } | null;
+    let targetRow;
+    try {
+      targetRow = await getDb()
+        .selectFrom('users')
+        .select(['role', 'tenant_id'])
+        .where('id', '=', userId)
+        .executeTakeFirst() ?? null;
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
     if (!targetRow || targetRow.tenant_id !== id) {
       throw createAppError('NOT_FOUND', 'User not found in this tenant', 404);
     }
@@ -222,22 +229,21 @@ export async function tenantUserRoutes(fastify: FastifyInstance) {
 export async function userSelfRoutes(fastify: FastifyInstance) {
   // GET /users/me — current user profile + role
   fastify.get('/users/me', async (request, reply) => {
-    const { data } = await supabaseAdmin
-      .from('users')
-      .select('id, tenant_id, email, full_name, role, about_me, language, created_at')
-      .eq('id', request.user.id)
-      .single();
+    const row = await getDb()
+      .selectFrom('users')
+      .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+      .where('id', '=', request.user.id)
+      .executeTakeFirstOrThrow();
 
-    const row = data as Record<string, unknown> | null;
     return reply.send({
       id: request.user.id,
       email: request.user.email,
       role: request.user.role,
       tenantId: request.user.tenantId,
-      fullName: row?.full_name ?? null,
-      aboutMe: row?.about_me ?? null,
-      language: row?.language ?? 'en',
-      createdAt: row?.created_at ?? null,
+      fullName: row.full_name,
+      aboutMe: row.about_me,
+      language: row.language,
+      createdAt: row.created_at.toISOString(),
     });
   });
 
@@ -250,21 +256,33 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
     });
     const { fullName, aboutMe, language } = schema.parse(request.body);
 
-    const updates: Record<string, unknown> = {};
+    const updates: {
+      full_name?: string;
+      about_me?: string | null;
+      language?: 'en' | 'de' | 'ru' | 'uk';
+    } = {};
     if (fullName !== undefined) updates.full_name = fullName;
     if (aboutMe !== undefined) updates.about_me = aboutMe;
     if (language !== undefined) updates.language = language;
 
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .update(updates)
-      .eq('id', request.user.id)
-      .select('id, tenant_id, email, full_name, role, about_me, language, created_at')
-      .single();
+    let row;
+    try {
+      row = Object.keys(updates).length > 0
+        ? await getDb()
+          .updateTable('users')
+          .set(updates)
+          .where('id', '=', request.user.id)
+          .returning(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+          .executeTakeFirstOrThrow()
+        : await getDb()
+          .selectFrom('users')
+          .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+          .where('id', '=', request.user.id)
+          .executeTakeFirstOrThrow();
+    } catch {
+      throw createAppError('DB_ERROR', 'Failed to update profile', 500);
+    }
 
-    if (error) throw createAppError('DB_ERROR', 'Failed to update profile', 500);
-
-    const row = data as Record<string, unknown>;
     return reply.send({
       id: row.id,
       email: row.email,
@@ -272,15 +290,15 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: row.tenant_id,
       fullName: row.full_name,
       aboutMe: row.about_me,
-      language: row.language ?? 'en',
-      createdAt: row.created_at,
+      language: row.language,
+      createdAt: row.created_at.toISOString(),
     });
   });
 
   // DELETE /users/me — delete own account
   fastify.delete('/users/me', async (request, reply) => {
     const userId = request.user.id;
-    await supabaseAdmin.from('users').delete().eq('id', userId);
+    await getDb().deleteFrom('users').where('id', '=', userId).execute();
     const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
     if (error) throw createAppError('DELETE_FAILED', 'Failed to delete account', 500);
     userCache.delete(userId);
@@ -295,19 +313,27 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
     const { tenantId } = schema.parse(request.body);
     const targetId = tenantId ?? PLATFORM_TENANT_ID;
 
-    const { data: tenant, error: tenantErr } = await supabaseAdmin
-      .from('tenants')
-      .select('id')
-      .eq('id', targetId)
-      .maybeSingle();
-    if (tenantErr) throw createAppError('DB_ERROR', tenantErr.message, 500);
+    let tenant;
+    try {
+      tenant = await getDb()
+        .selectFrom('tenants')
+        .select('id')
+        .where('id', '=', targetId)
+        .executeTakeFirst() ?? null;
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
     if (!tenant) throw createAppError('NOT_FOUND', 'Tenant not found', 404);
 
-    const { error } = await supabaseAdmin
-      .from('users')
-      .update({ tenant_id: targetId })
-      .eq('id', request.user.id);
-    if (error) throw createAppError('DB_ERROR', 'Failed to switch tenant', 500);
+    try {
+      await getDb()
+        .updateTable('users')
+        .set({ tenant_id: targetId })
+        .where('id', '=', request.user.id)
+        .execute();
+    } catch {
+      throw createAppError('DB_ERROR', 'Failed to switch tenant', 500);
+    }
 
     userCache.delete(request.user.id);
     return reply.send({ tenantId: targetId });

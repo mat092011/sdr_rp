@@ -865,14 +865,27 @@ export const problemReportsApi = {
     return res.json() as Promise<{ id: string }>;
   },
 
-  list: (params?: { page?: number; limit?: number }) => {
+  list: async (params?: { page?: number; limit?: number }) => {
     const q = new URLSearchParams();
     if (params?.page) q.set('page', String(params.page));
     if (params?.limit) q.set('limit', String(params.limit));
     const qs = q.toString();
-    return gatewayFetch<{ data: ProblemReport[]; total: number; page: number; limit: number }>(
-      `/problem-reports${qs ? `?${qs}` : ''}`,
-    );
+    const res = await gatewayFetch<{
+      data: ProblemReport[];
+      total: number;
+      page: number;
+      limit: number;
+    }>(`/problem-reports${qs ? `?${qs}` : ''}`);
+
+    // The gateway returns a signed, path-only screenshot URL; make it absolute
+    // so <img src> resolves against the gateway rather than the app origin.
+    return {
+      ...res,
+      data: res.data.map((r) => ({
+        ...r,
+        screenshotUrl: r.screenshotUrl ? `${GATEWAY_URL}${r.screenshotUrl}` : null,
+      })),
+    };
   },
 
   remove: (id: string) => gatewayFetch<void>(`/problem-reports/${id}`, { method: 'DELETE' }),

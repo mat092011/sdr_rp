@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireTenantConsistency } from '../../plugins/guards.js';
-import { supabaseAdmin } from '../../lib/supabase.js';
+import { getDb, json } from '../../lib/db.js';
+import type { JsonArray, JsonObject } from '../../types/db.js';
 import { createAppError } from '../../types/index.js';
 import { track } from '../../services/usage.service.js';
 
@@ -50,10 +51,15 @@ interface DbCallSession {
   difficulty: number;
   persona: unknown;
   transcript: unknown;
-  warmth_score: number;
+  // pg returns numeric as string and timestamptz as Date; both normalised below.
+  warmth_score: number | string;
   turn_index: number;
-  started_at: string;
-  updated_at: string;
+  started_at: Date | string;
+  updated_at: Date | string;
+}
+
+function toIso(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : value;
 }
 
 // Map a draft row to the camelCase shape the client feeds into resumeSession().
@@ -68,8 +74,8 @@ function toCallSession(r: DbCallSession) {
     transcript: r.transcript,
     warmthScore: Number(r.warmth_score),
     turnIndex: r.turn_index,
-    startedAt: r.started_at,
-    updatedAt: r.updated_at,
+    startedAt: toIso(r.started_at),
+    updatedAt: toIso(r.updated_at),
   };
 }
 
@@ -80,12 +86,15 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
     const body = saveSchema.parse(request.body);
     const { tenant, user } = request;
 
-    const { data: existing } = await supabaseAdmin
-      .from('call_sessions')
+    const db = getDb();
+
+    const existing = await db
+      .selectFrom('call_sessions')
       .select('id')
-      .eq('user_id', user.id)
-      .eq('status', 'active')
-      .maybeSingle();
+      .where('user_id', '=', user.id)
+      .where('status', '=', 'active')
+      .executeTakeFirst()
+      .catch(() => undefined);
 
     const row = {
       tenant_id: tenant.id,
@@ -94,44 +103,50 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
       call_type: body.callType,
       language: body.language,
       difficulty: body.difficulty,
-      persona: body.persona,
-      transcript: body.transcript,
+      persona: json<JsonObject>(body.persona),
+      transcript: json<JsonArray>(body.transcript),
       warmth_score: body.warmthScore,
       turn_index: body.turnIndex,
       status: 'active',
-      updated_at: new Date().toISOString(),
+      updated_at: new Date(),
     };
 
-    if (existing) {
-      const { error } = await supabaseAdmin.from('call_sessions').update(row).eq('id', existing.id);
-      if (error) throw createAppError('DB_ERROR', error.message, 500);
-      return reply.send({ id: existing.id });
-    }
+    try {
+      if (existing) {
+        await db.updateTable('call_sessions').set(row).where('id', '=', existing.id).execute();
+        return reply.send({ id: existing.id });
+      }
 
-    const { data, error } = await supabaseAdmin
-      .from('call_sessions')
-      .insert(row)
-      .select('id')
-      .single();
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-    return reply.send({ id: data.id });
+      const inserted = await db
+        .insertInto('call_sessions')
+        .values(row)
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return reply.send({ id: inserted.id });
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
   });
 
   // GET /ai/call-session/active — the user's current unfinished draft, or null.
   fastify.get('/ai/call-session/active', async (request, reply) => {
     const { id: userId } = request.user;
 
-    const { data, error } = await supabaseAdmin
-      .from('call_sessions')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    let row;
+    try {
+      row = await getDb()
+        .selectFrom('call_sessions')
+        .selectAll()
+        .where('user_id', '=', userId)
+        .where('status', '=', 'active')
+        .orderBy('updated_at', 'desc')
+        .limit(1)
+        .executeTakeFirst();
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
 
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-    return reply.send({ session: data ? toCallSession(data as DbCallSession) : null });
+    return reply.send({ session: row ? toCallSession(row as unknown as DbCallSession) : null });
   });
 
   // POST /ai/call-session/complete — finalize the active draft (End Call / coach saved).
@@ -141,13 +156,17 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
     const { id: userId } = request.user;
     const { tenant } = request;
 
-    const { error } = await supabaseAdmin
-      .from('call_sessions')
-      .update({ status: 'completed', updated_at: new Date().toISOString() })
-      .eq('user_id', userId)
-      .eq('status', 'active');
+    try {
+      await getDb()
+        .updateTable('call_sessions')
+        .set({ status: 'completed', updated_at: new Date() })
+        .where('user_id', '=', userId)
+        .where('status', '=', 'active')
+        .execute();
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
 
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
     if (body.usage) {
       await track({
         tenantId: tenant.id,
