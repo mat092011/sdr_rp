@@ -12,21 +12,28 @@
  *     personality/difficulty instead — the gateway computes the identical instructions and uses
  *     the tenant's own TTS key. Useful when no platform key exists (prod convention).
  *
- * Output: frontend/public/fillers/<lang>/<personality>-d<difficulty>-<n>.mp3 (+ neutral-<n>.mp3),
- * served by Vite at /fillers/... . Voice is fixed to 'nova' — the voice hardcoded for Train TTS in
- * frontend TrainPage; regenerate the bank if that ever changes. Persona cells use the exact
- * ttsInstructions() strings from the live TTS path; the neutral set is generated without
+ * Output: frontend/public/fillers/<lang>/<gender>/<personality>-d<difficulty>-<n>.mp3 (+ neutral-<n>.mp3),
+ * served by Vite at /fillers/... . The bank carries a **gender** axis (Phase B+) so the filler timbre
+ * matches the live prospect voice, which is resolved server-side from { gender, language }. Persona cells
+ * use the exact ttsInstructions() strings from the live TTS path; the neutral set is generated without
  * instructions, matching live TTS for calls where no personality is set.
+ *
+ * To generate **Cartesia HD** fillers (the primary engine), use gateway mode against a gateway running
+ * with AI_TTS_PROVIDER=cartesia + the AI_CARTESIA_VOICE_ID* map — it routes /ai/tts through the active
+ * engine. Direct-OpenAI mode always produces the OpenAI Standard voice (marin/cedar) for the gender.
+ * Regenerate the bank whenever the engine or the per-gender voice changes.
  */
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import OpenAI from 'openai';
+import { config } from '../src/config.js';
 import { ttsInstructions, type TtsPersonality } from '../src/services/ai/ai-api.service.js';
+import { resolveOpenAiVoice, type Gender } from '../src/services/ai/tts-voices.js';
 
-const MODEL = 'gpt-4o-mini-tts';
-const VOICE = 'nova';
+const MODEL = config.AI_TTS_MODEL;
 const LANGS = ['en', 'de', 'ru', 'uk'] as const;
+const GENDERS: Gender[] = ['female', 'male'];
 const PERSONALITIES: TtsPersonality[] = ['skeptical', 'friendly', 'busy', 'analytical', 'champion'];
 const DIFFICULTIES = [1, 2, 3] as const;
 
@@ -62,6 +69,7 @@ const delayMs = gatewayUrl ? 1600 : 250;
 
 interface Job {
   lang: (typeof LANGS)[number];
+  gender: Gender;
   file: string;
   input: string;
   personality?: TtsPersonality;
@@ -71,14 +79,16 @@ interface Job {
 function buildJobs(): Job[] {
   const jobs: Job[] = [];
   for (const lang of LANGS) {
-    PHRASES[lang].forEach((input, i) => {
-      jobs.push({ lang, file: `neutral-${i + 1}.mp3`, input });
-      for (const personality of PERSONALITIES) {
-        for (const difficulty of DIFFICULTIES) {
-          jobs.push({ lang, file: `${personality}-d${difficulty}-${i + 1}.mp3`, input, personality, difficulty });
+    for (const gender of GENDERS) {
+      PHRASES[lang].forEach((input, i) => {
+        jobs.push({ lang, gender, file: `neutral-${i + 1}.mp3`, input });
+        for (const personality of PERSONALITIES) {
+          for (const difficulty of DIFFICULTIES) {
+            jobs.push({ lang, gender, file: `${personality}-d${difficulty}-${i + 1}.mp3`, input, personality, difficulty });
+          }
         }
-      }
-    });
+      });
+    }
   }
   return jobs;
 }
@@ -90,7 +100,8 @@ async function synthesize(job: Job): Promise<Buffer> {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gatewayJwt}` },
       body: JSON.stringify({
         text: job.input,
-        voice: VOICE,
+        language: job.lang,
+        gender: job.gender,
         ...(job.personality ? { personality: job.personality, difficulty: job.difficulty } : {}),
       }),
     });
@@ -99,7 +110,7 @@ async function synthesize(job: Job): Promise<Buffer> {
   }
   const response = await client!.audio.speech.create({
     model: MODEL,
-    voice: VOICE,
+    voice: resolveOpenAiVoice(job.gender),
     input: job.input,
     response_format: 'mp3',
     ...(job.personality ? { instructions: ttsInstructions(job.personality, job.difficulty) } : {}),
@@ -114,7 +125,7 @@ async function main(): Promise<void> {
   let failed = 0;
 
   for (const job of jobs) {
-    const dir = resolve(outRoot, job.lang);
+    const dir = resolve(outRoot, job.lang, job.gender);
     mkdirSync(dir, { recursive: true });
     const path = resolve(dir, job.file);
     if (!force && existsSync(path)) {
@@ -124,11 +135,11 @@ async function main(): Promise<void> {
     try {
       writeFileSync(path, await synthesize(job));
       written += 1;
-      console.log(`ok   ${job.lang}/${job.file}`);
+      console.log(`ok   ${job.lang}/${job.gender}/${job.file}`);
       await new Promise((r) => setTimeout(r, delayMs));
     } catch (error) {
       failed += 1;
-      console.error(`FAIL ${job.lang}/${job.file}: ${(error as Error).message}`);
+      console.error(`FAIL ${job.lang}/${job.gender}/${job.file}: ${(error as Error).message}`);
     }
   }
 

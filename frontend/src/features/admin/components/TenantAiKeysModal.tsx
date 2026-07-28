@@ -13,6 +13,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const [chatBaseUrl, setChatBaseUrl] = useState('');
   const [chatApiKey, setChatApiKey] = useState('');
   const [openaiApiKey, setOpenaiApiKey] = useState('');
+  const [cartesiaApiKey, setCartesiaApiKey] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [clearKeys, setClearKeys] = useState<Record<string, boolean>>({});
   const [saved, flashSaved] = useTransientFlag(3000);
@@ -36,6 +37,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
         // undefined = leave untouched.
         { provider: 'openai-compatible', baseUrl: chatBaseUrl || undefined, apiKey: clearKeys.chat ? null : chatApiKey || undefined },
         { provider: 'openai', apiKey: clearKeys.openai ? null : openaiApiKey || undefined },
+        { provider: 'cartesia', apiKey: clearKeys.cartesia ? null : cartesiaApiKey || undefined },
       ],
     }),
     onSuccess: () => {
@@ -47,14 +49,16 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const toggleShow = (id: string) => setShowKeys((previous) => ({ ...previous, [id]: !previous[id] }));
   const compatibleStatus = status?.providers.find((entry) => entry.provider === 'openai-compatible');
   const openAiStatus = status?.providers.find((entry) => entry.provider === 'openai');
+  const cartesiaStatus = status?.providers.find((entry) => entry.provider === 'cartesia');
   const fields = [
     { id: 'chat', label: 'Compatible Chat API Key', value: chatApiKey, set: setChatApiKey, placeholder: 'API key', isSet: compatibleStatus?.keySet },
     { id: 'openai', label: 'Official OpenAI API Key', value: openaiApiKey, set: setOpenaiApiKey, placeholder: 'sk-...', isSet: openAiStatus?.keySet },
+    { id: 'cartesia', label: 'Cartesia (HD audio) API Key', value: cartesiaApiKey, set: setCartesiaApiKey, placeholder: 'platform-provisioned key', isSet: cartesiaStatus?.keySet },
   ];
 
   return (
     <Modal onClose={onClose} title="AI Configuration" subtitle={tenant.name} size="lg" zIndex={50}>
-      <p className="text-xs text-content-muted mb-5">Chat uses an OpenAI-compatible endpoint. Research web search and audio use the official OpenAI API. Credentials are encrypted at rest.</p>
+      <p className="text-xs text-content-muted mb-5">Chat uses an OpenAI-compatible endpoint. Research web search and audio use the official OpenAI API. Cartesia (HD audio) is the platform-provisioned high-resolution voice engine, with OpenAI as the automatic fallback. Credentials are encrypted at rest.</p>
       <FormError message={errorMessage} className="mb-4" />
       {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-green-100 text-green-700">Configuration saved successfully.</div>}
       <div className="space-y-5">

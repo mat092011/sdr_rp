@@ -18,6 +18,11 @@
     "namePlaceholder": "Name (e.g. Alex Morgan)",
     "titlePlaceholder": "Title (e.g. VP of Sales)",
     "companyPlaceholder": "Company",
+    "gender": "Voice",
+    "genders": {
+      "female": "Female",
+      "male": "Male"
+    },
     "language": "Language",
     "languages": {
       "en": "English",

@@ -119,9 +119,15 @@ export function TrainPage() {
     transcribeChunk,
   });
 
-  // Voice 'nova' is also baked into the pre-generated filler bank (gateway/scripts/
-  // generate-fillers.ts) — regenerate the bank if this ever changes.
-  const ttsQueue = useTtsQueue(audioRef, 'nova', session.persona?.personality, session.difficulty);
+  // Voice is resolved server-side from persona { gender, language } (Cartesia HD UUID or OpenAI
+  // marin/cedar). The filler bank is keyed by { language, gender } to timbre-match — regenerate it
+  // (gateway/scripts/generate-fillers.ts) whenever the engine/voice per gender changes.
+  const ttsQueue = useTtsQueue(audioRef, {
+    language: session.language,
+    gender: session.persona?.gender,
+    personality: session.persona?.personality,
+    difficulty: session.difficulty,
+  });
 
   const realtime = useRealtimeCall({
     audioRef,
@@ -140,6 +146,7 @@ export function TrainPage() {
     enabled:
       (session.state === 'active' || session.state === 'processing') && !realtime.isRealtimeActive,
     language: session.language,
+    gender: session.persona?.gender,
     personality: session.persona?.personality,
     difficulty: session.difficulty,
   });

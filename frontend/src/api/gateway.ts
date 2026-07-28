@@ -7,6 +7,7 @@ import type {
   CallType,
   Difficulty,
   Personality,
+  Gender,
   TtsVoice,
   ResearchResult,
   ResearchRun,
@@ -209,7 +210,7 @@ export const tenantApi = {
     tenantId: string,
     keys: {
       providers?: Array<{
-        provider: 'openai' | 'openai-compatible';
+        provider: 'openai' | 'openai-compatible' | 'cartesia';
         apiKey?: string | null;
         baseUrl?: string | null;
       }>;
@@ -224,7 +225,7 @@ export const tenantApi = {
   getAiKeyStatus: (tenantId: string) =>
     gatewayFetch<{
       providers: Array<{
-        provider: 'openai' | 'openai-compatible';
+        provider: 'openai' | 'openai-compatible' | 'cartesia';
         baseUrl: string | null;
         keySet: boolean;
         source: 'tenant' | 'platform' | 'missing';
@@ -287,6 +288,27 @@ export interface RealtimeSessionRequest {
   history?: ChatRequestBody['history'];
   campaignContext?: ChatRequestBody['campaignContext'];
   campaignId?: string;
+}
+
+// TTS params. The concrete voice is resolved server-side from { gender, language } (Cartesia UUID or
+// OpenAI marin/cedar); `voice` is only an optional OpenAI override, unused by the Train path.
+export interface TtsParams {
+  language: string;
+  gender?: Gender;
+  personality?: Personality;
+  difficulty?: Difficulty;
+  voice?: TtsVoice;
+}
+
+function ttsBody(text: string, params: TtsParams) {
+  return {
+    text,
+    language: params.language,
+    ...(params.gender ? { gender: params.gender } : {}),
+    ...(params.personality ? { personality: params.personality } : {}),
+    ...(params.difficulty ? { difficulty: params.difficulty } : {}),
+    ...(params.voice ? { voice: params.voice } : {}),
+  };
 }
 
 // --- AI endpoints ---
@@ -445,13 +467,7 @@ export const aiApi = {
     return res.json() as Promise<{ text: string }>;
   },
 
-  tts: async (
-    text: string,
-    voice: TtsVoice = 'nova',
-    signal?: AbortSignal,
-    personality?: Personality,
-    difficulty?: Difficulty,
-  ): Promise<Blob> => {
+  tts: async (text: string, params: TtsParams, signal?: AbortSignal): Promise<Blob> => {
     const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
@@ -459,7 +475,7 @@ export const aiApi = {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text, voice, personality, difficulty }),
+      body: JSON.stringify(ttsBody(text, params)),
       signal,
     });
 
@@ -467,13 +483,7 @@ export const aiApi = {
     return res.blob();
   },
 
-  ttsFetch: async (
-    text: string,
-    voice: TtsVoice = 'nova',
-    signal?: AbortSignal,
-    personality?: Personality,
-    difficulty?: Difficulty,
-  ): Promise<Response> => {
+  ttsFetch: async (text: string, params: TtsParams, signal?: AbortSignal): Promise<Response> => {
     const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
@@ -481,7 +491,7 @@ export const aiApi = {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text, voice, personality, difficulty }),
+      body: JSON.stringify(ttsBody(text, params)),
       signal,
     });
     if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');

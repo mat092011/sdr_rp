@@ -37,6 +37,8 @@ const schema = z.object({
     title: z.string(),
     company: z.string(),
     personality: z.enum(['skeptical', 'friendly', 'busy', 'analytical', 'champion']).optional(),
+    // Drives the TTS voice (marin/cedar or Cartesia HD) and lets the LLM keep pronouns consistent.
+    gender: z.enum(['female', 'male']).optional(),
   }),
   language: z.string().default('en'),
   difficulty: z.number().int().min(1).max(3).default(2),

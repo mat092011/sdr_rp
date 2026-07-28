@@ -54,6 +54,42 @@ test('Cartesia adapter posts a well-formed /tts/bytes MP3 request and returns th
   expect(result).toMatchObject({ model: 'sonic-3.5', provider: 'cartesia' });
 });
 
+test('Cartesia adapter uses the per-request voiceId + language over the config defaults', async () => {
+  config.AI_CARTESIA_VOICE_ID = 'config-default-voice';
+  let requestBody: Record<string, unknown> | undefined;
+  const fetchImpl: typeof fetch = async (_input, init) => {
+    requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return mp3Response();
+  };
+
+  await new CartesiaAdapter(fetchImpl).synthesizeSpeech!(
+    { apiKey: 'cartesia-key' },
+    'Hallo.',
+    { model: 'sonic-3.5', voice: 'nova', voiceId: 'persona-voice-de', language: 'de' },
+  );
+
+  expect(requestBody?.voice).toEqual({ mode: 'id', id: 'persona-voice-de' });
+  expect(requestBody?.language).toBe('de');
+});
+
+test('Cartesia adapter falls back to the config voice/language when the request omits them', async () => {
+  config.AI_CARTESIA_VOICE_ID = 'config-default-voice';
+  let requestBody: Record<string, unknown> | undefined;
+  const fetchImpl: typeof fetch = async (_input, init) => {
+    requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return mp3Response();
+  };
+
+  await new CartesiaAdapter(fetchImpl).synthesizeSpeech!(
+    { apiKey: 'cartesia-key' },
+    'Hi.',
+    { model: 'sonic-3.5', voice: 'nova' },
+  );
+
+  expect(requestBody?.voice).toEqual({ mode: 'id', id: 'config-default-voice' });
+  expect(requestBody?.language).toBe(config.AI_CARTESIA_LANGUAGE);
+});
+
 test('Cartesia adapter omits generation_config when no tone is provided', async () => {
   config.AI_CARTESIA_VOICE_ID = 'voice-uuid-1';
   let requestBody: Record<string, unknown> | undefined;

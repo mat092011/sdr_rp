@@ -112,6 +112,9 @@ export interface UsageEventMetadata {
   retryCount?: number;
   turnFailed?: boolean;
   bargeInCount?: number;
+  // ─── Cartesia TTS (Phase B/B+) ───
+  gender?: string;
+  fellBack?: boolean;
 }
 
 export type EventType =

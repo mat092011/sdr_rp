@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { CallType, Difficulty } from '../../../types';
+import type { CallType, Difficulty, Gender } from '../../../types';
 import type { CallConfig } from '../useCallSession';
 import { Card } from '../../../components/ui';
 import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
@@ -9,6 +9,8 @@ import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
 const ALL_CALL_TYPES: CallType[] = [
   'cold_call', 'discovery', 'demo', 'closing', 'negotiation',
 ];
+
+const GENDERS: Gender[] = ['female', 'male'];
 
 const DIFFICULTY_KEY: Record<Difficulty, 'warm' | 'realistic' | 'brutal'> = {
   1: 'warm',
@@ -34,6 +36,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   const [personaName, setPersonaName] = useState(initialPersona?.name ?? '');
   const [personaTitle, setPersonaTitle] = useState(initialPersona?.title ?? '');
   const [personaCompany, setPersonaCompany] = useState(initialPersona?.company ?? '');
+  const [gender, setGender] = useState<Gender>('female');
 
   const handleStart = () => {
     // Defensive: state is already constrained by the pickers, but guard before sending upstream.
@@ -45,6 +48,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
         name: personaName || 'Alex Morgan',
         title: personaTitle || 'VP of Sales',
         company: personaCompany || 'Prospect Corp',
+        gender,
       },
       language,
       difficulty: safeDifficulty,
@@ -206,6 +210,29 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
               onChange={(e) => setPersonaCompany(e.target.value)}
               className={inputClass}
             />
+          </div>
+          {/* Gender — drives the prospect voice (and keeps pronouns consistent). */}
+          <div className="mt-3">
+            <span className="block text-xs font-medium text-content-muted mb-1.5">{t('setup.gender')}</span>
+            <div className="inline-grid grid-cols-2 gap-2">
+              {GENDERS.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGender(g)}
+                  className="py-2 px-5 rounded-lg text-sm font-medium transition-all"
+                  style={{
+                    background: gender === g ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
+                    border: gender === g
+                      ? '2px solid rgb(var(--accent-rgb) / 0.5)'
+                      : '2px solid rgb(var(--brand-rgb) / 0.15)',
+                    color: gender === g ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                  }}
+                >
+                  {t(`setup.genders.${g}`)}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

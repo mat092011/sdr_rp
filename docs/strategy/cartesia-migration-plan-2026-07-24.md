@@ -1,9 +1,10 @@
 # Cartesia TTS Migration — Research & Implementation Plan
 
 **Date:** 2026-07-24 · **Status:** research done · plan approved for staged implementation · **Phase A code
-implemented 2026-07-27** (branch `research/cartesia-tts-migration`; go/no-go gate pending live measurement) ·
-Phases B–E not started
-**Owner:** _TBD_ · **Phase A handoff:** [cartesia-phase-a-handoff-2026-07-27.md](cartesia-phase-a-handoff-2026-07-27.md)
+implemented 2026-07-27** (latency gate PASS) · **Phase B + B+ code implemented 2026-07-28** (branch
+`research/cartesia-tts-migration`; audition + live steps pending) · Phases C–E not started
+**Owner:** _TBD_ · **Handoffs:** [Phase A](cartesia-phase-a-handoff-2026-07-27.md) ·
+[Phase B + B+](cartesia-phase-b-handoff-2026-07-28.md)
 **Decision:** Adopt **Cartesia Sonic** as the primary Train/voice TTS engine, behind the existing
 `synthesizeSpeech` provider seam, in stages — REST(MP3) drop-in first as a go/no-go gate, then WebSocket
 streaming for the real latency win. **Keep OpenAI (`gpt-4o-mini-tts`) as the automatic fallback.**
@@ -206,8 +207,13 @@ Each phase is independently shippable and reversible via the provider selector. 
 
 > **Progress 2026-07-27 (branch `research/cartesia-tts-migration`):** code steps 1–4 shipped behind
 > `AI_TTS_PROVIDER=cartesia` — see [handoff](cartesia-phase-a-handoff-2026-07-27.md) for exact files, env, and
-> how to enable. Steps 5–6 (probe + audition) are **live tests, run separately**; they produce the go/no-go
-> decision and a `test-reports/` entry. `bun test`/typecheck/lint/build green; `graphify update` done.
+> how to enable. `bun test`/typecheck/lint/build green; `graphify update` done.
+> **Step 5 (latency probe) — DONE, PASS:** deployed to staging (EU) and ran the `tts-probe` sweep (EN, n=24):
+> client ttsTtfb **p50 313 ms / p95 527 ms** vs the locked 07-16 baseline 1246 / 1948 → **~75% faster**,
+> 0 errors ([report](test-reports/2026-07-27-phase3-latency-benchmark-report.md)). The latency half of the
+> gate passes decisively even on the whole-clip REST path.
+> **Step 6 (naturalness audition) — still open**, plus de/ru/uk (needs Phase B/A3 language wiring). Gate not
+> fully closed until the audition confirms naturalness ≥ 4/5 with no language regression.
 
 1. Add `'cartesia'` to `AiProviderId`; create `CartesiaAdapter.synthesizeSpeech()` calling `POST /tts/bytes` with
    `output_format` MP3 (match current sample rate), returning the byte stream typed as the existing contract.
@@ -222,7 +228,14 @@ Each phase is independently shippable and reversible via the provider selector. 
 - **Acceptance / gate:** measured TTFB materially beats baseline **and** audition ≥ 4/5 naturalness with no
   language regression → proceed to Phase B/C. Otherwise stay on the incumbent.
 
-### Phase B — Production hardening of the REST path  ☐
+### Phase B — Production hardening of the REST path  ◑  *(code done 2026-07-28 · live steps pending)*
+
+> **Progress 2026-07-28 (branch `research/cartesia-tts-migration`):** all code shipped — see
+> [handoff](cartesia-phase-b-handoff-2026-07-28.md). Per-tenant creds (migration `0044`), OpenAI fallback
+> (`AI_TTS_FALLBACK_PROVIDER`), per-call de/ru/uk language, and the persona→voiceId resolver
+> (`services/ai/tts-voices.ts`) are in; typecheck/lint/tests/build green. **Still live:** `supabase db push`
+> of `0044`, the naturalness audition, and the de/ru/uk smoke. Telephony A3 (8 kHz μ-law) deferred to Phase C
+> (breaks `MediaSource(audio/mpeg)`); `pl` is not a product language.
 
 - Per-tenant Cartesia credential (migration for the provider CHECK + `base_url` CHECK; admin Keys UI row;
   `supabase db push` to prod).
@@ -234,7 +247,15 @@ Each phase is independently shippable and reversible via the provider selector. 
 - **Acceptance:** Cartesia primary + OpenAI fallback on forced failure; distinct voice per persona; languages
   selectable + intelligible; playback unchanged.
 
-### Phase B+ — Voice identity: best voices, gender map & filler rebuild  ☐  *(prerequisite of Phase E)*
+### Phase B+ — Voice identity: best voices, gender map & filler rebuild  ◑  *(code done 2026-07-28 · prerequisite of Phase E · voice picks/filler audio pending)*
+
+> **Progress 2026-07-28:** voice contract widened (`voice`/`voiceId`/`language`, `TtsVoice` incl.
+> `marin`/`cedar`, `AI_TTS_MODEL` pinned); `persona.gender` field (setup selector + i18n + session + chat
+> schema); dual-engine gender voice map (`AI_TTS_VOICE_*` + layered `AI_CARTESIA_VOICE_ID_<GENDER>[_<LANG>]`);
+> filler bank gained a gender axis (`public/fillers/<lang>/<gender>/…`, code only). **Still live (ears
+> decide):** blind audition to fill the HD voice UUIDs + regenerate the per-gender filler audio. Path uses
+> `<gender>` (client-resolvable) rather than `<voice>` — the HD voice is implied by gender × deployment engine.
+> See [handoff](cartesia-phase-b-handoff-2026-07-28.md).
 
 *Goal: replace the single robotic `nova` with the **best available** voice per engine × gender (× language for HD),
 add a prospect-gender field, and rebuild the filler bank to match. Final picks are audition-gated (ears decide).*
@@ -387,13 +408,13 @@ first-2-sentences per reply + 5×4 controlled series) and appends a `test-report
 
 - [x] A. `CartesiaAdapter` (REST MP3) + `AiProviderId` + config + credentials + `invalidate` + cache-key extension. *(2026-07-27)*
 - [x] A. Tone mapping (persona×difficulty → `generation_config`). *(2026-07-27, `cartesiaSpeechConfig`)*
-- [ ] A. Probe run (en/de/ru/uk) + audition report → **go/no-go**. *(deferred — live testing, run separately)*
-- [ ] B. Migration (provider + base_url CHECK) + admin Keys UI + per-tenant resolution + `db push`.
-- [ ] B. OpenAI fallback path + `AI_TTS_FALLBACK_PROVIDER`.
-- [ ] B. Persona→voiceId map (A2) + de/ru/uk/pl wiring + telephony profile (A3).
-- [ ] B+. Widen voice enum (`marin`/`cedar`) + `voiceId`; best-voice defaults (HD Cartesia + Standard `marin`/`cedar`).
-- [ ] B+. `persona.gender` field + setup UI + dual-engine gender voice map.
-- [ ] B+. Filler-bank rebuild per HD voice (`generate-fillers.ts`, `useFillerAudio.ts`, `<lang>/<voice>/` paths).
+- [◑] A. Probe run + audition report → **go/no-go**. *(2026-07-27: EN latency probe DONE, **PASS** — p50 313 ms vs 1246, [report](test-reports/2026-07-27-phase3-latency-benchmark-report.md); audition + de/ru/uk still open)*
+- [◑] B. Migration (provider + base_url CHECK) + admin Keys UI + per-tenant resolution. *(2026-07-28; `0044` written, prod `db push` pending)*
+- [x] B. OpenAI fallback path + `AI_TTS_FALLBACK_PROVIDER`. *(2026-07-28)*
+- [x] B. Persona→voiceId map (A2) + de/ru/uk wiring. *(2026-07-28, `tts-voices.ts`; telephony A3 deferred to Phase C, `pl` n/a)*
+- [x] B+. Widen voice enum (`marin`/`cedar`) + `voiceId`; best-voice defaults (HD Cartesia + Standard `marin`/`cedar`). *(2026-07-28)*
+- [x] B+. `persona.gender` field + setup UI + dual-engine gender voice map. *(2026-07-28)*
+- [◑] B+. Filler-bank rebuild per HD voice (`generate-fillers.ts`, `useFillerAudio.ts`, `<lang>/<gender>/` paths). *(2026-07-28 code; audio regen is a live step)*
 - [ ] C. WS streaming adapter + Web-Audio playback (F2) + measured TTFB + cross-browser.
 - [ ] D. (Optional) browser-direct `access_token` route.
 - [ ] E. `call_sessions.tts_engine` + `last_seen_at` migration; per-tenant `hdAudio.concurrency` setting + admin UI.

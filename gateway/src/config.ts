@@ -17,15 +17,36 @@ const configSchema = z.object({
   AI_COACH_MODEL: z.string().default('gpt-5.6-luna'),
   AI_RESEARCH_MODEL: z.string().default('gpt-5.6-terra'),
   AI_TRANSCRIPTION_MODEL: z.string().default('gpt-4o-mini-transcribe'),
-  AI_TTS_MODEL: z.string().default('gpt-4o-mini-tts'),
-  // Cartesia Sonic (Phase A — REST /tts/bytes MP3 drop-in). All optional/defaulted so an OpenAI-only
-  // deployment is unaffected; only used when AI_TTS_PROVIDER=cartesia. Voice/language default to a single
-  // spike value here — the persona→voiceId map and per-call de/ru/uk wiring land in Phase B.
+  // Pinned dated snapshot (Phase B+) so the Standard voice/quality is reproducible; `marin`/`cedar` are
+  // on this endpoint. Override with a bare `gpt-4o-mini-tts` to auto-track latest.
+  AI_TTS_MODEL: z.string().default('gpt-4o-mini-tts-2025-12-15'),
+  // Standard (OpenAI) gender voices — the fallback engine and the Standard-audio default (Phase B+). One
+  // female + one male, both on gpt-4o-mini-tts; a Standard fallback changes only quality, not the person.
+  AI_TTS_VOICE_FEMALE: z.string().default('marin'),
+  AI_TTS_VOICE_MALE: z.string().default('cedar'),
+  // On a Cartesia (or any primary-TTS) failure, re-synthesize the same voice-neutral text on this provider
+  // (Phase B — "more stable"). Default `openai`; a no-op when it already equals the active TTS provider.
+  AI_TTS_FALLBACK_PROVIDER: z.enum(['openai']).optional().default('openai'),
+  // Cartesia Sonic (Phase A REST /tts/bytes MP3 drop-in; Phase B per-call language + persona→voiceId map).
+  // All optional/defaulted so an OpenAI-only deployment is unaffected; only used when AI_TTS_PROVIDER=cartesia.
   AI_CARTESIA_API_KEY: z.string().optional(),
   AI_CARTESIA_BASE_URL: z.string().url().default('https://api.cartesia.ai'),
   AI_CARTESIA_TTS_MODEL: z.string().default('sonic-3.5'),
   AI_CARTESIA_VERSION: z.string().default('2026-03-01'),
+  // Persona→voiceId map (Phase B, audition-gated). Resolution precedence in tts-voices.ts:
+  //   AI_CARTESIA_VOICE_ID_<GENDER>_<LANG> → AI_CARTESIA_VOICE_ID_<GENDER> → AI_CARTESIA_VOICE_ID.
+  // Fill the UUIDs after the naturalness audition; the single AI_CARTESIA_VOICE_ID stays the global default.
   AI_CARTESIA_VOICE_ID: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE_EN: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE_DE: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE_RU: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE_UK: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE_EN: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE_DE: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE_RU: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE_UK: z.string().optional(),
   AI_CARTESIA_SAMPLE_RATE: z.coerce.number().int().default(24000),
   AI_CARTESIA_BIT_RATE: z.coerce.number().int().default(128000),
   AI_CARTESIA_LANGUAGE: z.string().default('en'),

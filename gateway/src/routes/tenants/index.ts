@@ -355,7 +355,7 @@ export async function aiKeyRoutes(fastify: FastifyInstance) {
 
     const schema = z.object({
       providers: z.array(z.object({
-        provider: z.enum(['openai', 'openai-compatible']),
+        provider: z.enum(['openai', 'openai-compatible', 'cartesia']),
         apiKey: z.string().optional().nullable(),
         baseUrl: z.string().trim().optional().nullable(),
       })).optional(),

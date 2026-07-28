@@ -45,10 +45,11 @@ export class CartesiaAdapter implements AiProviderAdapter {
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
   async synthesizeSpeech(credentials: AiProviderCredentials, text: string, options: AiSpeechOptions) {
-    // The persona→voiceId map lands in Phase B/A2; Phase A uses a single default voice from config.
-    const voiceId = config.AI_CARTESIA_VOICE_ID;
+    // The caller resolves the persona→voiceId map (tts-voices.ts) and passes it as `voiceId`; the single
+    // AI_CARTESIA_VOICE_ID stays the last-resort default for callers that don't (e.g. a direct probe).
+    const voiceId = options.voiceId ?? config.AI_CARTESIA_VOICE_ID;
     if (!voiceId) {
-      throw new AiProviderError('AI_PROVIDER_NOT_CONFIGURED', 'No AI_CARTESIA_VOICE_ID is configured for Cartesia TTS.', 'cartesia');
+      throw new AiProviderError('AI_PROVIDER_NOT_CONFIGURED', 'No Cartesia voice id is configured for TTS.', 'cartesia');
     }
 
     const generationConfig = parseGenerationConfig(options.instructions);
@@ -70,7 +71,7 @@ export class CartesiaAdapter implements AiProviderAdapter {
             sample_rate: config.AI_CARTESIA_SAMPLE_RATE,
             bit_rate: config.AI_CARTESIA_BIT_RATE,
           },
-          language: config.AI_CARTESIA_LANGUAGE,
+          language: options.language ?? config.AI_CARTESIA_LANGUAGE,
           ...(generationConfig ? { generation_config: generationConfig } : {}),
         }),
       });

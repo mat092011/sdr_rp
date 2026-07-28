@@ -1,7 +1,7 @@
 import { useRef, useState, useCallback } from 'react';
 import type { RefObject } from 'react';
 import { aiApi } from '../../api/gateway';
-import type { TtsVoice, Personality, Difficulty } from '../../types';
+import type { Gender, Personality, Difficulty } from '../../types';
 
 const MS_MIME = 'audio/mpeg';
 const canStream =
@@ -75,10 +75,10 @@ function pipeToMediaSource(
 
 export function useTtsQueue(
   audioRef: RefObject<HTMLAudioElement | null>,
-  voice: TtsVoice = 'nova',
-  personality?: Personality,
-  difficulty?: Difficulty,
+  // Voice is resolved server-side from { gender, language }; the client just forwards the persona.
+  opts: { language: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty },
 ) {
+  const { language, gender, personality, difficulty } = opts;
   const slots = useRef<Slot[]>([]);
   const abortCtrls = useRef<AbortController[]>([]);
   const nextEnqueueIndex = useRef(0);
@@ -209,7 +209,7 @@ export function useTtsQueue(
       void (async () => {
         try {
           if (canStream) {
-            const res = await aiApi.ttsFetch(text, voice, ctrl.signal, personality, difficulty);
+            const res = await aiApi.ttsFetch(text, { language, gender, personality, difficulty }, ctrl.signal);
             if (resetRequestedRef.current) return;
             if (!res.body) throw new Error('no body');
 
@@ -223,7 +223,7 @@ export function useTtsQueue(
             handoverFromFiller(idx);
             tryPlayOrdered();
           } else {
-            const blob = await aiApi.tts(text, voice, ctrl.signal, personality, difficulty);
+            const blob = await aiApi.tts(text, { language, gender, personality, difficulty }, ctrl.signal);
             if (resetRequestedRef.current) return;
             const url = URL.createObjectURL(blob);
             slots.current[idx] = { url, cleanup: () => URL.revokeObjectURL(url) };
@@ -237,7 +237,7 @@ export function useTtsQueue(
         }
       })();
     },
-    [voice, personality, difficulty, tryPlayOrdered, handoverFromFiller],
+    [language, gender, personality, difficulty, tryPlayOrdered, handoverFromFiller],
   );
 
   const reset = useCallback(() => {

@@ -2,11 +2,12 @@ import { Readable } from 'node:stream';
 import { config } from '../../config.js';
 import { logger } from '../../lib/logger.js';
 import type {
-  AiCapability, AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderId, AiRealtimeOptions, AiSpeechOptions, AiTextOptions,
+  AiCapability, AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderId, AiRealtimeOptions, AiTextOptions, TtsVoice,
 } from './contracts.js';
 import { AiProviderError } from './contracts.js';
 import { resolveProviderCredentials, invalidateProviderCredentials } from './credentials.js';
 import { captureForCache, ttsCache, ttsCacheKey } from './tts-cache.js';
+import { resolveCartesiaVoiceId, resolveOpenAiVoice } from './tts-voices.js';
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
 import { OpenAiCompatibleAdapter } from './adapters/openai-compatible.adapter.js';
 import { CartesiaAdapter } from './adapters/cartesia.adapter.js';
@@ -60,6 +61,15 @@ const CJK_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 const CJK_LANGS = new Set(['ja', 'ko', 'zh']);
 
 export type TtsPersonality = 'skeptical' | 'friendly' | 'busy' | 'analytical' | 'champion';
+
+export interface TtsSynthesisOptions {
+  personality?: TtsPersonality;
+  difficulty?: number;
+  gender?: string;
+  language?: string;
+  // Optional named-voice override (OpenAI only; Cartesia resolves a UUID from gender/language).
+  voice?: TtsVoice;
+}
 
 // Exported for scripts/generate-fillers.ts: filler assets must be generated with the exact
 // instruction strings the live TTS path uses, or their timbre drifts from the real replies.
@@ -192,22 +202,62 @@ export class AiApi {
     return result;
   }
 
+  // Synthesize on the active TTS provider, with an automatic fallback to AI_TTS_FALLBACK_PROVIDER
+  // (OpenAI "Standard audio") on any AiProviderError — a Cartesia outage/auth failure degrades to a
+  // slightly lower-quality voice instead of a dead call (plan §5 Phase B, "more stable"). Only the
+  // voice-neutral text crosses providers; tone/voice are rebuilt for the fallback engine.
   async synthesizeSpeech(
     tenantId: string,
     text: string,
-    voice: AiSpeechOptions['voice'] = 'nova',
-    options: { personality?: TtsPersonality; difficulty?: number } = {},
+    options: TtsSynthesisOptions = {},
   ) {
-    const provider = capabilityProviders.speech;
+    const primary = capabilityProviders.speech;
+    try {
+      return await this.synthOnProvider(tenantId, primary, text, options);
+    } catch (error) {
+      const fallback = config.AI_TTS_FALLBACK_PROVIDER;
+      if (
+        error instanceof AiProviderError &&
+        fallback &&
+        fallback !== primary &&
+        adapters.get(fallback)?.capabilities.has('speech')
+      ) {
+        logger.warn({ tenantId, primary, fallback, code: error.code }, 'TTS primary failed — falling back');
+        try {
+          const result = await this.synthOnProvider(tenantId, fallback, text, options);
+          return { ...result, fellBack: true };
+        } catch (fallbackError) {
+          logger.error(
+            { tenantId, fallback, message: (fallbackError as Error)?.message },
+            'TTS fallback also failed — surfacing the original primary error',
+          );
+          throw error;
+        }
+      }
+      throw error;
+    }
+  }
+
+  private async synthOnProvider(tenantId: string, provider: AiProviderId, text: string, options: TtsSynthesisOptions) {
     const adapter = adapterFor('speech', provider);
     const model = provider === 'cartesia' ? config.AI_CARTESIA_TTS_MODEL : config.AI_TTS_MODEL;
+
+    // Resolve the concrete voice per engine from the persona {gender, language}: Cartesia uses a UUID
+    // voiceId (the adapter ignores `voice`); OpenAI uses a named gender voice (marin/cedar), overridable.
+    const voice: TtsVoice = options.voice ?? resolveOpenAiVoice(options.gender);
+    const voiceId = provider === 'cartesia' ? resolveCartesiaVoiceId(options.gender, options.language) : undefined;
+
     // Provider-specific opaque tone value: OpenAI free-text vs Cartesia generation_config JSON.
     const instructions = provider === 'cartesia'
       ? cartesiaSpeechConfig(options.personality, options.difficulty)
       : ttsInstructions(options.personality, options.difficulty);
 
-    // Include provider + output format so OpenAI/Cartesia audio (same text/voice) never collide in the cache.
-    const key = ttsCacheKey(text, voice, instructions, model, provider, 'mp3');
+    // Cache key spans everything that changes the audio. `format` folds language in for Cartesia (which
+    // synthesizes per-language for the same text); OpenAI infers language from the text, so its key omits it.
+    // The Cartesia voiceId (not the nominal `voice`) is the real voice identity for the key.
+    const cacheVoice = voiceId ?? voice;
+    const format = provider === 'cartesia' ? `mp3:${options.language ?? config.AI_CARTESIA_LANGUAGE}` : 'mp3';
+    const key = ttsCacheKey(text, cacheVoice, instructions, model, provider, format);
     const cached = ttsCache.get(key);
     if (cached) {
       return { stream: Readable.from(cached), model, provider, cacheHit: true };
@@ -216,6 +266,8 @@ export class AiApi {
     const result = await adapter.synthesizeSpeech!(await resolveProviderCredentials(tenantId, provider), text, {
       model,
       voice,
+      voiceId,
+      language: options.language,
       instructions,
     });
     return {
