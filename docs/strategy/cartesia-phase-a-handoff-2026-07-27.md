@@ -1,7 +1,9 @@
 # Cartesia Migration — Phase A Handoff
 
-**Date:** 2026-07-27 · **Branch:** `research/cartesia-tts-migration` · **Status:** code done · go/no-go gate
-**pending live measurement**
+**Date:** 2026-07-27 · **Branch:** `research/cartesia-tts-migration` · **Status:** code done · **latency
+half of the go/no-go gate PASSED live on staging 2026-07-27** (client ttsTtfb p50 313 ms vs baseline 1246,
+~75% faster — [report](test-reports/2026-07-27-phase3-latency-benchmark-report.md)); naturalness audition +
+de/ru/uk still open**
 **Plan:** [cartesia-migration-plan-2026-07-24.md](cartesia-migration-plan-2026-07-24.md) (§5 Phase A, §3.5 fit table)
 
 ---
@@ -62,6 +64,20 @@ WS managed contexts in Phase C.
 - `graphify update .` — graph refreshed.
 - OpenAI path regression-safe: default env (`AI_TTS_PROVIDER` unset) leaves the OpenAI adapter/model/cache
   behavior identical.
+
+## Live result — 2026-07-27 (staging, EU, EN, n=24)
+
+Full write-up: [test-reports/2026-07-27-phase3-latency-benchmark-report.md](test-reports/2026-07-27-phase3-latency-benchmark-report.md).
+
+- Deployed the branch to staging, set `AI_TTS_PROVIDER=cartesia` + a Free-tier platform key + English voice,
+  ran the `train-eval` `tts-probe` sweep (8 EN texts × difficulty 1/2/3, sequential).
+- **24/24 `200 · audio/mpeg`, 0 errors.** Client ttsTtfb **p50 313 ms / p95 527 ms** (warm) vs baseline
+  **1246 / 1948** → **~75% / ~73% faster (~4×)**. Only the first call paid a 1194 ms cold-start.
+- **Server-side** (gateway→Cartesia only, via `latency_stats`, n=25): **p50 95 ms / p95 399 ms** vs the 07-16
+  server baseline 1006 / 1628 → **~90% / ~75% faster** — confirms the win isn't a client-location artifact.
+- **Latency half of the gate: PASS (decisive)** — even on the whole-clip REST path, before the Phase C WS win.
+- **Still open:** blind naturalness audition (human, per language × difficulty) + de/ru/uk (needs Phase B/A3
+  language wiring, or env-swap runs) + concurrency-cap test (Free tier = 2).
 
 ## Intentionally NOT in Phase A (deferred)
 
