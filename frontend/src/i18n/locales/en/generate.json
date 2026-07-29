@@ -90,7 +90,8 @@
       "needs_research": "Needs fresher research",
       "wrong_owner": "This recipient likely does not own this problem",
       "insufficient_evidence": "Not enough evidence to write something useful",
-      "fallback": "Evidence reviewed"
+      "fallback": "Evidence reviewed",
+      "capability_mismatch": "Your product does not cover this work"
     },
     "evidence": {
       "high": "Strong evidence",
@@ -108,7 +109,8 @@
       "signal_stale": "The event is old enough that it no longer establishes good timing.",
       "signal_unverified": "No working source was found for this signal, so it should not be stated as fact.",
       "signal_generic": "Company-wide news with no clear link to this role. It can justify timing, not a specific problem.",
-      "fallback": "The evidence behind this request was reviewed."
+      "fallback": "The evidence behind this request was reviewed.",
+      "no_capability_for_workflow": "None of your reviewed capabilities support the work this signal points at. Writing anyway would mean claiming something the product does not do."
     },
     "remediation": {
       "choose_signal": "Pick a different signal in Research",
@@ -116,7 +118,9 @@
       "choose_recipient": "Send to whoever owns this work instead",
       "refresh_research": "Re-run Research for fresher signals",
       "add_proof": "Add social proof to support the claim",
-      "role_level_email": "Generate a role-level email with no why-now claim"
+      "role_level_email": "Generate a role-level email with no why-now claim",
+      "add_capability": "Add or review a capability that covers this work",
+      "review_capabilities": "Review your product capabilities in Profile"
     }
   }
 }

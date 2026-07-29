@@ -90,7 +90,8 @@
       "needs_research": "Benötigt aktuellere Recherche",
       "wrong_owner": "Diese Person ist wahrscheinlich nicht zuständig",
       "insufficient_evidence": "Zu wenige Belege für eine sinnvolle E-Mail",
-      "fallback": "Belege geprüft"
+      "fallback": "Belege geprüft",
+      "capability_mismatch": "Ihr Produkt deckt diesen Bereich nicht ab"
     },
     "evidence": {
       "high": "Starke Belege",
@@ -108,7 +109,8 @@
       "signal_stale": "Das Ereignis ist so alt, dass es keinen guten Zeitpunkt mehr begründet.",
       "signal_unverified": "Für dieses Signal wurde keine funktionierende Quelle gefunden; es sollte nicht als Fakt dargestellt werden.",
       "signal_generic": "Unternehmensweite Nachricht ohne klaren Bezug zu dieser Rolle. Sie begründet das Timing, nicht ein konkretes Problem.",
-      "fallback": "Die Belege für diese Anfrage wurden geprüft."
+      "fallback": "Die Belege für diese Anfrage wurden geprüft.",
+      "no_capability_for_workflow": "Keine Ihrer geprüften Fähigkeiten unterstützt die Arbeit, auf die dieses Signal verweist. Ein Text würde etwas behaupten, was das Produkt nicht leistet."
     },
     "remediation": {
       "choose_signal": "Ein anderes Signal in Research auswählen",
@@ -116,7 +118,9 @@
       "choose_recipient": "Stattdessen an die zuständige Person senden",
       "refresh_research": "Research für aktuellere Signale neu ausführen",
       "add_proof": "Referenz zur Untermauerung hinzufügen",
-      "role_level_email": "E-Mail auf Rollenebene ohne „warum jetzt\" erzeugen"
+      "role_level_email": "E-Mail auf Rollenebene ohne „warum jetzt\" erzeugen",
+      "add_capability": "Passende Fähigkeit hinzufügen oder prüfen",
+      "review_capabilities": "Produktfähigkeiten im Profil prüfen"
     }
   }
 }

@@ -15,6 +15,14 @@ import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 import { resolveSignalContext } from '../../services/signal-context.service.js';
 import { evaluateAdmission } from '../../services/admission.service.js';
+import {
+  listCapabilities,
+  listProofUnits,
+  selectCapability,
+  selectProof,
+  capabilityToLines,
+  proofToLines,
+} from '../../services/capability.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -55,13 +63,25 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       user.id,
     );
 
+    const [capabilities, proofUnits] = await Promise.all([
+      listCapabilities(tenant.id, { status: 'reviewed' }),
+      listProofUnits(tenant.id, { status: 'reviewed' }),
+    ]);
+    const capSel = selectCapability(
+      capabilities,
+      signalCtx.signal?.candidateWorkflows ?? [],
+      body.prospectTitle,
+    );
+    const proofSel = selectProof(proofUnits, capSel.capability?.id ?? null);
+
     // Advisory unless tenant.settings.features.admissionGate is on — see the
     // sequence route for the rationale.
     const admission = evaluateAdmission({
       recipientTitle: body.prospectTitle,
       signal: signalCtx.signal ?? null,
       hasManualSignal: !!body.signal && !signalCtx.resolved,
-      hasProof: !!body.socialProof,
+      hasProof: !!body.socialProof || proofSel.fit === 'exact' || proofSel.fit === 'adjacent',
+      capabilityFit: capSel.evaluated ? capSel.fit : undefined,
       now: new Date(),
     });
     const gateEnabled = tenant.settings?.features?.admissionGate === true;
@@ -89,9 +109,19 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       return reply.send({ admission, content: null, framework: body.framework, model: null });
     }
 
+    // See the sequence route: a reviewed capability supersedes tenant.about, and
+    // weak/mismatched proof is omitted rather than hedged.
+    const capabilityLines = capSel.capability ? capabilityToLines(capSel.capability) : [];
+    const proofLines =
+      proofSel.proof && (proofSel.fit === 'exact' || proofSel.fit === 'adjacent')
+        ? proofToLines(proofSel.proof, proofSel.fit)
+        : [];
+
     const contextLines = [
       `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
       ...signalCtx.lines,
+      ...capabilityLines,
+      ...proofLines,
       body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
       body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : '',
       campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : '',
@@ -137,6 +167,10 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         admissionReason: admission.reasonCode,
         evidenceLevel: admission.evidenceLevel,
         ownerFit: admission.ownerFit,
+        capabilityId: capSel.capability?.id,
+        capabilityFit: capSel.evaluated ? capSel.fit : undefined,
+        proofId: proofSel.proof?.id,
+        proofFit: proofSel.fit,
         gateEnabled,
         aiMs,
       },

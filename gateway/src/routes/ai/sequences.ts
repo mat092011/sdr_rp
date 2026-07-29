@@ -19,6 +19,14 @@ import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 import { resolveSignalContext } from '../../services/signal-context.service.js';
 import { evaluateAdmission, allowedSequenceLength } from '../../services/admission.service.js';
+import {
+  listCapabilities,
+  listProofUnits,
+  selectCapability,
+  selectProof,
+  capabilityToLines,
+  proofToLines,
+} from '../../services/capability.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -97,6 +105,20 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       user.id,
     );
 
+    // Pick the one capability that covers the work this signal points at, and at
+    // most one proof unit scoped to it. Both are set operations over reviewed
+    // rows — see capability.service.
+    const [capabilities, proofUnits] = await Promise.all([
+      listCapabilities(tenant.id, { status: 'reviewed' }),
+      listProofUnits(tenant.id, { status: 'reviewed' }),
+    ]);
+    const capSel = selectCapability(
+      capabilities,
+      signalCtx.signal?.candidateWorkflows ?? [],
+      body.prospectTitle,
+    );
+    const proofSel = selectProof(proofUnits, capSel.capability?.id ?? null);
+
     // Decide whether the evidence can support a useful email before asking for
     // copy. Advisory unless the tenant opts into enforcement (see below), so the
     // decision can be observed on real traffic before it starts blocking.
@@ -104,7 +126,9 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       recipientTitle: body.prospectTitle,
       signal: signalCtx.signal ?? null,
       hasManualSignal: !!body.signal && !signalCtx.resolved,
-      hasProof: !!body.socialProof,
+      hasProof: !!body.socialProof || proofSel.fit === 'exact' || proofSel.fit === 'adjacent',
+      // Only pass a fit when the registry actually had something to match on.
+      capabilityFit: capSel.evaluated ? capSel.fit : undefined,
       now: new Date(),
     });
     const gateEnabled = tenant.settings?.features?.admissionGate === true;
@@ -133,10 +157,23 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       return reply.send({ admission, sequence: null, model: null });
     }
 
+    // A reviewed capability is a precise account of what the product does, so it
+    // supersedes the free-form tenant narrative. Weak/mismatched proof is
+    // omitted entirely: vague proof invites the model to imply a result it
+    // cannot show, which measured worse than having no proof at all.
+    const capabilityLines = capSel.capability ? capabilityToLines(capSel.capability) : [];
+    const proofLines =
+      proofSel.proof && (proofSel.fit === 'exact' || proofSel.fit === 'adjacent')
+        ? proofToLines(proofSel.proof, proofSel.fit)
+        : [];
+
     const contextLines = [
       `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
       ...(signalCtx.lines.length ? signalCtx.lines : ['Trigger/Signal: none provided.']),
-      body.socialProof ? `Social proof to use: ${body.socialProof}` : 'Social proof: none — do not invent proof.',
+      ...capabilityLines,
+      ...proofLines,
+      body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
+      proofLines.length === 0 && !body.socialProof ? 'Social proof: none — do not invent proof.' : '',
       body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : '',
       campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : '',
       campaignCtx?.productDescription ? `What it does: ${campaignCtx.productDescription}` : '',
@@ -149,8 +186,13 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
     ].filter(Boolean).join('\n');
 
+    // tenant.about is the fallback only. Once reviewed capabilities exist they
+    // are the product's account of itself, and the marketing narrative stops
+    // reaching buyer-facing copy (its phrases were converging across personas).
     const systemPrompt = interpolate(prompts.sequences_system ?? '', {
-      tenantContext: tenant.about ?? 'COMPANY CONTEXT: Not yet configured by admin.',
+      tenantContext: capabilityLines.length
+        ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
+        : tenant.about ?? 'COMPANY CONTEXT: Not yet configured by admin.',
     });
     const userPrompt = interpolate(prompts.sequences_user_template ?? '', { context: contextLines });
 
@@ -206,6 +248,10 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         evidenceLevel: admission.evidenceLevel,
         ownerFit: admission.ownerFit,
         allowedSequenceLength: allowedSequenceLength(admission),
+        capabilityId: capSel.capability?.id,
+        capabilityFit: capSel.evaluated ? capSel.fit : undefined,
+        proofId: proofSel.proof?.id,
+        proofFit: proofSel.fit,
         gateEnabled,
         aiMs,
       },

@@ -205,6 +205,39 @@ describe('evaluateAdmission', () => {
   });
 });
 
+describe('evaluateAdmission — capability fit', () => {
+  it('blocks when no reviewed capability covers the work', () => {
+    const d = evaluateAdmission(input({ capabilityFit: 'none' }));
+    expect(d.status).toBe('capability_mismatch');
+    expect(d.blocking).toBe(true);
+    expect(d.missingContext).toContain('supported_capability');
+    expect(d.remediation).toContain('add_capability');
+  });
+
+  // Checked ahead of owner fit: if nothing in the product serves this work,
+  // telling the seller to pick another recipient sends them down a dead end.
+  it('reports capability mismatch ahead of a wrong recipient', () => {
+    const d = evaluateAdmission(input({ recipientTitle: 'CFO', capabilityFit: 'none' }));
+    expect(d.status).toBe('capability_mismatch');
+  });
+
+  it('admits an exact capability match', () => {
+    expect(evaluateAdmission(input({ capabilityFit: 'exact' })).status).toBe('send');
+  });
+
+  it('admits an adjacent capability match', () => {
+    expect(evaluateAdmission(input({ capabilityFit: 'adjacent' })).status).toBe('send');
+  });
+
+  // An unpopulated registry passes undefined, which must behave exactly as it
+  // did before the registry existed.
+  it('does not block when capability fit was not evaluated', () => {
+    const d = evaluateAdmission(input({ capabilityFit: undefined }));
+    expect(d.status).toBe('send');
+    expect(d.missingContext).not.toContain('supported_capability');
+  });
+});
+
 describe('allowedSequenceLength', () => {
   it('allows five touches only at high evidence', () => {
     expect(allowedSequenceLength(evaluateAdmission(input({ hasProof: true })))).toBe(5);

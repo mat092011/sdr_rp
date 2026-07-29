@@ -134,6 +134,13 @@ export interface UsageEventMetadata {
   gateEnabled?: boolean;
   /** True when generation was declined rather than attempted. */
   suppressed?: boolean;
+  // ─── Capability registry ───
+  // Which reviewed capability and proof unit the copy was grounded in, so
+  // quality can be segmented by them rather than only by prompt and model.
+  capabilityId?: string;
+  capabilityFit?: string;
+  proofId?: string;
+  proofFit?: string;
 }
 
 export type EventType =

@@ -90,6 +90,7 @@ export type Sendability =
   | 'role_level_only'
   | 'needs_research'
   | 'wrong_owner'
+  | 'capability_mismatch'
   | 'insufficient_evidence';
 
 export type EvidenceLevel = 'high' | 'medium' | 'low' | 'none';
@@ -100,7 +101,9 @@ export type RemediationType =
   | 'choose_recipient'
   | 'refresh_research'
   | 'add_proof'
-  | 'role_level_email';
+  | 'role_level_email'
+  | 'add_capability'
+  | 'review_capabilities';
 
 /** Gateway's evidence-admission verdict for a generation request. */
 export interface AdmissionDecision {

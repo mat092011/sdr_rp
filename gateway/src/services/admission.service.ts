@@ -34,6 +34,8 @@ export type Sendability =
   | 'needs_research'
   /** Recipient does not plausibly own what the signal implies. */
   | 'wrong_owner'
+  /** No reviewed capability supports the work the signal points at. */
+  | 'capability_mismatch'
   /** Nothing usable. */
   | 'insufficient_evidence';
 
@@ -45,7 +47,9 @@ export type RemediationType =
   | 'choose_recipient'
   | 'refresh_research'
   | 'add_proof'
-  | 'role_level_email';
+  | 'role_level_email'
+  | 'add_capability'
+  | 'review_capabilities';
 
 export interface AdmissionDecision {
   status: Sendability;
@@ -84,6 +88,14 @@ export interface AdmissionInput {
   /** True when the user typed signal text we cannot verify. */
   hasManualSignal: boolean;
   hasProof: boolean;
+  /**
+   * Capability fit from the registry, when it has been consulted.
+   *
+   * Undefined means "not evaluated" — a tenant with no reviewed capabilities
+   * yet, or a caller that skipped the lookup. That must behave exactly as it
+   * did before the registry existed, so it is never treated as a mismatch.
+   */
+  capabilityFit?: 'exact' | 'adjacent' | 'none';
   /** Injected so the caller controls the clock and tests stay deterministic. */
   now: Date;
 }
@@ -208,9 +220,10 @@ export function isStale(eventDate: string | undefined, now: Date): boolean {
  * reason is the one the seller most needs to act on.
  */
 export function evaluateAdmission(input: AdmissionInput): AdmissionDecision {
-  const { signal, recipientTitle, hasManualSignal, hasProof, now } = input;
+  const { signal, recipientTitle, hasManualSignal, hasProof, capabilityFit, now } = input;
   const missingContext: string[] = [];
   if (!recipientTitle?.trim()) missingContext.push('recipient_title');
+  if (capabilityFit === 'none') missingContext.push('supported_capability');
 
   // ── No researched signal ──
   if (!signal) {
@@ -251,6 +264,22 @@ export function evaluateAdmission(input: AdmissionInput): AdmissionDecision {
   }
 
   const ownerFit = matchOwner(recipientTitle, signal.candidateOwners);
+
+  // ── Nothing in the product serves this work ──
+  // Checked before owner fit on purpose: if no reviewed capability covers the
+  // workflow, changing the recipient cannot help, and suggesting that first
+  // sends the seller down a dead end.
+  if (capabilityFit === 'none') {
+    return {
+      status: 'capability_mismatch',
+      evidenceLevel: 'low',
+      ownerFit,
+      blocking: true,
+      reasonCode: 'no_capability_for_workflow',
+      missingContext,
+      remediation: ['choose_signal', 'add_capability'],
+    };
+  }
 
   // ── Wrong recipient ──
   // Only when Research named owners AND the recipient's function is unrelated.
