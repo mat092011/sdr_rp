@@ -67,8 +67,22 @@ export interface TtsSynthesisOptions {
   difficulty?: number;
   gender?: string;
   language?: string;
+  // When set (0–10), tone is derived from the live warmth level instead of personality/difficulty.
+  // Used only by the filler generator (scripts/generate-fillers.ts) to bake warmth-reactive clips —
+  // live prospect-reply TTS keeps sending personality/difficulty.
+  warmth?: number;
   // Optional named-voice override (OpenAI only; Cartesia resolves a UUID from gender/language).
   voice?: TtsVoice;
+}
+
+export type WarmthBucket = 'cold' | 'neutral' | 'warm';
+
+// Shared warmth bucketing (mirrors the frontend warmthBucket in useFillerAudio.ts). 0–3.5 cold,
+// 3.5–6.5 neutral, 6.5–10 warm.
+export function warmthBucket(warmth: number): WarmthBucket {
+  if (warmth < 3.5) return 'cold';
+  if (warmth < 6.5) return 'neutral';
+  return 'warm';
 }
 
 // Exported for scripts/generate-fillers.ts: filler assets must be generated with the exact
@@ -97,6 +111,32 @@ export function cartesiaSpeechConfig(personality?: TtsPersonality, difficulty?: 
   // Difficulty 3 is clipped/impatient → slightly faster; difficulty 1 is receptive → slightly slower.
   const speed = difficulty === 3 ? 1.1 : difficulty === 1 ? 0.95 : 1.0;
   return JSON.stringify({ emotion: emotion[personality], speed });
+}
+
+// Warmth-reactive tone for the filler bank (OpenAI free-text). Exported for scripts/generate-fillers.ts so
+// baked clips match what the live path would produce for the same warmth.
+export function warmthInstructions(warmth: number): string {
+  switch (warmthBucket(warmth)) {
+    case 'cold':
+      return 'A cold, guarded prospect on a phone call: curt, flat affect, minimal warmth, slightly impatient.';
+    case 'warm':
+      return 'A warm, engaged prospect on a phone call: friendly, receptive, willing to chat.';
+    default:
+      return 'A neutral, businesslike prospect on a phone call: even, professional tone.';
+  }
+}
+
+// Warmth-reactive tone for Cartesia (generation_config JSON, same shape as cartesiaSpeechConfig). Uses only
+// emotion values already exercised by the persona path (neutral/content) to stay within the valid enum.
+export function cartesiaWarmthConfig(warmth: number): string {
+  switch (warmthBucket(warmth)) {
+    case 'cold':
+      return JSON.stringify({ emotion: 'neutral', speed: 1.1 });
+    case 'warm':
+      return JSON.stringify({ emotion: 'content', speed: 0.95 });
+    default:
+      return JSON.stringify({ emotion: 'neutral', speed: 1.0 });
+  }
 }
 
 export class AiApi {
@@ -247,10 +287,13 @@ export class AiApi {
     const voice: TtsVoice = options.voice ?? resolveOpenAiVoice(options.gender);
     const voiceId = provider === 'cartesia' ? resolveCartesiaVoiceId(options.gender, options.language) : undefined;
 
-    // Provider-specific opaque tone value: OpenAI free-text vs Cartesia generation_config JSON.
-    const instructions = provider === 'cartesia'
-      ? cartesiaSpeechConfig(options.personality, options.difficulty)
-      : ttsInstructions(options.personality, options.difficulty);
+    // Provider-specific opaque tone value: OpenAI free-text vs Cartesia generation_config JSON. When a
+    // warmth level is supplied (filler generation), tone comes from warmth instead of personality/difficulty.
+    const instructions = options.warmth !== undefined
+      ? (provider === 'cartesia' ? cartesiaWarmthConfig(options.warmth) : warmthInstructions(options.warmth))
+      : (provider === 'cartesia'
+          ? cartesiaSpeechConfig(options.personality, options.difficulty)
+          : ttsInstructions(options.personality, options.difficulty));
 
     // Cache key spans everything that changes the audio. `format` folds language in for Cartesia (which
     // synthesizes per-language for the same text); OpenAI infers language from the text, so its key omits it.

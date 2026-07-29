@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty, Gender } from '../../../types';
 import type { CallConfig } from '../useCallSession';
+import { openerIdentity } from '../openers';
 import { Card } from '../../../components/ui';
 import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
 
@@ -33,7 +34,6 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   const [callType, setCallType] = useState<CallType>(initialCallType ?? 'cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty ?? 2);
   const [language, setLanguage] = useState('en');
-  const [personaName, setPersonaName] = useState(initialPersona?.name ?? '');
   const [personaTitle, setPersonaTitle] = useState(initialPersona?.title ?? '');
   const [personaCompany, setPersonaCompany] = useState(initialPersona?.company ?? '');
   const [gender, setGender] = useState<Gender>('female');
@@ -45,7 +45,8 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
     onStart({
       callType: safeCallType,
       persona: {
-        name: personaName || 'Alex Morgan',
+        // Name is fixed per (language × gender) so the pre-recorded opener pronounces it correctly.
+        name: openerIdentity(language, gender).name,
         title: personaTitle || 'VP of Sales',
         company: personaCompany || 'Prospect Corp',
         gender,
@@ -188,14 +189,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           <label className="block text-sm font-semibold text-content-primary mb-2">
             {t('setup.prospectDetails')} <span className="text-content-faint font-normal">{t('setup.optional')}</span>
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              type="text"
-              placeholder={t('setup.namePlaceholder')}
-              value={personaName}
-              onChange={(e) => setPersonaName(e.target.value)}
-              className={inputClass}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               type="text"
               placeholder={t('setup.titlePlaceholder')}
@@ -211,7 +205,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
               className={inputClass}
             />
           </div>
-          {/* Gender — drives the prospect voice (and keeps pronouns consistent). */}
+          {/* Gender — drives the prospect voice + the fixed name (each voice has a pre-recorded opener). */}
           <div className="mt-3">
             <span className="block text-xs font-medium text-content-muted mb-1.5">{t('setup.gender')}</span>
             <div className="inline-grid grid-cols-2 gap-2">
@@ -229,7 +223,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
                     color: gender === g ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                   }}
                 >
-                  {t(`setup.genders.${g}`)}
+                  {openerIdentity(language, g).name} ({t(`setup.genders.${g}`)})
                 </button>
               ))}
             </div>

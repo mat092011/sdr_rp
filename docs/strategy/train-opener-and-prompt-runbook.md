@@ -117,10 +117,12 @@ uses a **fixed prospect name tied to each voice**, and **remove the user-entered
    Title/company stay user-editable.
 
 ### Phasing
-- P1: fix B1 (interim, live-TTS opener correct).
-- P2: name/opener map + i18n text + `SetupScreen` name field removed + `playPrerecordedOpener` (no live
-  opener call).
-- P3: generate opener clips (live step, needs key + spend) and commit assets.
+- P1: fix B1 (interim, live-TTS opener correct). **☑ done.**
+- P2: name/opener map + `SetupScreen` name field removed + `playPrerecordedOpener` (no live opener call).
+  **☑ done** — `openers.ts` (`OPENER_IDENTITY`), `playPrerecordedOpener` in `useStreamingTurn.ts` (falls back
+  to the live opener on 404), served by `GET /ai/opener` (`gateway/src/routes/ai/train-assets.ts`). Name is
+  fixed per (lang, gender) and shown in the gender selector as `Name (gender)`; title/company stay editable.
+- P3: generate opener clips + commit assets (live step, needs key + spend — see §7).
 
 ---
 
@@ -158,11 +160,17 @@ uses a **fixed prospect name tied to each voice**, and **remove the user-entered
 ---
 
 ## 5. Execution status
-1. **B1 opener fix** (`primeVoice`) — ☑ done, deployed to staging, retested (2026-07-29).
+1. **B1 opener fix** (`primeVoice`) — ☑ done, deployed to staging, retested (2026-07-29). Now the fallback
+   path behind the pre-recorded opener.
 2. **Language usage tagging** (STT + chat) — ☑ done, deployed to staging (2026-07-29). Enables §6.
-3. **Filler regen** — deferred (operator wants to trace non-EN latency first); live step, needs a staging
-   JWT + Cartesia spend, run via `generate-fillers.ts`.
-4. **Opener redesign P2/P3** — decisions signed off (§2); implementation pending.
+3. **Pre-recorded openers + warmth fillers (code)** — ☑ done. Gateway serves both packs
+   (`GET /ai/opener`, `GET /ai/filler`, `train-assets.ts`) picking the engine folder from `AI_TTS_PROVIDER`;
+   fillers are now keyed by warmth (cold/neutral/warm) instead of personality/difficulty, tone baked via the
+   new `/ai/tts` `warmth` field. Frontend: `openers.ts`, `playPrerecordedOpener`, warmth-bucketed
+   `useFillerAudio`, `SetupScreen` fixed-name UI. Typecheck/lint/build/tests green both workspaces.
+4. **Asset generation (live P3/§7)** — pending; needs a TTS key + spend. Run `generate-openers.ts` +
+   `generate-fillers.ts` once per engine and commit `gateway/assets/{openers,fillers}/{cartesia,openai}/…`.
+   Until then the app degrades gracefully (opener → live path, fillers skipped).
 5. **Per-language latency pull** — deferred to prod (§6).
 
 ---
@@ -204,3 +212,26 @@ order by 2, 1;
 **Step 3 — read it.** Compare `en` vs `de`/`ru`/`uk`. Expected from the 2026-07-29 raw logs: the gap is in
 **STT** (`avg_stt_ms`/`p50_stt_ms`), with LLM (`avg_llm_ms`) a smaller secondary. If confirmed, target STT:
 streaming STT (Phase 3) or tighter silence-chunking; cap chat `maxTokens` only if `avg_llm_ms` is the driver.
+
+---
+
+## 7. Generate the opener + filler assets (live step)
+
+Both packs are static audio the gateway serves; they must be generated once per engine and committed. Run
+from `gateway/` with `.env` pointing at the target engine (`AI_TTS_PROVIDER`), or use gateway mode against a
+running gateway (`FILLER_GATEWAY_URL` + `FILLER_GATEWAY_JWT`) — gateway mode routes through the live engine,
+so it produces Cartesia HD (and the silent marin fallback for ru/uk female) automatically.
+
+```bash
+# Openers: 8 clips per engine (lang × gender)
+bun run generate-openers            # -- --force to overwrite
+# Fillers: warmth bank — 3 buckets × 3 variants × lang × gender per engine
+bun run generate-fillers            # -- --force to overwrite
+```
+
+- Direct-OpenAI mode (no `FILLER_GATEWAY_URL`) always writes the `openai/` folder using marin/cedar.
+- Run once per engine so both `gateway/assets/{openers,fillers}/{cartesia,openai}/…` exist, then commit them.
+- Opener lines live in `frontend/src/features/train/openers.ts` (source of truth) and are duplicated in
+  `generate-openers.ts` — keep them identical or the spoken opener won't match the on-screen bubble.
+- After committing assets: deploy-staging, then retest the 8 cells for a natural first line and
+  warmth-reactive fillers (cold vs warm should audibly differ).

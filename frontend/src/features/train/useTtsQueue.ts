@@ -274,6 +274,19 @@ export function useTtsQueue(
     resetRequestedRef.current = false;
   }, [audioRef, clearFillerState]);
 
+  // Enqueue an already-resolved audio clip (e.g. a pre-recorded opener fetched as a Blob) into the ordered
+  // queue, so it plays through the same path as synthesized replies — isPlaying flips true (clearing the
+  // opener loader) and barge-in arms during playback. The object URL is one-shot; cleanup revokes it.
+  const enqueueClip = useCallback(
+    (url: string, cleanup: () => void = () => URL.revokeObjectURL(url)) => {
+      if (resetRequestedRef.current) return;
+      const idx = nextEnqueueIndex.current++;
+      slots.current[idx] = { url, cleanup };
+      tryPlayOrdered();
+    },
+    [tryPlayOrdered],
+  );
+
   // Push the live persona voice context in synchronously — used by the opener, which enqueues before the
   // session persona is committed to render state (see voiceParamsRef).
   const primeVoice = useCallback(
@@ -283,5 +296,5 @@ export function useTtsQueue(
     [],
   );
 
-  return { enqueue, seedFiller, reset, isPlaying, primeVoice };
+  return { enqueue, enqueueClip, seedFiller, reset, isPlaying, primeVoice };
 }

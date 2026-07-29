@@ -498,6 +498,41 @@ export const aiApi = {
     return res;
   },
 
+  // Pre-recorded Train assets — the gateway picks the engine folder server-side (see train-assets.ts).
+  // A missing clip returns 404 → resolve to null so the caller degrades gracefully (opener → live path,
+  // filler → skip) instead of throwing.
+  opener: async (params: { language: string; gender: Gender }): Promise<Blob | null> => {
+    const token = await getToken();
+    const qs = new URLSearchParams({ language: params.language, gender: params.gender });
+    const res = await fetch(`${GATEWAY_URL}/ai/opener?${qs}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new GatewayError(res.status, 'OPENER_ERROR', 'Opener fetch failed');
+    return res.blob();
+  },
+
+  filler: async (params: {
+    language: string;
+    gender: Gender;
+    bucket: 'cold' | 'neutral' | 'warm';
+    variant: number;
+  }): Promise<Blob | null> => {
+    const token = await getToken();
+    const qs = new URLSearchParams({
+      language: params.language,
+      gender: params.gender,
+      bucket: params.bucket,
+      variant: String(params.variant),
+    });
+    const res = await fetch(`${GATEWAY_URL}/ai/filler?${qs}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new GatewayError(res.status, 'FILLER_ERROR', 'Filler fetch failed');
+    return res.blob();
+  },
+
   chatStream: async function* (
     data: ChatRequestBody,
     signal?: AbortSignal,

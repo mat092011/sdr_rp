@@ -13,6 +13,8 @@ const schema = z.object({
   ]).optional(),
   personality: z.enum(['skeptical', 'friendly', 'busy', 'analytical', 'champion']).optional(),
   difficulty: z.number().int().min(1).max(3).optional(),
+  // Warmth level (0–10) drives tone for filler generation, in place of personality/difficulty.
+  warmth: z.number().min(0).max(10).optional(),
   language: z.string().default('en'),
   gender: z.enum(['female', 'male']).optional(),
 });
@@ -26,6 +28,7 @@ export async function ttsRoutes(fastify: FastifyInstance) {
     const result = await aiApi.synthesizeSpeech(tenant.id, body.text, {
       personality: body.personality,
       difficulty: body.difficulty,
+      warmth: body.warmth,
       gender: body.gender,
       language: body.language,
       voice: body.voice,
@@ -49,6 +52,7 @@ export async function ttsRoutes(fastify: FastifyInstance) {
         personality: body.personality,
         difficulty: body.difficulty,
         cacheHit: result.cacheHit,
+        ...(body.warmth !== undefined ? { warmth: body.warmth } : {}),
         ...('fellBack' in result && result.fellBack ? { fellBack: true } : {}),
       },
     });

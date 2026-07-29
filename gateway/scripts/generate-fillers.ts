@@ -1,5 +1,5 @@
 /**
- * Pre-generate the Train filler-audio bank (Phase 2 C1).
+ * Pre-generate the Train filler-audio bank (Phase 2 C1; warmth axis 2026-07-29).
  *
  * Run from the gateway/ dir so .env resolves:
  *   bun run generate-fillers            (skips files that already exist)
@@ -7,20 +7,16 @@
  *
  * Two synthesis modes:
  *   - Direct OpenAI (default): needs AI_OPENAI_API_KEY (or legacy OPENAI_API_KEY); applies the
- *     exact ttsInstructions() strings locally.
+ *     exact warmthInstructions() strings locally and always produces the OpenAI voice → `openai/` folder.
  *   - Via a running gateway: set FILLER_GATEWAY_URL + FILLER_GATEWAY_JWT to POST /ai/tts with
- *     personality/difficulty instead — the gateway computes the identical instructions and uses
- *     the tenant's own TTS key. Useful when no platform key exists (prod convention).
+ *     { language, gender, warmth } instead — the gateway computes the identical tone and uses the tenant's
+ *     own TTS key. The engine folder is taken from this script's AI_TTS_PROVIDER, which must match the
+ *     target gateway's engine (run once per engine to fill both cartesia/ and openai/).
  *
- * Output: frontend/public/fillers/<lang>/<gender>/<personality>-d<difficulty>-<n>.mp3 (+ neutral-<n>.mp3),
- * served by Vite at /fillers/... . The bank carries a **gender** axis (Phase B+) so the filler timbre
- * matches the live prospect voice, which is resolved server-side from { gender, language }. Persona cells
- * use the exact ttsInstructions() strings from the live TTS path; the neutral set is generated without
- * instructions, matching live TTS for calls where no personality is set.
- *
- * To generate **Cartesia HD** fillers (the primary engine), use gateway mode against a gateway running
- * with AI_TTS_PROVIDER=cartesia + the AI_CARTESIA_VOICE_ID* map — it routes /ai/tts through the active
- * engine. Direct-OpenAI mode always produces the OpenAI Standard voice (marin/cedar) for the gender.
+ * Output: gateway/assets/fillers/<engine>/<lang>/<gender>/<bucket>-<n>.mp3, served by the gateway route
+ * GET /ai/filler (train-assets.ts). Tone is keyed by the live **warmth** level (cold/neutral/warm) instead
+ * of personality/difficulty, so the filler reflects the prospect's current receptiveness. The phrases are
+ * semantically-empty thinking sounds — a filler must never be able to contradict the prospect's real reply.
  * Regenerate the bank whenever the engine or the per-gender voice changes.
  */
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -28,14 +24,16 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import OpenAI from 'openai';
 import { config } from '../src/config.js';
-import { ttsInstructions, type TtsPersonality } from '../src/services/ai/ai-api.service.js';
+import { warmthInstructions, warmthBucket, type WarmthBucket } from '../src/services/ai/ai-api.service.js';
 import { resolveOpenAiVoice, type Gender } from '../src/services/ai/tts-voices.js';
 
 const MODEL = config.AI_TTS_MODEL;
 const LANGS = ['en', 'de', 'ru', 'uk'] as const;
 const GENDERS: Gender[] = ['female', 'male'];
-const PERSONALITIES: TtsPersonality[] = ['skeptical', 'friendly', 'busy', 'analytical', 'champion'];
-const DIFFICULTIES = [1, 2, 3] as const;
+
+// Representative warmth per bucket → drives the baked tone (cold = curt/flat, warm = engaged).
+const BUCKET_WARMTH: Record<WarmthBucket, number> = { cold: 1, neutral: 5, warm: 9 };
+const BUCKETS = Object.keys(BUCKET_WARMTH) as WarmthBucket[];
 
 // Semantically empty thinking sounds only — a filler must never be able to contradict the
 // prospect's actual reply. Non-English strings are voice-input data (same as i18n resources).
@@ -61,8 +59,10 @@ if (gatewayUrl && !gatewayJwt) {
   process.exit(1);
 }
 
+// Gateway mode routes through the active engine; direct mode always produces the OpenAI voice.
+const engine = gatewayUrl ? config.AI_TTS_PROVIDER : 'openai';
 const scriptDir = dirname(fileURLToPath(import.meta.url));
-const outRoot = resolve(scriptDir, '../../frontend/public/fillers');
+const outRoot = resolve(scriptDir, '../assets/fillers', engine);
 const client = gatewayUrl ? null : new OpenAI({ apiKey: apiKey! });
 // The gateway /ai/tts route is rate-limited to 40/min; pace under it.
 const delayMs = gatewayUrl ? 1600 : 250;
@@ -70,24 +70,21 @@ const delayMs = gatewayUrl ? 1600 : 250;
 interface Job {
   lang: (typeof LANGS)[number];
   gender: Gender;
+  bucket: WarmthBucket;
+  warmth: number;
   file: string;
   input: string;
-  personality?: TtsPersonality;
-  difficulty?: number;
 }
 
 function buildJobs(): Job[] {
   const jobs: Job[] = [];
   for (const lang of LANGS) {
     for (const gender of GENDERS) {
-      PHRASES[lang].forEach((input, i) => {
-        jobs.push({ lang, gender, file: `neutral-${i + 1}.mp3`, input });
-        for (const personality of PERSONALITIES) {
-          for (const difficulty of DIFFICULTIES) {
-            jobs.push({ lang, gender, file: `${personality}-d${difficulty}-${i + 1}.mp3`, input, personality, difficulty });
-          }
-        }
-      });
+      for (const bucket of BUCKETS) {
+        PHRASES[lang].forEach((input, i) => {
+          jobs.push({ lang, gender, bucket, warmth: BUCKET_WARMTH[bucket], file: `${bucket}-${i + 1}.mp3`, input });
+        });
+      }
     }
   }
   return jobs;
@@ -98,12 +95,7 @@ async function synthesize(job: Job): Promise<Buffer> {
     const res = await fetch(`${gatewayUrl.replace(/\/$/, '')}/ai/tts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gatewayJwt}` },
-      body: JSON.stringify({
-        text: job.input,
-        language: job.lang,
-        gender: job.gender,
-        ...(job.personality ? { personality: job.personality, difficulty: job.difficulty } : {}),
-      }),
+      body: JSON.stringify({ text: job.input, language: job.lang, gender: job.gender, warmth: job.warmth }),
     });
     if (!res.ok) throw new Error(`gateway ${res.status}: ${(await res.text()).slice(0, 200)}`);
     return Buffer.from(await res.arrayBuffer());
@@ -113,13 +105,21 @@ async function synthesize(job: Job): Promise<Buffer> {
     voice: resolveOpenAiVoice(job.gender),
     input: job.input,
     response_format: 'mp3',
-    ...(job.personality ? { instructions: ttsInstructions(job.personality, job.difficulty) } : {}),
+    instructions: warmthInstructions(job.warmth),
   });
   return Buffer.from(await response.arrayBuffer());
 }
 
 async function main(): Promise<void> {
   const jobs = buildJobs();
+  console.log(`Engine: ${engine} (${gatewayUrl ? 'gateway' : 'direct-OpenAI'} mode) → ${outRoot}`);
+  // Sanity: the bucket helper and BUCKET_WARMTH must agree, or clips land in the wrong folder at runtime.
+  for (const bucket of BUCKETS) {
+    if (warmthBucket(BUCKET_WARMTH[bucket]) !== bucket) {
+      console.error(`Bucket mismatch: warmthBucket(${BUCKET_WARMTH[bucket]}) !== ${bucket}`);
+      process.exit(1);
+    }
+  }
   let written = 0;
   let skipped = 0;
   let failed = 0;
@@ -135,11 +135,11 @@ async function main(): Promise<void> {
     try {
       writeFileSync(path, await synthesize(job));
       written += 1;
-      console.log(`ok   ${job.lang}/${job.gender}/${job.file}`);
+      console.log(`ok   ${engine}/${job.lang}/${job.gender}/${job.file}`);
       await new Promise((r) => setTimeout(r, delayMs));
     } catch (error) {
       failed += 1;
-      console.error(`FAIL ${job.lang}/${job.gender}/${job.file}: ${(error as Error).message}`);
+      console.error(`FAIL ${engine}/${job.lang}/${job.gender}/${job.file}: ${(error as Error).message}`);
     }
   }
 

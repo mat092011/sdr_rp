@@ -141,18 +141,17 @@ export function TrainPage() {
   });
 
   // Filler audio (Phase 2 C1): preload only for HTTP-mode calls — realtime never runs the
-  // streaming-turn pipeline, so fillers would be dead weight there.
+  // streaming-turn pipeline, so fillers would be dead weight there. Keyed by { language, gender };
+  // the warmth level is passed per turn to nextFillerUrl (see useStreamingTurn).
   const fillers = useFillerAudio({
     enabled:
       (session.state === 'active' || session.state === 'processing') && !realtime.isRealtimeActive,
     language: session.language,
     gender: session.persona?.gender,
-    personality: session.persona?.personality,
-    difficulty: session.difficulty,
   });
 
   const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
-  const { submitStreamingTurn, streamOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
+  const { submitStreamingTurn, playPrerecordedOpener, streamingContent, abortCurrentTurn } = useStreamingTurn(
     sessionRef,
     mutations,
     ttsQueue,
@@ -356,7 +355,7 @@ export function TrainPage() {
         }
       }
       startOpenerLoading();
-      await streamOpener(config);
+      await playPrerecordedOpener(config);
     } catch {
       // error shown via sessionError
       stopOpenerLoading();
