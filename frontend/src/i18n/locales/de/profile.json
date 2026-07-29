@@ -73,5 +73,33 @@
     "confirm": "Endgültig löschen",
     "confirming": "Wird gelöscht…",
     "cancel": "Abbrechen"
+  },
+  "capabilities": {
+    "title": "Produktfähigkeiten",
+    "description": "Was Generate über Ihr Produkt sagen darf. Die Organisationsbeschreibung oben ist Ausgangsmaterial; dies sind die konkreten Aussagen. Nur freigegebene Fähigkeiten werden beim Schreiben verwendet.",
+    "noneReviewed": "Noch keine freigegebenen Fähigkeiten — E-Mails greifen auf die Organisationsbeschreibung zurück.",
+    "reviewedCount": "{{count}} von {{total}} freigegeben und im Einsatz.",
+    "add": "Fähigkeit hinzufügen",
+    "save": "Als Entwurf speichern",
+    "saving": "Speichern…",
+    "cancel": "Abbrechen",
+    "approve": "Freigeben",
+    "unapprove": "Zu Entwurf zurücksetzen",
+    "delete": "Löschen",
+    "listHint": "Mehrere Werte mit Kommas trennen.",
+    "status": {
+      "draft": "Entwurf",
+      "reviewed": "Freigegeben",
+      "archived": "Archiviert"
+    },
+    "fields": {
+      "name": "Name der Fähigkeit",
+      "workflows": "Unterstützte Arbeit",
+      "users": "Wer sie nutzt",
+      "userAction": "Was der Nutzer tut",
+      "systemAction": "Was das Produkt tut",
+      "output": "Was dabei herauskommt",
+      "notSupported": "Was es NICHT tut"
+    }
   }
 }

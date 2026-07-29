@@ -119,6 +119,212 @@ export async function listProofUnits(
   return (data ?? []).map(mapProof);
 }
 
+// ── Writes ────────────────────────────────────────────────────────────────────
+
+export type CapabilityInput = Partial<
+  Pick<
+    Capability,
+    | 'name'
+    | 'supportedUsers'
+    | 'supportedSeniorities'
+    | 'supportedWorkflows'
+    | 'userAction'
+    | 'systemAction'
+    | 'output'
+    | 'notSupported'
+    | 'approvedPhrases'
+  >
+>;
+
+/** camelCase input -> snake_case columns, skipping keys the caller omitted. */
+function capabilityPatch(input: CapabilityInput): Record<string, unknown> {
+  const map: Record<string, string> = {
+    name: 'name',
+    supportedUsers: 'supported_users',
+    supportedSeniorities: 'supported_seniorities',
+    supportedWorkflows: 'supported_workflows',
+    userAction: 'user_action',
+    systemAction: 'system_action',
+    output: 'output',
+    notSupported: 'not_supported',
+    approvedPhrases: 'approved_phrases',
+  };
+  const patch: Record<string, unknown> = {};
+  for (const [key, column] of Object.entries(map)) {
+    const value = (input as Record<string, unknown>)[key];
+    if (value !== undefined) patch[column] = value;
+  }
+  return patch;
+}
+
+export async function createCapability(tenantId: string, input: CapabilityInput): Promise<Capability> {
+  const { data, error } = await supabaseAdmin
+    .from('tenant_capabilities')
+    .insert({ tenant_id: tenantId, name: input.name ?? 'Untitled capability', ...capabilityPatch(input) })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return mapCapability(data as Record<string, unknown>);
+}
+
+/**
+ * Update a capability's content.
+ *
+ * Editing sends it back to 'draft'. A reviewed capability is a claim someone
+ * signed off on; silently keeping that approval after the wording changed would
+ * let unreviewed text reach a buyer.
+ */
+export async function updateCapability(
+  id: string,
+  tenantId: string,
+  input: CapabilityInput,
+): Promise<Capability | null> {
+  const { data, error } = await supabaseAdmin
+    .from('tenant_capabilities')
+    .update({
+      ...capabilityPatch(input),
+      status: 'draft',
+      reviewed_by: null,
+      reviewed_at: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .eq('tenant_id', tenantId)
+    .select('*')
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapCapability(data as Record<string, unknown>) : null;
+}
+
+export async function setCapabilityStatus(
+  id: string,
+  tenantId: string,
+  status: RegistryStatus,
+  reviewerId: string | null,
+): Promise<Capability | null> {
+  const { data, error } = await supabaseAdmin
+    .from('tenant_capabilities')
+    .update({
+      status,
+      // Only a review records an approver; archiving is not an approval.
+      reviewed_by: status === 'reviewed' ? reviewerId : null,
+      reviewed_at: status === 'reviewed' ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .eq('tenant_id', tenantId)
+    .select('*')
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapCapability(data as Record<string, unknown>) : null;
+}
+
+export async function deleteCapability(id: string, tenantId: string): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from('tenant_capabilities')
+    .delete()
+    .eq('id', id)
+    .eq('tenant_id', tenantId);
+  if (error) throw error;
+}
+
+export type ProofInput = Partial<
+  Pick<
+    ProofUnit,
+    | 'actor'
+    | 'context'
+    | 'productAction'
+    | 'outcome'
+    | 'metricValue'
+    | 'metricUnit'
+    | 'sourceType'
+    | 'sourceUrl'
+    | 'verified'
+    | 'allowedCapabilityIds'
+    | 'comparableIndustries'
+    | 'comparableCompanySizes'
+    | 'prohibitedTransformations'
+  >
+>;
+
+function proofPatch(input: ProofInput): Record<string, unknown> {
+  const map: Record<string, string> = {
+    actor: 'actor',
+    context: 'context',
+    productAction: 'product_action',
+    outcome: 'outcome',
+    metricValue: 'metric_value',
+    metricUnit: 'metric_unit',
+    sourceType: 'source_type',
+    sourceUrl: 'source_url',
+    verified: 'verified',
+    allowedCapabilityIds: 'allowed_capability_ids',
+    comparableIndustries: 'comparable_industries',
+    comparableCompanySizes: 'comparable_company_sizes',
+    prohibitedTransformations: 'prohibited_transformations',
+  };
+  const patch: Record<string, unknown> = {};
+  for (const [key, column] of Object.entries(map)) {
+    const value = (input as Record<string, unknown>)[key];
+    if (value !== undefined) patch[column] = value;
+  }
+  return patch;
+}
+
+export async function createProofUnit(tenantId: string, input: ProofInput): Promise<ProofUnit> {
+  const { data, error } = await supabaseAdmin
+    .from('proof_units')
+    .insert({
+      tenant_id: tenantId,
+      actor: input.actor ?? '',
+      product_action: input.productAction ?? '',
+      outcome: input.outcome ?? '',
+      ...proofPatch(input),
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return mapProof(data as Record<string, unknown>);
+}
+
+/** Editing revokes review, for the same reason as capabilities. */
+export async function updateProofUnit(
+  id: string,
+  tenantId: string,
+  input: ProofInput,
+): Promise<ProofUnit | null> {
+  const { data, error } = await supabaseAdmin
+    .from('proof_units')
+    .update({ ...proofPatch(input), status: 'draft', updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('tenant_id', tenantId)
+    .select('*')
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapProof(data as Record<string, unknown>) : null;
+}
+
+export async function setProofStatus(
+  id: string,
+  tenantId: string,
+  status: RegistryStatus,
+): Promise<ProofUnit | null> {
+  const { data, error } = await supabaseAdmin
+    .from('proof_units')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('tenant_id', tenantId)
+    .select('*')
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapProof(data as Record<string, unknown>) : null;
+}
+
+export async function deleteProofUnit(id: string, tenantId: string): Promise<void> {
+  const { error } = await supabaseAdmin.from('proof_units').delete().eq('id', id).eq('tenant_id', tenantId);
+  if (error) throw error;
+}
+
 // ── Matching (pure) ───────────────────────────────────────────────────────────
 
 /** Loose comparison so "New-Rep Ramp" and "new rep ramp" are the same workflow. */

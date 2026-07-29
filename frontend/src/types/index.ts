@@ -84,6 +84,50 @@ export interface Signal {
   doesNotProve?: string[];
 }
 
+export type RegistryStatus = 'draft' | 'reviewed' | 'archived';
+
+/**
+ * A reviewed statement of what the product does. Only `reviewed` rows are used
+ * at generation time, so drafts can be proposed without reaching a buyer.
+ */
+export interface Capability {
+  id: string;
+  tenantId: string;
+  name: string;
+  supportedUsers: string[];
+  supportedSeniorities: string[];
+  supportedWorkflows: string[];
+  userAction: string | null;
+  systemAction: string | null;
+  output: string | null;
+  notSupported: string[];
+  approvedPhrases: string[];
+  status: RegistryStatus;
+  sourceContextVersion: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+}
+
+/** One customer result, stored in parts so none of them can be silently altered. */
+export interface ProofUnit {
+  id: string;
+  tenantId: string;
+  actor: string;
+  context: string | null;
+  productAction: string;
+  outcome: string;
+  metricValue: number | null;
+  metricUnit: string | null;
+  sourceType: 'tenant_supplied' | 'customer_approved' | 'public_source';
+  sourceUrl: string | null;
+  verified: boolean;
+  allowedCapabilityIds: string[];
+  comparableIndustries: string[];
+  comparableCompanySizes: string[];
+  prohibitedTransformations: string[];
+  status: RegistryStatus;
+}
+
 export type Sendability =
   | 'send'
   | 'send_timing_only'

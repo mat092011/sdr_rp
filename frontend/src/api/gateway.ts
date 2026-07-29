@@ -25,6 +25,9 @@ import type {
   CampaignQuestion,
   SequenceEmail,
   AdmissionDecision,
+  Capability,
+  ProofUnit,
+  RegistryStatus,
   ApolloLeadCandidate,
   ApolloSearchResult,
   CampaignLead,
@@ -132,6 +135,43 @@ export const userApi = {
       method: 'PATCH',
       body: JSON.stringify({ tenantId }),
     }),
+};
+
+// --- Capability registry / proof library ---
+export const capabilityApi = {
+  list: () => gatewayFetch<Capability[]>('/capabilities'),
+
+  create: (data: Partial<Capability>) =>
+    gatewayFetch<Capability>('/capabilities', { method: 'POST', body: JSON.stringify(data) }),
+
+  update: (id: string, data: Partial<Capability>) =>
+    gatewayFetch<Capability>(`/capabilities/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
+  // Separate from update(): editing content revokes review, so approving is its
+  // own action rather than a side effect of saving.
+  setStatus: (id: string, status: RegistryStatus) =>
+    gatewayFetch<Capability>(`/capabilities/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
+
+  remove: (id: string) => gatewayFetch<void>(`/capabilities/${id}`, { method: 'DELETE' }),
+
+  listProof: () => gatewayFetch<ProofUnit[]>('/proof-units'),
+
+  createProof: (data: Partial<ProofUnit>) =>
+    gatewayFetch<ProofUnit>('/proof-units', { method: 'POST', body: JSON.stringify(data) }),
+
+  updateProof: (id: string, data: Partial<ProofUnit>) =>
+    gatewayFetch<ProofUnit>(`/proof-units/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
+  setProofStatus: (id: string, status: RegistryStatus) =>
+    gatewayFetch<ProofUnit>(`/proof-units/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
+
+  removeProof: (id: string) => gatewayFetch<void>(`/proof-units/${id}`, { method: 'DELETE' }),
 };
 
 // --- Tenant endpoints ---
