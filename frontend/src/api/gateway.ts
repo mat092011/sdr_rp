@@ -24,6 +24,7 @@ import type {
   CampaignEmail,
   CampaignQuestion,
   SequenceEmail,
+  AdmissionDecision,
   ApolloLeadCandidate,
   ApolloSearchResult,
   CampaignLead,
@@ -304,7 +305,8 @@ export const aiApi = {
     senderTitle?: string;
     campaignId?: string;
   }) =>
-    gatewayFetch<{ content: string; framework: EmailFramework; model: string }>(
+    // content is null when admission suppressed the request (HTTP 200).
+    gatewayFetch<{ content: string | null; framework: EmailFramework; model: string | null; admission?: AdmissionDecision }>(
       '/ai/generate-emails',
       {
         method: 'POST',
@@ -324,7 +326,8 @@ export const aiApi = {
     senderTitle?: string;
     campaignId?: string;
   }) =>
-    gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
+    // sequence is null when admission suppressed the request (HTTP 200).
+    gatewayFetch<{ sequence: SequenceEmail[] | null; model: string | null; admission?: AdmissionDecision }>('/ai/sequences', {
       method: 'POST',
       body: JSON.stringify(data),
     }),

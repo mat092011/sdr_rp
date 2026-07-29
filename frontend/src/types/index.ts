@@ -84,6 +84,36 @@ export interface Signal {
   doesNotProve?: string[];
 }
 
+export type Sendability =
+  | 'send'
+  | 'send_timing_only'
+  | 'role_level_only'
+  | 'needs_research'
+  | 'wrong_owner'
+  | 'insufficient_evidence';
+
+export type EvidenceLevel = 'high' | 'medium' | 'low' | 'none';
+
+export type RemediationType =
+  | 'choose_signal'
+  | 'add_recipient_title'
+  | 'choose_recipient'
+  | 'refresh_research'
+  | 'add_proof'
+  | 'role_level_email';
+
+/** Gateway's evidence-admission verdict for a generation request. */
+export interface AdmissionDecision {
+  status: Sendability;
+  evidenceLevel: EvidenceLevel;
+  ownerFit: 'owner' | 'adjacent' | 'mismatch' | 'unknown';
+  /** True when the status would suppress generation if the gate is enabled. */
+  blocking: boolean;
+  reasonCode: string;
+  missingContext: string[];
+  remediation: RemediationType[];
+}
+
 export interface ResearchResult {
   company: string;
   signals: Signal[];

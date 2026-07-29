@@ -80,5 +80,43 @@
       "secondProblem": "Zweites Problem",
       "breakup": "Breakup"
     }
+  },
+  "admission": {
+    "tryThis": "Versuche Folgendes:",
+    "status": {
+      "send": "Auf recherchierten Belegen aufgebaut",
+      "send_timing_only": "Nur für das Timing nutzbar",
+      "role_level_only": "Nur auf Rollenebene relevant",
+      "needs_research": "Benötigt aktuellere Recherche",
+      "wrong_owner": "Diese Person ist wahrscheinlich nicht zuständig",
+      "insufficient_evidence": "Zu wenige Belege für eine sinnvolle E-Mail",
+      "fallback": "Belege geprüft"
+    },
+    "evidence": {
+      "high": "Starke Belege",
+      "medium": "Ausreichende Belege",
+      "low": "Dünne Belege",
+      "none": "Keine Belege"
+    },
+    "reason": {
+      "grounded": "Ein bestätigtes Signal, eine zuständige Rolle und passende Referenz.",
+      "grounded_without_proof": "Bestätigtes, rollenbezogenes Signal, aber keine Referenz als Belegt.",
+      "manual_signal_unverified": "Dieses Signal wurde manuell eingegeben und konnte nicht überprüft werden. Es rechtfertigt den Zeitpunkt, aber keine Aussage über die Lage.",
+      "no_signal_role_level": "Kein Signal ausgewählt. Die E-Mail kann typische Themen dieser Rolle ansprechen, aber kein „warum jetzt\".",
+      "no_signal_no_title": "Ohne Jobtitel und ohne Signal fehlt jede Grundlage für Relevanz.",
+      "recipient_does_not_own_workflow": "Die Recherche verweist auf einen anderen Bereich als den dieser Person.",
+      "signal_stale": "Das Ereignis ist so alt, dass es keinen guten Zeitpunkt mehr begründet.",
+      "signal_unverified": "Für dieses Signal wurde keine funktionierende Quelle gefunden; es sollte nicht als Fakt dargestellt werden.",
+      "signal_generic": "Unternehmensweite Nachricht ohne klaren Bezug zu dieser Rolle. Sie begründet das Timing, nicht ein konkretes Problem.",
+      "fallback": "Die Belege für diese Anfrage wurden geprüft."
+    },
+    "remediation": {
+      "choose_signal": "Ein anderes Signal in Research auswählen",
+      "add_recipient_title": "Jobtitel der Person ergänzen",
+      "choose_recipient": "Stattdessen an die zuständige Person senden",
+      "refresh_research": "Research für aktuellere Signale neu ausführen",
+      "add_proof": "Referenz zur Untermauerung hinzufügen",
+      "role_level_email": "E-Mail auf Rollenebene ohne „warum jetzt\" erzeugen"
+    }
   }
 }

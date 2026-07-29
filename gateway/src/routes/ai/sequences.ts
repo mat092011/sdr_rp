@@ -18,6 +18,7 @@ import { getCampaign } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 import { resolveSignalContext } from '../../services/signal-context.service.js';
+import { evaluateAdmission, allowedSequenceLength } from '../../services/admission.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -96,6 +97,42 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       user.id,
     );
 
+    // Decide whether the evidence can support a useful email before asking for
+    // copy. Advisory unless the tenant opts into enforcement (see below), so the
+    // decision can be observed on real traffic before it starts blocking.
+    const admission = evaluateAdmission({
+      recipientTitle: body.prospectTitle,
+      signal: signalCtx.signal ?? null,
+      hasManualSignal: !!body.signal && !signalCtx.resolved,
+      hasProof: !!body.socialProof,
+      now: new Date(),
+    });
+    const gateEnabled = tenant.settings?.features?.admissionGate === true;
+
+    if (gateEnabled && admission.blocking) {
+      await track({
+        tenantId: tenant.id,
+        userId: user.id,
+        eventType: 'sequence_generated',
+        feature: 'sequences',
+        tokensIn: 0,
+        tokensOut: 0,
+        metadata: {
+          prospectCompany: body.prospectCompany,
+          emailCount: 0,
+          campaignId: body.campaignId,
+          admissionStatus: admission.status,
+          admissionReason: admission.reasonCode,
+          evidenceLevel: admission.evidenceLevel,
+          ownerFit: admission.ownerFit,
+          suppressed: true,
+        },
+      });
+      // 200, not an error: declining to write is a valid outcome the UI renders
+      // as remediation rather than a failure.
+      return reply.send({ admission, sequence: null, model: null });
+    }
+
     const contextLines = [
       `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
       ...(signalCtx.lines.length ? signalCtx.lines : ['Trigger/Signal: none provided.']),
@@ -162,6 +199,14 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         promptKey: 'sequences_system',
         retried,
         valid: !!sequence,
+        // Recorded even when the gate is off: this is how the admission policy's
+        // accuracy gets measured on real traffic before it is trusted to block.
+        admissionStatus: admission.status,
+        admissionReason: admission.reasonCode,
+        evidenceLevel: admission.evidenceLevel,
+        ownerFit: admission.ownerFit,
+        allowedSequenceLength: allowedSequenceLength(admission),
+        gateEnabled,
         aiMs,
       },
     });
@@ -178,6 +223,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     return reply.send({
       sequence: sequence.sequence,
       model: aiResponse.model,
+      admission,
     });
   });
 }

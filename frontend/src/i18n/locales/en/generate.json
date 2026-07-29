@@ -80,5 +80,43 @@
       "secondProblem": "Second Problem",
       "breakup": "Breakup"
     }
+  },
+  "admission": {
+    "tryThis": "Try this:",
+    "status": {
+      "send": "Grounded in researched evidence",
+      "send_timing_only": "Usable for timing only",
+      "role_level_only": "Role-level relevance only",
+      "needs_research": "Needs fresher research",
+      "wrong_owner": "This recipient likely does not own this problem",
+      "insufficient_evidence": "Not enough evidence to write something useful",
+      "fallback": "Evidence reviewed"
+    },
+    "evidence": {
+      "high": "Strong evidence",
+      "medium": "Adequate evidence",
+      "low": "Thin evidence",
+      "none": "No evidence"
+    },
+    "reason": {
+      "grounded": "A verified signal, a role that owns it, and matching proof.",
+      "grounded_without_proof": "A verified, role-owned signal, but no proof to back the claim.",
+      "manual_signal_unverified": "You typed this signal, so it could not be verified. It can justify the timing of your outreach, but not a claim about their situation.",
+      "no_signal_role_level": "No signal selected. The email can speak to what this role usually deals with, but cannot say why now.",
+      "no_signal_no_title": "Without a job title or a signal there is nothing to make the email relevant.",
+      "recipient_does_not_own_workflow": "The research points at a different function than this recipient works in.",
+      "signal_stale": "The event is old enough that it no longer establishes good timing.",
+      "signal_unverified": "No working source was found for this signal, so it should not be stated as fact.",
+      "signal_generic": "Company-wide news with no clear link to this role. It can justify timing, not a specific problem.",
+      "fallback": "The evidence behind this request was reviewed."
+    },
+    "remediation": {
+      "choose_signal": "Pick a different signal in Research",
+      "add_recipient_title": "Add the recipient's job title",
+      "choose_recipient": "Send to whoever owns this work instead",
+      "refresh_research": "Re-run Research for fresher signals",
+      "add_proof": "Add social proof to support the claim",
+      "role_level_email": "Generate a role-level email with no why-now claim"
+    }
   }
 }

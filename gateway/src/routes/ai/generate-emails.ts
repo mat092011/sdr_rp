@@ -14,6 +14,7 @@ import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 import { resolveSignalContext } from '../../services/signal-context.service.js';
+import { evaluateAdmission } from '../../services/admission.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -53,6 +54,40 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       tenant.id,
       user.id,
     );
+
+    // Advisory unless tenant.settings.features.admissionGate is on — see the
+    // sequence route for the rationale.
+    const admission = evaluateAdmission({
+      recipientTitle: body.prospectTitle,
+      signal: signalCtx.signal ?? null,
+      hasManualSignal: !!body.signal && !signalCtx.resolved,
+      hasProof: !!body.socialProof,
+      now: new Date(),
+    });
+    const gateEnabled = tenant.settings?.features?.admissionGate === true;
+
+    if (gateEnabled && admission.blocking) {
+      await track({
+        tenantId: tenant.id,
+        userId: user.id,
+        eventType: 'email_generated',
+        feature: 'generate',
+        tokensIn: 0,
+        tokensOut: 0,
+        metadata: {
+          framework: body.framework,
+          prospectCompany: body.prospectCompany,
+          emailCount: 0,
+          campaignId: body.campaignId,
+          admissionStatus: admission.status,
+          admissionReason: admission.reasonCode,
+          evidenceLevel: admission.evidenceLevel,
+          ownerFit: admission.ownerFit,
+          suppressed: true,
+        },
+      });
+      return reply.send({ admission, content: null, framework: body.framework, model: null });
+    }
 
     const contextLines = [
       `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
@@ -98,6 +133,11 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         signalId: signalCtx.signalId,
         researchRunId: body.researchRunId,
         promptKey: 'generate_system',
+        admissionStatus: admission.status,
+        admissionReason: admission.reasonCode,
+        evidenceLevel: admission.evidenceLevel,
+        ownerFit: admission.ownerFit,
+        gateEnabled,
         aiMs,
       },
     });
@@ -120,6 +160,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       content: aiResponse.content,
       framework: body.framework,
       model: aiResponse.model,
+      admission,
     });
   });
 }

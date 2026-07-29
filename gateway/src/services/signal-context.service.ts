@@ -30,10 +30,12 @@ export interface ResolvedSignalContext {
   resolved: boolean;
   /** Set when resolution succeeded — recorded in telemetry for attribution. */
   signalId?: string;
+  /** The signal itself, so admission can judge it without a second lookup. */
+  signal?: StoredSignal;
 }
 
 /** A persisted research signal. Every typed field may be absent on older runs. */
-interface StoredSignal {
+export interface StoredSignal {
   id?: string;
   summary?: string;
   type?: string;
@@ -128,6 +130,6 @@ export async function resolveSignalContext(
 
   const lines = signalToLines(match);
   return lines.length > 0
-    ? { lines, resolved: true, signalId: ref.signalId }
+    ? { lines, resolved: true, signalId: ref.signalId, signal: match }
     : { lines: manualLines, resolved: false };
 }

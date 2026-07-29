@@ -123,6 +123,17 @@ export interface UsageEventMetadata {
   signalResolved?: boolean;
   signalId?: string;
   researchRunId?: string;
+  // ─── Evidence admission ───
+  // Logged on every generation, including when the gate is advisory, so the
+  // policy's accuracy can be measured before it is trusted to suppress.
+  admissionStatus?: string;
+  admissionReason?: string;
+  evidenceLevel?: string;
+  ownerFit?: string;
+  allowedSequenceLength?: number;
+  gateEnabled?: boolean;
+  /** True when generation was declined rather than attempted. */
+  suppressed?: boolean;
 }
 
 export type EventType =

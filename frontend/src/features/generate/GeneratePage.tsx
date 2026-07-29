@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
 import { SequencePreview } from './SequencePreview';
+import { AdmissionPanel } from './AdmissionPanel';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass } from '../../lib/styles';
 import { DemoUsagePill } from '../../components/ui';
-import type { SequenceEmail, Signal } from '../../types';
+import type { AdmissionDecision, SequenceEmail, Signal } from '../../types';
 import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
 interface LocationState {
@@ -24,8 +25,10 @@ interface LocationState {
 }
 
 type GenerateResult =
-  | { kind: 'sequence'; sequence: SequenceEmail[] }
-  | { kind: 'single'; content: string };
+  | { kind: 'sequence'; sequence: SequenceEmail[]; admission?: AdmissionDecision }
+  | { kind: 'single'; content: string; admission?: AdmissionDecision }
+  /** Generation was declined; the admission verdict replaces the output. */
+  | { kind: 'suppressed'; admission?: AdmissionDecision };
 
 export function GeneratePage() {
   const { t } = useTranslation('generate');
@@ -111,11 +114,17 @@ export function GeneratePage() {
 
       if (data.option === 'sequence') {
         const res = await aiApi.sequences({ ...shared, campaignId });
-        return { kind: 'sequence', sequence: res.sequence };
+        // A suppressed request returns 200 with a null body and an admission
+        // verdict — surfaced as guidance, not as an error.
+        return res.sequence
+          ? { kind: 'sequence', sequence: res.sequence, admission: res.admission }
+          : { kind: 'suppressed', admission: res.admission };
       }
 
       const res = await aiApi.generateEmails({ ...shared, framework: data.option, campaignId });
-      return { kind: 'single', content: res.content };
+      return res.content
+        ? { kind: 'single', content: res.content, admission: res.admission }
+        : { kind: 'suppressed', admission: res.admission };
     },
     onSuccess: (data) => {
       setResult(data);
@@ -215,11 +224,13 @@ export function GeneratePage() {
           )}
 
           {result && !generateMutation.isPending && (
-            result.kind === 'sequence' ? (
-              <SequencePreview sequence={result.sequence} />
-            ) : (
-              <EmailDraftPreview content={result.content} />
-            )
+            <>
+              {result.admission && (
+                <AdmissionPanel admission={result.admission} suppressed={result.kind === 'suppressed'} />
+              )}
+              {result.kind === 'sequence' && <SequencePreview sequence={result.sequence} />}
+              {result.kind === 'single' && <EmailDraftPreview content={result.content} />}
+            </>
           )}
         </div>
       )}
