@@ -179,8 +179,17 @@ export function useStreamingTurn(
   // Streams the AI prospect's opener line (first turn) — mirrors submitStreamingTurn but
   // without a user message / transcription step (warmth 5, turnIndex 0, empty history).
   const streamOpener = useCallback(
-    (config: CallConfig) =>
-      runStream((signal) =>
+    (config: CallConfig) => {
+      // Prime the TTS voice from config before the opener enqueues: handleStart sets the persona and calls
+      // this in the same tick, so the queue's render-derived gender is still the pre-call default (female).
+      // Without this the first line of every male persona speaks in the female voice (B1).
+      ttsQueue.primeVoice({
+        language: config.language,
+        gender: config.persona.gender,
+        personality: config.persona.personality,
+        difficulty: config.difficulty,
+      });
+      return runStream((signal) =>
         Promise.resolve(
           aiApi.chatStream(
             {
@@ -198,8 +207,9 @@ export function useStreamingTurn(
             signal,
           ),
         ),
-      ),
-    [runStream],
+      );
+    },
+    [runStream, ttsQueue],
   );
 
   return { submitStreamingTurn, streamOpener, isStreaming, streamingContent, abortCurrentTurn };

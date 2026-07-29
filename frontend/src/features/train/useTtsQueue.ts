@@ -78,7 +78,12 @@ export function useTtsQueue(
   // Voice is resolved server-side from { gender, language }; the client just forwards the persona.
   opts: { language: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty },
 ) {
-  const { language, gender, personality, difficulty } = opts;
+  // Voice params are read at enqueue time from a ref, not the render closure: the opener enqueues in the
+  // same tick handleStart populates the persona, before React commits it, so a closure value would still be
+  // the pre-call default (gender undefined → female voice). primeVoice() lets the opener push the real
+  // persona in synchronously; the per-render assignment keeps the ref current for every later turn.
+  const voiceParamsRef = useRef(opts);
+  voiceParamsRef.current = opts;
   const slots = useRef<Slot[]>([]);
   const abortCtrls = useRef<AbortController[]>([]);
   const nextEnqueueIndex = useRef(0);
@@ -201,6 +206,7 @@ export function useTtsQueue(
   const enqueue = useCallback(
     (text: string) => {
       if (resetRequestedRef.current) return;
+      const { language, gender, personality, difficulty } = voiceParamsRef.current;
       const idx = nextEnqueueIndex.current++;
       slots.current[idx] = undefined;
       const ctrl = new AbortController();
@@ -237,7 +243,8 @@ export function useTtsQueue(
         }
       })();
     },
-    [language, gender, personality, difficulty, tryPlayOrdered, handoverFromFiller],
+    // language/gender/personality/difficulty are read live from voiceParamsRef, not closed over here.
+    [tryPlayOrdered, handoverFromFiller],
   );
 
   const reset = useCallback(() => {
@@ -267,5 +274,14 @@ export function useTtsQueue(
     resetRequestedRef.current = false;
   }, [audioRef, clearFillerState]);
 
-  return { enqueue, seedFiller, reset, isPlaying };
+  // Push the live persona voice context in synchronously — used by the opener, which enqueues before the
+  // session persona is committed to render state (see voiceParamsRef).
+  const primeVoice = useCallback(
+    (params: { language?: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty }) => {
+      voiceParamsRef.current = { ...voiceParamsRef.current, ...params };
+    },
+    [],
+  );
+
+  return { enqueue, seedFiller, reset, isPlaying, primeVoice };
 }
