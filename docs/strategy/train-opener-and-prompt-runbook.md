@@ -58,8 +58,10 @@ logs → Cartesia itself is healthy; the ru/uk-female fallback runs silently as 
   Cyrillic/German). Mitigation = streaming STT (Phase 3) / tighter silence-chunking; perceived-latency:
   fillers (deferred) + pre-recorded openers.
   **Instrumentation:** `language` added to `/ai/transcribe` + `/ai/chat/stream` usage metadata
-  (2026-07-29) so `sttMs` / `llmTtfbMs` / `llmTotalMs` are now sliceable by language. Status: ☑ measurable,
-  ☐ pull numbers, ☐ mitigate.
+  (2026-07-29) so `sttMs` / `llmTtfbMs` / `llmTotalMs` are now sliceable by language.
+  **Measurement deferred to prod** — no staging Supabase access for the operator; the pull procedure + query
+  are pinned in §6, to run once this branch is merged and live on prod. Status: ☑ measurable (tagging live on
+  staging), ☐ pull numbers (on prod, §6), ☐ mitigate.
 
 - **Q3 — ru/uk female accent (marin).** Expected: `marin` is multilingual but has a mild Slavic accent and
   drags words. This is the accepted fallback tradeoff (no Cartesia female ru/uk voice). Future: source or
@@ -155,7 +157,50 @@ uses a **fixed prospect name tied to each voice**, and **remove the user-entered
 
 ---
 
-## 5. Immediate execution order
-1. **B1 opener fix** (`primeVoice`) — ready to apply on approval.
-2. **Filler regen** — live step (needs a staging JWT + Cartesia spend); run via `generate-fillers.ts`.
-3. **Opener redesign P2/P3** — after the §2 decisions are signed off.
+## 5. Execution status
+1. **B1 opener fix** (`primeVoice`) — ☑ done, deployed to staging, retested (2026-07-29).
+2. **Language usage tagging** (STT + chat) — ☑ done, deployed to staging (2026-07-29). Enables §6.
+3. **Filler regen** — deferred (operator wants to trace non-EN latency first); live step, needs a staging
+   JWT + Cartesia spend, run via `generate-fillers.ts`.
+4. **Opener redesign P2/P3** — decisions signed off (§2); implementation pending.
+5. **Per-language latency pull** — deferred to prod (§6).
+
+---
+
+## 6. Per-language latency measurement (run on prod after merge)
+
+**Why deferred:** the `language` usage tagging is live on staging, but the operator has no staging-Supabase
+access to run the query. Run this once the branch is merged and live on prod (or whenever DB/dashboard
+access is available), to turn the "non-EN feels slower" impression into numbers and target the fix.
+
+**Prereq:** the language-tagging commit (`feat(usage): tag Train STT + chat turns with call language`) must
+be deployed to the environment being measured. On prod, that means merged to `main` + deployed (tagging is
+code, not a migration — no `supabase db push` needed for this).
+
+**Step 1 — generate data.** In Train, run ~3 rep turns in each of `en`, `de`, `ru`, `uk` (any persona/gender;
+speak a normal-length sentence per turn). Transcription rows carry `sttMs`; `call_turn` rows carry
+`llmTtfbMs` / `llmTotalMs`; both now carry `language`.
+
+**Step 2 — query** (prod Supabase SQL editor). STT (`transcription` rows) and LLM (`call_turn` rows) split
+out by language:
+
+```sql
+select
+  metadata->>'language'                                              as lang,
+  event_type,
+  count(*)                                                           as n,
+  round(avg((metadata->>'sttMs')::numeric))                         as avg_stt_ms,
+  round(percentile_cont(0.5) within group (order by (metadata->>'sttMs')::numeric)) as p50_stt_ms,
+  round(avg((metadata->>'llmTtfbMs')::numeric))                     as avg_ttfb_ms,
+  round(avg((metadata->>'llmTotalMs')::numeric))                    as avg_llm_ms
+from usage_events
+where feature = 'train'
+  and event_type in ('transcription','call_turn')
+  and created_at > now() - interval '1 hour'   -- widen if the test run was earlier
+group by 1, 2
+order by 2, 1;
+```
+
+**Step 3 — read it.** Compare `en` vs `de`/`ru`/`uk`. Expected from the 2026-07-29 raw logs: the gap is in
+**STT** (`avg_stt_ms`/`p50_stt_ms`), with LLM (`avg_llm_ms`) a smaller secondary. If confirmed, target STT:
+streaming STT (Phase 3) or tighter silence-chunking; cap chat `maxTokens` only if `avg_llm_ms` is the driver.
