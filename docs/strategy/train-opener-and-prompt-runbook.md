@@ -42,16 +42,24 @@ logs → Cartesia itself is healthy; the ru/uk-female fallback runs silently as 
   `primeVoice()` in `useTtsQueue`, called in `streamOpener`), so the opener no longer depends on
   render-lagged state. ~10 lines, frontend only. **Superseded** by the pre-recorded opener (§2), but kept as
   the interim fix and as a safety net for the live-TTS turn path.
-  **Status: ☑ applied** (2026-07-29) — typecheck + `useTtsQueue.filler` test + lint green.
-  ☐ redeploy staging + retest male openers.
+  **Status: ☑ done** (2026-07-29) — typecheck + `useTtsQueue.filler` test + lint green; deployed to staging
+  and **retested — male openers now speak in the male voice from the first line.**
 
 - **Q1 — German speech transcribed as Russian.** `/ai/transcribe` returned Russian text for German audio.
-  Likely the transcription `language` is not set to `de` for the call, or German is not a wired call
-  language. Status: ☐ investigate.
+  **Wiring is correct** — the client sends the call `language` (`de`) as a Whisper hint
+  (`gateway.ts` `transcribe` → `transcribe.ts` `data.fields.language`), and German is a valid setup option
+  (`SetupScreen` offers en/de/ru/uk). So this is **STT model quality** on the spoken German (or a dropped
+  hint on one call), not a routing bug. Low priority. Status: ☐ watch (add a Cyrillic guard for non-Slavic
+  call languages, mirroring the existing CJK guard, if it recurs).
 
-- **Q2 — Non-English response latency.** Logs: `/ai/chat/stream` 1.5–2.2 s, `/ai/transcribe` up to 3.8 s.
-  This is STT + LLM, **not** TTS (Cartesia does not affect it). Mitigation = fillers (regen pending) +
-  pre-recorded openers (instant first line). Status: ☐ mitigate, ☐ measure.
+- **Q2 — Non-English response latency.** Logs: `/ai/chat/stream` 1.5–2.2 s, `/ai/transcribe` **0.7–3.8 s**
+  (the variance/heaviness is in **STT**, not the LLM). This is STT + LLM, **not** TTS (Cartesia does not
+  affect it). Hypothesis: STT on longer non-EN utterances dominates; LLM secondary (more tokens on
+  Cyrillic/German). Mitigation = streaming STT (Phase 3) / tighter silence-chunking; perceived-latency:
+  fillers (deferred) + pre-recorded openers.
+  **Instrumentation:** `language` added to `/ai/transcribe` + `/ai/chat/stream` usage metadata
+  (2026-07-29) so `sttMs` / `llmTtfbMs` / `llmTotalMs` are now sliceable by language. Status: ☑ measurable,
+  ☐ pull numbers, ☐ mitigate.
 
 - **Q3 — ru/uk female accent (marin).** Expected: `marin` is multilingual but has a mild Slavic accent and
   drags words. This is the accepted fallback tradeoff (no Cartesia female ru/uk voice). Future: source or
@@ -116,7 +124,8 @@ uses a **fixed prospect name tied to each voice**, and **remove the user-entered
 
 ## 3. Prompt / quality fix checklist
 
-- ☐ **Transcription language** — verify `/ai/transcribe` receives `de`/`ru`/`uk` for non-EN calls (Q1).
+- ☑ **Transcription language** — verified wired (call language → Whisper hint); non-EN accuracy is model
+  quality, not routing (Q1). `language` now recorded in STT + chat usage metadata for per-language analysis.
 - ☐ **Prompt localization** — confirm Train prompts (`chat_system`, matrix, personality overlays) behave in
   the call language; the "thinks longer on non-EN" symptom suggests English prompts driving non-EN output.
 - ☐ **Launch languages** — CLAUDE.md lists UI languages `en/ru/uk`; DE voices exist but is German a wired
