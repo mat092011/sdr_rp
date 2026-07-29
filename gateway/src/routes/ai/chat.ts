@@ -92,7 +92,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         tokensOut: 0,
         aiProvider: provider,
         aiModel: config.AI_TRAIN_MODEL,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTotalMs: Date.now() - t0, retryCount, turnFailed: true },
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTotalMs: Date.now() - t0, retryCount, turnFailed: true },
       });
       throw error;
     }
@@ -112,7 +112,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
       tokensOut: aiResponse.tokensOut,
       aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
-      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTotalMs, warmthParsed: warmthMatch !== null, retryCount },
+      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTotalMs, warmthParsed: warmthMatch !== null, retryCount },
     });
 
     return reply.send({ prospectResponse, warmthDelta, model: aiResponse.model });
@@ -199,7 +199,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         tokensOut,
         aiProvider: provider,
         aiModel: model,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTtfbMs, llmTotalMs, warmthParsed, retryCount },
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTtfbMs, llmTotalMs, warmthParsed, retryCount },
       });
     } catch (err) {
       if (!clientGone) {
@@ -220,7 +220,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         tokensOut,
         aiProvider: provider,
         aiModel: model || config.AI_TRAIN_MODEL,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, llmTtfbMs, llmTotalMs: Date.now() - t0, warmthParsed, retryCount, turnFailed: true },
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTtfbMs, llmTotalMs: Date.now() - t0, warmthParsed, retryCount, turnFailed: true },
       });
     } finally {
       sseStream.end();

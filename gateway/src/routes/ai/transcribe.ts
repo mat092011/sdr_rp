@@ -41,7 +41,7 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
       feature: 'train',
       aiProvider: result.provider,
       aiModel: result.model,
-      metadata: { durationSeconds, sttMs, audioBytes: audioBuffer.length },
+      metadata: { durationSeconds, sttMs, audioBytes: audioBuffer.length, language },
     });
 
     return reply.send({ text: result.text });
