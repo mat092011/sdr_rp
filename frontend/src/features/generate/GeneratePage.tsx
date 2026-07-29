@@ -15,6 +15,8 @@ import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
 interface LocationState {
   signal?: Signal;
+  /** Run the signal came from; paired with signal.id to reference it server-side. */
+  researchRunId?: string;
   campaignId?: string;
   company?: string;
   assistantPrefill?: Partial<ProspectFormData> & { campaignId?: string };
@@ -37,6 +39,18 @@ export function GeneratePage() {
   const autoRunRef = useRef(locationState?.autoRun === true);
   const consumedRef = useRef(false);
   const campaignId = assistantPrefillRef.current?.campaignId ?? locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
+
+  // Captured once on arrival: navigation state is cleared after the first
+  // render, but the reference must survive until the user submits.
+  const researchRef = useRef(
+    locationState?.researchRunId && locationState.signal?.id
+      ? {
+          runId: locationState.researchRunId,
+          signalId: locationState.signal.id,
+          summary: locationState.signal.summary,
+        }
+      : null,
+  );
 
   const { data: campaign } = useQuery({
     queryKey: qk.campaign(campaignId!),
@@ -76,18 +90,27 @@ export function GeneratePage() {
 
   const generateMutation = useMutation({
     mutationFn: async (data: ProspectFormData): Promise<GenerateResult> => {
+      // Reference the researched signal only while the user has left it as-is.
+      // The gateway prefers the reference over the free text, so sending it
+      // after an edit would silently discard what they typed.
+      const signalUnedited =
+        !!researchRef.current && (data.signal ?? '').trim() === researchRef.current.summary.trim();
+
       const shared = {
         prospectName: data.prospectName,
         prospectTitle: data.prospectTitle,
         prospectCompany: data.prospectCompany,
         signal: data.signal || undefined,
+        ...(signalUnedited
+          ? { researchRunId: researchRef.current!.runId, signalId: researchRef.current!.signalId }
+          : {}),
         socialProof: data.socialProof || undefined,
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
       };
 
       if (data.option === 'sequence') {
-        const res = await aiApi.sequences(shared);
+        const res = await aiApi.sequences({ ...shared, campaignId });
         return { kind: 'sequence', sequence: res.sequence };
       }
 

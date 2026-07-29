@@ -63,6 +63,8 @@ export interface SignalSource {
 }
 
 export interface Signal {
+  /** Server-assigned, stable for the life of the research run. */
+  id?: string;
   type: string;
   strength: SignalStrength;
   summary: string;
@@ -71,6 +73,15 @@ export interface Signal {
   sources?: SignalSource[];
   /** True when ≥1 source matched a real web-search citation (server-verified). */
   verified?: boolean;
+  /** Typed metadata. Absent on runs created before this was introduced. */
+  eventDate?: string;
+  sourceQuality?: 'primary' | 'reputable_secondary' | 'unknown';
+  directness?: 'direct' | 'adjacent' | 'generic';
+  candidateOwners?: string[];
+  candidateWorkflows?: string[];
+  whyNow?: string;
+  /** What this signal does NOT establish — surfaced so sellers see the gap. */
+  doesNotProve?: string[];
 }
 
 export interface ResearchResult {

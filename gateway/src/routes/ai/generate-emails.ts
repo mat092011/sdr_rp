@@ -13,12 +13,17 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
+import { resolveSignalContext } from '../../services/signal-context.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
+  // Free-text signal. Still supported for hand-typed input, but a
+  // researchRunId + signalId pair is preferred and takes precedence.
   signal: z.string().optional(),
+  researchRunId: z.string().uuid().optional(),
+  signalId: z.string().optional(),
   socialProof: z.string().optional(),
   framework: z.enum(['A', 'B', 'C', 'D']),
   senderName: z.string().optional(),
@@ -43,9 +48,15 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const frameworkKey = `generate_framework_${body.framework.toLowerCase()}`;
     const frameworkInstruction = prompts[frameworkKey] ?? '';
 
+    const signalCtx = await resolveSignalContext(
+      { researchRunId: body.researchRunId, signalId: body.signalId, manualSignal: body.signal },
+      tenant.id,
+      user.id,
+    );
+
     const contextLines = [
       `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
-      body.signal ? `Trigger/Signal: ${body.signal}` : '',
+      ...signalCtx.lines,
       body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
       body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : '',
       campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : '',
@@ -81,6 +92,12 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         prospectCompany: body.prospectCompany,
         emailCount: body.framework === 'D' ? 5 : 1,
         campaignId: body.campaignId,
+        hasCampaignContext: !!campaignCtx,
+        hasSignal: signalCtx.lines.length > 0,
+        signalResolved: signalCtx.resolved,
+        signalId: signalCtx.signalId,
+        researchRunId: body.researchRunId,
+        promptKey: 'generate_system',
         aiMs,
       },
     });

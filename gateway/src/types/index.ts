@@ -111,6 +111,18 @@ export interface UsageEventMetadata {
   retryCount?: number;
   turnFailed?: boolean;
   bargeInCount?: number;
+  // ─── Generate quality telemetry ───
+  // Which prompt actually governed the request, whether the context the copy
+  // depends on was present, and whether the output survived validation. Without
+  // these, a quality regression can't be attributed to prompt vs data vs model.
+  promptKey?: string;
+  hasCampaignContext?: boolean;
+  retried?: boolean;
+  valid?: boolean;
+  /** True when the signal came from a persisted research run, not typed prose. */
+  signalResolved?: boolean;
+  signalId?: string;
+  researchRunId?: string;
 }
 
 export type EventType =

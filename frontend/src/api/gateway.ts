@@ -296,6 +296,8 @@ export const aiApi = {
     prospectTitle: string;
     prospectCompany: string;
     signal?: string;
+    researchRunId?: string;
+    signalId?: string;
     socialProof?: string;
     framework: EmailFramework;
     senderName?: string;
@@ -316,8 +318,11 @@ export const aiApi = {
     prospectCompany: string;
     signal?: string;
     socialProof?: string;
+    researchRunId?: string;
+    signalId?: string;
     senderName?: string;
     senderTitle?: string;
+    campaignId?: string;
   }) =>
     gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
       method: 'POST',
