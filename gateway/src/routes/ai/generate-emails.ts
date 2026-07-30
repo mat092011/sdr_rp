@@ -13,17 +13,12 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
-import { resolveSignalContext } from '../../services/signal-context.service.js';
-import { evaluateAdmission } from '../../services/admission.service.js';
-import { validateSingle, violationsToRepairHint } from '../../services/output-validation.service.js';
 import {
-  listCapabilities,
-  listProofUnits,
-  selectCapability,
-  selectProof,
-  capabilityToLines,
-  proofToLines,
-} from '../../services/capability.service.js';
+  resolveGenerationEvidence,
+  buildContextLines,
+  evidenceTelemetry,
+} from '../../services/generation-evidence.service.js';
+import { validateSingle, violationsToRepairHint } from '../../services/output-validation.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -58,34 +53,10 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const frameworkKey = `generate_framework_${body.framework.toLowerCase()}`;
     const frameworkInstruction = prompts[frameworkKey] ?? '';
 
-    const signalCtx = await resolveSignalContext(
-      { researchRunId: body.researchRunId, signalId: body.signalId, manualSignal: body.signal },
-      tenant.id,
-      user.id,
-    );
-
-    const [capabilities, proofUnits] = await Promise.all([
-      listCapabilities(tenant.id, { status: 'reviewed' }),
-      listProofUnits(tenant.id, { status: 'reviewed' }),
-    ]);
-    const capSel = selectCapability(
-      capabilities,
-      signalCtx.signal?.candidateWorkflows ?? [],
-      body.prospectTitle,
-    );
-    const proofSel = selectProof(proofUnits, capSel.capability?.id ?? null);
-
-    // Advisory unless tenant.settings.features.admissionGate is on — see the
-    // sequence route for the rationale.
-    const admission = evaluateAdmission({
-      recipientTitle: body.prospectTitle,
-      signal: signalCtx.signal ?? null,
-      hasManualSignal: !!body.signal && !signalCtx.resolved,
-      hasProof: !!body.socialProof || proofSel.fit === 'exact' || proofSel.fit === 'adjacent',
-      capabilityFit: capSel.evaluated ? capSel.fit : undefined,
-      now: new Date(),
-    });
-    const gateEnabled = tenant.settings?.features?.admissionGate === true;
+    // Resolved by the same service the sequence route and preflight use, so all
+    // three agree on what the evidence supports.
+    const evidence = await resolveGenerationEvidence(tenant, user.id, body);
+    const { admission, proof: proofSel, gateEnabled } = evidence;
 
     if (gateEnabled && admission.blocking) {
       await track({
@@ -110,26 +81,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       return reply.send({ admission, content: null, framework: body.framework, model: null });
     }
 
-    // See the sequence route: a reviewed capability supersedes tenant.about, and
-    // weak/mismatched proof is omitted rather than hedged.
-    const capabilityLines = capSel.capability ? capabilityToLines(capSel.capability) : [];
-    const proofLines =
-      proofSel.proof && (proofSel.fit === 'exact' || proofSel.fit === 'adjacent')
-        ? proofToLines(proofSel.proof, proofSel.fit)
-        : [];
-
-    const contextLines = [
-      `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
-      ...signalCtx.lines,
-      ...capabilityLines,
-      ...proofLines,
-      body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
-      body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : '',
-      campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : '',
-      campaignCtx?.productDescription ? `What it does: ${campaignCtx.productDescription}` : '',
-      campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join('; ')}` : '',
-      campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
-    ].filter(Boolean).join('\n');
+    const contextLines = buildContextLines(body, evidence, campaignCtx);
 
     const systemPrompt = prompts.generate_system ?? '';
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
@@ -149,7 +101,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       senderName: body.senderName,
       contextText: contextLines,
       proofMetric:
-        proofLines.length && proofSel.proof && proofSel.proof.metricValue !== null
+        evidence.proofLines.length && proofSel.proof && proofSel.proof.metricValue !== null
           ? { value: proofSel.proof.metricValue, unit: proofSel.proof.metricUnit }
           : null,
     };
@@ -193,20 +145,10 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         emailCount: body.framework === 'D' ? 5 : 1,
         campaignId: body.campaignId,
         hasCampaignContext: !!campaignCtx,
-        hasSignal: signalCtx.lines.length > 0,
-        signalResolved: signalCtx.resolved,
-        signalId: signalCtx.signalId,
+        hasSignal: evidence.signalCtx.lines.length > 0,
         researchRunId: body.researchRunId,
         promptKey: 'generate_system',
-        admissionStatus: admission.status,
-        admissionReason: admission.reasonCode,
-        evidenceLevel: admission.evidenceLevel,
-        ownerFit: admission.ownerFit,
-        capabilityId: capSel.capability?.id,
-        capabilityFit: capSel.evaluated ? capSel.fit : undefined,
-        proofId: proofSel.proof?.id,
-        proofFit: proofSel.fit,
-        gateEnabled,
+        ...evidenceTelemetry(evidence),
         retried,
         valid: validation.valid,
         hardViolations: validation.violations.filter((v) => v.severity === 'hard').map((v) => v.code),

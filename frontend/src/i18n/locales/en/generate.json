@@ -135,5 +135,21 @@
       "accepted": "Noted — thanks.",
       "discarded": "Noted — thanks."
     }
+  },
+  "preflight": {
+    "heading": "Before you generate",
+    "willRefuse": "This will not be generated",
+    "facts": {
+      "capability": "Capability: {{name}}",
+      "uncovered": "Nothing covers: {{workflows}}",
+      "manualSignal": "Signal typed by hand (unverified)",
+      "touches": "Supports up to {{count}} touch(es)",
+      "proof": {
+        "exact": "Proof: closely comparable",
+        "adjacent": "Proof: partly comparable",
+        "weak": "Proof: generic",
+        "mismatched": "Proof: does not fit"
+      }
+    }
   }
 }

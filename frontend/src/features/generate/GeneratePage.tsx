@@ -214,6 +214,11 @@ export function GeneratePage() {
           isLoading={generateMutation.isPending}
           defaultValues={defaultValues}
           autoSubmit={autoRunRef.current}
+          researchRef={
+            researchRef.current
+              ? { runId: researchRef.current.runId, signalId: researchRef.current.signalId }
+              : null
+          }
         />
       </div>
 

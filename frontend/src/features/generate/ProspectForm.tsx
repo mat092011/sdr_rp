@@ -1,4 +1,5 @@
 import { useForm } from 'react-hook-form';
+import { PreflightPanel } from './PreflightPanel';
 import { z } from 'zod';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +8,8 @@ import { inputStyle as INPUT_STYLE } from '../../lib/styles';
 export type GenerateOption = 'sequence' | 'A' | 'B' | 'C';
 
 interface Props {
+  /** Identifies the researched signal, so preflight can grade the real evidence. */
+  researchRef?: { runId: string; signalId: string } | null;
   onSubmit: (data: ProspectFormData) => void;
   isLoading: boolean;
   defaultValues?: Partial<ProspectFormData>;
@@ -80,7 +83,7 @@ function OptionCard({
   );
 }
 
-export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = false }: Props) {
+export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = false, researchRef }: Props) {
   const { t } = useTranslation('generate');
   const [showOtherStyles, setShowOtherStyles] = useState(
     !!defaultValues?.option && defaultValues.option !== 'sequence',
@@ -115,6 +118,9 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
   });
 
   const selectedOption = watch('option');
+  const watchedTitle = watch('prospectTitle') ?? '';
+  const watchedSignal = watch('signal') ?? '';
+  const watchedProof = watch('socialProof') ?? '';
   const autoSubmittedRef = useRef(false);
 
   const handleFormSubmit = useCallback((raw: ProspectFormData) => {
@@ -285,6 +291,16 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
           </div>
         </div>
       </div>
+
+      {/* Evidence readiness before a generation is spent. Silent when the
+          evidence is fine — see PreflightPanel. */}
+      <PreflightPanel
+        prospectTitle={watchedTitle}
+        signal={watchedSignal || undefined}
+        socialProof={watchedProof || undefined}
+        researchRunId={researchRef?.runId}
+        signalId={researchRef?.signalId}
+      />
 
       <button
         type="submit"

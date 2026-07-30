@@ -27,6 +27,7 @@ import { aiPromptRoutes } from './routes/ai-prompts/index.js';
 import { campaignRoutes } from './routes/campaigns/index.js';
 import { capabilityRoutes } from './routes/capabilities/index.js';
 import { generationFeedbackRoutes } from './routes/ai/generation-feedback.js';
+import { generatePreflightRoutes } from './routes/ai/generate-preflight.js';
 import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
 import { apolloRoutes } from './routes/apollo/index.js';
 import { problemReportsRoutes } from './routes/problem-reports/index.js';
@@ -91,6 +92,7 @@ async function buildApp() {
   await fastify.register(campaignRoutes);
   await fastify.register(capabilityRoutes);
   await fastify.register(generationFeedbackRoutes);
+  await fastify.register(generatePreflightRoutes);
   await fastify.register(campaignChatRoutes);
   await fastify.register(problemReportsRoutes);
   await fastify.register(apolloRoutes);

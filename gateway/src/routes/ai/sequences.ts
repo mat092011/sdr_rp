@@ -17,17 +17,13 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
-import { resolveSignalContext } from '../../services/signal-context.service.js';
-import { evaluateAdmission, allowedSequenceLength } from '../../services/admission.service.js';
-import { validateSequence, violationsToRepairHint } from '../../services/output-validation.service.js';
+import { allowedSequenceLength } from '../../services/admission.service.js';
 import {
-  listCapabilities,
-  listProofUnits,
-  selectCapability,
-  selectProof,
-  capabilityToLines,
-  proofToLines,
-} from '../../services/capability.service.js';
+  resolveGenerationEvidence,
+  buildContextLines,
+  evidenceTelemetry,
+} from '../../services/generation-evidence.service.js';
+import { validateSequence, violationsToRepairHint } from '../../services/output-validation.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -107,39 +103,10 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
 
     const prompts = await getAiPrompts();
 
-    const signalCtx = await resolveSignalContext(
-      { researchRunId: body.researchRunId, signalId: body.signalId, manualSignal: body.signal },
-      tenant.id,
-      user.id,
-    );
-
-    // Pick the one capability that covers the work this signal points at, and at
-    // most one proof unit scoped to it. Both are set operations over reviewed
-    // rows — see capability.service.
-    const [capabilities, proofUnits] = await Promise.all([
-      listCapabilities(tenant.id, { status: 'reviewed' }),
-      listProofUnits(tenant.id, { status: 'reviewed' }),
-    ]);
-    const capSel = selectCapability(
-      capabilities,
-      signalCtx.signal?.candidateWorkflows ?? [],
-      body.prospectTitle,
-    );
-    const proofSel = selectProof(proofUnits, capSel.capability?.id ?? null);
-
-    // Decide whether the evidence can support a useful email before asking for
-    // copy. Advisory unless the tenant opts into enforcement (see below), so the
-    // decision can be observed on real traffic before it starts blocking.
-    const admission = evaluateAdmission({
-      recipientTitle: body.prospectTitle,
-      signal: signalCtx.signal ?? null,
-      hasManualSignal: !!body.signal && !signalCtx.resolved,
-      hasProof: !!body.socialProof || proofSel.fit === 'exact' || proofSel.fit === 'adjacent',
-      // Only pass a fit when the registry actually had something to match on.
-      capabilityFit: capSel.evaluated ? capSel.fit : undefined,
-      now: new Date(),
-    });
-    const gateEnabled = tenant.settings?.features?.admissionGate === true;
+    // Signal, capability, proof and the admission verdict, resolved once by the
+    // service the preflight endpoint also uses so the two cannot disagree.
+    const evidence = await resolveGenerationEvidence(tenant, user.id, body);
+    const { admission, proof: proofSel, signalCtx, gateEnabled } = evidence;
 
     if (gateEnabled && admission.blocking) {
       await track({
@@ -165,34 +132,11 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       return reply.send({ admission, sequence: null, model: null });
     }
 
-    // A reviewed capability is a precise account of what the product does, so it
-    // supersedes the free-form tenant narrative. Weak/mismatched proof is
-    // omitted entirely: vague proof invites the model to imply a result it
-    // cannot show, which measured worse than having no proof at all.
-    const capabilityLines = capSel.capability ? capabilityToLines(capSel.capability) : [];
-    const proofLines =
-      proofSel.proof && (proofSel.fit === 'exact' || proofSel.fit === 'adjacent')
-        ? proofToLines(proofSel.proof, proofSel.fit)
-        : [];
-
-    const contextLines = [
-      `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
-      ...(signalCtx.lines.length ? signalCtx.lines : ['Trigger/Signal: none provided.']),
-      ...capabilityLines,
-      ...proofLines,
-      body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
-      proofLines.length === 0 && !body.socialProof ? 'Social proof: none — do not invent proof.' : '',
-      body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : '',
-      campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : '',
-      campaignCtx?.productDescription ? `What it does: ${campaignCtx.productDescription}` : '',
-      campaignCtx?.productCapabilities?.length
-        ? `Supported capabilities (only claim these): ${campaignCtx.productCapabilities.join('; ')}`
-        : '',
-      campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join('; ')}` : '',
-      campaignCtx?.icp?.titles?.length ? `ICP titles: ${campaignCtx.icp.titles.join('; ')}` : '',
-      campaignCtx?.commonObjections?.length ? `Known objections: ${campaignCtx.commonObjections.join('; ')}` : '',
-      campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
-    ].filter(Boolean).join('\n');
+    const capabilityLines = evidence.capabilityLines;
+    const contextLines = buildContextLines(body, evidence, campaignCtx, {
+      signalFallback: 'Trigger/Signal: none provided.',
+      proofFallback: 'Social proof: none — do not invent proof.',
+    });
 
     // tenant.about is the fallback only. Once reviewed capabilities exist they
     // are the product's account of itself, and the marketing narrative stops
@@ -229,7 +173,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       senderName: body.senderName,
       contextText: contextLines,
       proofMetric:
-        proofLines.length && proofSel.proof?.metricValue !== null && proofSel.proof
+        evidence.proofLines.length && proofSel.proof?.metricValue !== null && proofSel.proof
           ? { value: proofSel.proof.metricValue as number, unit: proofSel.proof.metricUnit }
           : null,
     };
@@ -301,24 +245,14 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         emailCount: sequence ? sequence.sequence.length : 0,
         campaignId: body.campaignId,
         hasCampaignContext: !!campaignCtx,
-        signalResolved: signalCtx.resolved,
-        signalId: signalCtx.signalId,
         researchRunId: body.researchRunId,
         promptKey: 'sequences_system',
         retried,
         valid: !!sequence,
         // Recorded even when the gate is off: this is how the admission policy's
         // accuracy gets measured on real traffic before it is trusted to block.
-        admissionStatus: admission.status,
-        admissionReason: admission.reasonCode,
-        evidenceLevel: admission.evidenceLevel,
-        ownerFit: admission.ownerFit,
+        ...evidenceTelemetry(evidence),
         allowedSequenceLength: allowedSequenceLength(admission),
-        capabilityId: capSel.capability?.id,
-        capabilityFit: capSel.evaluated ? capSel.fit : undefined,
-        proofId: proofSel.proof?.id,
-        proofFit: proofSel.fit,
-        gateEnabled,
         // Which mechanical rules the model broke, so prompt regressions are
         // visible as a rising violation rate rather than as vague complaints.
         hardViolations: validation?.violations.filter((v) => v.severity === 'hard').map((v) => v.code),

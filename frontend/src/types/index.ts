@@ -84,6 +84,21 @@ export interface Signal {
   doesNotProve?: string[];
 }
 
+/** Evidence readiness, reported before any generation happens. */
+export interface PreflightResult {
+  admission: AdmissionDecision;
+  capability: { name: string; fit: 'exact' | 'adjacent' | 'none' } | null;
+  /** Workflows the signal implied that no reviewed capability covers. */
+  uncoveredWorkflows: string[];
+  proofFit: 'exact' | 'adjacent' | 'weak' | 'mismatched';
+  hasProof: boolean;
+  signalResolved: boolean;
+  allowedSequenceLength: number;
+  /** Whether a blocking verdict would actually stop generation. */
+  gateEnabled: boolean;
+  willSuppress: boolean;
+}
+
 export type RegistryStatus = 'draft' | 'reviewed' | 'archived';
 
 /**

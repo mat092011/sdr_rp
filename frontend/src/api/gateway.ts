@@ -25,6 +25,7 @@ import type {
   CampaignQuestion,
   SequenceEmail,
   AdmissionDecision,
+  PreflightResult,
   Capability,
   ProofUnit,
   RegistryStatus,
@@ -368,6 +369,24 @@ export const aiApi = {
   }) =>
     // sequence is null when admission suppressed the request (HTTP 200).
     gatewayFetch<{ sequence: SequenceEmail[] | null; model: string | null; admission?: AdmissionDecision }>('/ai/sequences', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  /**
+   * What the evidence supports, without generating. No AI call and no demo-limit
+   * spend, so it is safe to call while the form is being filled in.
+   */
+  generatePreflight: (data: {
+    prospectTitle: string;
+    prospectName?: string;
+    prospectCompany?: string;
+    signal?: string;
+    researchRunId?: string;
+    signalId?: string;
+    socialProof?: string;
+  }) =>
+    gatewayFetch<PreflightResult>('/ai/generate-preflight', {
       method: 'POST',
       body: JSON.stringify(data),
     }),

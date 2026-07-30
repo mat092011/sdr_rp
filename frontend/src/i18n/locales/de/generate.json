@@ -135,5 +135,21 @@
       "accepted": "Notiert — danke.",
       "discarded": "Notiert — danke."
     }
+  },
+  "preflight": {
+    "heading": "Vor dem Generieren",
+    "willRefuse": "Dies wird nicht generiert",
+    "facts": {
+      "capability": "Fähigkeit: {{name}}",
+      "uncovered": "Nichts deckt ab: {{workflows}}",
+      "manualSignal": "Signal manuell eingegeben (nicht überprüft)",
+      "touches": "Unterstützt bis zu {{count}} Kontakt(e)",
+      "proof": {
+        "exact": "Beleg: gut vergleichbar",
+        "adjacent": "Beleg: teilweise vergleichbar",
+        "weak": "Beleg: generisch",
+        "mismatched": "Beleg: passt nicht"
+      }
+    }
   }
 }
