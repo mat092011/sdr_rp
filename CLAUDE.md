@@ -52,7 +52,7 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │   │   ├── features/          # auth, landing, dashboard, generate, research,
 │   │   │                      # train, report, campaigns, profile, admin
 │   │   ├── contexts/          # Auth, Tenant, Locale contexts
-│   │   ├── i18n/              # locales/<en|ru|uk>/<namespace>.json
+│   │   ├── i18n/              # locales/<en|de|ru|uk>/<namespace>.json
 │   │   ├── hooks/             # Shared React hooks
 │   │   ├── lib/               # Supabase client, utils
 │   │   └── types/             # Shared TypeScript types
@@ -68,14 +68,19 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │   │   │   │                  # call-sessions, campaign-chat, transcribe, tts
 │   │   │   ├── ai-prompts/    # Global AI prompt management (superadmin)
 │   │   │   ├── apollo/        # Apollo.io lead search + import
-│   │   │   ├── campaigns/     # Campaign CRUD + leads
+│   │   │   ├── campaigns/     # Campaign CRUD + leads + context readiness
+│   │   │   ├── capabilities/  # Capability registry + proof library (admin writes)
 │   │   │   ├── problem-reports/ # User-filed problem reports
 │   │   │   ├── reports/       # Call coaching report history
 │   │   │   ├── tenants/       # Tenant CRUD, user mgmt, tenant AI keys
 │   │   │   ├── train-prompts/ # Train prompt overrides
 │   │   │   └── usage/         # Usage reporting endpoints
 │   │   ├── services/          # ai, research, campaign(+leads), apollo, tenant,
-│   │   │                      # usage, encryption, train-prompts, ai-prompts
+│   │   │                      # usage, encryption, train-prompts, ai-prompts,
+│   │   │                      # + Generate quality: admission, capability,
+│   │   │                      # signal-context, output-validation,
+│   │   │                      # generation-evidence, campaign-readiness,
+│   │   │                      # quality-metrics, feedback, prompt-registry
 │   │   ├── lib/               # Supabase admin client, logger, roles
 │   │   └── types/
 │   └── tsconfig.json
@@ -84,7 +89,8 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │   ├── migrations/            # SQL migration files (source of truth for schema)
 │   └── seed.sql               # Dev seed data
 │
-├── docs/                      # Specs & implementation plans (watcher, TTS, latency)
+├── docs/                      # Specs & implementation plans
+│   └── generate-quality/      # CONTEXT.md — read before touching the Generate pipeline
 └── CLAUDE.md
 ```
 
@@ -161,7 +167,11 @@ tenant_ai_provider_credentials (
 Application code uses `tenant_ai_keys` only for non-AI integration credentials such as Apollo. Its legacy
 AI columns remain temporarily for rollback and should be removed in a later cleanup migration.
 
-Later migrations add more tables: `campaigns` (+ `campaign_leads`, `campaign_research`, `campaign_emails`), `research_runs`, `call_sessions`, `call_reports`, `train_prompts`, `ai_prompts`, `problem_reports`, Apollo integration tables, `latency_stats`. **`supabase/migrations/` is the source of truth** — check there before assuming a column or table exists.
+Later migrations add more tables: `campaigns` (+ `campaign_leads`, `campaign_research`, `campaign_emails`), `research_runs`, `call_sessions`, `call_reports`, `train_prompts`, `ai_prompts`, `problem_reports`, Apollo integration tables, `latency_stats`. Migrations `0052`–`0056` add the Generate quality tables: `tenant_capabilities`, `proof_units`, `generation_feedback` (and reset the sequence/research prompts). **`supabase/migrations/` is the source of truth** — check there before assuming a column or table exists.
+
+> Migration numbering skips `0044`–`0051`: those belong to the unmerged
+> `feat/agent-creator-phase-1a` branch, a separate project. Gaps are fine — Supabase orders
+> migrations lexicographically — and this keeps the two mergeable in either order.
 
 ### RLS Policy Pattern
 
@@ -208,6 +218,54 @@ Route-level guards in `plugins/guards.ts`:
 
 ### Usage Tracking
 Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws.
+
+### Generate Quality Pipeline
+
+Generate and Research are wrapped in a deterministic evidence pipeline. Full context in
+`docs/generate-quality/CONTEXT.md` — read it before changing any of this.
+
+Request path (both `/ai/generate-emails` and `/ai/sequences`):
+
+```
+resolveGenerationEvidence()   ← generation-evidence.service.ts, shared by both routes
+                                 + /ai/generate-preflight, so they cannot disagree
+  ├─ resolveSignalContext()   ← resolves (researchRunId, signalId) from the persisted
+  │                             research run, NOT from the request body
+  ├─ selectCapability()       ← set intersection of the signal's candidateWorkflows
+  │                             with a reviewed capability's supported_workflows
+  ├─ selectProof()            ← at most one proof unit, scoped + graded
+  └─ evaluateAdmission()      ← deterministic sendability policy
+  ↓
+one model call
+  ↓
+validateSingle/validateSequence()  ← hard violations reject after ONE repair attempt
+```
+
+Everything except the model call is deterministic and unit-tested. **This was a deliberate
+decision** — the spec proposed twelve agents, but once signals and capabilities carry typed
+arrays, capability fit is set intersection rather than judgement.
+
+**The load-bearing invariant: absent data never blocks.** Signals from research runs predating
+the typed fields, and tenants with an empty capability registry, must behave exactly as before.
+`matchOwner()` returns `'unknown'` not `'mismatch'` when there is nothing to compare;
+`selectCapability()` returns `evaluated: false` for an empty registry. Several tests exist only to
+pin this — do not "fix" one by relaxing the assertion.
+
+Key services: `admission.service.ts`, `capability.service.ts`, `signal-context.service.ts`,
+`output-validation.service.ts`, `generation-evidence.service.ts`, `campaign-readiness.service.ts`,
+`quality-metrics.service.ts`, `feedback.service.ts`, `prompt-registry.ts`.
+
+Additional routes: `capabilities/` (registry + proof CRUD, admin-gated writes),
+`ai/generate-preflight.ts` (verdict with no AI call and no demo-limit spend),
+`ai/generation-feedback.ts`, plus `GET /admin/generate-quality` and `GET /campaigns/:id/readiness`.
+
+**Prompt registry.** `services/prompt-registry.ts` declares which routes read which `ai_prompts`
+keys, surfaced as badges in the super-admin editor. It exists because `/ai/sequences` once built
+its prompts in TypeScript while its DB keys sat editable — someone mirrored a known-good prompt in,
+saw no change, and blamed the model. A test asserts every key in `AI_PROMPT_KEYS` has an entry, so
+adding a prompt without declaring its consumer fails the build. Note that
+`generate_framework_${framework}` and `coach_pillars_${callType}` are composed at runtime and are
+therefore invisible to grep.
 
 ### AI Abstraction
 `services/ai/ai-api.service.ts` is the provider-neutral gateway facade. Routes call its text, streaming,
@@ -262,6 +320,21 @@ All gateway calls go through `src/api/gateway.ts` — a typed fetch wrapper that
 
 ### Feature Flags
 Read from `tenant.settings.features` object. Check with `useTenantFeatures()` hook before rendering premium UI.
+
+Two Generate-quality flags are **off by default**, and behaviour-changing when on:
+
+| Flag | Off (default) | On |
+|---|---|---|
+| `admissionGate` | The admission verdict is computed, returned and logged, but never suppresses generation | Blocking verdicts return HTTP 200 with a null body and the UI renders remediation |
+| `variableSequences` | Sequences are always 5 touches | Length follows the evidence (1–5) |
+
+`admissionGate` is off deliberately: the policy's accuracy has to be observed on real traffic
+before it is trusted to refuse work. `GET /admin/generate-quality` reports
+`keptDespiteBlockingStatus` — output the policy would have blocked that sellers kept anyway —
+which is the number that should decide whether to enable it.
+
+The **output validators are always on**: a missing greeting name or a leaked `{{placeholder}}` has
+no legitimate version. They reject only after one repair attempt that names the broken rules.
 
 ### Admin Routes
 - `/admin` — Tenant admin (user management, usage for own tenant)
@@ -326,7 +399,20 @@ bun run supabase:status
 bun run lint
 bun run typecheck
 bun run build
+
+# Tests. The gateway suite needs env vars present at import time (config.ts is
+# Zod-validated and exits on missing ones); dummy values are fine.
+cd gateway && SUPABASE_URL="http://127.0.0.1:54321" SUPABASE_SERVICE_ROLE_KEY="dummy" \
+  ENCRYPTION_KEY="$(printf '0%.0s' {1..64})" CORS_ORIGIN="http://localhost:5173" \
+  FRONTEND_URL="http://localhost:5173" bun test test/
+cd gateway && bun test test/admission.test.ts    # single file (same env vars needed)
+
+cd frontend && bun run test                      # vitest; enforces i18n key parity
+cd frontend && bun run test:watch
 ```
+
+A new i18n key must be added to **all four** languages (`en`, `de`, `ru`, `uk`) — the vitest suite
+fails on drift.
 
 ## Production Deployment
 
