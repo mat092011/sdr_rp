@@ -59,12 +59,12 @@ harness, (2) use it to pick a better Train model, (3) harden prompt content, (4)
 - **Tests:** the B5 scorecard per candidate (see [testing-and-acceptance.md → model A/B](testing-and-acceptance.md#model-ab-scorecard)).
 
 ### Task B6 — Prompt-content realism pack  ☐
-All edits go through the DB prompt system (`train_prompts` / `ai_prompts`) and **must be harness-gated** (run B5 on affected cells before deploy) and dumped to git (`gateway/scripts/dump-prompts.ts`).
+All edits go through the DB prompt system (`train_prompts` / `ai_prompts`) via the admin UI and **must be harness-gated** (run B5 on affected cells before deploy).
 - **B6.1 "Write like speech"** — in `chat_system`: numbers/sums as words; no markdown/lists; 1–3 short sentences; conversational contractions; pauses via "…"; **no parenthetical stage directions**. `streamParsing.ts` `stripStageDirections` strips these post-hoc today, but preventing them saves output tokens and stops leaks.
 - **B6.2 Hidden persona backstory** — generate a fixed backstory at session start (current projects, stack, budget cycle, what annoys them) and pass it in `system`; kills cross-turn contradictions. `campaignContext` (`chat.ts` `buildChatPromptParts`) is half of this already — extend it.
 - **B6.3 Anti-drift turn pressure** — turn-indexed pressure so the model stops "warming up" on long calls (after N turns: "I've got another meeting"; hard duration cap per call type). Uses `turnIndex` already in the chat schema.
 - **B6.4 Few-shot in matrix cells** — 2–3 example prospect lines per cell in `0012_train_prompts_matrix.sql` content. Only the active cell is injected per call (+2–3 examples, not ×15) — affordable **only if** Phase-1 B3 (cache fix) landed.
-- **B6.5 coach_system rewrite** — expand from one sentence: scoring philosophy, evidence-quoting, severity calibration, respond-in-call-language, "specific to THIS transcript". ~~Also raise coach `maxTokens` 1500 → 2500 and pass `expectJson: true` in `coach.ts` (audit PR5 — truncated reports save as valid today).~~ *(Code half verified already shipped 2026-07-19: `coach.ts` passes `expectJson: true` with `maxTokens: 3000`, plus `parseCoachReport` validation and typed refusal handling — truncated/refused output can no longer save as a valid report. Remaining: the prompt-text rewrite. Note the live `coach_system` exists only in the DB (runtime-edited since the 0011 seed) — dump it via `gateway/scripts/dump-prompts.ts` before drafting.)*
+- **B6.5 coach_system rewrite** — expand from one sentence: scoring philosophy, evidence-quoting, severity calibration, respond-in-call-language, "specific to THIS transcript". ~~Also raise coach `maxTokens` 1500 → 2500 and pass `expectJson: true` in `coach.ts` (audit PR5 — truncated reports save as valid today).~~ *(Code half verified already shipped 2026-07-19: `coach.ts` passes `expectJson: true` with `maxTokens: 3000`, plus `parseCoachReport` validation and typed refusal handling — truncated/refused output can no longer save as a valid report. Remaining: the prompt-text rewrite. Note the live `coach_system` exists only in the DB (runtime-edited since the 0011 seed) — read the live row from the DB before drafting.)*
 - **B6.6 Personality overlays** — rewrite the five one-liners (`chat_personality_*`) as 5–10 line overlays that defer to the matrix; fix `champion` ("you want to help the rep succeed"), which contradicts the anti-coaching frame and feeds cooperative collapse.
 - **B6.7 `interpolate()` warning** (audit PR1) — log a warn on unresolved `{{token}}` in `train-prompts.service.ts`; a renamed placeholder currently deletes a prompt section silently.
 - **Risks:** prompt token growth (mitigated by B3 + moving universal rules into the shared core, not ×15 cells); few-shot examples can over-anchor tone — validate via harness.
@@ -98,7 +98,7 @@ All edits go through the DB prompt system (`train_prompts` / `ai_prompts`) and *
 - [ ] Prompt-realism pack shipped; harness shows host/coach collapse and warmth-flat materially reduced.
 - [ ] Coach reports parse as valid JSON (no truncation saved as valid).
 - [ ] TTS engine + voice-map decision recorded for Phase 3.
-- [ ] All prompt changes dumped to git via `dump-prompts.ts`.
+- [ ] Prompt changes made via the **admin UI** (live `train_prompts` rows), not committed to the repo.
 
 ## Work log
 

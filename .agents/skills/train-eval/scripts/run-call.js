@@ -3,14 +3,16 @@
 // auto mode) block shell `sleep` and cannot auto-approve compound shell commands: all
 // pacing and looping happens inside the page, so the driving agent issues one simple
 // command per call instead of ~6 shell commands per turn.
-// The session JWT is read from localStorage IN THE PAGE (never passed in args, never
-// round-tripped through the agent's context), and always the freshest token supabase-js
-// holds - so a mid-run silent token refresh needs no re-login. gatewayUrl is optional:
-// omit it and the script discovers the base URL from the page's own API traffic.
+// Auth: the Better Auth session is an httpOnly cookie on the .neurobound.tech parent domain,
+// sent automatically by the browser — every fetch uses `credentials: 'include'` and NO
+// Authorization header (there is no bearer token, and the cookie can't be read from JS). A
+// mid-run session drop surfaces as a 401 → the call ends with status 'auth' (re-login, then
+// resume). gatewayUrl is optional: omit it and the script discovers the base URL from the
+// page's own API traffic.
 // Args via window.__trainEvalArgs = {
 //   gatewayUrl?,                // optional; auto-discovered from page traffic if omitted
 //   scenario: { callType, difficulty, language },
-//   persona:  { name, title, company, personality? },
+//   persona:  { name, title, company, personality?, gender? },
 //   sellerLines: ['...', ...],  // seller turns in order; turn 0 '[CALL_CONNECTED]' is
 //                               // sent automatically unless `resume` is set
 //   resume:  { history, warmth, turnIndex }?,  // continue a call from a previous result
@@ -21,24 +23,6 @@
 //   finalWarmth, turnIndex, history }. Feed history/finalWarmth/turnIndex back via
 //   `resume` to continue the same call (e.g. improvised turns after the scripted block).
 (async () => {
-  const readToken = () => {
-    try {
-      const ks = Object.keys(localStorage);
-      const baseKey = ks.find((k) => /^sb-.+-auth-token$/.test(k));
-      let raw = baseKey
-        ? localStorage.getItem(baseKey)
-        : ks
-            .filter((k) => /^sb-.+-auth-token\.\d+$/.test(k))
-            .sort((a, b) => Number(a.split('.').pop()) - Number(b.split('.').pop()))
-            .map((k) => localStorage.getItem(k))
-            .join('') || null;
-      if (!raw) return null;
-      if (raw.startsWith('base64-')) raw = atob(raw.slice(7));
-      return JSON.parse(raw).access_token || null;
-    } catch {
-      return null;
-    }
-  };
   const discoverGateway = () => {
     const RE = /\/(ai|usage|tenants|campaigns|reports|apollo|train-prompts|ai-prompts|problem-reports)(\/|$)/;
     for (const e of performance.getEntriesByType('resource')) {
@@ -64,8 +48,6 @@
       need: ['scenario', 'persona', 'sellerLines'],
     });
   }
-  const token = readToken();
-  if (!token) return JSON.stringify({ status: 'auth', error: 'NO_SESSION' });
   const gatewayUrl = args.gatewayUrl || discoverGateway();
   if (!gatewayUrl) {
     return JSON.stringify({
@@ -99,7 +81,8 @@
     try {
       const res = await fetch(base + '/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           callType: scenario.callType,
           persona,
@@ -124,7 +107,7 @@
         const err = (data && data.error) || {};
         return {
           status: res.status,
-          errorCode: err.code || 'HTTP_' + res.status,
+          errorCode: res.status === 401 ? 'NO_SESSION' : err.code || 'HTTP_' + res.status,
           message: err.message || text.slice(0, 300),
           retryAfter: err.retryAfter == null ? null : err.retryAfter,
           ms,
@@ -156,12 +139,15 @@
     try {
       const res = await fetch(base + '/ai/tts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           text,
           voice: ttsCfg.voice,
           personality: persona.personality,
           difficulty: scenario.difficulty,
+          language: scenario.language || 'en',
+          gender: persona.gender,
         }),
         signal: controller.signal,
       });
@@ -177,7 +163,7 @@
         return {
           status: res.status,
           contentType,
-          errorCode: err.code || 'HTTP_' + res.status,
+          errorCode: res.status === 401 ? 'NO_SESSION' : err.code || 'HTTP_' + res.status,
           message: err.message || bodyText.slice(0, 300),
           ms: Math.round(performance.now() - started),
         };

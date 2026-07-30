@@ -1,8 +1,10 @@
 // train-eval: generate a coaching report via POST /ai/coach.
 // Args via window.__trainEvalArgs = { gatewayUrl?, body, timeoutMs? };
 // then: agent-browser eval --stdin < scripts/coach-run.js
-// The session JWT is read from localStorage in the page (never passed in args); gatewayUrl
-// is optional and auto-discovered from page API traffic when omitted.
+// Auth: the Better Auth session is an httpOnly cookie on the .neurobound.tech parent domain,
+// sent automatically by the browser — every fetch uses `credentials: 'include'` and NO
+// Authorization header. A 401 → `NO_SESSION` (re-login). gatewayUrl is optional and
+// auto-discovered from page API traffic when omitted.
 // `body` must match gateway/src/routes/ai/coach.ts: { callType, language?, transcript,
 // finalWarmth, durationSeconds }. IMPORTANT: transcript roles are 'rep' | 'prospect',
 // NOT the chat route's 'user' | 'assistant' - convert before calling.
@@ -10,24 +12,6 @@
 // inserts a row into call_reports. parsedAsJson=false means the known {raw:...} coach
 // truncation bug fired (phase-1.5 B6.5) - report it as a data-validation finding.
 (async () => {
-  const readToken = () => {
-    try {
-      const ks = Object.keys(localStorage);
-      const baseKey = ks.find((k) => /^sb-.+-auth-token$/.test(k));
-      let raw = baseKey
-        ? localStorage.getItem(baseKey)
-        : ks
-            .filter((k) => /^sb-.+-auth-token\.\d+$/.test(k))
-            .sort((a, b) => Number(a.split('.').pop()) - Number(b.split('.').pop()))
-            .map((k) => localStorage.getItem(k))
-            .join('') || null;
-      if (!raw) return null;
-      if (raw.startsWith('base64-')) raw = atob(raw.slice(7));
-      return JSON.parse(raw).access_token || null;
-    } catch {
-      return null;
-    }
-  };
   const discoverGateway = () => {
     const RE = /\/(ai|usage|tenants|campaigns|reports|apollo|train-prompts|ai-prompts|problem-reports)(\/|$)/;
     for (const e of performance.getEntriesByType('resource')) {
@@ -50,8 +34,6 @@
   if (!body) {
     return JSON.stringify({ error: 'BAD_ARGS', need: ['body'] });
   }
-  const token = readToken();
-  if (!token) return JSON.stringify({ error: 'NO_SESSION' });
   const gatewayUrl = args.gatewayUrl || discoverGateway();
   if (!gatewayUrl) {
     return JSON.stringify({
@@ -65,7 +47,8 @@
   try {
     const res = await fetch(gatewayUrl.replace(/\/$/, '') + '/ai/coach', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(body),
       signal: controller.signal,
     });
@@ -81,7 +64,7 @@
       const err = (data && data.error) || {};
       return JSON.stringify({
         status: res.status,
-        errorCode: err.code || 'HTTP_' + res.status,
+        errorCode: res.status === 401 ? 'NO_SESSION' : err.code || 'HTTP_' + res.status,
         message: err.message || text.slice(0, 300),
         retryAfter: err.retryAfter == null ? null : err.retryAfter,
         ms,

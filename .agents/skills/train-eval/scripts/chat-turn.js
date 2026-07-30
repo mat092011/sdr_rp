@@ -1,30 +1,14 @@
 // train-eval: run one seller turn against POST /ai/chat (non-stream).
 // Args via window.__trainEvalArgs = { gatewayUrl?, body, timeoutMs? } set by a preceding
 // eval; then: agent-browser eval --stdin < scripts/chat-turn.js
-// The session JWT is read from localStorage in the page (never passed in args); gatewayUrl
-// is optional and auto-discovered from page API traffic when omitted.
+// Auth: the Better Auth session is an httpOnly cookie on the .neurobound.tech parent domain,
+// sent automatically by the browser on same-parent-domain requests — every fetch uses
+// `credentials: 'include'` and NO Authorization header (there is no bearer token). A 401 →
+// `NO_SESSION` (re-login). gatewayUrl is optional and auto-discovered from page API traffic.
 // `body` must match gateway/src/routes/ai/chat.ts: { callType, persona{name,title,company,
 // personality?}, language, difficulty, currentWarmth, history[{role:'user'|'assistant',
 // content}], userMessage, turnIndex }. Turn 0 uses userMessage '[CALL_CONNECTED]'.
 (async () => {
-  const readToken = () => {
-    try {
-      const ks = Object.keys(localStorage);
-      const baseKey = ks.find((k) => /^sb-.+-auth-token$/.test(k));
-      let raw = baseKey
-        ? localStorage.getItem(baseKey)
-        : ks
-            .filter((k) => /^sb-.+-auth-token\.\d+$/.test(k))
-            .sort((a, b) => Number(a.split('.').pop()) - Number(b.split('.').pop()))
-            .map((k) => localStorage.getItem(k))
-            .join('') || null;
-      if (!raw) return null;
-      if (raw.startsWith('base64-')) raw = atob(raw.slice(7));
-      return JSON.parse(raw).access_token || null;
-    } catch {
-      return null;
-    }
-  };
   const discoverGateway = () => {
     const RE = /\/(ai|usage|tenants|campaigns|reports|apollo|train-prompts|ai-prompts|problem-reports)(\/|$)/;
     for (const e of performance.getEntriesByType('resource')) {
@@ -47,8 +31,6 @@
   if (!body) {
     return JSON.stringify({ error: 'BAD_ARGS', need: ['body'] });
   }
-  const token = readToken();
-  if (!token) return JSON.stringify({ error: 'NO_SESSION' });
   const gatewayUrl = args.gatewayUrl || discoverGateway();
   if (!gatewayUrl) {
     return JSON.stringify({
@@ -62,7 +44,8 @@
   try {
     const res = await fetch(gatewayUrl.replace(/\/$/, '') + '/ai/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(body),
       signal: controller.signal,
     });
@@ -78,7 +61,7 @@
       const err = (data && data.error) || {};
       return JSON.stringify({
         status: res.status,
-        errorCode: err.code || 'HTTP_' + res.status,
+        errorCode: res.status === 401 ? 'NO_SESSION' : err.code || 'HTTP_' + res.status,
         message: err.message || text.slice(0, 300),
         retryAfter: err.retryAfter == null ? null : err.retryAfter,
         ms,

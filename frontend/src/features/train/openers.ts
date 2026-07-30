@@ -7,8 +7,8 @@ import type { Gender } from '../../types';
 //
 // Names are proper nouns (not translated); lines are idiomatic per language (not calques — e.g. Russian uses
 // "Дмитрий слушает", never the third-person "это Дмитрий"). These strings are voice-input data, the same
-// category as the filler PHRASES map in gateway/scripts/generate-fillers.ts. Keep them in sync with that
-// generator, which bakes the audio from the same text.
+// category as the filler PHRASES map in the train-eval skill's generate-assets.mjs. Keep them in sync with
+// that generator, which bakes the opener audio from this same text.
 
 export type OpenerLang = 'en' | 'de' | 'ru' | 'uk';
 
