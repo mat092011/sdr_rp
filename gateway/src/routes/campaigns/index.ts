@@ -13,6 +13,8 @@ import {
   listCampaignReports,
   type CampaignContext,
 } from '../../services/campaign.service.js';
+import { listCapabilities, listProofUnits } from '../../services/capability.service.js';
+import { evaluateCampaignReadiness } from '../../services/campaign-readiness.service.js';
 
 const createBodySchema = z.object({
   name: z.string().min(1).max(200),
@@ -52,6 +54,29 @@ export async function campaignRoutes(fastify: FastifyInstance) {
     const campaign = await getCampaign(id, request.tenant.id, request.user.id);
     if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
     return reply.send(campaign);
+  });
+
+  /**
+   * GET /campaigns/:id/readiness — whether this campaign has the context
+   * Generate needs, and which gap to close first.
+   *
+   * Separate from GET /campaigns/:id because it reads the capability registry and
+   * proof library too, and the campaign object is fetched on paths that do not
+   * need any of that.
+   */
+  fastify.get('/campaigns/:id/readiness', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const campaign = await getCampaign(id, request.tenant.id, request.user.id);
+    if (!campaign) throw createAppError('NOT_FOUND', 'Campaign not found', 404);
+
+    const [capabilities, proofUnits] = await Promise.all([
+      listCapabilities(request.tenant.id),
+      listProofUnits(request.tenant.id),
+    ]);
+
+    return reply.send(
+      evaluateCampaignReadiness(campaign.context, campaign.goal, capabilities, proofUnits),
+    );
   });
 
   fastify.patch('/campaigns/:id', async (request, reply) => {

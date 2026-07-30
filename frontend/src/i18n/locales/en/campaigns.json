@@ -172,5 +172,36 @@
       "empty": "No emails saved yet.",
       "framework": "Framework"
     }
+  },
+  "readiness": {
+    "title": "Ready to generate?",
+    "score": "{{score}}% complete",
+    "complete": "Everything Generate needs is here.",
+    "blockedIntro": "Emails will be weak until these are filled in:",
+    "improveIntro": "Emails would improve with these:",
+    "coveredWorkflows": "Your capabilities cover:",
+    "noProofFor": "No customer proof yet for: {{names}} — emails can describe these but cannot cite a result.",
+    "checks": {
+      "goal": "Campaign goal",
+      "capabilities": "Approved product capabilities",
+      "workflows": "Work your capabilities support",
+      "icpTitles": "Target job titles",
+      "proof": "Approved customer proof",
+      "painPoints": "Pain points",
+      "productDescription": "What the product does",
+      "objections": "Common objections",
+      "tone": "Preferred tone"
+    },
+    "impact": {
+      "without_goal": "without it, nothing anchors what the outreach is for",
+      "without_capabilities": "without them, the model guesses your product from your marketing text",
+      "without_workflows": "without them, no signal can be matched to something you actually do",
+      "without_icp_titles": "used to check the recipient owns the problem",
+      "without_proof": "without it, emails cannot cite any result",
+      "without_pain_points": "helps connect a signal to something they feel",
+      "without_product_description": "background context for the writer",
+      "without_objections": "lets emails pre-empt the usual pushback",
+      "without_tone": "otherwise a neutral default is used"
+    }
   }
 }

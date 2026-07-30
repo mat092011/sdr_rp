@@ -26,6 +26,7 @@ import type {
   SequenceEmail,
   AdmissionDecision,
   PreflightResult,
+  CampaignReadiness,
   Capability,
   ProofUnit,
   RegistryStatus,
@@ -901,6 +902,9 @@ export const campaignApi = {
   list: () => gatewayFetch<Campaign[]>('/campaigns'),
 
   get: (id: string) => gatewayFetch<Campaign>(`/campaigns/${id}`),
+
+  /** Whether this campaign has the context Generate needs, and which gap first. */
+  getReadiness: (id: string) => gatewayFetch<CampaignReadiness>(`/campaigns/${id}/readiness`),
 
   create: (data: { name: string; goal: string }) =>
     gatewayFetch<Campaign>('/campaigns', {

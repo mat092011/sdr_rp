@@ -84,6 +84,28 @@ export interface Signal {
   doesNotProve?: string[];
 }
 
+export type ReadinessSeverity = 'blocking' | 'important' | 'optional';
+
+export interface ReadinessCheck {
+  key: string;
+  passed: boolean;
+  severity: ReadinessSeverity;
+  /** i18n key explaining what copy cannot do without this field. */
+  impact: string;
+}
+
+/** Whether a campaign has the context Generate needs. */
+export interface CampaignReadiness {
+  score: number;
+  checks: ReadinessCheck[];
+  /** Failed checks, most consequential first. */
+  gaps: ReadinessCheck[];
+  hasBlockingGap: boolean;
+  coveredWorkflows: string[];
+  /** Reviewed capabilities with no proof scoped to them. */
+  capabilitiesWithoutProof: string[];
+}
+
 /** Evidence readiness, reported before any generation happens. */
 export interface PreflightResult {
   admission: AdmissionDecision;
