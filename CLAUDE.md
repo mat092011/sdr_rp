@@ -314,7 +314,7 @@ BETTER_AUTH_URL=             # the gateway's own public origin (it mints the ema
 AUTH_COOKIE_DOMAIN=          # optional; shared parent domain in deployed envs
 AUTH_COOKIE_PREFIX=nb        # MUST differ per environment (prod nb / staging nb-staging)
 RESEND_API_KEY=              # optional; unset = invite/reset links are logged, not sent
-EMAIL_FROM=Neurobound <noreply@neurobound.tech>
+EMAIL_FROM="Neurobound <noreply@neurobound.tech>"
 UPLOADS_DIR=                 # problem-report screenshots on local disk
 ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
 AI_OPENAI_API_KEY=           # optional in config; unset in prod (tenants bring own keys)

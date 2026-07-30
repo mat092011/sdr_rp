@@ -503,7 +503,7 @@ BETTER_AUTH_URL=https://api.neurobound.tech  # gateway's own origin — it mints
 AUTH_COOKIE_DOMAIN=.neurobound.tech        # shared parent of app + api subdomains
 AUTH_COOKIE_PREFIX=nb                      # MUST differ per environment (staging: nb-staging)
 RESEND_API_KEY=<re_… key>                  # unset = invite/reset links are logged, not sent
-EMAIL_FROM=Neurobound <noreply@neurobound.tech>
+EMAIL_FROM="Neurobound <noreply@neurobound.tech>"
 UPLOADS_DIR=/home/deploy/sdr-uploads       # problem-report screenshots on local disk
 ENCRYPTION_KEY=<64-char-hex>             # 32 bytes — hard crash if wrong length
 AI_OPENAI_API_KEY=                       # platform fallback (empty = per-tenant only)
