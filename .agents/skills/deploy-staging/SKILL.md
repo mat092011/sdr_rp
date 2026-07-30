@@ -10,7 +10,8 @@ allowed-tools: Bash(git push:*), Bash(git rev-parse:*), Bash(gh workflow run:*),
 
 # deploy-staging — ship a branch to staging
 
-Staging is a full parallel stack on the prod server: its own Supabase project, its own
+Staging is a full parallel stack on the prod server: its own database (`sdr_staging`, in the
+same self-hosted PostgreSQL 17 cluster as `sdr_prod`, localhost only), its own
 gateway (`gateway-staging`, port 3002), served at `https://staging.neurobound.tech` (API at
 `https://api-staging.neurobound.tech`). It is HTTP-basic-auth gated (user `user`, password
 `neurobound123`). Prod (`neurobound.tech`) is never touched by this flow.
@@ -26,13 +27,15 @@ gateway (`gateway-staging`, port 3002), served at `https://staging.neurobound.te
    ```bash
    gh workflow run deploy-staging.yml -f branch="$(git rev-parse --abbrev-ref HEAD)"
    ```
-   The workflow auto-applies that branch's `supabase/migrations/*` to the staging DB, then
+   The workflow auto-applies that branch's `db/migrations/*` to the staging DB (on the server,
+   via `bun scripts/migrate.ts` reading `STAGING_DATABASE_URL` from `~/.seed-staging.env`), then
    rebuilds the frontend + gateway on the server and reloads `gateway-staging`.
 
    **Switching to a branch with divergent migrations?** Add `-f reset=true` to rebuild the
-   staging DB from scratch (drop schema objects, replay this branch's migrations, reseed from
-   prod). Incremental deploys share one linear migration history, so a reused/out-of-order
-   migration number from another branch otherwise errors or is silently skipped. `reset=true`
+   staging DB from scratch (drop schema public, replay this branch's migrations, reseed from
+   prod). Incremental deploys share one linear migration history, and `migrate.ts` checksums
+   every applied file — so an edited migration fails loudly and a reused number is skipped.
+   `reset=true`
    wipes staging data (including other consultants' test data), so use it deliberately:
    ```bash
    gh workflow run deploy-staging.yml -f branch="$(git rev-parse --abbrev-ref HEAD)" -f reset=true
@@ -67,6 +70,12 @@ ssh deploy@135.181.207.204 'bash ~/sdr_rp-staging/scripts/seed-staging-from-prod
   `branch` **input**, not the workflow definition.
 - AI features work on staging via a shared platform key in the staging gateway `.env`; no
   per-tenant keys are copied.
-- If the deploy's migration step fails with a connection error, the free-tier staging
-  Supabase project has auto-paused after inactivity — unpause it in the Supabase dashboard
-  and re-run.
+- If the deploy's migration step fails, read the error rather than re-running: `migrate.ts`
+  aborts the deploy *before* the build, so the previous release keeps serving. A checksum
+  mismatch means an already-applied migration file was edited — restore it and add a new one.
+- The staging DB is localhost-only on the app server, so migrations and SQL both run over SSH;
+  there is no dashboard and no hosted SQL editor:
+  ```bash
+  ssh deploy@135.181.207.204
+  set -a; source ~/.seed-staging.env; set +a; psql "$STAGING_DATABASE_URL"
+  ```

@@ -26,7 +26,8 @@
 | Latency data | superadmin → **Latency** tab; or `select * from latency_stats(<days>);` |
 | Browsers | Chrome + Safari at minimum (audio paths differ); test **speakers, not headphones**, for echo/barge-in |
 | Eval harness | `train-eval` skill (`.agents/skills/train-eval/`) — adopted as the official harness 2026-07-19 (B5 re-scoped; the in-repo `gateway/scripts/stress-test/` port was dropped) |
-| Prod note | code deploy ≠ migration; run `supabase db push` if a phase added schema |
+| Prod note | a deploy applies `db/migrations/*` itself (`scripts/migrate.ts`, before the build) — a failing migration aborts the deploy and the previous release keeps serving |
+| Direct SQL | no hosted SQL editor; `ssh deploy@135.181.207.204` then `set -a; source ~/.pg-prod.env; set +a; psql "$PROD_DATABASE_URL"` (staging: `~/.seed-staging.env` / `$STAGING_DATABASE_URL`) |
 
 ## Test-type glossary
 

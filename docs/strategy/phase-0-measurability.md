@@ -28,7 +28,7 @@ Postgres percentile function + a superadmin tab. No new tables, no external serv
 | `aiMs` | other AI events | each route handler | full AI-call time for non-voice features |
 
 Supporting pieces:
-- **SQL:** `supabase/migrations/0031_latency_stats.sql` → `latency_stats(days int)` returns
+- **SQL:** `latency_stats(days int)` (now folded into `db/migrations/0000_baseline.sql`) returns
   `event_type, ai_provider, metric, p50, p95, n` (percentiles computed in Postgres).
 - **Gateway:** `GET /admin/latency?days=N` in `gateway/src/routes/usage/index.ts`
   (preHandler `requireRole(SUPERADMIN)`; `days` validated 1–90, default 7).

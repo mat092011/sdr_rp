@@ -113,7 +113,7 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 - [ ] History window bounded; eval-harness shows no behavior regression.
 - [ ] **End-to-end voice-to-voice in the ~0.8–1.2 s band** (record vs baselines).
 - [ ] Concurrency validated against expected simultaneous-call volume (Cartesia tier + WS limits).
-- [ ] `lint` / `typecheck` / `build` green; `graphify update .`; prod migrations applied (`supabase db push`) if any schema changed.
+- [ ] `lint` / `typecheck` / `build` green; `graphify update .`; any schema change ships as a `db/migrations/` file (the deploy applies it).
 
 ## Work log
 

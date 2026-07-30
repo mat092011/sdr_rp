@@ -53,7 +53,7 @@ with `AI_TTS_PROVIDER=openai` the only intended visible change is the default vo
 | Adapters | `adapters/cartesia.adapter.ts` · `adapters/openai.adapter.ts` | Cartesia uses `options.voiceId`/`options.language`; OpenAI casts the widened `voice`. |
 | Config | `gateway/src/config.ts` | Pinned `AI_TTS_MODEL`; `AI_TTS_VOICE_FEMALE/MALE`; `AI_TTS_FALLBACK_PROVIDER`; layered `AI_CARTESIA_VOICE_ID_<GENDER>[_<LANG>]`. |
 | Route | `gateway/src/routes/ai/tts.ts` · `routes/ai/chat.ts` | `/ai/tts` zod += `language`/`gender`/optional `voice` + usage metadata; chat persona += `gender`. |
-| Creds/DB | `supabase/migrations/0044_cartesia_provider_credentials.sql` · `routes/tenants/index.ts` · `services/tenant.service.ts` | Widened CHECKs; `cartesia` in the keys enum + status. |
+| Creds/DB | `db/migrations/0004_cartesia_provider_credentials.sql` · `gateway/src/types/db.ts` · `routes/tenants/index.ts` · `services/tenant.service.ts` | Widened CHECKs; `cartesia` in the keys enum + status + the Kysely `AiCredentialProvider` union. |
 | Usage type | `gateway/src/types/index.ts` | `UsageEventMetadata` += `gender`, `fellBack`. |
 | Frontend | `types/index.ts` · `api/gateway.ts` · `train/*` (`TrainPage`, `useTtsQueue`, `useFillerAudio`, `useCallSession`, `SetupScreen`) · `admin/.../TenantAiKeysModal.tsx` · i18n `train.json` ×4 | `Gender`/`TtsVoice`; `tts`/`ttsFetch` `TtsParams`; gender selector + wiring; Cartesia key row. |
 | Script | `gateway/scripts/generate-fillers.ts` | Gender axis + `<lang>/<gender>/` output; active-engine voice. |
@@ -92,8 +92,11 @@ provider, not per-provider). Own row always beats the platform fallback.
    `AI_CARTESIA_VOICE_ID_<GENDER>[_<LANG>]` env UUIDs.
 2. **Regenerate the filler bank** per gender via `generate-fillers.ts` (gateway mode against a Cartesia
    gateway for HD fillers). Until then fillers are gracefully absent (calls just skip them).
-3. **Prod `supabase db push`** to apply `0044` — **until pushed, no per-tenant `cartesia` row can be stored in
-   prod** (the old CHECK rejects it); only the env platform key + fallback path works.
+3. **Apply `db/migrations/0004_cartesia_provider_credentials.sql`** (renumbered from `0044` after the
+   Postgres migration). Deploys now run it automatically — staging on `deploy-staging.yml`, prod on merge to
+   `main`. **Until it is applied, no per-tenant `cartesia` row can be stored** in that environment (the
+   baseline CHECK rejects it, surfacing as a `DB_ERROR` 500 from the Keys modal); only the env platform key +
+   fallback path works. As of 2026-07-30 it is applied in **neither** staging nor prod.
 4. **Smoke:** Cartesia call in de/ru/uk (confirm resolved voiceId + language in the request), and a forced
    Cartesia 401 → OpenAI fallback (`fellBack` in usage).
 

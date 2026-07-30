@@ -466,12 +466,6 @@ export const aiApi = {
       credentials: 'include',
     });
 
-    return res.blob();
-  },
-      signal,
-      credentials: 'include',
-    });
-
     if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');
     return res.blob();
   },
@@ -485,11 +479,6 @@ export const aiApi = {
       credentials: 'include',
     });
 
-    return res;
-  },
-      signal,
-      credentials: 'include',
-    });
     if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');
     return res;
   },
@@ -498,10 +487,9 @@ export const aiApi = {
   // A missing clip returns 404 → resolve to null so the caller degrades gracefully (opener → live path,
   // filler → skip) instead of throwing.
   opener: async (params: { language: string; gender: Gender }): Promise<Blob | null> => {
-    const token = await getToken();
     const qs = new URLSearchParams({ language: params.language, gender: params.gender });
     const res = await fetch(`${GATEWAY_URL}/ai/opener?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
     });
     if (res.status === 404) return null;
     if (!res.ok) throw new GatewayError(res.status, 'OPENER_ERROR', 'Opener fetch failed');
@@ -514,7 +502,6 @@ export const aiApi = {
     bucket: 'cold' | 'neutral' | 'warm';
     variant: number;
   }): Promise<Blob | null> => {
-    const token = await getToken();
     const qs = new URLSearchParams({
       language: params.language,
       gender: params.gender,
@@ -522,7 +509,7 @@ export const aiApi = {
       variant: String(params.variant),
     });
     const res = await fetch(`${GATEWAY_URL}/ai/filler?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
     });
     if (res.status === 404) return null;
     if (!res.ok) throw new GatewayError(res.status, 'FILLER_ERROR', 'Filler fetch failed');

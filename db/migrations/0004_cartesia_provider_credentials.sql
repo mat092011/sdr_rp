@@ -1,7 +1,11 @@
 -- Cartesia TTS (Phase B): allow a per-tenant `cartesia` credential row. Cartesia has no base_url of its
 -- own (endpoint/version live in gateway config), so it satisfies the same "base_url IS NULL" branch as
--- `openai`. Both CHECKs from 0034 must be widened, or a `cartesia` row is rejected by neither branch.
--- Prod is manual: run `supabase db push` after merge.
+-- `openai`. Both CHECKs created with the table in 0000_baseline.sql must be widened, or a `cartesia`
+-- row satisfies neither branch and is rejected.
+--
+-- Keep the provider set in sync with AiCredentialProvider in gateway/src/types/db.ts.
+-- Applied automatically: deploy.yml runs scripts/migrate.ts against prod before the build, and
+-- deploy-staging.yml does the same against sdr_staging. No manual push step.
 
 ALTER TABLE tenant_ai_provider_credentials
   DROP CONSTRAINT IF EXISTS tenant_ai_provider_credentials_provider_check;

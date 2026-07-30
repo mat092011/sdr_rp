@@ -127,7 +127,7 @@ The provider seam is ready; the deltas are small and enumerable:
 | Registry | `ai-api.service.ts` `adapters` map | Register `['cartesia', new CartesiaAdapter()]`. |
 | Config | `gateway/src/config.ts` | Widen `AI_TTS_PROVIDER` from `z.literal('openai')` to `z.enum(['openai','cartesia'])`; add `AI_CARTESIA_API_KEY`, `AI_CARTESIA_TTS_MODEL` (default `sonic-3.5`), `AI_CARTESIA_VERSION` (`2026-03-01`), `AI_CARTESIA_SAMPLE_RATE`, optional `AI_TTS_FALLBACK_PROVIDER`. |
 | Credentials | `services/ai/credentials.ts` | `envPlatformCredentials()` handles only openai/-compatible → add a `'cartesia'` branch (`AI_CARTESIA_API_KEY`, no `base_url`). **`invalidateProviderCredentials()` hardcodes the two keys** → add `:cartesia`. |
-| **DB constraint** | new migration | `tenant_ai_provider_credentials.provider` CHECK is `IN ('openai','openai-compatible')` **and** a second CHECK forces `base_url` semantics that a `cartesia` row satisfies **neither** branch of — it would be **rejected**. Migration must extend both: add `'cartesia'` to the provider set and `OR (provider='cartesia' AND base_url IS NULL)`. **Prod migration is manual** (`supabase db push`). |
+| **DB constraint** | new migration | `tenant_ai_provider_credentials.provider` CHECK is `IN ('openai','openai-compatible')` **and** a second CHECK forces `base_url` semantics that a `cartesia` row satisfies **neither** branch of — it would be **rejected**. Migration must extend both: add `'cartesia'` to the provider set and `OR (provider='cartesia' AND base_url IS NULL)`. Shipped as `db/migrations/0004_cartesia_provider_credentials.sql`; deploys apply it automatically. |
 | Admin Keys UI | `frontend/src/features/admin/components/TenantAiKeysModal.tsx` | Add a `cartesia` provider row. **Cartesia keys are platform-managed** (superadmin stores the platform-provisioned per-tenant Scale-account key here — see §10 Q1 / Phase E), *not* tenant-brought. The credential-resolution mechanism is reused ([[project_ai_keys_per_tenant]]); only who fills the row changes. |
 | Frontend playback | `useTtsQueue.ts` | **Phase A: unchanged** (MP3 → `MediaSource`). **Phase C:** add a Web-Audio PCM path for WS streaming (the sentence-queue logic stays). |
 
@@ -231,14 +231,14 @@ Each phase is independently shippable and reversible via the provider selector. 
 ### Phase B — Production hardening of the REST path  ◑  *(code done 2026-07-28 · live steps pending)*
 
 > **Progress 2026-07-28 (branch `research/cartesia-tts-migration`):** all code shipped — see
-> [handoff](cartesia-phase-b-handoff-2026-07-28.md). Per-tenant creds (migration `0044`), OpenAI fallback
+> [handoff](cartesia-phase-b-handoff-2026-07-28.md). Per-tenant creds (migration `0004`), OpenAI fallback
 > (`AI_TTS_FALLBACK_PROVIDER`), per-call de/ru/uk language, and the persona→voiceId resolver
-> (`services/ai/tts-voices.ts`) are in; typecheck/lint/tests/build green. **Still live:** `supabase db push`
-> of `0044`, the naturalness audition, and the de/ru/uk smoke. Telephony A3 (8 kHz μ-law) deferred to Phase C
+> (`services/ai/tts-voices.ts`) are in; typecheck/lint/tests/build green. **Still live:** applying `0004`
+> (next deploy does it), the naturalness audition, and the de/ru/uk smoke. Telephony A3 (8 kHz μ-law) deferred to Phase C
 > (breaks `MediaSource(audio/mpeg)`); `pl` is not a product language.
 
 - Per-tenant Cartesia credential (migration for the provider CHECK + `base_url` CHECK; admin Keys UI row;
-  `supabase db push` to prod).
+  applied to prod by the deploy).
 - **Fallback**: on Cartesia `AiProviderError`, fall back to OpenAI TTS for that request (normalized error, **no
   silent tenant-data cross-send** — same voice-neutral text only), behind `AI_TTS_FALLBACK_PROVIDER`.
 - Persona→voiceId map wired from the call persona when the request doesn't pin a voice (Task **A2**).

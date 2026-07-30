@@ -86,7 +86,8 @@ Full write-up: [test-reports/2026-07-27-phase3-latency-benchmark-report.md](test
   naturalness audition (≥4/5, no language regression) → decides go/no-go + the persona→voiceId map. Append a
   `test-reports/` entry.
 - **Phase B:** per-tenant Cartesia credential + DB migration (extend the `provider` CHECK **and** the
-  `base_url` CHECK to accept a `cartesia`/`base_url IS NULL` row; prod = manual `supabase db push`) + admin
+  `base_url` CHECK to accept a `cartesia`/`base_url IS NULL` row; since the Postgres migration this ships as
+  `db/migrations/0004_…` and the deploy applies it — the `supabase db push` noted here is obsolete) + admin
   Keys UI row; OpenAI fallback on Cartesia failure behind `AI_TTS_FALLBACK_PROVIDER`; persona→voiceId map;
   full de/ru/uk/pl per-call language wiring; optional telephony (8 kHz μ-law) profile.
 - **Phase B+:** widen the `voice` enum + additive `voiceId?: string` (`contracts.ts`, `/ai/tts` zod, frontend

@@ -183,13 +183,13 @@ access is available), to turn the "non-EN feels slower" impression into numbers 
 
 **Prereq:** the language-tagging commit (`feat(usage): tag Train STT + chat turns with call language`) must
 be deployed to the environment being measured. On prod, that means merged to `main` + deployed (tagging is
-code, not a migration — no `supabase db push` needed for this).
+code, not a migration — no schema change needed for this).
 
 **Step 1 — generate data.** In Train, run ~3 rep turns in each of `en`, `de`, `ru`, `uk` (any persona/gender;
 speak a normal-length sentence per turn). Transcription rows carry `sttMs`; `call_turn` rows carry
 `llmTtfbMs` / `llmTotalMs`; both now carry `language`.
 
-**Step 2 — query** (prod Supabase SQL editor). STT (`transcription` rows) and LLM (`call_turn` rows) split
+**Step 2 — query** (prod psql over SSH — see README § Database → Direct SQL access). STT (`transcription` rows) and LLM (`call_turn` rows) split
 out by language:
 
 ```sql

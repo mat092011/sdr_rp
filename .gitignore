@@ -10,6 +10,11 @@ coverage/
 .vite/
 *.tsbuildinfo
 
+# Supabase is retired (self-hosted Postgres + db/migrations is the source of truth).
+# The CLI still recreates supabase/.temp + .branches on any stray `supabase` invocation;
+# ignore the whole tree so those artifacts can never be committed again.
+supabase/
+
 # graphify
 graphify-out/
 .graphify_*
