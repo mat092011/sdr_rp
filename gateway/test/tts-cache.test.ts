@@ -4,13 +4,21 @@ import { createTtsCache, captureForCache, ttsCacheKey } from '../src/services/ai
 
 describe('ttsCacheKey', () => {
   test('varies on each component and distinguishes undefined instructions', () => {
-    const base = ttsCacheKey('hello', 'nova', 'warm tone', 'gpt-4o-mini-tts');
-    expect(ttsCacheKey('hello', 'nova', 'warm tone', 'gpt-4o-mini-tts')).toBe(base);
-    expect(ttsCacheKey('hello!', 'nova', 'warm tone', 'gpt-4o-mini-tts')).not.toBe(base);
-    expect(ttsCacheKey('hello', 'onyx', 'warm tone', 'gpt-4o-mini-tts')).not.toBe(base);
-    expect(ttsCacheKey('hello', 'nova', 'flat tone', 'gpt-4o-mini-tts')).not.toBe(base);
-    expect(ttsCacheKey('hello', 'nova', 'warm tone', 'tts-1')).not.toBe(base);
-    expect(ttsCacheKey('hello', 'nova', undefined, 'gpt-4o-mini-tts')).not.toBe(base);
+    const base = ttsCacheKey('hello', 'nova', 'warm tone', 'gpt-4o-mini-tts', 'openai', 'mp3');
+    expect(ttsCacheKey('hello', 'nova', 'warm tone', 'gpt-4o-mini-tts', 'openai', 'mp3')).toBe(base);
+    expect(ttsCacheKey('hello!', 'nova', 'warm tone', 'gpt-4o-mini-tts', 'openai', 'mp3')).not.toBe(base);
+    expect(ttsCacheKey('hello', 'onyx', 'warm tone', 'gpt-4o-mini-tts', 'openai', 'mp3')).not.toBe(base);
+    expect(ttsCacheKey('hello', 'nova', 'flat tone', 'gpt-4o-mini-tts', 'openai', 'mp3')).not.toBe(base);
+    expect(ttsCacheKey('hello', 'nova', 'warm tone', 'tts-1', 'openai', 'mp3')).not.toBe(base);
+    expect(ttsCacheKey('hello', 'nova', undefined, 'gpt-4o-mini-tts', 'openai', 'mp3')).not.toBe(base);
+  });
+
+  test('varies on provider and output format so engines never collide', () => {
+    const openai = ttsCacheKey('hello', 'nova', 'warm tone', 'sonic-3.5', 'openai', 'mp3');
+    // Same text/voice/instructions/model but a different provider must not share the cache entry.
+    expect(ttsCacheKey('hello', 'nova', 'warm tone', 'sonic-3.5', 'cartesia', 'mp3')).not.toBe(openai);
+    // Same everything but a different output format must not share the entry either.
+    expect(ttsCacheKey('hello', 'nova', 'warm tone', 'sonic-3.5', 'openai', 'pcm')).not.toBe(openai);
   });
 });
 

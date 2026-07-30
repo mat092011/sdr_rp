@@ -1,14 +1,17 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { CallType, Difficulty } from '../../../types';
+import type { CallType, Difficulty, Gender } from '../../../types';
 import type { CallConfig } from '../useCallSession';
+import { openerIdentity } from '../openers';
 import { Card } from '../../../components/ui';
 import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
 
 const ALL_CALL_TYPES: CallType[] = [
   'cold_call', 'discovery', 'demo', 'closing', 'negotiation',
 ];
+
+const GENDERS: Gender[] = ['female', 'male'];
 
 const DIFFICULTY_KEY: Record<Difficulty, 'warm' | 'realistic' | 'brutal'> = {
   1: 'warm',
@@ -31,9 +34,9 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   const [callType, setCallType] = useState<CallType>(initialCallType ?? 'cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty ?? 2);
   const [language, setLanguage] = useState('en');
-  const [personaName, setPersonaName] = useState(initialPersona?.name ?? '');
   const [personaTitle, setPersonaTitle] = useState(initialPersona?.title ?? '');
   const [personaCompany, setPersonaCompany] = useState(initialPersona?.company ?? '');
+  const [gender, setGender] = useState<Gender>('female');
 
   const handleStart = () => {
     // Defensive: state is already constrained by the pickers, but guard before sending upstream.
@@ -42,9 +45,11 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
     onStart({
       callType: safeCallType,
       persona: {
-        name: personaName || 'Alex Morgan',
+        // Name is fixed per (language × gender) so the pre-recorded opener pronounces it correctly.
+        name: openerIdentity(language, gender).name,
         title: personaTitle || 'VP of Sales',
         company: personaCompany || 'Prospect Corp',
+        gender,
       },
       language,
       difficulty: safeDifficulty,
@@ -184,14 +189,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
           <label className="block text-sm font-semibold text-content-primary mb-2">
             {t('setup.prospectDetails')} <span className="text-content-faint font-normal">{t('setup.optional')}</span>
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              type="text"
-              placeholder={t('setup.namePlaceholder')}
-              value={personaName}
-              onChange={(e) => setPersonaName(e.target.value)}
-              className={inputClass}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               type="text"
               placeholder={t('setup.titlePlaceholder')}
@@ -206,6 +204,29 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
               onChange={(e) => setPersonaCompany(e.target.value)}
               className={inputClass}
             />
+          </div>
+          {/* Gender — drives the prospect voice + the fixed name (each voice has a pre-recorded opener). */}
+          <div className="mt-3">
+            <span className="block text-xs font-medium text-content-muted mb-1.5">{t('setup.gender')}</span>
+            <div className="inline-grid grid-cols-2 gap-2">
+              {GENDERS.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGender(g)}
+                  className="py-2 px-5 rounded-lg text-sm font-medium transition-all"
+                  style={{
+                    background: gender === g ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
+                    border: gender === g
+                      ? '2px solid rgb(var(--accent-rgb) / 0.5)'
+                      : '2px solid rgb(var(--brand-rgb) / 0.15)',
+                    color: gender === g ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                  }}
+                >
+                  {openerIdentity(language, g).name} ({t(`setup.genders.${g}`)})
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

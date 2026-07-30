@@ -1,4 +1,4 @@
-export type AiProviderId = 'openai' | 'openai-compatible';
+export type AiProviderId = 'openai' | 'openai-compatible' | 'cartesia';
 export type AiCapability = 'text' | 'research' | 'transcription' | 'speech' | 'realtime';
 
 export interface AiMessage {
@@ -78,9 +78,20 @@ export interface AiTranscriptionResult {
   provider: AiProviderId;
 }
 
+// Legacy 6 voices kept for back-compat; Phase B+ adds the current gpt-4o-mini-tts set (ash, ballad,
+// coral, sage, verse) and the recommended-best pair `marin`/`cedar`. `voiceId` carries a provider-native
+// voice reference (Cartesia UUID) that has no place in the OpenAI enum.
+export type TtsVoice =
+  | 'alloy' | 'ash' | 'ballad' | 'coral' | 'echo' | 'fable' | 'onyx' | 'nova' | 'sage' | 'shimmer' | 'verse'
+  | 'marin' | 'cedar';
+
 export interface AiSpeechOptions {
   model: string;
-  voice: 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer';
+  voice: TtsVoice;
+  voiceId?: string;
+  // Per-call synthesis language (Phase B, de/ru/uk). OpenAI infers language from the text; Cartesia
+  // takes it explicitly. Undefined keeps the provider/adapter default.
+  language?: string;
   instructions?: string;
 }
 

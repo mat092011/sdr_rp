@@ -33,6 +33,8 @@ Reusable agent skills live in **`.agents/skills/<name>/SKILL.md`**.
 - A "No API key for provider" error for a tenant without keys is **expected**, not a bug.
 - Prompts live in the DB (`train_prompts`, `ai_prompts`); after editing, dump to git via
   `gateway/scripts/dump-prompts.ts`.
-- Migrations are the schema source of truth; **prod migrations are applied manually**
-  (`bunx supabase db push`) — a deploy does not run them.
+- Migrations are the schema source of truth (`db/migrations/*.sql`); **deploys apply them**
+  via `scripts/migrate.ts` before the build. Never edit an applied migration — the runner
+  checksums them and refuses. Widening a CHECK also means widening its union in
+  `gateway/src/types/db.ts`.
 - Branch off `main`; commit/push only when the user asks.

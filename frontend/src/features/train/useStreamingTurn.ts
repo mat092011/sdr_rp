@@ -9,6 +9,7 @@ import {
   hasSpeakableContent,
   splitIntoSentences,
 } from './streamParsing';
+import { openerIdentity } from './openers';
 
 type ChatStream = ReturnType<typeof aiApi.chatStream>;
 
@@ -33,7 +34,7 @@ export function useStreamingTurn(
   sessionRef: RefObject<CallSession>,
   mutations: SessionMutations,
   ttsQueue: TtsQueue,
-  getFillerUrl?: () => string | null,
+  getFillerUrl?: (warmth: number) => string | null,
 ) {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState('');
@@ -90,7 +91,9 @@ export function useStreamingTurn(
       // ~0.5 s of turn submit — it masks STT + LLM TTFB + TTS TTFB and is cancelled by the
       // first real sentence becoming ready (or the hard cap in useTtsQueue).
       if (opts?.useFiller) {
-        const fillerUrl = getFillerUrl?.();
+        // Filler tone reflects the prospect's current (pre-turn) warmth — the queue picks the matching
+        // bucket's clip. warmthScore is read live so the filler warms up as the relationship does.
+        const fillerUrl = getFillerUrl?.(sessionRef.current.warmthScore);
         if (fillerUrl) ttsQueue.seedFiller(fillerUrl);
       }
       mutations.setSessionError(null);
@@ -126,7 +129,7 @@ export function useStreamingTurn(
         mutations.setSessionError(err instanceof Error ? err.message : 'An error occurred');
       }
     },
-    [mutations, ttsQueue, consumeChatStream, getFillerUrl],
+    [sessionRef, mutations, ttsQueue, consumeChatStream, getFillerUrl],
   );
 
   const submitStreamingTurn = useCallback(
@@ -179,8 +182,17 @@ export function useStreamingTurn(
   // Streams the AI prospect's opener line (first turn) — mirrors submitStreamingTurn but
   // without a user message / transcription step (warmth 5, turnIndex 0, empty history).
   const streamOpener = useCallback(
-    (config: CallConfig) =>
-      runStream((signal) =>
+    (config: CallConfig) => {
+      // Prime the TTS voice from config before the opener enqueues: handleStart sets the persona and calls
+      // this in the same tick, so the queue's render-derived gender is still the pre-call default (female).
+      // Without this the first line of every male persona speaks in the female voice (B1).
+      ttsQueue.primeVoice({
+        language: config.language,
+        gender: config.persona.gender,
+        personality: config.persona.personality,
+        difficulty: config.difficulty,
+      });
+      return runStream((signal) =>
         Promise.resolve(
           aiApi.chatStream(
             {
@@ -198,9 +210,35 @@ export function useStreamingTurn(
             signal,
           ),
         ),
-      ),
-    [runStream],
+      );
+    },
+    [runStream, ttsQueue],
   );
 
-  return { submitStreamingTurn, streamOpener, isStreaming, streamingContent, abortCurrentTurn };
+  // Play the pre-recorded opener clip instead of generating it live: fixed native name, instant first line,
+  // and the voice matches the active engine (the gateway serves the right pack). Falls back to the live
+  // streamOpener when no clip exists (not generated yet) or the fetch fails — that path keeps the B1 fix.
+  const playPrerecordedOpener = useCallback(
+    async (config: CallConfig) => {
+      const gender = config.persona.gender ?? 'female';
+      let blob: Blob | null = null;
+      try {
+        blob = await aiApi.opener({ language: config.language, gender });
+      } catch {
+        blob = null;
+      }
+      if (!blob) return streamOpener(config);
+
+      ttsQueue.reset();
+      mutations.setSessionError(null);
+      // Seed the opener line into the transcript so the LLM's first real turn has consistent history
+      // (warmth stays 5, turnIndex → 1 — same as the live opener's done event).
+      mutations.appendProspectTurn(openerIdentity(config.language, gender).text, 0);
+      ttsQueue.enqueueClip(URL.createObjectURL(blob));
+      mutations.setActive();
+    },
+    [ttsQueue, mutations, streamOpener],
+  );
+
+  return { submitStreamingTurn, streamOpener, playPrerecordedOpener, isStreaming, streamingContent, abortCurrentTurn };
 }

@@ -153,6 +153,13 @@ export interface UsageEventMetadata {
   variantsRequested?: number;
   variantsOffered?: number;
   variantsDroppedDuplicate?: number;
+  // ─── Cartesia TTS (Phase B/B+) ───
+  gender?: string;
+  // The HD engine failed and the Standard engine served the request instead.
+  fellBack?: boolean;
+  // The HD engine has no voice for this persona at all (AI_CARTESIA_UNSUPPORTED_PERSONAS), so Standard
+  // served it by design. Deliberately distinct from `fellBack` so outage rates stay meaningful.
+  noHdVoice?: boolean;
 }
 
 export type EventType =

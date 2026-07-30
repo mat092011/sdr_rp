@@ -21,14 +21,53 @@ const configSchema = z.object({
   AI_TEXT_PROVIDER: z.enum(['openai', 'openai-compatible']).default('openai-compatible'),
   AI_RESEARCH_PROVIDER: z.literal('openai').default('openai'),
   AI_TRANSCRIPTION_PROVIDER: z.literal('openai').default('openai'),
-  AI_TTS_PROVIDER: z.literal('openai').default('openai'),
+  AI_TTS_PROVIDER: z.enum(['openai', 'cartesia']).default('openai'),
   AI_REALTIME_PROVIDER: z.literal('openai').default('openai'),
   AI_DEFAULT_TEXT_MODEL: z.string().default('gpt-5.6-luna'),
   AI_TRAIN_MODEL: z.string().default('gpt-5.6-luna'),
   AI_COACH_MODEL: z.string().default('gpt-5.6-luna'),
   AI_RESEARCH_MODEL: z.string().default('gpt-5.6-terra'),
   AI_TRANSCRIPTION_MODEL: z.string().default('gpt-4o-mini-transcribe'),
-  AI_TTS_MODEL: z.string().default('gpt-4o-mini-tts'),
+  // Pinned dated snapshot (Phase B+) so the Standard voice/quality is reproducible; `marin`/`cedar` are
+  // on this endpoint. Override with a bare `gpt-4o-mini-tts` to auto-track latest.
+  AI_TTS_MODEL: z.string().default('gpt-4o-mini-tts-2025-12-15'),
+  // Standard (OpenAI) gender voices — the fallback engine and the Standard-audio default (Phase B+). One
+  // female + one male, both on gpt-4o-mini-tts; a Standard fallback changes only quality, not the person.
+  AI_TTS_VOICE_FEMALE: z.string().default('marin'),
+  AI_TTS_VOICE_MALE: z.string().default('cedar'),
+  // On a Cartesia (or any primary-TTS) failure, re-synthesize the same voice-neutral text on this provider
+  // (Phase B — "more stable"). Default `openai`; a no-op when it already equals the active TTS provider.
+  AI_TTS_FALLBACK_PROVIDER: z.enum(['openai']).optional().default('openai'),
+  // Cartesia Sonic (Phase A REST /tts/bytes MP3 drop-in; Phase B per-call language + persona→voiceId map).
+  // All optional/defaulted so an OpenAI-only deployment is unaffected; only used when AI_TTS_PROVIDER=cartesia.
+  AI_CARTESIA_API_KEY: z.string().optional(),
+  AI_CARTESIA_BASE_URL: z.string().url().default('https://api.cartesia.ai'),
+  AI_CARTESIA_TTS_MODEL: z.string().default('sonic-3.5'),
+  AI_CARTESIA_VERSION: z.string().default('2026-03-01'),
+  // Persona→voiceId map (Phase B). Resolution precedence in tts-voices.ts:
+  //   AI_CARTESIA_VOICE_ID_<GENDER>_<LANG> → AI_CARTESIA_VOICE_ID_<GENDER> → AI_CARTESIA_VOICE_ID.
+  // UUIDs were chosen in the naturalness audition and are set in the deployed env (staging); the single
+  // AI_CARTESIA_VOICE_ID stays the global default.
+  AI_CARTESIA_VOICE_ID: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE_EN: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE_DE: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE_RU: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_FEMALE_UK: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE_EN: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE_DE: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE_RU: z.string().optional(),
+  AI_CARTESIA_VOICE_ID_MALE_UK: z.string().optional(),
+  // Personas the HD engine has no voice for at all, as `<gender>:<lang>` pairs (e.g. Cartesia ships no
+  // female ru/uk). These are routed straight to the Standard engine — a deliberate capability gap, so it
+  // must NOT look like a Cartesia outage in the logs or in `fellBack` usage metadata. Stated explicitly
+  // rather than inferred from a missing voiceId, because the global AI_CARTESIA_VOICE_ID would otherwise
+  // silently substitute a wrong-language/wrong-gender voice. Remove a pair once its voice exists.
+  AI_CARTESIA_UNSUPPORTED_PERSONAS: z.string().default(''),
+  AI_CARTESIA_SAMPLE_RATE: z.coerce.number().int().default(24000),
+  AI_CARTESIA_BIT_RATE: z.coerce.number().int().default(128000),
+  AI_CARTESIA_LANGUAGE: z.string().default('en'),
   AI_TTS_CACHE_TTL_MS: z.coerce.number().int().min(0).default(6 * 60 * 60 * 1000),
   AI_TTS_CACHE_MAX_BYTES: z.coerce.number().int().min(0).default(50 * 1024 * 1024),
   AI_CHAT_TTFB_BUDGET_MS: z.coerce.number().int().min(1000).default(5000),

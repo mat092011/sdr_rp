@@ -6,9 +6,17 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 
 const schema = z.object({
   text: z.string().min(1).max(4096),
-  voice: z.enum(['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer']).default('nova'),
+  // Optional named-voice override (OpenAI only). The concrete voice is otherwise resolved server-side
+  // from { gender, language } — Cartesia UUID or OpenAI marin/cedar (Phase B/B+).
+  voice: z.enum([
+    'alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'onyx', 'nova', 'sage', 'shimmer', 'verse', 'marin', 'cedar',
+  ]).optional(),
   personality: z.enum(['skeptical', 'friendly', 'busy', 'analytical', 'champion']).optional(),
   difficulty: z.number().int().min(1).max(3).optional(),
+  // Warmth level (0–10) drives tone for filler generation, in place of personality/difficulty.
+  warmth: z.number().min(0).max(10).optional(),
+  language: z.string().default('en'),
+  gender: z.enum(['female', 'male']).optional(),
 });
 
 export async function ttsRoutes(fastify: FastifyInstance) {
@@ -17,9 +25,13 @@ export async function ttsRoutes(fastify: FastifyInstance) {
     const { tenant, user } = request;
 
     const t0 = Date.now();
-    const result = await aiApi.synthesizeSpeech(tenant.id, body.text, body.voice, {
+    const result = await aiApi.synthesizeSpeech(tenant.id, body.text, {
       personality: body.personality,
       difficulty: body.difficulty,
+      warmth: body.warmth,
+      gender: body.gender,
+      language: body.language,
+      voice: body.voice,
     });
     const ttsTtfbMs = Date.now() - t0;
 
@@ -33,11 +45,16 @@ export async function ttsRoutes(fastify: FastifyInstance) {
       metadata: {
         charCount: body.text.length,
         voice: body.voice,
+        gender: body.gender,
+        language: body.language,
         ttsTtfbMs,
         model: result.model,
         personality: body.personality,
         difficulty: body.difficulty,
         cacheHit: result.cacheHit,
+        ...(body.warmth !== undefined ? { warmth: body.warmth } : {}),
+        ...('fellBack' in result && result.fellBack ? { fellBack: true } : {}),
+        ...('noHdVoice' in result && result.noHdVoice ? { noHdVoice: true } : {}),
       },
     });
 

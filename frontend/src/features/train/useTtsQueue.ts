@@ -1,7 +1,7 @@
 import { useRef, useState, useCallback } from 'react';
 import type { RefObject } from 'react';
 import { aiApi } from '../../api/gateway';
-import type { TtsVoice, Personality, Difficulty } from '../../types';
+import type { Gender, Personality, Difficulty } from '../../types';
 
 const MS_MIME = 'audio/mpeg';
 const canStream =
@@ -75,10 +75,15 @@ function pipeToMediaSource(
 
 export function useTtsQueue(
   audioRef: RefObject<HTMLAudioElement | null>,
-  voice: TtsVoice = 'nova',
-  personality?: Personality,
-  difficulty?: Difficulty,
+  // Voice is resolved server-side from { gender, language }; the client just forwards the persona.
+  opts: { language: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty },
 ) {
+  // Voice params are read at enqueue time from a ref, not the render closure: the opener enqueues in the
+  // same tick handleStart populates the persona, before React commits it, so a closure value would still be
+  // the pre-call default (gender undefined → female voice). primeVoice() lets the opener push the real
+  // persona in synchronously; the per-render assignment keeps the ref current for every later turn.
+  const voiceParamsRef = useRef(opts);
+  voiceParamsRef.current = opts;
   const slots = useRef<Slot[]>([]);
   const abortCtrls = useRef<AbortController[]>([]);
   const nextEnqueueIndex = useRef(0);
@@ -201,6 +206,7 @@ export function useTtsQueue(
   const enqueue = useCallback(
     (text: string) => {
       if (resetRequestedRef.current) return;
+      const { language, gender, personality, difficulty } = voiceParamsRef.current;
       const idx = nextEnqueueIndex.current++;
       slots.current[idx] = undefined;
       const ctrl = new AbortController();
@@ -209,7 +215,7 @@ export function useTtsQueue(
       void (async () => {
         try {
           if (canStream) {
-            const res = await aiApi.ttsFetch(text, voice, ctrl.signal, personality, difficulty);
+            const res = await aiApi.ttsFetch(text, { language, gender, personality, difficulty }, ctrl.signal);
             if (resetRequestedRef.current) return;
             if (!res.body) throw new Error('no body');
 
@@ -223,7 +229,7 @@ export function useTtsQueue(
             handoverFromFiller(idx);
             tryPlayOrdered();
           } else {
-            const blob = await aiApi.tts(text, voice, ctrl.signal, personality, difficulty);
+            const blob = await aiApi.tts(text, { language, gender, personality, difficulty }, ctrl.signal);
             if (resetRequestedRef.current) return;
             const url = URL.createObjectURL(blob);
             slots.current[idx] = { url, cleanup: () => URL.revokeObjectURL(url) };
@@ -237,7 +243,8 @@ export function useTtsQueue(
         }
       })();
     },
-    [voice, personality, difficulty, tryPlayOrdered, handoverFromFiller],
+    // language/gender/personality/difficulty are read live from voiceParamsRef, not closed over here.
+    [tryPlayOrdered, handoverFromFiller],
   );
 
   const reset = useCallback(() => {
@@ -267,5 +274,27 @@ export function useTtsQueue(
     resetRequestedRef.current = false;
   }, [audioRef, clearFillerState]);
 
-  return { enqueue, seedFiller, reset, isPlaying };
+  // Enqueue an already-resolved audio clip (e.g. a pre-recorded opener fetched as a Blob) into the ordered
+  // queue, so it plays through the same path as synthesized replies — isPlaying flips true (clearing the
+  // opener loader) and barge-in arms during playback. The object URL is one-shot; cleanup revokes it.
+  const enqueueClip = useCallback(
+    (url: string, cleanup: () => void = () => URL.revokeObjectURL(url)) => {
+      if (resetRequestedRef.current) return;
+      const idx = nextEnqueueIndex.current++;
+      slots.current[idx] = { url, cleanup };
+      tryPlayOrdered();
+    },
+    [tryPlayOrdered],
+  );
+
+  // Push the live persona voice context in synchronously — used by the opener, which enqueues before the
+  // session persona is committed to render state (see voiceParamsRef).
+  const primeVoice = useCallback(
+    (params: { language?: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty }) => {
+      voiceParamsRef.current = { ...voiceParamsRef.current, ...params };
+    },
+    [],
+  );
+
+  return { enqueue, enqueueClip, seedFiller, reset, isPlaying, primeVoice };
 }

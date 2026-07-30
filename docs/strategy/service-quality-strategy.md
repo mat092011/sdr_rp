@@ -16,6 +16,7 @@ testing & sign-off lives in the QA file. Implementation plans are built *from* t
 | [phase-1.5-realism-and-harness.md](phase-1.5-realism-and-harness.md) | Eval harness, model A/B, prompt-realism pack, TTS audition |
 | [phase-2-perceived-latency-and-resilience.md](phase-2-perceived-latency-and-resilience.md) | Filler utterances, AEC barge-in, resilience layer |
 | [phase-3-realtime-transport.md](phase-3-realtime-transport.md) | Cartesia + provider abstraction, WebSocket streaming STT/TTS, true barge-in |
+| [tts-strategy-rework-2026-07-16.md](tts-strategy-rework-2026-07-16.md) · [cartesia-migration-plan-2026-07-24.md](cartesia-migration-plan-2026-07-24.md) | TTS workstream reworks — re-baselined targets, and the **Cartesia migration** research + staged plan (builds out Phase-3 A1; answers "migrate TTS?" yes/staged, "migrate STT?" no) |
 | [testing-and-acceptance.md](testing-and-acceptance.md) | **Colleague-facing QA doc** — test suites, metric tracking, sign-off tables to fill in |
 | [test-reports/](test-reports/README.md) | One file per test run / evaluation / benchmark (e.g. stress-test, model-A/B, audition) |
 

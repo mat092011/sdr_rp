@@ -51,7 +51,9 @@ type GeneratedTextArray = ColumnType<string[], string[] | undefined, string[]>;
 export type UserLanguage = 'de' | 'en' | 'ru' | 'uk';
 export type CampaignOutcome = 'failed' | 'successful';
 export type ProblemReportCategory = 'ai_behavior' | 'language' | 'technical' | 'visual';
-export type AiCredentialProvider = 'openai' | 'openai-compatible';
+// Must stay in sync with the provider CHECK in db/migrations/0004_cartesia_provider_credentials.sql
+// and with AiProviderId in services/ai/contracts.ts.
+export type AiCredentialProvider = 'openai' | 'openai-compatible' | 'cartesia';
 export type RegistryStatus = 'archived' | 'draft' | 'reviewed';
 export type ProofSourceType = 'customer_approved' | 'public_source' | 'tenant_supplied';
 export type GenerationFeature = 'generate' | 'sequences';
