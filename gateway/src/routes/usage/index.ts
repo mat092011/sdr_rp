@@ -3,6 +3,11 @@ import { supabaseAdmin } from '../../lib/supabase.js';
 import { createAppError } from '../../types/index.js';
 import { ROLES } from '../../lib/roles.js';
 import { requireRole } from '../../plugins/guards.js';
+import {
+  summarizeQuality,
+  compareQuality,
+  type QualityEventRow,
+} from '../../services/quality-metrics.service.js';
 
 export async function usageRoutes(fastify: FastifyInstance) {
   // GET /usage/summary — tenant's own usage summary
@@ -109,6 +114,45 @@ export async function usageRoutes(fastify: FastifyInstance) {
 
     if (error) throw createAppError('DB_ERROR', error.message, 500);
     return reply.send(data);
+  });
+
+  /**
+   * GET /admin/generate-quality — super-admin: segmented generation quality.
+   *
+   * Reports admission, evidence, capability/proof fit and validator violations
+   * separately rather than as one pass rate: an aggregate mixing sendable cases
+   * with deliberately-suppressed ones hides both how good the copy is and
+   * whether suppression is working.
+   */
+  fastify.get('/admin/generate-quality', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const query = request.query as { days?: string; tenantId?: string };
+    const parsed = parseInt(query.days ?? '7', 10);
+    const days = Number.isNaN(parsed) ? 7 : Math.min(90, Math.max(1, parsed));
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+    let builder = supabaseAdmin
+      .from('usage_events')
+      .select('feature, created_at, metadata')
+      .in('feature', ['generate', 'sequences'])
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      // Bounded so one busy tenant cannot make this query unbounded; the cap is
+      // reported so a truncated window is never mistaken for a quiet one.
+      .limit(5000);
+
+    if (query.tenantId) builder = builder.eq('tenant_id', query.tenantId);
+
+    const { data, error } = await builder;
+    if (error) throw createAppError('DB_ERROR', error.message, 500);
+
+    const rows = (data ?? []) as QualityEventRow[];
+    return reply.send({
+      days,
+      rowCount: rows.length,
+      truncated: rows.length >= 5000,
+      summary: summarizeQuality(rows),
+      trend: compareQuality(rows),
+    });
   });
 
   // GET /admin/latency — super-admin: p50/p95 of AI-stage timings (Phase 0 metrics)

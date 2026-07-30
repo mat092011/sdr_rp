@@ -661,7 +661,45 @@ export const usageApi = {
 
   getLatency: (days = 7) =>
     gatewayFetch<{ days: number; rows: LatencyRow[] }>(`/admin/latency?days=${days}`),
+
+  getGenerateQuality: (days = 7) =>
+    gatewayFetch<GenerateQualityResponse>(`/admin/generate-quality?days=${days}`),
 };
+
+/** Counts keyed by segment value, e.g. { send: 12, wrong_owner: 3 }. */
+export type QualityCounts = Record<string, number>;
+
+export interface QualitySummary {
+  total: number;
+  suppressed: number;
+  failedValidation: number;
+  retried: number;
+  signalResolved: number;
+  byAdmissionStatus: QualityCounts;
+  byAdmissionReason: QualityCounts;
+  byEvidenceLevel: QualityCounts;
+  byOwnerFit: QualityCounts;
+  byCapabilityFit: QualityCounts;
+  byProofFit: QualityCounts;
+  byFeature: QualityCounts;
+  hardViolations: QualityCounts;
+  softViolations: QualityCounts;
+  gateSeen: boolean;
+}
+
+export interface GenerateQualityResponse {
+  days: number;
+  rowCount: number;
+  /** True when the row cap was hit, so the window is incomplete. */
+  truncated: boolean;
+  summary: QualitySummary;
+  trend: {
+    earlier: QualitySummary;
+    later: QualitySummary;
+    /** Positive means that violation is becoming more frequent. */
+    hardViolationDelta: QualityCounts;
+  };
+}
 
 // One percentile row from latency_stats(): a metric for an event_type × provider.
 export interface LatencyRow {

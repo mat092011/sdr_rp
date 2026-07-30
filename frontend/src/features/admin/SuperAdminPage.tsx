@@ -4,10 +4,11 @@ import { TenantsTab } from './components/TenantsTab';
 import { UsersTab } from './components/UsersTab';
 import { UsageTab } from './components/UsageTab';
 import { LatencyTab } from './components/LatencyTab';
+import { GenerateQualityTab } from './components/GenerateQualityTab';
 import { PromptsTab } from './components/PromptsTab';
 import { ProblemReportsTab } from './components/ProblemReportsTab';
 
-type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'latency' | 'prompts' | 'problemReports';
+type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'latency' | 'generateQuality' | 'prompts' | 'problemReports';
 
 export function SuperAdminPage() {
   const { t } = useTranslation('admin');
@@ -18,6 +19,7 @@ export function SuperAdminPage() {
     { id: 'users', label: t('superAdmin.tabs.users') },
     { id: 'usage', label: t('superAdmin.tabs.usage') },
     { id: 'latency', label: t('superAdmin.tabs.latency') },
+    { id: 'generateQuality', label: t('superAdmin.tabs.generateQuality') },
     { id: 'prompts', label: t('superAdmin.tabs.prompts') },
     { id: 'problemReports', label: t('superAdmin.tabs.problemReports') },
   ];
@@ -47,6 +49,7 @@ export function SuperAdminPage() {
       {activeTab === 'users' && <UsersTab />}
       {activeTab === 'usage' && <UsageTab />}
       {activeTab === 'latency' && <LatencyTab />}
+      {activeTab === 'generateQuality' && <GenerateQualityTab />}
       {activeTab === 'prompts' && <PromptsTab />}
       {activeTab === 'problemReports' && <ProblemReportsTab />}
     </div>

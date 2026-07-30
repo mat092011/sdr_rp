@@ -67,11 +67,16 @@
       "usage": "Nutzung",
       "latency": "Latenz",
       "prompts": "Prompts",
-      "problemReports": "Problemberichte"
+      "problemReports": "Problemberichte",
+      "generateQuality": "Generate-Qualität"
     },
     "latency": {
       "intro": "Serverseitiges Timing der KI-Stufen (p50/p95, in ms). Netzwerk, Mikrofonaufnahme und Audiowiedergabe werden nicht gemessen.",
-      "period": { "24h": "24h", "7d": "7T", "30d": "30T" },
+      "period": {
+        "24h": "24h",
+        "7d": "7T",
+        "30d": "30T"
+      },
       "columns": {
         "stage": "Stufe",
         "provider": "Anbieter",
@@ -111,6 +116,38 @@
         "invalidChars": "Prompt enthält ein ungültiges Steuerzeichen an Position {{position}}",
         "charCount": "{{count}} / {{max}}"
       }
+    }
+  },
+  "generateQuality": {
+    "intro": "Generierungsqualität nach Segment. Absichtlich ohne Gesamtwert: sendefähige und absichtlich unterdrückte Fälle zu mischen verbirgt sowohl die Textqualität als auch die Wirksamkeit der Unterdrückung.",
+    "error": "Qualitätsmetriken konnten nicht geladen werden.",
+    "none": "Keine — gut.",
+    "noData": "Keine Daten in diesem Zeitraum.",
+    "truncated": "Nur die letzten {{count}} Generierungen — der Zeitraum überschreitet das Zeilenlimit.",
+    "advisoryNote": "Das Admission-Gate ist in diesem Zeitraum nur beratend: Unterdrückungszahlen zeigen, was blockiert worden wäre.",
+    "failedValidation": "{{count}} Generierung(en) verstießen auch nach dem Reparaturversuch gegen eine harte Regel und wurden zurückgehalten.",
+    "trendHint": "Zweite Hälfte des Zeitraums im Vergleich zur ersten. Positiv bedeutet häufiger.",
+    "periods": {
+      "24h": "24 Std",
+      "7d": "7 Tage",
+      "30d": "30 Tage"
+    },
+    "stats": {
+      "total": "Generierungen",
+      "suppressed": "Unterdrückt",
+      "grounded": "Aus recherchiertem Signal",
+      "retried": "Reparatur nötig"
+    },
+    "sections": {
+      "admission": "Admission-Ergebnis",
+      "evidence": "Belegstärke",
+      "ownerFit": "Empfänger ist zuständig",
+      "capabilityFit": "Passung der Fähigkeit",
+      "proofFit": "Passung des Belegs",
+      "reason": "Admission-Grund",
+      "hardViolations": "Harte Verstöße (Text abgelehnt)",
+      "softViolations": "Weiche Verstöße (nur erfasst)",
+      "trend": "Verstoß-Trend"
     }
   }
 }
