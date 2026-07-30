@@ -149,5 +149,11 @@
       "softViolations": "Soft violations (recorded only)",
       "trend": "Violation trend"
     }
+  },
+  "aiPrompts": {
+    "notRead": "Not read by any route — editing this has no effect at runtime.",
+    "readBy": "Read by",
+    "placeholders": "Supplied placeholders:",
+    "unsupplied": "No route supplies {{tokens}} — it renders empty, deleting that part of the prompt."
   }
 }

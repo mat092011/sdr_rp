@@ -89,6 +89,49 @@ function AiPromptCard({
         </span>
       </div>
 
+      {/* Whether editing this prompt can actually change anything. A field that
+          looks live but is read by no route once cost days of debugging in the
+          wrong layer, so the state is stated rather than implied. */}
+      {prompt.usage && (
+        <div className="space-y-1">
+          {prompt.usage.routes.length === 0 ? (
+            <p
+              className="text-xs px-2 py-1 rounded"
+              style={{
+                background: 'rgb(var(--warn-rgb) / 0.1)',
+                border: '1px solid rgb(var(--warn-rgb) / 0.25)',
+                color: 'rgb(var(--warn-text))',
+              }}
+            >
+              {t('aiPrompts.notRead')}
+            </p>
+          ) : (
+            <p className="text-xs text-content-muted">
+              <span className="text-content-faint">{t('aiPrompts.readBy')} </span>
+              <span className="font-mono">{prompt.usage.routes.join(', ')}</span>
+            </p>
+          )}
+
+          {prompt.usage.placeholders.length > 0 && (
+            <p className="text-xs text-content-muted">
+              <span className="text-content-faint">{t('aiPrompts.placeholders')} </span>
+              <span className="font-mono">
+                {prompt.usage.placeholders.map((p) => `{{${p}}}`).join(' ')}
+              </span>
+            </p>
+          )}
+
+          {/* An unsupplied token silently deletes its section at render time. */}
+          {prompt.usage.unsuppliedPlaceholders.length > 0 && (
+            <p className="text-xs" style={{ color: 'rgb(var(--warn-text))' }}>
+              {t('aiPrompts.unsupplied', {
+                tokens: prompt.usage.unsuppliedPlaceholders.map((p) => `{{${p}}}`).join(' '),
+              })}
+            </p>
+          )}
+        </div>
+      )}
+
       {isEditing ? (
         <div className="space-y-3">
           <textarea

@@ -819,6 +819,17 @@ export type AiPromptRow = {
   category: string;
   description: string | null;
   updatedAt: string;
+  /**
+   * Runtime usage from the gateway's prompt registry. An empty `routes` means
+   * nothing reads this prompt, so editing it cannot change behaviour.
+   */
+  usage?: {
+    routes: string[];
+    placeholders: string[];
+    note?: string;
+    /** Tokens in the text that no route supplies; they render empty. */
+    unsuppliedPlaceholders: string[];
+  };
 };
 
 export const aiPromptsApi = {

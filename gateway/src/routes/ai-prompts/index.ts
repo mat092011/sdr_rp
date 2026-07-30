@@ -9,6 +9,7 @@ import {
   updateAiPrompt,
 } from '../../services/ai-prompts.service.js';
 import { MAX_AI_PROMPT, promptTextSchema } from '../../lib/prompt-validation.js';
+import { promptUsage, unsuppliedPlaceholders } from '../../services/prompt-registry.js';
 
 const promptKeySchema = z.enum(AI_PROMPT_KEYS);
 
@@ -23,7 +24,25 @@ export async function aiPromptRoutes(fastify: FastifyInstance) {
     { preHandler: [requireRole(ROLES.OWNER)] },
     async (_request, reply) => {
       const prompts = await listAiPrompts();
-      return reply.send(prompts);
+      // Attach runtime usage so the editor cannot present a field as live when no
+      // route reads it — the failure that sent a whole investigation into the
+      // wrong layer. Placeholders present in the text but supplied by nobody are
+      // flagged too: interpolate() renders them empty, silently deleting whatever
+      // section depended on them.
+      return reply.send(
+        prompts.map((prompt) => {
+          const usage = promptUsage(prompt.promptKey);
+          return {
+            ...prompt,
+            usage: {
+              routes: usage?.routes ?? [],
+              placeholders: usage?.placeholders ?? [],
+              note: usage?.note,
+              unsuppliedPlaceholders: unsuppliedPlaceholders(prompt.promptKey, prompt.promptText ?? ''),
+            },
+          };
+        }),
+      );
     },
   );
 

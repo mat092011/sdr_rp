@@ -149,5 +149,11 @@
       "softViolations": "Weiche Verstöße (nur erfasst)",
       "trend": "Verstoß-Trend"
     }
+  },
+  "aiPrompts": {
+    "notRead": "Von keiner Route gelesen — Änderungen haben zur Laufzeit keine Wirkung.",
+    "readBy": "Gelesen von",
+    "placeholders": "Bereitgestellte Platzhalter:",
+    "unsupplied": "Keine Route liefert {{tokens}} — wird leer gerendert und löscht diesen Prompt-Teil."
   }
 }
