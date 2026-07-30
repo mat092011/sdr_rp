@@ -8,6 +8,7 @@ import {
   compareQuality,
   type QualityEventRow,
 } from '../../services/quality-metrics.service.js';
+import { summarizeFeedback, type FeedbackRow } from '../../services/feedback.service.js';
 
 export async function usageRoutes(fastify: FastifyInstance) {
   // GET /usage/summary — tenant's own usage summary
@@ -146,12 +147,30 @@ export async function usageRoutes(fastify: FastifyInstance) {
     if (error) throw createAppError('DB_ERROR', error.message, 500);
 
     const rows = (data ?? []) as QualityEventRow[];
+
+    // Seller feedback is the only human judgement in the set; everything else
+    // above is the system assessing itself.
+    let feedbackBuilder = supabaseAdmin
+      .from('generation_feedback')
+      .select('action, edit_ratio, admission_status, evidence_level')
+      .gte('created_at', since)
+      .limit(5000);
+    if (query.tenantId) feedbackBuilder = feedbackBuilder.eq('tenant_id', query.tenantId);
+
+    const { data: feedbackData, error: feedbackError } = await feedbackBuilder;
+    // A missing feedback table (migration not yet applied) must not take the
+    // whole dashboard down — the pre-production metrics are still useful.
+    if (feedbackError) {
+      request.log.warn({ err: feedbackError }, 'generate-quality: feedback query failed');
+    }
+
     return reply.send({
       days,
       rowCount: rows.length,
       truncated: rows.length >= 5000,
       summary: summarizeQuality(rows),
       trend: compareQuality(rows),
+      feedback: summarizeFeedback((feedbackData ?? []) as FeedbackRow[]),
     });
   });
 

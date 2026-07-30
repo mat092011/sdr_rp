@@ -372,6 +372,28 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
+  /**
+   * Record what the seller did with generated copy. Fire-and-forget: the server
+   * records best-effort and a lost event must never disrupt the user.
+   */
+  generationFeedback: (data: {
+    feature: 'generate' | 'sequences';
+    action: 'accepted' | 'edited' | 'regenerated' | 'discarded' | 'copied' | 'sent';
+    campaignId?: string;
+    researchRunId?: string;
+    signalId?: string;
+    framework?: string;
+    admissionStatus?: string;
+    evidenceLevel?: string;
+    originalText?: string;
+    editedText?: string;
+    reason?: string;
+  }) =>
+    gatewayFetch<{ recorded: boolean; editRatio: number | null }>('/ai/generation-feedback', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
   research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string; language?: string; forceRefresh?: boolean }) =>
     gatewayFetch<{ data: ResearchResult; model: string | null; sources?: SignalSource[]; cached?: boolean; runId?: string }>('/ai/research', {
       method: 'POST',
@@ -687,6 +709,18 @@ export interface QualitySummary {
   gateSeen: boolean;
 }
 
+/** Seller behaviour — the only human judgement in the dataset. */
+export interface FeedbackSummary {
+  total: number;
+  byAction: QualityCounts;
+  acceptedUnchanged: number;
+  /** Mean across edited outputs only; null when nothing was edited. */
+  meanEditRatio: number | null;
+  byEvidenceLevel: Record<string, QualityCounts>;
+  /** Output the admission policy would have blocked, that sellers kept anyway. */
+  keptDespiteBlockingStatus: number;
+}
+
 export interface GenerateQualityResponse {
   days: number;
   rowCount: number;
@@ -699,6 +733,7 @@ export interface GenerateQualityResponse {
     /** Positive means that violation is becoming more frequent. */
     hardViolationDelta: QualityCounts;
   };
+  feedback: FeedbackSummary;
 }
 
 // One percentile row from latency_stats(): a metric for an event_type × provider.

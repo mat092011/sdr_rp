@@ -6,6 +6,7 @@ import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
 import { SequencePreview } from './SequencePreview';
 import { AdmissionPanel } from './AdmissionPanel';
+import { FeedbackBar } from './FeedbackBar';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
@@ -91,8 +92,13 @@ export function GeneratePage() {
     navigate(location.pathname, { replace: true });
   }, [location.pathname, navigate]);
 
+  // Which framework produced the current result, so feedback can be segmented by
+  // it. Held in a ref rather than state: it must not trigger a re-render.
+  const lastFrameworkRef = useRef<string | undefined>(undefined);
+
   const generateMutation = useMutation({
     mutationFn: async (data: ProspectFormData): Promise<GenerateResult> => {
+      lastFrameworkRef.current = data.option === 'sequence' ? undefined : data.option;
       // Reference the researched signal only while the user has left it as-is.
       // The gateway prefers the reference over the free text, so sending it
       // after an edit would silently discard what they typed.
@@ -230,6 +236,19 @@ export function GeneratePage() {
               )}
               {result.kind === 'sequence' && <SequencePreview sequence={result.sequence} />}
               {result.kind === 'single' && <EmailDraftPreview content={result.content} />}
+
+              {/* Only ask about output that exists — a suppressed request has
+                  nothing to accept or discard. */}
+              {result.kind !== 'suppressed' && (
+                <FeedbackBar
+                  feature={result.kind === 'sequence' ? 'sequences' : 'generate'}
+                  campaignId={campaignId}
+                  researchRunId={researchRef.current?.runId}
+                  signalId={researchRef.current?.signalId}
+                  framework={result.kind === 'single' ? lastFrameworkRef.current : undefined}
+                  admission={result.admission}
+                />
+              )}
             </>
           )}
         </div>

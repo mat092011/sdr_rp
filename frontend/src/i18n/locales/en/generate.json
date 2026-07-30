@@ -122,5 +122,18 @@
       "add_capability": "Add or review a capability that covers this work",
       "review_capabilities": "Review your product capabilities in Profile"
     }
+  },
+  "feedback": {
+    "question": "Did you use this?",
+    "used": "Used it",
+    "discarded": "Discarded it",
+    "reasonPrompt": "What was wrong with it? This is the most useful thing you can tell us.",
+    "reasonPlaceholder": "e.g. wrong problem for this role, made a claim we cannot back",
+    "submitReason": "Send",
+    "skipReason": "Skip",
+    "thanks": {
+      "accepted": "Noted — thanks.",
+      "discarded": "Noted — thanks."
+    }
   }
 }

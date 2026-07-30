@@ -122,5 +122,18 @@
       "add_capability": "Passende Fähigkeit hinzufügen oder prüfen",
       "review_capabilities": "Produktfähigkeiten im Profil prüfen"
     }
+  },
+  "feedback": {
+    "question": "Haben Sie das verwendet?",
+    "used": "Verwendet",
+    "discarded": "Verworfen",
+    "reasonPrompt": "Was war daran falsch? Das ist die nützlichste Rückmeldung.",
+    "reasonPlaceholder": "z. B. falsches Problem für diese Rolle, nicht belegbare Aussage",
+    "submitReason": "Senden",
+    "skipReason": "Überspringen",
+    "thanks": {
+      "accepted": "Notiert — danke.",
+      "discarded": "Notiert — danke."
+    }
   }
 }

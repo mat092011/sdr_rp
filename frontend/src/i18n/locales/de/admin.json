@@ -147,7 +147,15 @@
       "reason": "Admission-Grund",
       "hardViolations": "Harte Verstöße (Text abgelehnt)",
       "softViolations": "Weiche Verstöße (nur erfasst)",
-      "trend": "Verstoß-Trend"
+      "trend": "Verstoß-Trend",
+      "feedback": "Verkäufer-Feedback"
+    },
+    "feedback": {
+      "responses": "Rückmeldungen",
+      "usedAsIs": "Unverändert verwendet",
+      "meanEdit": "Mittlere Überarbeitung",
+      "keptDespiteBlock": "Trotz Blockierung genutzt",
+      "byAction": "Was Verkäufer taten"
     }
   },
   "aiPrompts": {

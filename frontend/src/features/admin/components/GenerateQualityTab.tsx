@@ -103,6 +103,44 @@ export function GenerateQualityTab() {
         </p>
       )}
 
+      {/* Seller behaviour, kept visually separate from the pre-production
+          metrics above: everything else is the system assessing itself. */}
+      {data.feedback.total > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-semibold text-content-primary mb-2">
+            {t('generateQuality.sections.feedback')}
+          </h3>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+            <Stat label={t('generateQuality.feedback.responses')} value={formatNumber(data.feedback.total)} />
+            <Stat
+              label={t('generateQuality.feedback.usedAsIs')}
+              value={`${formatNumber(data.feedback.acceptedUnchanged)} (${Math.round(
+                (data.feedback.acceptedUnchanged / data.feedback.total) * 100,
+              )}%)`}
+            />
+            <Stat
+              label={t('generateQuality.feedback.meanEdit')}
+              value={
+                data.feedback.meanEditRatio === null
+                  ? '—'
+                  : `${Math.round(data.feedback.meanEditRatio * 100)}%`
+              }
+            />
+            {/* The number that says the admission policy is over-suppressing. */}
+            <Stat
+              label={t('generateQuality.feedback.keptDespiteBlock')}
+              value={formatNumber(data.feedback.keptDespiteBlockingStatus)}
+              tone={data.feedback.keptDespiteBlockingStatus > 0 ? 'warn' : undefined}
+            />
+          </div>
+          <Breakdown
+            title={t('generateQuality.feedback.byAction')}
+            counts={data.feedback.byAction}
+            total={data.feedback.total}
+          />
+        </div>
+      )}
+
       <div className="grid md:grid-cols-2 gap-6">
         <Breakdown title={t('generateQuality.sections.admission')} counts={summary.byAdmissionStatus} total={summary.total} />
         <Breakdown title={t('generateQuality.sections.evidence')} counts={summary.byEvidenceLevel} total={summary.total} />

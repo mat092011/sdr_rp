@@ -147,7 +147,15 @@
       "reason": "Admission reason",
       "hardViolations": "Hard violations (copy rejected)",
       "softViolations": "Soft violations (recorded only)",
-      "trend": "Violation trend"
+      "trend": "Violation trend",
+      "feedback": "Seller feedback"
+    },
+    "feedback": {
+      "responses": "Responses",
+      "usedAsIs": "Used as written",
+      "meanEdit": "Mean rewrite",
+      "keptDespiteBlock": "Kept despite block",
+      "byAction": "What sellers did"
     }
   },
   "aiPrompts": {
