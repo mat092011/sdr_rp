@@ -177,6 +177,64 @@ Nothing from the spec's Definition of Done remains. Optional follow-ons:
 
 ---
 
+## 8b. OUTSTANDING: port to Kysely / Better Auth
+
+**This branch predates main's move off Supabase and does not build against it.** Do this before the
+PR can leave draft.
+
+Main changed the foundation in three commits: `9741e05` (PostgREST → Kysely), `8520d58` (Supabase
+Auth → Better Auth), `36e8350` (Supabase deleted; migrations moved to `db/migrations/` and **applied
+on deploy**). Main is ~45 commits ahead of our merge base.
+
+**Merging before the port would auto-apply migrations that target a database that no longer exists
+in this shape.** That is why the PR is a draft.
+
+### 1. Six merge conflicts — keep BOTH sides
+
+`CLAUDE.md`, `frontend/src/api/gateway.ts`, `GeneratePage.tsx`, `ProspectForm.tsx`,
+`gateway/src/routes/ai/generate-emails.ts`, `gateway/src/routes/ai/sequences.ts`.
+
+Main added `prospectEmail`, output-language selection and `emailLanguageInstruction` to exactly the
+generate paths this branch rewrote. Do not resolve by taking one side.
+
+### 2. Four files still call `supabaseAdmin`
+
+`services/capability.service.ts` (~10 queries), `services/feedback.service.ts`,
+`services/generation-evidence.service.ts` (`persistBrief`), and the `/admin/generate-quality` query
+in `routes/usage/index.ts`.
+
+**`routes/usage/index.ts` auto-merges without a conflict marker** — leaving `supabaseAdmin` in an
+otherwise-Kysely file. It fails at typecheck, not at merge. Assume there are more of that shape and
+let typecheck find them.
+
+Conversion is not mechanical (per main's CLAUDE.md §"Database Access"):
+- Kysely **throws** where Supabase returned `{ data, error }` → every `if (error) throw error`
+  becomes try/catch.
+- `.maybeSingle()` → `executeTakeFirst()` **plus an explicit null check**.
+- `numeric` returns a **string**. `proof_units.metric_value` and `generation_feedback.edit_ratio` are
+  both numeric — `Number()` coercion is already present in `mapProof` and `summarizeFeedback`, but
+  confirm rather than assume.
+- `json<T>(value)` is **mandatory for jsonb writes** (a raw JS array silently becomes `{}`). Verify
+  whether the new tables use jsonb at all — they appear to use `text[]`/`uuid[]`, which pg handles
+  natively, but check.
+
+### 3. Migrations: relocate, renumber, strip RLS
+
+`supabase/migrations/0052`–`0057` → `db/migrations/`, renumbered (main is at `0003`).
+
+**Delete every `ENABLE ROW LEVEL SECURITY` and `CREATE POLICY`.** Main's baseline has zero RLS by
+design: the database is localhost-only with a single role, so isolation is entirely the gateway's
+job. Then re-verify that every read of the four new tables carries an explicit
+`.where('tenant_id', '=', tenantId)` — there is no database backstop, and a missing predicate is a
+cross-tenant leak rather than a slow query.
+
+### 4. Declare the new tables in `gateway/src/types/db.ts`
+
+`tenant_capabilities`, `proof_units`, `generation_feedback`, `message_briefs`. Kysely will not
+compile a query against an undeclared table.
+
+---
+
 ## 9. Deployment
 
 - **Migrations are not applied by deploy.** `bunx supabase db push` after merging.
