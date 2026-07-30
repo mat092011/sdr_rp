@@ -258,11 +258,35 @@ Two gaps that harness cannot close:
 - **Deploys now apply migrations.** `deploy.yml` runs `bun scripts/migrate.ts` on the server before
   the build, so a failing migration aborts the deploy with the previous release still serving.
   Never edit an already-applied migration — the runner checksums them.
-- The Supabase-era staging block (divergent migration `0044`, `-f reset=true` wiping other
-  consultants' data) no longer applies: staging is a plain Postgres database driven by the same
-  checksum-guarded runner.
 - `gh` is not installed locally; staging deploys go via the GitHub REST `workflow_dispatch` API using
   the git keychain credential.
+
+### Staging is still blocked — the collision survived the Supabase removal
+
+An earlier revision of this doc claimed the Supabase-era staging block (divergent migration `0044`,
+`reset=true` wiping other consultants' data) no longer applied. **That was wrong.** The mechanism
+changed — Supabase's "remote history must be a subset" check became `scripts/migrate.ts`'s checksum
+guard — but the failure class is identical.
+
+A deploy of this branch on 2026-07-30 (run `30573773960`) failed at the migration step:
+
+```
+[db:migrate] Applied migration file is missing: 0004_cartesia_provider_credentials.sql
+```
+
+Staging was last deployed from `research/cartesia-tts-migration`, which applied its own `0004`.
+This branch's `0004` is `0004_sequences_prompt_cleanup.sql`. The runner refuses when an *applied*
+migration has no file in the checked-out tree, so **renumbering this branch does not fix it** — any
+branch that lacks cartesia's `0004` fails the same way.
+
+Nothing was mutated: the failure precedes the migration write, the build and the pm2 reload, so
+staging kept serving the cartesia branch.
+
+The only in-workflow fix is `reset=true`, which drops schema objects and reseeds from prod —
+**destroying the cartesia branch's staging data and anyone else's**. As of 2026-07-30 this is
+deliberately not done; the cartesia branch owner has to be consulted first. Two branches now both
+claim `0004` in the new numbering, so this recurs until the numbering is coordinated or staging is
+reset once both branches are represented.
 
 ---
 
