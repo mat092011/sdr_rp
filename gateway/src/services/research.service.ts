@@ -1,4 +1,5 @@
-import { supabaseAdmin } from '../lib/supabase.js';
+import { sql } from 'kysely';
+import { getDb, json } from '../lib/db.js';
 
 export interface ResearchSource {
   title: string;
@@ -48,7 +49,8 @@ function mapRow(row: Record<string, unknown>): ResearchRun {
     campaignId: (row.campaign_id as string | null) ?? null,
     model: (row.model as string | null) ?? null,
     asOf: (row.as_of as string | null) ?? null,
-    createdAt: row.created_at as string,
+    createdAt:
+      row.created_at instanceof Date ? row.created_at.toISOString() : (row.created_at as string),
   };
 }
 
@@ -68,9 +70,9 @@ export async function saveResearchRun(
     asOf: string | null;
   },
 ): Promise<ResearchRun> {
-  const { data, error } = await supabaseAdmin
-    .from('research_runs')
-    .insert({
+  const row = await getDb()
+    .insertInto('research_runs')
+    .values({
       tenant_id: tenantId,
       user_id: userId,
       target_company: payload.targetCompany,
@@ -78,17 +80,16 @@ export async function saveResearchRun(
       prospect_name: payload.prospectName,
       overview: payload.overview,
       outreach_angle: payload.outreachAngle,
-      signals: payload.signals,
-      sources: payload.sources,
+      signals: json(payload.signals),
+      sources: json(payload.sources),
       campaign_id: payload.campaignId,
       model: payload.model,
       as_of: payload.asOf,
     })
-    .select('*')
-    .single();
+    .returningAll()
+    .executeTakeFirstOrThrow();
 
-  if (error) throw error;
-  return mapRow(data as Record<string, unknown>);
+  return mapRow(row as unknown as Record<string, unknown>);
 }
 
 export async function listResearchRuns(
@@ -98,21 +99,30 @@ export async function listResearchRuns(
 ): Promise<{ data: ResearchRun[]; total: number; page: number; limit: number }> {
   const page = Math.max(1, options.page ?? 1);
   const limit = Math.min(100, Math.max(1, options.limit ?? 20));
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
+  const offset = (page - 1) * limit;
+  const db = getDb();
 
-  const { data, error, count } = await supabaseAdmin
-    .from('research_runs')
-    .select('*', { count: 'exact' })
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .range(from, to);
+  const [rows, totalRow] = await Promise.all([
+    db
+      .selectFrom('research_runs')
+      .selectAll()
+      .where('tenant_id', '=', tenantId)
+      .where('user_id', '=', userId)
+      .orderBy('created_at', 'desc')
+      .limit(limit)
+      .offset(offset)
+      .execute(),
+    db
+      .selectFrom('research_runs')
+      .select((eb) => eb.fn.countAll().as('count'))
+      .where('tenant_id', '=', tenantId)
+      .where('user_id', '=', userId)
+      .executeTakeFirstOrThrow(),
+  ]);
 
-  if (error) throw error;
   return {
-    data: (data ?? []).map((r) => mapRow(r as Record<string, unknown>)),
-    total: count ?? 0,
+    data: rows.map((r) => mapRow(r as unknown as Record<string, unknown>)),
+    total: Number(totalRow.count),
     page,
     limit,
   };
@@ -140,21 +150,18 @@ export async function listResearchGroups(
   const page = Math.max(1, options.page ?? 1);
   const limit = Math.min(100, Math.max(1, options.limit ?? 20));
 
-  const { data, error } = await supabaseAdmin.rpc('list_research_groups', {
-    p_tenant_id: tenantId,
-    p_user_id: userId,
-    p_limit: limit,
-    p_offset: (page - 1) * limit,
-  });
-
-  if (error) throw error;
-
-  const rows = (data ?? []) as {
+  const result = await sql<{
     company: string;
     run_count: number;
     latest: Record<string, unknown>;
     total_groups: number;
-  }[];
+  }>`
+    SELECT * FROM public.list_research_groups(
+      ${tenantId}::uuid, ${userId}::uuid, ${limit}::int, ${(page - 1) * limit}::int
+    )
+  `.execute(getDb());
+
+  const rows = result.rows;
 
   const groups: ResearchRunGroup[] = rows.map((r) => ({
     company: r.company,
@@ -170,27 +177,26 @@ export async function getResearchRun(
   tenantId: string,
   userId: string,
 ): Promise<ResearchRun | null> {
-  const { data, error } = await supabaseAdmin
-    .from('research_runs')
-    .select('*')
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId)
-    .single();
+  const row = await getDb()
+    .selectFrom('research_runs')
+    .selectAll()
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .executeTakeFirst()
+    .catch(() => undefined);
 
-  if (error || !data) return null;
-  return mapRow(data as Record<string, unknown>);
+  if (!row) return null;
+  return mapRow(row as unknown as Record<string, unknown>);
 }
 
 export async function deleteResearchRun(id: string, tenantId: string, userId: string): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('research_runs')
-    .delete()
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId);
-
-  if (error) throw error;
+  await getDb()
+    .deleteFrom('research_runs')
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .execute();
 }
 
 /** Escape LIKE/ILIKE wildcards so a company name is matched literally. */
@@ -212,22 +218,26 @@ export async function getRecentResearchForCompany(
   campaignId: string | null,
   withinDays: number,
 ): Promise<ResearchRun | null> {
-  const since = new Date(Date.now() - withinDays * 24 * 60 * 60 * 1000).toISOString();
-  let query = supabaseAdmin
-    .from('research_runs')
-    .select('*')
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId)
-    .ilike('target_company', escapeLike(company))
-    .gte('created_at', since);
+  const since = new Date(Date.now() - withinDays * 24 * 60 * 60 * 1000);
 
-  query = campaignId ? query.eq('campaign_id', campaignId) : query.is('campaign_id', null);
+  let query = getDb()
+    .selectFrom('research_runs')
+    .selectAll()
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .where('target_company', 'ilike', escapeLike(company))
+    .where('created_at', '>=', since);
 
-  const { data, error } = await query
-    .order('created_at', { ascending: false })
+  query = campaignId
+    ? query.where('campaign_id', '=', campaignId)
+    : query.where('campaign_id', 'is', null);
+
+  const row = await query
+    .orderBy('created_at', 'desc')
     .limit(1)
-    .maybeSingle();
+    .executeTakeFirst()
+    .catch(() => undefined);
 
-  if (error || !data) return null;
-  return mapRow(data as Record<string, unknown>);
+  if (!row) return null;
+  return mapRow(row as unknown as Record<string, unknown>);
 }

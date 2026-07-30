@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '../../lib/supabase';
+import { authClient } from '../../lib/authClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { LoginTabs } from './components/LoginTabs';
 import { PasswordForm } from './components/PasswordForm';
@@ -39,8 +39,8 @@ export function LoginPage() {
     setError(null);
     setIsLoading(true);
     try {
-      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-      if (authError) { setError(authError.message); return; }
+      const { error: authError } = await authClient.signIn.email({ email, password });
+      if (authError) { setError(authError.message ?? t('login.errors.unexpected')); return; }
     } catch {
       setError(t('login.errors.unexpected'));
     } finally {
@@ -53,10 +53,11 @@ export function LoginPage() {
     setError(null);
     setIsLoading(true);
     try {
-      const { error: authError } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error: authError } = await authClient.requestPasswordReset({
+        email,
         redirectTo: `${window.location.origin}/reset-password`,
       });
-      if (authError) { setError(authError.message); return; }
+      if (authError) { setError(authError.message ?? t('login.errors.unexpected')); return; }
       setResetSent(true);
     } catch {
       setError(t('login.errors.unexpected'));
@@ -70,11 +71,11 @@ export function LoginPage() {
     setError(null);
     setIsLoading(true);
     try {
-      const { error: authError } = await supabase.auth.signInWithOtp({
+      const { error: authError } = await authClient.signIn.magicLink({
         email,
-        options: { emailRedirectTo: `${window.location.origin}/` },
+        callbackURL: `${window.location.origin}/dashboard`,
       });
-      if (authError) { setError(authError.message); return; }
+      if (authError) { setError(authError.message ?? t('login.errors.unexpected')); return; }
       setMagicSent(true);
     } catch {
       setError(t('login.errors.unexpected'));

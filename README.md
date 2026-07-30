@@ -8,7 +8,7 @@ Multi-tenant B2B sales enablement: cold email generation, prospect research, cal
 
 - **Production**: https://neurobound.tech
 - **Gateway API**: https://api.neurobound.tech
-- **Supabase project**: `lxpjkfjufpybvdixcwrg` (West EU, Ireland)
+- **Database**: self-hosted PostgreSQL 17 on the app server (`sdr_prod`, localhost only)
 - **Repo**: https://github.com/mat092011/sdr_rp
 
 ### Outreach handoff
@@ -25,8 +25,7 @@ does not receive Outreach credentials or send the emails itself.
 
 ### Prerequisites
 - Bun >= 1.2
-- Supabase CLI (`scoop install supabase`)
-- Docker (for local Supabase)
+- Docker (runs the local PostgreSQL 17 from `compose.yml`)
 
 ### Setup
 ```bash
@@ -37,18 +36,16 @@ cd sdr_rp
 # Install workspaces
 bun install
 
-# Copy env templates
-cp gateway/.env.example gateway/.env
-cp frontend/.env.example frontend/.env
-# Fill in values (local Supabase URL is http://127.0.0.1:54321)
-
-# Start local Supabase + reset DB
-bun run supabase:start
-bun run supabase:reset
-
-# Run gateway + frontend together
+# Copy env templates, start Postgres, apply migrations + seed, run both apps
 bun run init-setup-launch
+
+# Then create a login for yourself (reads .env.local)
+bun run local:admin
 ```
+
+`init-setup-launch` copies `gateway/.env.example` → `gateway/.env` (whose `DATABASE_URL`
+already points at the compose database) and the frontend equivalent, brings up the
+`postgres` service, resets the schema, and starts gateway + frontend together.
 
 ### Day-to-day
 ```bash
@@ -57,19 +54,17 @@ bun run dev:frontend       # frontend on :5173, vite
 bun run lint
 bun run typecheck
 bun run build
-bun run supabase:status
-bun run supabase:reset     # wipe + reapply migrations + seed
+bun run db:up              # start the local Postgres container
+bun run db:migrate         # apply pending migrations
+bun run db:reset           # drop schema public + replay all migrations + seed
 bun run local:admin        # create/reset the local super-admin from .env.local
 ```
 
-### Local quirks after `supabase db reset`
+`db:reset` refuses to run against anything but `localhost`/`127.0.0.1`, and against
+`NODE_ENV=production`, so it cannot be pointed at a deployed database by accident.
 
-- **`service_role` may lack DML grants on `public` tables** after a reset, which surfaces as
-  gateway "permission denied" errors on inserts. Fix via psql until a grants migration exists:
-  ```sql
-  GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
-  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
-  ```
+### Local quirks
+
 - **AI env-key fallback needs an opt-in per tenant.** The gateway resolves tenant-stored AI keys
   first and only falls back to the platform key / `AI_*` env keys when the tenant's
   `settings.features.usePlatformAiKey` is `true`. A fresh local tenant without that flag gets the
@@ -93,7 +88,8 @@ bun run local:admin        # create/reset the local super-admin from .env.local
 | Reverse proxy | Caddy 2 (auto Let's Encrypt SSL) |
 | Process manager | PM2 (gateway daemon, boot-persistent) |
 | App user | `deploy` (sudo, passwordless) |
-| Database | Supabase Cloud (managed) |
+| Database | Self-hosted PostgreSQL 17 (`sdr_prod` + `sdr_staging` in one cluster, localhost only) |
+| Auth / email | Better Auth (session cookies) + Resend |
 
 ### DNS records (on Vercel)
 
@@ -177,7 +173,13 @@ api.neurobound.tech {
 
 ## Auto-deploy (GitHub Actions)
 
-Push to `main` → `.github/workflows/deploy.yml` runs → SSH to server → pull, install, build, restart.
+Push to `main` → `.github/workflows/deploy.yml` runs → SSH to server → pull, install,
+**apply migrations**, build, restart.
+
+Migrations run on the server (`bun scripts/migrate.ts`, reading `PROD_DATABASE_URL` from
+`~/.pg-prod.env`) because the database listens on localhost only — no DB credential lives in
+GitHub. They run *before* the build, so a failing migration aborts the deploy with the
+previous release still serving.
 
 > **First Bun cutover:** `pm2 restart` keeps the existing interpreter. On the first deploy after this migration, connect by SSH and run `pm2 delete gateway && pm2 start gateway/ecosystem.config.cjs && pm2 save` once.
 
@@ -221,7 +223,7 @@ pm2 startOrReload gateway/ecosystem.config.cjs --update-env
 
 A parallel stack on the **same server** lets consultants test branches — including all AI
 features — before merging to `main`. Prod is never touched: separate checkout, separate PM2
-app, separate Supabase project, additive-only Caddy blocks.
+app, separate database, additive-only Caddy blocks.
 
 | | Production | Staging |
 |---|---|---|
@@ -229,7 +231,8 @@ app, separate Supabase project, additive-only Caddy blocks.
 | API URL | `https://api.neurobound.tech` | `https://api-staging.neurobound.tech` |
 | Server checkout | `/home/deploy/sdr_rp` | `/home/deploy/sdr_rp-staging` |
 | PM2 app | `gateway` (:3001) | `gateway-staging` (:3002) |
-| Supabase project | `lxpjkfjufpybvdixcwrg` | separate free-tier project |
+| Database | `sdr_prod` | `sdr_staging` (same cluster, separate role) |
+| Session cookie prefix | `nb` | `nb-staging` (must differ — both are scoped to `.neurobound.tech`) |
 | Deploy trigger | push to `main` | `gh workflow run deploy-staging.yml -f branch=<branch>` |
 
 ### Deploying a branch to staging
@@ -240,33 +243,30 @@ gh workflow run deploy-staging.yml -f branch=<branch>
 ```
 
 The `deploy-staging.yml` workflow SSHes to the server, checks out the requested branch into
-`~/sdr_rp-staging`, `bun install`, applies **that branch's** `supabase/migrations/*` to the
-staging DB (`supabase db push`, reading `STAGING_DB_URL` from `~/.seed-staging.env`), then
+`~/sdr_rp-staging`, `bun install`, applies **that branch's** `db/migrations/*` to the staging
+DB (`bun scripts/migrate.ts`, reading `STAGING_DATABASE_URL` from `~/.seed-staging.env`), then
 `bun run build` and reloads `gateway-staging`. Migrations run on the server rather than the
-runner because the staging DB is reachable only over IPv6 (GitHub runners have none), which
-also means no DB URL lives in GitHub secrets. Claude Code users can just say "deploy to
-staging" (see the `deploy-staging` skill).
+runner because the database listens on localhost only, which also means no DB URL lives in
+GitHub secrets. Claude Code users can just say "deploy to staging" (see the `deploy-staging`
+skill).
 
 ### Divergent migrations across branches (`reset=true`)
 
 Staging is one shared database with one linear migration history, but feature branches don't
-share history. Incremental `db push` from branch B works only if B contains every migration
-already applied to staging. If B is missing a migration another branch applied, push errors
-(remote version not found locally); if B reuses an already-applied migration number with
-different content, that migration is **silently skipped**. So when moving staging between
-branches whose migrations diverge, deploy with reset:
+share history. `scripts/migrate.ts` records a sha256 per applied file, so a branch that reuses
+an already-applied migration number with different content fails loudly with a checksum
+mismatch rather than silently skipping it. When moving staging between branches whose
+migrations diverge, deploy with reset:
 
 ```bash
 gh workflow run deploy-staging.yml -f branch=<branch> -f reset=true
 ```
 
-`reset=true` runs `scripts/reset-staging-db.sh` on the server: it drops every object inside
-the `public` schema (keeping the schema itself so Supabase's default grants survive), clears
-the migration history, replays the branch's migrations from scratch, and reseeds from prod.
-This wipes all staging data (including other consultants' test data), so use it deliberately.
-The `custom_access_token_hook` function is recreated with the same name, so the dashboard
-auth-hook toggle stays valid. Day-to-day, keep incremental deploys and only finalise migration
-numbers when a branch merges to `main`.
+`reset=true` runs `scripts/reset-staging-db.sh` on the server: `migrate.ts --reset` drops and
+recreates schema `public` (taking the migration history with it), replays the branch's
+migrations from scratch, and reseeds from prod. This wipes all staging data (including other
+consultants' test data), so use it deliberately. Day-to-day, keep incremental deploys and only
+finalise migration numbers when a branch merges to `main`.
 
 ### Seeding staging data from prod
 
@@ -276,13 +276,14 @@ Data is copied on demand, not automatically:
 ssh deploy@135.181.207.204 'bash ~/sdr_rp-staging/scripts/seed-staging-from-prod.sh'
 ```
 
-Copies `auth.users` + `auth.identities` (so prod logins work on staging) and all `public.*`
+Copies `auth_user` + `auth_account` (so prod logins work on staging) and all other `public.*`
 data **except** AI credential tables (`tenant_ai_provider_credentials`, `tenant_ai_keys` — the
 staging gateway has its own `ENCRYPTION_KEY`, so prod ciphertext can't be decrypted) and usage
-logs. Every tenant is then flipped to `usePlatformAiKey = true` so AI runs on the shared
-platform key in the staging gateway `.env`. The script reads `PROD_DB_URL` / `STAGING_DB_URL`
-(both **session-pooler** strings, port 5432) from `~/.seed-staging.env` and refuses to run if
-the target looks like prod.
+logs. Sessions and verification tokens are deliberately not copied: they are signed with each
+environment's own `BETTER_AUTH_SECRET`. Every tenant is then flipped to
+`usePlatformAiKey = true` so AI runs on the shared platform key in the staging gateway `.env`.
+The script reads `PROD_DATABASE_URL` / `STAGING_DATABASE_URL` from `~/.seed-staging.env` and
+refuses to run if the target looks like prod.
 
 ### Staging Caddy blocks (`/etc/caddy/Caddyfile`)
 
@@ -305,34 +306,33 @@ api-staging.neurobound.tech {
 ```
 
 Generate the hash with `caddy hash-password --plaintext 'neurobound123'`. Basic auth gates the
-frontend only; the API host is separate so gateway calls (which carry a Supabase JWT) are
+frontend only; the API host is separate so gateway calls (which carry the session cookie) are
 unaffected.
 
 ### One-time staging setup checklist
 
-1. **Supabase**: create a free-tier project; grab the ref, DB password, `sb_publishable_…` /
-   `sb_secret_…` keys, and the **session-pooler** connection string (port 5432).
-2. In the Supabase dashboard → Authentication → Hooks, enable **Customize Access Token (JWT)
-   Claims** → `public.custom_access_token_hook` (required for `tenant_id` / `role` claims;
-   without it logins succeed but every gateway call 403s).
-3. **DNS (Vercel)**: A records `staging.neurobound.tech` and `api-staging.neurobound.tech` →
+1. **Database**: `CREATE DATABASE sdr_staging` + role `sdr_staging_app` in the same cluster as
+   prod (see "Database" below).
+2. **DNS (Vercel)**: A records `staging.neurobound.tech` and `api-staging.neurobound.tech` →
    `135.181.207.204`.
-4. **Server**: `git clone` into `~/sdr_rp-staging`; install `postgresql-client-17`; add a 2 GB
-   swapfile; create `~/.seed-staging.env` (chmod 600) with `PROD_DB_URL` and `STAGING_DB_URL`
-   (used by both the seed script and the deploy workflow's migration step — percent-encode any
-   `?`/`#` in the password); write `gateway/.env` (own `ENCRYPTION_KEY`, `PORT=3002`, staging
-   Supabase keys, `AI_TEXT_PROVIDER=openai` + `AI_OPENAI_API_KEY`,
-   `CORS_ORIGIN`/`FRONTEND_URL=https://staging.neurobound.tech`) and `frontend/.env` (staging
-   `VITE_*`).
-5. **Caddy**: append the two blocks above; `sudo systemctl reload caddy`. Generate the
+3. **Server**: `git clone` into `~/sdr_rp-staging`; install `postgresql-client-17`; add a 2 GB
+   swapfile; create `~/.seed-staging.env` (chmod 600) with `PROD_DATABASE_URL` and
+   `STAGING_DATABASE_URL` (used by both the seed script and the deploy workflow's migration
+   step); write `gateway/.env` (own `ENCRYPTION_KEY` and `BETTER_AUTH_SECRET`, `PORT=3002`,
+   `AUTH_COOKIE_PREFIX=nb-staging`, `BETTER_AUTH_URL=https://api-staging.neurobound.tech`,
+   `UPLOADS_DIR=/home/deploy/sdr-uploads-staging`,
+   `CORS_ORIGIN`/`FRONTEND_URL=https://staging.neurobound.tech`) and `frontend/.env`.
+4. **Caddy**: append the two blocks above; `sudo systemctl reload caddy`. Generate the
    basic-auth hash with `caddy hash-password --plaintext 'neurobound123'`.
+5. **Aggregation timer**: `sudo systemctl enable --now sdr-usage-aggregate@sdr_staging.timer`.
 6. First deploy: `gh workflow run deploy-staging.yml -f branch=main`, then run the seed script.
 
 No extra GitHub secret is required — the deploy workflow reuses the existing `SSH_*` secrets
 and reads the staging DB URL from `~/.seed-staging.env` on the server.
 
-> Free-tier Supabase auto-pauses after ~7 idle days; if a staging deploy's migration step
-> fails with a connection error, unpause the project in the dashboard and re-run.
+> **`AUTH_COOKIE_PREFIX` must differ between environments.** Both frontends live under
+> `neurobound.tech` and the session cookie is scoped to that shared parent, so an identical
+> prefix means a staging login silently replaces the prod session in the same browser.
 
 ---
 
@@ -396,38 +396,72 @@ sudo -i
 
 ---
 
-## Supabase
+## Database
 
-### Linking project (one-time per machine)
+PostgreSQL 17, self-hosted on the app server. One cluster, two databases (`sdr_prod`,
+`sdr_staging`), each with its own login role. It listens on localhost only — reach it by SSH,
+never over the network.
 
-```bash
-supabase login
-supabase link --project-ref lxpjkfjufpybvdixcwrg
-```
+| | Value |
+|---|---|
+| Version | PostgreSQL 17 (`pgdg` apt repo) |
+| Databases | `sdr_prod`, `sdr_staging` |
+| Roles | `sdr_prod_app`, `sdr_staging_app` |
+| Tuning | `shared_buffers=768MB`, `max_connections=50` |
+| Connection URLs | `~/.pg-prod.env` (`PROD_DATABASE_URL`), `~/.seed-staging.env` |
 
 ### Migrations
 
+`db/migrations/*.sql` is the source of truth for the schema. `scripts/migrate.ts` applies them
+in filename order inside a transaction each, recording a sha256 per file in
+`schema_migrations` — editing an already-applied migration fails loudly instead of drifting.
+
 ```bash
-# Check sync state
-supabase migration list
+# Local
+bun run db:migrate                       # apply pending
+bun run db:reset                         # drop schema public + replay all + seed
 
-# Create new migration
-supabase migration new <name>
-# Edit supabase/migrations/<timestamp>_<name>.sql
+# New migration: add db/migrations/000N_<name>.sql — never edit an applied one.
 
-# Apply to remote (production)
-supabase db push
-
-# Reset local + reapply all + seed
-bun run supabase:reset
+# Prod (applied automatically by deploy.yml; this is the manual fallback)
+ssh deploy@135.181.207.204
+cd ~/sdr_rp && set -a && source ~/.pg-prod.env && set +a
+DATABASE_URL="$PROD_DATABASE_URL" bun scripts/migrate.ts
 ```
 
-### Dashboard
-https://supabase.com/dashboard/project/lxpjkfjufpybvdixcwrg
-
 ### Direct SQL access
+
 ```bash
-supabase db remote commit       # pull remote schema changes back
+ssh deploy@135.181.207.204
+sudo -u postgres psql -d sdr_prod        # superuser
+# or as the app role:
+set -a; source ~/.pg-prod.env; set +a; psql "$PROD_DATABASE_URL"
+```
+
+### Usage aggregation
+
+`public.aggregate_usage_hourly()` rolls `usage_events` into `usage_daily`, which the demo
+quota checks read. It is driven by a systemd timer per database, **not** pg_cron —
+`cron.database_name` is cluster-wide, so pg_cron could only ever serve one of the two
+databases.
+
+```bash
+systemctl list-timers 'sdr-usage-aggregate*'
+sudo systemctl start sdr-usage-aggregate@sdr_prod.service    # run once, now
+journalctl -u 'sdr-usage-aggregate@sdr_prod.service' -n 20
+```
+
+Units live at `/etc/systemd/system/sdr-usage-aggregate@.{service,timer}` and run
+`psql -d %i -c "SELECT public.aggregate_usage_hourly()"` as the `postgres` user.
+
+### Backups
+
+Nightly `pg_dump` via the `pg-backup.timer` systemd unit → `/var/backups/pg`, 14-day
+retention. **On-box only** — an off-box copy is still outstanding.
+
+```bash
+systemctl list-timers pg-backup.timer
+ls -lh /var/backups/pg
 ```
 
 ### Train prompts (live `train_prompts` table)
@@ -445,16 +479,15 @@ bun run update-prompts -- --apply   # write edits to live DB
 `scripts/fixtures/*.txt`, also git-ignored). Always `dump-prompts` first — that file is your
 backup/rollback.
 
-These scripts only read `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` from the environment, so
-the `sb_secret_…` key is a drop-in (no code change). `gateway/.env` points at **local**
-Supabase; to dump/edit **production** prompts, pass prod creds inline (the `--env-file=.env`
-values don't override vars already set in the shell):
+Both scripts read only `DATABASE_URL` from the environment. `gateway/.env` points at the
+**local** database; to dump/edit **production** prompts, run them on the server (the
+`--env-file=.env` values don't override vars already set in the shell):
 
 ```bash
-# from gateway/ — paste the sb_secret_ key blind so it stays out of shell history
-read -rs K; echo
-SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co SUPABASE_SERVICE_ROLE_KEY=$K bun run dump-prompts
-unset K
+ssh deploy@135.181.207.204
+cd ~/sdr_rp/gateway
+set -a; source ~/.pg-prod.env; set +a
+DATABASE_URL="$PROD_DATABASE_URL" bun run dump-prompts
 ```
 
 ---
@@ -464,8 +497,14 @@ unset K
 ### Gateway (`gateway/.env`)
 
 ```
-SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<sb_secret_… key>   # Supabase secret API key (legacy JWT keys disabled)
+DATABASE_URL=postgres://sdr_prod_app@localhost/sdr_prod
+BETTER_AUTH_SECRET=<openssl rand -hex 32>  # ≥32 chars; changing it invalidates every session
+BETTER_AUTH_URL=https://api.neurobound.tech  # gateway's own origin — it mints the email links
+AUTH_COOKIE_DOMAIN=.neurobound.tech        # shared parent of app + api subdomains
+AUTH_COOKIE_PREFIX=nb                      # MUST differ per environment (staging: nb-staging)
+RESEND_API_KEY=<re_… key>                  # unset = invite/reset links are logged, not sent
+EMAIL_FROM=Neurobound <noreply@neurobound.tech>
+UPLOADS_DIR=/home/deploy/sdr-uploads       # problem-report screenshots on local disk
 ENCRYPTION_KEY=<64-char-hex>             # 32 bytes — hard crash if wrong length
 AI_OPENAI_API_KEY=                       # platform fallback (empty = per-tenant only)
 AI_TEXT_PROVIDER=openai-compatible
@@ -484,8 +523,6 @@ FRONTEND_URL=https://neurobound.tech
 ### Frontend (`frontend/.env`)
 
 ```
-VITE_SUPABASE_URL=https://lxpjkfjufpybvdixcwrg.supabase.co
-VITE_SUPABASE_ANON_KEY=<sb_publishable_… key>   # Supabase publishable key — safe to ship to browser
 VITE_GATEWAY_URL=https://api.neurobound.tech
 ```
 
@@ -501,39 +538,37 @@ pm2 startOrReload gateway/ecosystem.config.cjs --update-env
 
 ## Secrets rotation
 
-> The project uses Supabase's **new API keys** (`sb_secret_…` for the gateway,
-> `sb_publishable_…` for the frontend). Legacy JWT keys (`anon` / `service_role`) are
-> **disabled** — don't re-enable them. New keys can be rolled individually with no JWT-secret
-> reset and no forced logout, so rotation is zero-downtime: migrate, verify, then revoke the old.
+> Edit secrets on the server with `nano`, over your own SSH session — not by piping them
+> through a command line, where they land in shell history (and, if an AI assistant is
+> driving, in a transcript).
+>
+> ```bash
+> ssh deploy@135.181.207.204
+> nano ~/sdr_rp/gateway/.env        # chmod 600
+> pm2 startOrReload ~/sdr_rp/gateway/ecosystem.config.cjs --update-env
+> ```
 
-### Supabase secret key (gateway — `sb_secret_…`)
+### Resend API key
 
-1. Supabase Dashboard → Settings → API Keys → **Create new** secret key (leave the old one live).
-2. On the server, replace the value in `gateway/.env` `SUPABASE_SERVICE_ROLE_KEY`
-   (the var name stays; the value is the `sb_secret_…` key).
-3. `pm2 startOrReload gateway/ecosystem.config.cjs --update-env`
-4. Verify, then **revoke** the old secret key in the dashboard.
+1. Resend dashboard → API Keys → create a new key, revoke the old one.
+2. Replace `RESEND_API_KEY` in `gateway/.env`, reload the gateway.
+3. Verify: trigger a password reset and check `pm2 logs gateway` for `"msg":"email sent"` —
+   `RESEND_API_KEY unset` means the link was only logged, and a 403 means the sending domain
+   isn't verified in Resend.
 
-To avoid the secret touching shell history, set it blind from your laptop:
+### Better Auth secret
+
+> Rotating `BETTER_AUTH_SECRET` invalidates every session — all users are signed out. It does
+> not touch stored passwords.
+
+1. `openssl rand -hex 32`, replace `BETTER_AUTH_SECRET`, reload the gateway.
+2. Tell users to sign in again.
+
+### Database role password
+
 ```bash
-read -rs K; echo            # paste the sb_secret_ key, Enter (input hidden)
-ssh deploy@<server> "sed -i \"s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_ROLE_KEY=$K|\" ~/sdr_rp/gateway/.env"; unset K
-```
-
-### Supabase publishable key (frontend — `sb_publishable_…`)
-
-1. Same place → **Create new** publishable key (it's public, not a secret).
-2. Replace `frontend/.env` `VITE_SUPABASE_ANON_KEY` with the `sb_publishable_…` value.
-3. `cd ~/sdr_rp/frontend && bun run build` (Caddy serves the rebuilt `dist`; no restart needed).
-4. Verify the new key is baked into `dist/assets/*` and the app loads, then revoke the old one.
-
-### Verify a key works / is dead
-
-```bash
-# from the server; prints only the HTTP code
-SB=https://lxpjkfjufpybvdixcwrg.supabase.co
-curl -s -o /dev/null -w "%{http_code}\n" -H "apikey: <key>" -H "Authorization: Bearer <key>" "$SB/rest/v1/tenants?select=id&limit=1"
-# 200 = live secret key with RLS-bypass · 401 = dead/invalid
+sudo -u postgres psql -c "ALTER ROLE sdr_prod_app WITH PASSWORD '<new>'"
+# then update DATABASE_URL in gateway/.env and PROD_DATABASE_URL in ~/.pg-prod.env
 ```
 
 ### Gateway encryption key
@@ -593,7 +628,7 @@ ssh-keygen -R 135.181.207.204
 ```bash
 pm2 logs gateway --lines 50 --nostream
 # Most common: ENCRYPTION_KEY length wrong (must be 64 hex chars = 32 bytes)
-# Or: SUPABASE_SERVICE_ROLE_KEY invalid
+# Or: BETTER_AUTH_SECRET shorter than 32 chars, or DATABASE_URL unreachable
 ```
 
 ### Build fails — merge conflict markers in source
@@ -609,14 +644,20 @@ cd ~/sdr_rp && git checkout -- . && git clean -fd
 ```
 
 ### `usage_events_event_type_check` constraint violation
-App emitting an event_type value not in CHECK constraint. Check `supabase/migrations/0005_usage_events.sql` allowed list vs `usageService.track()` callers. Add new value via new migration, don't modify existing one.
+App emitting an event_type value not in the CHECK constraint. Check the allowed list in `db/migrations/0000_baseline.sql` vs `usageService.track()` callers. Add new values via a new migration, don't modify an applied one.
 
 ### Health endpoint slow / 500
 ```bash
 pm2 logs gateway          # see actual error
-# Often: Supabase connection issue. Verify SUPABASE_URL reachable from server.
-curl -I https://lxpjkfjufpybvdixcwrg.supabase.co
+# Often a database issue — check the server is up and the role can connect:
+sudo systemctl status postgresql
+set -a; source ~/.pg-prod.env; set +a; psql "$PROD_DATABASE_URL" -c 'select 1'
 ```
+
+### Everyone is logged out / 401 on every route
+`BETTER_AUTH_SECRET` changed, or `AUTH_COOKIE_PREFIX` / `AUTH_COOKIE_DOMAIN` was edited.
+Sessions are cookie-based — any of those three invalidates existing cookies. Signing in again
+is the fix; passwords are unaffected.
 
 ### Let's Encrypt rate limit
 Caddy caches certs. If hitting limit (5 certs per domain per week):
@@ -644,17 +685,28 @@ Server → Snapshots → Create Snapshot. Manual or via API. ~€0.0119/GB/month
 ### Hetzner backups (paid)
 Enable via server → Backups → ~20% of server price. Daily snapshots, 7-day retention.
 
-### Supabase backups
-Built-in daily backups (7 days retained on free, 30 on Pro). Dashboard → Database → Backups.
+### Database backups
+Nightly `pg_dump` per database via the `pg-backup.timer` systemd unit → `/var/backups/pg`,
+14-day retention. **On-box only** — an off-box copy is still outstanding, so a lost server
+means lost dumps.
+
+```bash
+ls -lh /var/backups/pg
+# restore into a scratch database first, never straight over a live one
+createdb -U postgres sdr_restore_check
+psql -U postgres -d sdr_restore_check -f /var/backups/pg/<dump>.sql
+```
 
 ### Code
-Repo on GitHub. Always pull from `origin/main`. Server is disposable.
+Repo on GitHub. Always pull from `origin/main`. Server is **not** disposable any more — it
+holds the database and the uploaded screenshots (`/home/deploy/sdr-uploads`).
 
 ### Disaster recovery (full rebuild)
 1. New Hetzner server, Ubuntu 24.04, attach SSH key
 2. Follow "Server bootstrap" section below
-3. Restore Supabase from backup if needed
-4. Update DNS A records to new IP
+3. Install PostgreSQL 17, recreate the databases/roles, restore the latest dump
+4. Restore `/home/deploy/sdr-uploads`
+5. Update DNS A records to new IP
 
 ---
 
@@ -686,6 +738,25 @@ ufw --force enable
 apt update && apt upgrade -y
 apt install -y curl git ufw fail2ban ca-certificates gnupg lsb-release build-essential
 systemctl enable fail2ban && systemctl start fail2ban
+
+# PostgreSQL 17 (pgdg repo) — listens on localhost only, never opened in ufw
+install -d /usr/share/postgresql-common/pgdg
+curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+  -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] \
+https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+  > /etc/apt/sources.list.d/pgdg.list
+apt update && apt install -y postgresql-17 postgresql-client-17
+# Tune for a 4 GB box, then restart
+sudo -u postgres psql -c "ALTER SYSTEM SET shared_buffers = '768MB'"
+sudo -u postgres psql -c "ALTER SYSTEM SET max_connections = 50"
+systemctl restart postgresql
+
+# One database + login role per environment
+sudo -u postgres psql <<'SQL'
+CREATE ROLE sdr_prod_app LOGIN PASSWORD 'change-me';
+CREATE DATABASE sdr_prod OWNER sdr_prod_app;
+SQL
 
 # As deploy user
 su - deploy
@@ -755,7 +826,7 @@ pm2 set pm2-logrotate:retain 7
 ### Metrics
 - Hetzner Console → server → Graphs (CPU, RAM, disk, traffic)
 - `htop`, `iotop`, `nethogs`
-- Supabase Dashboard → Database → Reports
+- `sudo -u postgres psql -c "SELECT datname, numbackends, xact_commit FROM pg_stat_database WHERE datname LIKE 'sdr_%'"`
 
 ### Uptime monitoring (recommended, not yet set up)
 Free external check: https://uptimerobot.com or https://www.betterstack.com — point at `https://api.neurobound.tech/health`.
@@ -783,8 +854,8 @@ Current ~1.35 MB. To shrink:
 
 See [`CLAUDE.md`](./CLAUDE.md) for:
 - Full schema
-- Multi-tenancy model (RLS, JWT tenant_id claim)
-- Gateway request lifecycle (auth → tenant → guards)
+- Multi-tenancy model (gateway-enforced `tenant_id` scoping)
+- Gateway request lifecycle (session → tenant → guards)
 - AI provider abstraction
 - Train prompts system
 - Error format and HTTP codes
@@ -799,6 +870,6 @@ See [`CLAUDE.md`](./CLAUDE.md) for:
 - GitHub Actions: https://github.com/mat092011/sdr_rp/actions
 - Repo secrets: https://github.com/mat092011/sdr_rp/settings/secrets/actions
 - Deploy keys: https://github.com/mat092011/sdr_rp/settings/keys
-- Supabase project: https://supabase.com/dashboard/project/lxpjkfjufpybvdixcwrg
+- Resend dashboard: https://resend.com/emails
 - Hetzner Console: https://console.hetzner.cloud
 - Vercel DNS: https://vercel.com/dashboard/domains

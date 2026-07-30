@@ -1,6 +1,8 @@
-import { supabaseAdmin } from '../lib/supabase.js';
+import type { Updateable } from 'kysely';
+import { getDb, json } from '../lib/db.js';
 import { createAppError } from '../types/index.js';
 import type { CampaignEmail, CampaignResearchEntry, CampaignStatus } from '../types/index.js';
+import type { CampaignTable } from '../types/db.js';
 
 export interface CampaignIcp {
   industries: string[];
@@ -90,6 +92,12 @@ export const EMPTY_CONTEXT: CampaignContext = {
   userNotes: null,
 };
 
+// pg returns timestamptz as Date and numeric as string; the API contract is ISO strings.
+function toIso(value: Date | string | null | undefined): string | null {
+  if (value == null) return null;
+  return value instanceof Date ? value.toISOString() : value;
+}
+
 function mapRow(row: Record<string, unknown>): Campaign {
   return {
     id: row.id as string,
@@ -101,25 +109,25 @@ function mapRow(row: Record<string, unknown>): Campaign {
     context: { ...EMPTY_CONTEXT, ...((row.context as Partial<CampaignContext> | null) ?? {}) },
     chatHistory: (row.chat_history as Campaign['chatHistory']) ?? [],
     summary: (row.summary as string | null) ?? null,
-    confirmedAt: (row.confirmed_at as string | null) ?? null,
+    confirmedAt: toIso(row.confirmed_at as Date | string | null),
     outcome: (row.outcome as CampaignOutcome | null) ?? null,
     closeComment: (row.close_comment as string | null) ?? null,
-    closedAt: (row.closed_at as string | null) ?? null,
-    createdAt: row.created_at as string,
-    updatedAt: row.updated_at as string,
+    closedAt: toIso(row.closed_at as Date | string | null),
+    createdAt: toIso(row.created_at as Date | string) as string,
+    updatedAt: toIso(row.updated_at as Date | string) as string,
   };
 }
 
 export async function listCampaigns(tenantId: string, userId: string): Promise<Campaign[]> {
-  const { data, error } = await supabaseAdmin
-    .from('campaigns')
-    .select('*')
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId)
-    .order('updated_at', { ascending: false });
+  const rows = await getDb()
+    .selectFrom('campaigns')
+    .selectAll()
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .orderBy('updated_at', 'desc')
+    .execute();
 
-  if (error) throw error;
-  return (data ?? []).map((r) => mapRow(r as Record<string, unknown>));
+  return rows.map((r) => mapRow(r as unknown as Record<string, unknown>));
 }
 
 export async function getCampaign(
@@ -127,16 +135,21 @@ export async function getCampaign(
   tenantId: string,
   userId: string,
 ): Promise<Campaign | null> {
-  const { data, error } = await supabaseAdmin
-    .from('campaigns')
-    .select('*')
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId)
-    .single();
+  try {
+    const row = await getDb()
+      .selectFrom('campaigns')
+      .selectAll()
+      .where('id', '=', id)
+      .where('tenant_id', '=', tenantId)
+      .where('user_id', '=', userId)
+      .executeTakeFirst();
 
-  if (error || !data) return null;
-  return mapRow(data as Record<string, unknown>);
+    if (!row) return null;
+    return mapRow(row as unknown as Record<string, unknown>);
+  } catch {
+    // Matches the previous behaviour: any lookup failure resolves to "not found".
+    return null;
+  }
 }
 
 export async function createCampaign(
@@ -145,21 +158,20 @@ export async function createCampaign(
   name: string,
   goal: string,
 ): Promise<Campaign> {
-  const { data, error } = await supabaseAdmin
-    .from('campaigns')
-    .insert({
+  const row = await getDb()
+    .insertInto('campaigns')
+    .values({
       tenant_id: tenantId,
       user_id: userId,
       name,
       goal,
-      context: EMPTY_CONTEXT,
-      chat_history: [],
+      context: json(EMPTY_CONTEXT),
+      chat_history: json([]),
     })
-    .select('*')
-    .single();
+    .returningAll()
+    .executeTakeFirstOrThrow();
 
-  if (error) throw error;
-  return mapRow(data as Record<string, unknown>);
+  return mapRow(row as unknown as Record<string, unknown>);
 }
 
 export async function updateCampaign(
@@ -183,25 +195,24 @@ export async function updateCampaign(
   if (updates.name !== undefined) row.name = updates.name;
   if (updates.status !== undefined) row.status = updates.status;
   if (updates.goal !== undefined) row.goal = updates.goal;
-  if (updates.context !== undefined) row.context = updates.context;
-  if (updates.chatHistory !== undefined) row.chat_history = updates.chatHistory;
+  if (updates.context !== undefined) row.context = json(updates.context);
+  if (updates.chatHistory !== undefined) row.chat_history = json(updates.chatHistory);
   if (updates.summary !== undefined) row.summary = updates.summary;
   if (updates.confirmedAt !== undefined) row.confirmed_at = updates.confirmedAt;
   if (updates.outcome !== undefined) row.outcome = updates.outcome;
   if (updates.closeComment !== undefined) row.close_comment = updates.closeComment;
   if (updates.closedAt !== undefined) row.closed_at = updates.closedAt;
 
-  const { data, error } = await supabaseAdmin
-    .from('campaigns')
-    .update(row)
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId)
-    .select('*')
-    .single();
+  const updated = await getDb()
+    .updateTable('campaigns')
+    .set(row as Updateable<CampaignTable>)
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .returningAll()
+    .executeTakeFirstOrThrow();
 
-  if (error) throw error;
-  return mapRow(data as Record<string, unknown>);
+  return mapRow(updated as unknown as Record<string, unknown>);
 }
 
 export async function deleteCampaign(id: string, tenantId: string, userId: string): Promise<void> {
@@ -209,21 +220,19 @@ export async function deleteCampaign(id: string, tenantId: string, userId: strin
   // research_runs too (campaign_research cascades via FK) so they don't linger in
   // "Recent research" as orphans after the campaign is gone. Scoped by user_id
   // (the campaign is personal) so a teammate can't delete another's research.
-  await supabaseAdmin
-    .from('research_runs')
-    .delete()
-    .eq('campaign_id', id)
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId);
+  await getDb()
+    .deleteFrom('research_runs')
+    .where('campaign_id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .execute();
 
-  const { error } = await supabaseAdmin
-    .from('campaigns')
-    .delete()
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId);
-
-  if (error) throw error;
+  await getDb()
+    .deleteFrom('campaigns')
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .execute();
 }
 
 // ─── Campaign Research ──────────────────────────────────────────────────────
@@ -238,7 +247,7 @@ function mapResearchRow(row: Record<string, unknown>): CampaignResearchEntry {
     signals: (row.signals as unknown[]) ?? [],
     isPrimary: row.is_primary as boolean,
     researchRunId: (row.research_run_id as string | null) ?? null,
-    createdAt: row.created_at as string,
+    createdAt: toIso(row.created_at as Date | string) as string,
   };
 }
 
@@ -253,58 +262,60 @@ export async function saveCampaignResearch(
     researchRunId?: string | null;
   },
 ): Promise<CampaignResearchEntry> {
+  const db = getDb();
+
   // Demote the existing primary, then insert the new one as primary.
   // The partial unique index allows this since we set is_primary=false first.
-  await supabaseAdmin
-    .from('campaign_research')
-    .update({ is_primary: false })
-    .eq('campaign_id', campaignId)
-    .eq('is_primary', true);
+  await db
+    .updateTable('campaign_research')
+    .set({ is_primary: false })
+    .where('campaign_id', '=', campaignId)
+    .where('is_primary', '=', true)
+    .execute();
 
-  const { data, error } = await supabaseAdmin
-    .from('campaign_research')
-    .insert({
+  const row = await db
+    .insertInto('campaign_research')
+    .values({
       tenant_id: tenantId,
       campaign_id: campaignId,
       target_company: payload.targetCompany,
       prospect_url: payload.prospectUrl,
       overview: payload.overview,
-      signals: payload.signals,
+      signals: json(payload.signals),
       is_primary: true,
       research_run_id: payload.researchRunId ?? null,
     })
-    .select('*')
-    .single();
-
-  if (error) throw error;
+    .returningAll()
+    .executeTakeFirstOrThrow();
 
   // Research is the activation signal: a campaign is only a draft until it has research.
   // Lift draft → active here so it covers both the create wizard and later research runs.
   // Also lift any legacy 'confirmed' rows (that status is retired) to 'active'.
-  await supabaseAdmin
-    .from('campaigns')
-    .update({ status: 'active', updated_at: new Date().toISOString() })
-    .eq('id', campaignId)
-    .eq('tenant_id', tenantId)
-    .in('status', ['draft', 'confirmed']);
+  await db
+    .updateTable('campaigns')
+    .set({ status: 'active', updated_at: new Date() })
+    .where('id', '=', campaignId)
+    .where('tenant_id', '=', tenantId)
+    .where('status', 'in', ['draft', 'confirmed'] as CampaignStatus[])
+    .execute();
 
-  return mapResearchRow(data as Record<string, unknown>);
+  return mapResearchRow(row as unknown as Record<string, unknown>);
 }
 
 export async function listCampaignResearch(
   campaignId: string,
   tenantId: string,
 ): Promise<CampaignResearchEntry[]> {
-  const { data, error } = await supabaseAdmin
-    .from('campaign_research')
-    .select('*')
-    .eq('campaign_id', campaignId)
-    .eq('tenant_id', tenantId)
-    .order('is_primary', { ascending: false })
-    .order('created_at', { ascending: false });
+  const rows = await getDb()
+    .selectFrom('campaign_research')
+    .selectAll()
+    .where('campaign_id', '=', campaignId)
+    .where('tenant_id', '=', tenantId)
+    .orderBy('is_primary', 'desc')
+    .orderBy('created_at', 'desc')
+    .execute();
 
-  if (error) throw error;
-  return (data ?? []).map((r) => mapResearchRow(r as Record<string, unknown>));
+  return rows.map((r) => mapResearchRow(r as unknown as Record<string, unknown>));
 }
 
 /**
@@ -317,27 +328,27 @@ export async function deleteCampaignResearch(
   campaignId: string,
   tenantId: string,
 ): Promise<void> {
-  const { data: entry, error: fetchError } = await supabaseAdmin
-    .from('campaign_research')
-    .select('id, is_primary')
-    .eq('id', entryId)
-    .eq('campaign_id', campaignId)
-    .eq('tenant_id', tenantId)
-    .single();
+  const db = getDb();
 
-  if (fetchError || !entry) throw createAppError('NOT_FOUND', 'Research entry not found', 404);
-  if ((entry as { is_primary: boolean }).is_primary) {
+  const entry = await db
+    .selectFrom('campaign_research')
+    .select(['id', 'is_primary'])
+    .where('id', '=', entryId)
+    .where('campaign_id', '=', campaignId)
+    .where('tenant_id', '=', tenantId)
+    .executeTakeFirst();
+
+  if (!entry) throw createAppError('NOT_FOUND', 'Research entry not found', 404);
+  if (entry.is_primary) {
     throw createAppError('VALIDATION', 'The primary research cannot be deleted on its own', 400);
   }
 
-  const { error } = await supabaseAdmin
-    .from('campaign_research')
-    .delete()
-    .eq('id', entryId)
-    .eq('campaign_id', campaignId)
-    .eq('tenant_id', tenantId);
-
-  if (error) throw error;
+  await db
+    .deleteFrom('campaign_research')
+    .where('id', '=', entryId)
+    .where('campaign_id', '=', campaignId)
+    .where('tenant_id', '=', tenantId)
+    .execute();
 }
 
 // ─── Campaign Emails ────────────────────────────────────────────────────────
@@ -351,7 +362,7 @@ function mapEmailRow(row: Record<string, unknown>): CampaignEmail {
     prospectCompany: (row.prospect_company as string | null) ?? null,
     framework: (row.framework as string | null) ?? null,
     content: row.content as string,
-    createdAt: row.created_at as string,
+    createdAt: toIso(row.created_at as Date | string) as string,
   };
 }
 
@@ -366,9 +377,9 @@ export async function saveCampaignEmail(
     content: string;
   },
 ): Promise<CampaignEmail> {
-  const { data, error } = await supabaseAdmin
-    .from('campaign_emails')
-    .insert({
+  const row = await getDb()
+    .insertInto('campaign_emails')
+    .values({
       tenant_id: tenantId,
       campaign_id: campaignId,
       prospect_name: payload.prospectName,
@@ -377,26 +388,25 @@ export async function saveCampaignEmail(
       framework: payload.framework,
       content: payload.content,
     })
-    .select('*')
-    .single();
+    .returningAll()
+    .executeTakeFirstOrThrow();
 
-  if (error) throw error;
-  return mapEmailRow(data as Record<string, unknown>);
+  return mapEmailRow(row as unknown as Record<string, unknown>);
 }
 
 export async function listCampaignEmails(
   campaignId: string,
   tenantId: string,
 ): Promise<CampaignEmail[]> {
-  const { data, error } = await supabaseAdmin
-    .from('campaign_emails')
-    .select('*')
-    .eq('campaign_id', campaignId)
-    .eq('tenant_id', tenantId)
-    .order('created_at', { ascending: false });
+  const rows = await getDb()
+    .selectFrom('campaign_emails')
+    .selectAll()
+    .where('campaign_id', '=', campaignId)
+    .where('tenant_id', '=', tenantId)
+    .orderBy('created_at', 'desc')
+    .execute();
 
-  if (error) throw error;
-  return (data ?? []).map((r) => mapEmailRow(r as Record<string, unknown>));
+  return rows.map((r) => mapEmailRow(r as unknown as Record<string, unknown>));
 }
 
 // ─── Campaign Reports (calls made within the campaign) ──────────────────────
@@ -408,33 +418,48 @@ export async function listCampaignReports(
 ): Promise<{ data: unknown[]; total: number; page: number; limit: number }> {
   const page = Math.max(1, options.page ?? 1);
   const limit = Math.min(100, Math.max(1, options.limit ?? 20));
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
+  const offset = (page - 1) * limit;
 
-  const { data, error, count } = await supabaseAdmin
-    .from('call_reports')
-    .select('*, campaign:campaigns(id, name)', { count: 'exact' })
-    .eq('tenant_id', tenantId)
-    .eq('campaign_id', campaignId)
-    .order('created_at', { ascending: false })
-    .range(from, to);
+  const db = getDb();
 
-  if (error) throw error;
+  const [rows, totalRow] = await Promise.all([
+    db
+      .selectFrom('call_reports')
+      // Replaces PostgREST's `campaign:campaigns(id, name)` embedding.
+      .leftJoin('campaigns', 'campaigns.id', 'call_reports.campaign_id')
+      .selectAll('call_reports')
+      .select(['campaigns.id as joined_campaign_id', 'campaigns.name as joined_campaign_name'])
+      .where('call_reports.tenant_id', '=', tenantId)
+      .where('call_reports.campaign_id', '=', campaignId)
+      .orderBy('call_reports.created_at', 'desc')
+      .limit(limit)
+      .offset(offset)
+      .execute(),
+    db
+      .selectFrom('call_reports')
+      .select((eb) => eb.fn.countAll().as('count'))
+      .where('tenant_id', '=', tenantId)
+      .where('campaign_id', '=', campaignId)
+      .executeTakeFirstOrThrow(),
+  ]);
 
-  const mapped = (data ?? []).map((r: Record<string, unknown>) => ({
-    id: r.id as string,
-    tenantId: r.tenant_id as string,
-    userId: r.user_id as string,
-    campaignId: (r.campaign_id as string | null) ?? null,
-    campaign: (r.campaign as { id: string; name: string } | null) ?? null,
-    callType: r.call_type as string,
-    language: r.language as string,
+  const mapped = rows.map((r) => ({
+    id: r.id,
+    tenantId: r.tenant_id,
+    userId: r.user_id,
+    campaignId: r.campaign_id ?? null,
+    campaign: r.joined_campaign_id
+      ? { id: r.joined_campaign_id, name: r.joined_campaign_name as string }
+      : null,
+    callType: r.call_type,
+    language: r.language,
     transcript: r.transcript,
-    warmthFinal: r.warmth_final as number,
-    grade: (r.grade as string | null) ?? null,
+    // warmth_final is numeric — pg hands it back as a string.
+    warmthFinal: Number(r.warmth_final),
+    grade: r.grade ?? null,
     report: r.report,
-    createdAt: r.created_at as string,
+    createdAt: toIso(r.created_at) as string,
   }));
 
-  return { data: mapped, total: count ?? 0, page, limit };
+  return { data: mapped, total: Number(totalRow.count), page, limit };
 }

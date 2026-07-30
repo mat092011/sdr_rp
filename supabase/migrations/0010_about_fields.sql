@@ -1,2 +1,0 @@
-ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS about text DEFAULT NULL;
-ALTER TABLE public.users ADD COLUMN IF NOT EXISTS about_me text DEFAULT NULL;

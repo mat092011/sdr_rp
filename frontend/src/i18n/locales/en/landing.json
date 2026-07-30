@@ -181,11 +181,11 @@
       },
       {
         "title": "Full tenant isolation",
-        "body": "Row-level security on every database table. Each workspace's data is completely isolated — enforced at the database level, not just in application code."
+        "body": "Every query is scoped to the caller's workspace. The gateway resolves tenant membership from the session before any row is read or written — no cross-tenant path exists."
       },
       {
-        "title": "JWT-based auth",
-        "body": "Supabase-issued JWTs carry tenant_id claims. Every gateway route validates the token and extracts identity — no session state server-side."
+        "title": "Session-based auth",
+        "body": "Sessions live in httpOnly, Secure cookies issued by the gateway — nothing the browser can read or leak. Every route resolves the session and its tenant before handling the request."
       },
       {
         "title": "Append-only usage logs",
@@ -259,7 +259,7 @@
       { "q": "Can I bring my own API keys?", "a": "Yes — Pro and Enterprise plans let you configure compatible chat credentials and an official OpenAI key. Keys are encrypted at rest and never exposed to the browser." },
       { "q": "How does multi-user billing work?", "a": "Plans are priced per workspace, not per seat. Starter covers 5 users, Pro covers 20. Enterprise pricing is scoped to your team size and usage patterns." },
       { "q": "Can I switch plans mid-cycle?", "a": "Yes. Upgrades take effect immediately and are prorated. Downgrades apply at the next billing cycle." },
-      { "q": "Is my data isolated from other tenants?", "a": "Completely. Every workspace is isolated via row-level security in the database. Your data never touches another tenant's workspace." }
+      { "q": "Is my data isolated from other tenants?", "a": "Completely. Every read and write is scoped to your workspace by the gateway, which resolves your tenant from the session first. Your data never touches another tenant's workspace." }
     ],
     "ctaTitle": "Start your free trial today",
     "ctaSubtitle": "14 days. No card needed. Cancel whenever.",

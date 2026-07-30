@@ -62,8 +62,10 @@ jobs:
             bash scripts/reset-staging-db.sh
           else
             echo "=== apply migrations to staging DB (incremental) ==="
+            # Self-hosted Postgres now; DATABASE_URL comes from the staging
+            # gateway env rather than the retired Supabase pooler URL.
             set -a; source ~/.seed-staging.env; set +a
-            bunx --bun supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
+            DATABASE_URL="$STAGING_DATABASE_URL" bun scripts/migrate.ts
           fi
           echo "=== build ==="
           export NODE_ENV=production

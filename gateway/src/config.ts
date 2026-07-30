@@ -1,8 +1,19 @@
 import { z } from 'zod';
 
 const configSchema = z.object({
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  DATABASE_URL: z.string().url(),
+  UPLOADS_DIR: z.string().default('/home/deploy/sdr-uploads'),
+  // Better Auth. BETTER_AUTH_URL is the gateway's own public origin (it mints the
+  // links that land in emails), which is not the same host as FRONTEND_URL.
+  BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET must be at least 32 chars'),
+  BETTER_AUTH_URL: z.string().url(),
+  // Frontend and API sit on sibling subdomains, so the session cookie is scoped to the
+  // shared parent. The prefix MUST differ per environment or a staging login overwrites
+  // the prod session on that shared domain.
+  AUTH_COOKIE_DOMAIN: z.string().optional(),
+  AUTH_COOKIE_PREFIX: z.string().default('nb'),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default('Neurobound <noreply@neurobound.tech>'),
   ENCRYPTION_KEY: z.string().length(64, 'ENCRYPTION_KEY must be a 64-char hex string (32 bytes)'),
   AI_OPENAI_API_KEY: z.string().optional(),
   AI_OPENAI_COMPATIBLE_BASE_URL: z.string().url().default('https://api.openai.com/v1'),

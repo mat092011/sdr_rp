@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '../../lib/supabase';
+import { authClient } from '../../lib/authClient';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 
 export function ResetPasswordPage() {
@@ -11,7 +11,10 @@ export function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = true;
+  // Better Auth puts the one-time token in the query string (Supabase used the URL hash).
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token');
+  const ready = Boolean(token);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,12 +29,14 @@ export function ResetPasswordPage() {
     setError(null);
     setIsLoading(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) {
-        setError(updateError.message);
+      const { error: resetError } = await authClient.resetPassword({
+        newPassword: password,
+        token: token ?? '',
+      });
+      if (resetError) {
+        setError(resetError.message ?? t('reset.errors.mismatch'));
         return;
       }
-      await supabase.auth.signOut();
       navigate('/login', { replace: true });
     } finally {
       setIsLoading(false);

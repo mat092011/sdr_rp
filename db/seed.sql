@@ -1,7 +1,4 @@
--- Seed data for local development
--- Run: supabase db reset (applies migrations + seed)
--- NOTE: Auth users must be created via Supabase Auth — these are just the public.users rows.
--- After running seed, use supabase/scripts/create_dev_users.sh to create auth users.
+-- Seed data for local self-hosted PostgreSQL development.
 
 -- Platform tenant (for super-admin)
 INSERT INTO tenants (id, name, slug, plan, is_active, max_users, settings)
@@ -27,6 +24,3 @@ VALUES (
   5,
   '{"features": {"generate": true, "research": true, "train": true}, "demoLimits": {"emailsPerDay": 3, "researchesPerDay": 5, "callsPerDay": 2, "tokensPerDay": 50000}}'
 ) ON CONFLICT (id) DO NOTHING;
-
--- To create the local super-admin after a reset, set LOCAL_ADMIN_EMAIL and
--- LOCAL_ADMIN_PASSWORD in the root .env.local, then run `npm run local:admin`.

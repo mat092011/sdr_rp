@@ -14,7 +14,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'supabase': ['@supabase/supabase-js'],
+          'auth': ['better-auth/react', 'better-auth/client/plugins'],
           'i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
           'query': ['@tanstack/react-query'],
           'charts': ['recharts'],

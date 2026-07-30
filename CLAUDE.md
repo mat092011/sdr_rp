@@ -12,22 +12,24 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │              React 19 + TypeScript + Vite                   │
 │  Auth UI │ Tenant Dashboard │ App (Generate/Research/Train) │
 └──────────────────────┬──────────────────────────────────────┘
-                       │ HTTPS (JWT from Supabase)
+                       │ HTTPS (httpOnly session cookie)
 ┌──────────────────────▼──────────────────────────────────────┐
 │                         GATEWAY                             │
 │                Bun + Fastify + TypeScript                   │
-│  JWT Validation │ Tenant Resolution │ Rate Limiting         │
+│  Better Auth │ Tenant Resolution │ Rate Limiting            │
 │  AI Proxy │ Usage Tracking │ Demo Mode Enforcement          │
 └──────────┬────────────────────────┬────────────────────────-┘
            │                        │
 ┌──────────▼──────┐      ┌──────────▼──────────────────────┐
-│   AI PROVIDERS  │      │           SUPABASE               │
-│ Gemini / OpenAI │      │  Auth + PostgreSQL + RLS         │
-│ Anthropic Claude│      │  Usage Logs + Tenant Data        │
+│   AI PROVIDERS  │      │      POSTGRESQL 17 (self-hosted) │
+│ Gemini / OpenAI │      │  Auth tables + Tenant Data       │
+│ Anthropic Claude│      │  Usage Logs + Screenshots on disk│
 └─────────────────┘      └──────────────────────────────────┘
 ```
 
 **Key principle**: All AI API calls originate from the Gateway server — never from the browser. API keys for AI providers live only in Gateway environment variables.
+
+**Second key principle**: The database is reachable only from the gateway (localhost). There is no RLS and no direct client access — **every query must carry its own `tenant_id` predicate**.
 
 ## Tech Stack
 
@@ -35,11 +37,12 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 |---|---|---|
 | Frontend | React 19, TypeScript, Vite, TailwindCSS | Same stack as prototype |
 | Gateway | Bun 1.2+, Fastify 5, TypeScript | REST + streaming support |
-| Auth | Supabase Auth | JWT, email/password + magic link |
-| Database | Supabase PostgreSQL | RLS enforced everywhere |
+| Auth | Better Auth 1.6 | httpOnly session cookies, email/password (bcrypt) + magic link |
+| Email | Resend | invites, password resets, magic links |
+| Database | Self-hosted PostgreSQL 17 + Kysely | localhost only; isolation enforced in gateway queries |
 | AI | OpenAI-compatible Chat Completions + official OpenAI APIs | Gateway only |
 | Audio | OpenAI Whisper (STT), OpenAI TTS | Via gateway proxy |
-| Monitoring | Supabase tables + pg_cron aggregation | No external service needed |
+| Monitoring | Postgres tables + a systemd aggregation timer | No external service needed |
 
 ## Repository Structure
 
@@ -54,7 +57,7 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │   │   ├── contexts/          # Auth, Tenant, Locale contexts
 │   │   ├── i18n/              # locales/<en|ru|uk>/<namespace>.json
 │   │   ├── hooks/             # Shared React hooks
-│   │   ├── lib/               # Supabase client, utils
+│   │   ├── lib/               # Better Auth client, utils
 │   │   └── types/             # Shared TypeScript types
 │   └── vite.config.ts
 │
@@ -76,13 +79,16 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 │   │   │   └── usage/         # Usage reporting endpoints
 │   │   ├── services/          # ai, research, campaign(+leads), apollo, tenant,
 │   │   │                      # usage, encryption, train-prompts, ai-prompts
-│   │   ├── lib/               # Supabase admin client, logger, roles
+│   │   ├── lib/               # db (Kysely pool), auth (Better Auth), logger, roles
 │   │   └── types/
 │   └── tsconfig.json
 │
-├── supabase/
+├── db/
 │   ├── migrations/            # SQL migration files (source of truth for schema)
 │   └── seed.sql               # Dev seed data
+│
+├── scripts/                   # migrate.ts (checksum-guarded runner), create-local-admin.ts,
+│                              # import-supabase-auth.ts, staging reset/seed shell scripts
 │
 ├── docs/                      # Specs & implementation plans (watcher, TTS, latency)
 └── CLAUDE.md
@@ -108,7 +114,7 @@ tenants (
 
 -- Users (belong to a tenant)
 users (
-  id uuid PK,                 -- matches Supabase auth.users.id
+  id uuid PK,                 -- FK to auth_user.id (Better Auth identity)
   tenant_id uuid FK tenants,
   email text,
   full_name text,
@@ -133,7 +139,7 @@ usage_events (
   created_at timestamptz
 )
 
--- Usage Aggregates (refreshed hourly via pg_cron)
+-- Usage Aggregates (refreshed hourly by the sdr-usage-aggregate systemd timer)
 usage_daily (
   tenant_id uuid,
   date date,
@@ -161,22 +167,34 @@ tenant_ai_provider_credentials (
 Application code uses `tenant_ai_keys` only for non-AI integration credentials such as Apollo. Its legacy
 AI columns remain temporarily for rollback and should be removed in a later cleanup migration.
 
-Later migrations add more tables: `campaigns` (+ `campaign_leads`, `campaign_research`, `campaign_emails`), `research_runs`, `call_sessions`, `call_reports`, `train_prompts`, `ai_prompts`, `problem_reports`, Apollo integration tables, `latency_stats`. **`supabase/migrations/` is the source of truth** — check there before assuming a column or table exists.
+Later migrations add more tables: `campaigns` (+ `campaign_leads`, `campaign_research`, `campaign_emails`), `research_runs`, `call_sessions`, `call_reports`, `train_prompts`, `ai_prompts`, `problem_reports`, Apollo integration tables, `latency_stats`. **`db/migrations/` is the source of truth** — check there before assuming a column or table exists.
 
-### RLS Policy Pattern
+### Auth Tables (Better Auth)
 
-Every table has RLS enabled. The pattern:
-- Users can only read/write rows where `tenant_id = auth.jwt() -> 'tenant_id'`
-- `tenant_id` is embedded in the Supabase JWT via a custom claim set on login
-- Super-admin role bypasses RLS via a service role key (gateway only)
+`auth_user`, `auth_session`, `auth_account`, `auth_verification` — all `uuid` ids, names set via
+`modelName` overrides in `gateway/src/lib/auth.ts` (plain `user` beside the app's `users` table
+would be a permanent foot-gun). Passwords are bcrypt hashes in
+`auth_account.password` where `providerId = 'credential'`; `public.users.id` references
+`auth_user.id` with `ON DELETE CASCADE`, so deleting an identity removes the app row too.
+
+### Tenant Isolation — no RLS
+
+**There is no row-level security.** The database is not exposed to clients; the gateway is the
+only thing that connects to it, over localhost, with one role. Isolation is therefore entirely
+the gateway's job:
+
+- **Every query must include its own `tenant_id` predicate.** A missing `.where('tenant_id', '=', …)`
+  is a cross-tenant data leak, not a slow query. Review new queries with that in mind.
+- `requireTenantConsistency()` asserts the session's tenant matches the resolved tenant on AI routes.
+- Superadmin routes are the deliberate exception and are gated by `requireRole('superadmin')`.
 
 ## Multi-Tenancy Model
 
 ### Tenant Provisioning Flow
-1. Super-admin creates tenant in admin UI → Gateway calls Supabase to insert tenant row
-2. An owner user account is created and linked to tenant
-3. Owner receives invite email (Supabase Auth magic link)
-4. Owner logs in → JWT contains `tenant_id` claim → tenant workspace loads
+1. Super-admin creates tenant in admin UI → Gateway inserts the tenant row
+2. An owner identity is created (`auth_user` + `public.users`) and linked to the tenant
+3. Owner receives an invite email (Resend) carrying a Better Auth token → `/accept-invite?token=`
+4. Owner sets a password → session cookie issued → tenant workspace loads
 
 ### Demo Mode
 - Plan = `'demo'`, `demo_expires_at` set to +14 days from creation
@@ -188,7 +206,7 @@ Every table has RLS enabled. The pattern:
 - After expiry: read-only mode, no new AI calls allowed
 
 ### Tenant Isolation
-- All DB queries filtered by `tenant_id` (RLS + explicit WHERE clauses in gateway)
+- All DB queries filtered by an explicit `tenant_id` predicate in the gateway — there is no RLS backstop
 - Separate AI provider config per tenant (they can bring their own key or use platform keys)
 - Usage quotas enforced at gateway level before calling AI
 
@@ -196,15 +214,33 @@ Every table has RLS enabled. The pattern:
 
 ### Request Lifecycle
 
-Every request (except `/health`) passes through two `onRequest` hooks in order:
+`/api/auth/*` is registered first, as an **encapsulated** Fastify plugin that replaces the body
+parser with a raw pass-through — Better Auth's handler takes a fetch `Request` and parses it
+itself, and Fastify's default JSON parser rejects the empty-body POSTs (sign-out) before any
+handler runs. Global JSON parsing is untouched.
 
-1. **`authPlugin`** — Verifies the JWT via JWKS fetched from `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` (using `jose`), then looks up the user row and attaches `request.user: UserContext`.
+Every other request (except `/health` and `/problem-reports/screenshot`) passes through two
+`onRequest` hooks in order:
+
+1. **`authPlugin`** — `auth.api.getSession({ headers })` resolves the session cookie, then looks up the user row and attaches `request.user: UserContext` (45 s `userCache`).
 2. **`tenantPlugin`** — Fetches the tenant row for `request.user.tenantId`, merges `demoLimits` from `settings` JSON with `DEFAULT_DEMO_LIMITS`, and attaches `request.tenant: TenantContext`.
 
 Route-level guards in `plugins/guards.ts`:
 - `requireRole(minRole)` — uses a numeric hierarchy: `superadmin(4) > owner(3) > admin(2) > user(1)`
 - `requireSameTenant()` — `request.params.id` must match user's `tenantId`; superadmin bypasses
-- `requireTenantConsistency()` — asserts JWT tenant == resolved tenant (used on all AI routes)
+- `requireTenantConsistency()` — asserts session tenant == resolved tenant (used on all AI routes)
+
+### Database Access (Kysely)
+
+`gateway/src/lib/db.ts` owns the pool. Use `getDb()` for queries; the pool is built lazily so
+importing a module in a script doesn't open a connection.
+
+**Traps that PostgREST used to hide** — all of these bit during the migration:
+- **`json<T>(value)` is mandatory for every jsonb write.** node-postgres serialises a JS array as a Postgres *array literal*, which makes `[{a:1}]` a syntax error and silently turns `[]` into the empty JSON *object* `{}`.
+- `date` columns are kept as `'YYYY-MM-DD'` strings by a global type parser — the default `Date` shifts the day across timezones.
+- `numeric` / `bigint` come back as **strings**; coerce with `Number()`.
+- Kysely **throws** where Supabase returned `{ data: null, error }`. Missing-row handling is `executeTakeFirst()` + an explicit check.
+- `ON CONFLICT` on a *partial* unique index must repeat the index predicate for Postgres to infer it.
 
 ### Usage Tracking
 Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws.
@@ -256,7 +292,7 @@ HTTP status codes: 400 validation, 401 unauthenticated, 403 forbidden/demo limit
 
 ### API Client
 All gateway calls go through `src/api/gateway.ts` — a typed fetch wrapper that:
-- Attaches Supabase session JWT automatically
+- Sends `credentials: 'include'` so the session cookie rides along. There is no bearer token, so **every raw `fetch` must set it too** — transcribe, tts, chatStream, screenshot upload
 - Handles 401 → triggers re-auth
 - Handles 403 demo limit → shows upgrade modal
 
@@ -272,8 +308,14 @@ Both are guarded by role check in the router.
 
 ### Gateway (.env)
 ```
-SUPABASE_URL=
-SUPABASE_SERVICE_ROLE_KEY=   # local: local-Supabase service_role; prod: sb_secret_… key — never expose to frontend
+DATABASE_URL=                # self-hosted Postgres; localhost only
+BETTER_AUTH_SECRET=          # >=32 chars; changing it signs everyone out
+BETTER_AUTH_URL=             # the gateway's own public origin (it mints the email links)
+AUTH_COOKIE_DOMAIN=          # optional; shared parent domain in deployed envs
+AUTH_COOKIE_PREFIX=nb        # MUST differ per environment (prod nb / staging nb-staging)
+RESEND_API_KEY=              # optional; unset = invite/reset links are logged, not sent
+EMAIL_FROM=Neurobound <noreply@neurobound.tech>
+UPLOADS_DIR=                 # problem-report screenshots on local disk
 ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
 AI_OPENAI_API_KEY=           # optional in config; unset in prod (tenants bring own keys)
 AI_TEXT_PROVIDER=openai-compatible
@@ -298,12 +340,10 @@ CORS_ORIGIN=http://localhost:5173
 FRONTEND_URL=http://localhost:5173   # required — used for invite-email redirect links
 ```
 
-> **Note**: There is no `JWT_SECRET` env var. Auth uses JWKS from Supabase's well-known endpoint (`jose` `createRemoteJWKSet`), not a local secret.
+> **Note**: There is no `JWT_SECRET` and no bearer token anywhere. Sessions are httpOnly cookies signed with `BETTER_AUTH_SECRET`.
 
 ### Frontend (.env)
 ```
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=      # local: local-Supabase anon; prod: sb_publishable_… key — safe for browser
 VITE_GATEWAY_URL=http://localhost:3001
 ```
 
@@ -317,10 +357,11 @@ bun run init-setup-launch
 bun run dev:gateway           # :3001, Bun watch
 bun run dev:frontend          # :5173, vite
 
-# Supabase
-bun run supabase:start
-bun run supabase:reset        # applies all migrations + seed
-bun run supabase:status
+# Database (Docker Postgres from compose.yml)
+bun run db:up                 # start the container
+bun run db:migrate            # apply pending migrations
+bun run db:reset              # drop schema public + replay all migrations + seed
+bun run local:admin           # create/reset the local super-admin from .env.local
 
 # Quality (runs both workspaces)
 bun run lint
@@ -332,17 +373,18 @@ bun run build
 
 - **Production**: https://neurobound.tech — Hetzner Cloud CPX22. Caddy terminates TLS, serves `frontend/dist` static, and proxies API calls to the gateway; PM2 runs the gateway daemon. Full runbook in `README.md`.
 - **Auto-deploy**: push to `main` triggers `.github/workflows/deploy.yml` → SSH to server → `git reset --hard origin/main` → `bun install --frozen-lockfile` + `bun run build` → `pm2 startOrReload gateway/ecosystem.config.cjs --update-env` → health check.
-- **Deploy ships code only — migrations are NOT applied automatically.** After merging schema changes, run `bunx supabase db push` against prod, otherwise the gateway fails with "schema cache" / table-not-found errors.
-- `compose.yml` at the repo root is an optional Docker dev setup, not used in production.
+- **Deploys apply migrations.** `deploy.yml` runs `bun scripts/migrate.ts` on the server (reading `PROD_DATABASE_URL` from `~/.pg-prod.env`) *before* the build, so a failing migration aborts the deploy with the previous release still serving. Never edit an already-applied migration — the runner checksums them and refuses.
+- `compose.yml` at the repo root provides the **local development database**; it is not used in production.
 
 ## Key Decisions
 
-- **No backend other than Gateway + Supabase** — keeps infra minimal
+- **No backend other than Gateway + Postgres** — keeps infra minimal
 - **AI keys server-side only** — security baseline, enables usage tracking
 - **Append-only usage_events** — auditability; never mutate logs
-- **pg_cron for aggregates** — avoids external cron service
+- **systemd timer for aggregates** — avoids an external cron service; pg_cron can't serve two databases in one cluster (`cron.database_name` is cluster-wide)
 - **Fastify over Express** — better TypeScript support, built-in schema validation, faster
-- **Single Supabase project** — RLS handles isolation; separate projects per tenant not needed at this scale
+- **Self-hosted Postgres, one database per environment** — no vendor API in the hot path, and full control of migrations and backups
+- **No RLS** — the database is not client-reachable, so isolation lives in the gateway's query layer. This trades a database backstop for simpler queries and puts the burden on review: a query without a `tenant_id` predicate is a leak
 
 ## graphify
 

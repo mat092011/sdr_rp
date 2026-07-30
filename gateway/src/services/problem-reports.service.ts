@@ -1,7 +1,5 @@
-import { supabaseAdmin } from '../lib/supabase.js';
-
-const BUCKET = 'problem-screenshots';
-const SIGNED_URL_TTL = 3600; // 1 hour
+import { getDb, json } from '../lib/db.js';
+import { removeScreenshot, saveScreenshot, signScreenshotUrl } from './storage.service.js';
 
 export type ProblemCategory = 'technical' | 'ai_behavior' | 'visual' | 'language';
 
@@ -34,7 +32,8 @@ function mapRow(row: Record<string, unknown>): ProblemReport {
     screenshotPath: (row.screenshot_path as string | null) ?? null,
     pageUrl: (row.page_url as string | null) ?? null,
     metadata: (row.metadata as Record<string, unknown> | null) ?? null,
-    createdAt: row.created_at as string,
+    createdAt:
+      row.created_at instanceof Date ? row.created_at.toISOString() : (row.created_at as string),
     userEmail: userRel?.email ?? null,
     userName: userRel?.full_name ?? null,
     tenantName: tenantRel?.name ?? null,
@@ -50,21 +49,20 @@ export async function createProblemReport(params: {
   pageUrl: string | null;
   metadata: Record<string, unknown> | null;
 }): Promise<{ id: string }> {
-  const { data, error } = await supabaseAdmin
-    .from('problem_reports')
-    .insert({
+  const row = await getDb()
+    .insertInto('problem_reports')
+    .values({
       tenant_id: params.tenantId,
       user_id: params.userId,
       category: params.category,
       description: params.description,
       page_url: params.pageUrl,
-      metadata: params.metadata,
+      metadata: params.metadata === null ? null : json(params.metadata),
     })
-    .select('id')
-    .single();
+    .returning('id')
+    .executeTakeFirstOrThrow();
 
-  if (error) throw error;
-  return { id: data.id as string };
+  return { id: row.id };
 }
 
 /**
@@ -80,22 +78,21 @@ export async function attachScreenshot(
   const ext = contentType.includes('png') ? 'png' : 'jpg';
   const path = `${tenantId}/${reportId}.${ext}`;
 
-  const { error: uploadError } = await supabaseAdmin.storage
-    .from(BUCKET)
-    .upload(path, buffer, { contentType, upsert: true });
-
-  if (uploadError) {
-    console.error('[problem-reports] screenshot upload failed:', uploadError.message);
+  try {
+    await saveScreenshot(path, buffer);
+  } catch (error) {
+    console.error('[problem-reports] screenshot upload failed:', (error as Error).message);
     return;
   }
 
-  const { error: patchError } = await supabaseAdmin
-    .from('problem_reports')
-    .update({ screenshot_path: path })
-    .eq('id', reportId);
-
-  if (patchError) {
-    console.error('[problem-reports] screenshot_path patch failed:', patchError.message);
+  try {
+    await getDb()
+      .updateTable('problem_reports')
+      .set({ screenshot_path: path })
+      .where('id', '=', reportId)
+      .execute();
+  } catch (error) {
+    console.error('[problem-reports] screenshot_path patch failed:', (error as Error).message);
   }
 }
 
@@ -105,54 +102,65 @@ export async function listProblemReports(options: {
 }): Promise<{ data: ProblemReport[]; total: number; page: number; limit: number }> {
   const page = Math.max(1, options.page);
   const limit = Math.min(100, Math.max(1, options.limit));
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
+  const offset = (page - 1) * limit;
+  const db = getDb();
 
-  const { data, error, count } = await supabaseAdmin
-    .from('problem_reports')
-    .select('*, users(email, full_name), tenants(name)', { count: 'exact' })
-    .order('created_at', { ascending: false })
-    .range(from, to);
+  const [rows, totalRow] = await Promise.all([
+    db
+      .selectFrom('problem_reports')
+      // Replaces PostgREST's `users(email, full_name), tenants(name)` embeddings.
+      .leftJoin('users', 'users.id', 'problem_reports.user_id')
+      .leftJoin('tenants', 'tenants.id', 'problem_reports.tenant_id')
+      .selectAll('problem_reports')
+      .select([
+        'users.email as joined_user_email',
+        'users.full_name as joined_user_name',
+        'tenants.name as joined_tenant_name',
+      ])
+      .orderBy('problem_reports.created_at', 'desc')
+      .limit(limit)
+      .offset(offset)
+      .execute(),
+    db
+      .selectFrom('problem_reports')
+      .select((eb) => eb.fn.countAll().as('count'))
+      .executeTakeFirstOrThrow(),
+  ]);
 
-  if (error) throw error;
+  const reports = rows.map((row) => {
+    const report = mapRow({
+      ...row,
+      users: { email: row.joined_user_email, full_name: row.joined_user_name },
+      tenants: { name: row.joined_tenant_name },
+    } as unknown as Record<string, unknown>);
 
-  const reports = (data ?? []).map((r) => mapRow(r as Record<string, unknown>));
+    // Signed local URL, replacing Supabase's createSignedUrls batch.
+    report.screenshotUrl = report.screenshotPath ? signScreenshotUrl(report.screenshotPath) : null;
+    return report;
+  });
 
-  // Generate signed URLs for the screenshots on this page only (one batched call).
-  const paths = reports.map((r) => r.screenshotPath).filter((p): p is string => !!p);
-  if (paths.length > 0) {
-    const { data: signed } = await supabaseAdmin.storage
-      .from(BUCKET)
-      .createSignedUrls(paths, SIGNED_URL_TTL);
-    const urlByPath = new Map<string, string>();
-    for (const s of signed ?? []) {
-      if (s.path && s.signedUrl) urlByPath.set(s.path, s.signedUrl);
-    }
-    for (const r of reports) {
-      if (r.screenshotPath) r.screenshotUrl = urlByPath.get(r.screenshotPath) ?? null;
-    }
-  }
-
-  return { data: reports, total: count ?? 0, page, limit };
+  return { data: reports, total: Number(totalRow.count), page, limit };
 }
 
 export async function deleteProblemReport(id: string): Promise<void> {
-  const { data, error: fetchError } = await supabaseAdmin
-    .from('problem_reports')
+  const db = getDb();
+
+  const row = await db
+    .selectFrom('problem_reports')
     .select('screenshot_path')
-    .eq('id', id)
-    .single();
+    .where('id', '=', id)
+    .executeTakeFirst()
+    .catch(() => undefined);
 
-  if (fetchError || !data) return; // already gone
+  if (!row) return; // already gone
 
-  const path = data.screenshot_path as string | null;
-  if (path) {
-    const { error: removeError } = await supabaseAdmin.storage.from(BUCKET).remove([path]);
-    if (removeError) {
-      console.error('[problem-reports] screenshot remove failed:', removeError.message);
+  if (row.screenshot_path) {
+    try {
+      await removeScreenshot(row.screenshot_path);
+    } catch (error) {
+      console.error('[problem-reports] screenshot remove failed:', (error as Error).message);
     }
   }
 
-  const { error } = await supabaseAdmin.from('problem_reports').delete().eq('id', id);
-  if (error) throw error;
+  await db.deleteFrom('problem_reports').where('id', '=', id).execute();
 }
