@@ -1,9 +1,8 @@
 import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { config } from '../config.js';
-import { supabaseAdmin } from '../lib/supabase.js';
 import { createTtlCache } from '../lib/cache.js';
+import { auth } from '../lib/auth.js';
+import { getDb } from '../lib/db.js';
 import type { UserRole } from '../types/index.js';
 
 interface CachedUser {
@@ -14,46 +13,55 @@ interface CachedUser {
   is_active: boolean;
 }
 
-// Keyed by JWT sub; TTL 45 s — short enough that role/deactivation changes apply quickly.
+// Keyed by auth user id; TTL 45 s — short enough that role/deactivation changes apply quickly.
 export const userCache = createTtlCache<string, CachedUser>(45_000);
-
-const JWKS = createRemoteJWKSet(
-  new URL(`${config.SUPABASE_URL}/auth/v1/.well-known/jwks.json`),
-);
 
 export const authPlugin = fp(async (fastify: FastifyInstance) => {
   fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.url === '/health') return;
+    // Better Auth's own endpoints (sign-in, sign-out, reset, magic link) must stay open,
+    // otherwise logging in would require being logged in.
+    if (request.url.startsWith('/api/auth')) return;
+    // Screenshots are loaded by <img src>, which cannot carry a session cookie on a
+    // cross-origin request; that route authenticates via its own HMAC signature instead.
+    if (request.url.startsWith('/problem-reports/screenshot')) return;
 
-    const authHeader = request.headers.authorization;
-    if (!authHeader?.startsWith('Bearer ')) {
-      return reply.status(401).send({
-        error: { code: 'UNAUTHORIZED', message: 'Missing or invalid authorization header' },
-      });
+    // Session lives in an httpOnly cookie; Better Auth validates it from the signed
+    // cookie cache, so this is not a DB round-trip on every request.
+    const headers = new Headers();
+    for (const [key, value] of Object.entries(request.headers)) {
+      if (value === undefined) continue;
+      if (Array.isArray(value)) value.forEach((v) => headers.append(key, v));
+      else headers.append(key, value);
     }
-
-    const token = authHeader.slice(7);
 
     let sub: string;
     try {
-      const { payload } = await jwtVerify(token, JWKS);
-      sub = payload.sub!;
+      const session = await auth.api.getSession({ headers });
+      if (!session?.user?.id) {
+        return reply.status(401).send({
+          error: { code: 'UNAUTHORIZED', message: 'Invalid or expired session' },
+        });
+      }
+      sub = session.user.id;
     } catch {
       return reply.status(401).send({
-        error: { code: 'UNAUTHORIZED', message: 'Invalid or expired token' },
+        error: { code: 'UNAUTHORIZED', message: 'Invalid or expired session' },
       });
     }
 
     let user = userCache.get(sub);
     if (!user) {
-      const { data } = await supabaseAdmin
-        .from('users')
-        .select('id, tenant_id, email, role, is_active')
-        .eq('id', sub)
-        .single();
-      if (data) {
-        user = data as CachedUser;
+      try {
+        const data = await getDb()
+          .selectFrom('users')
+          .select(['id', 'tenant_id', 'email', 'role', 'is_active'])
+          .where('id', '=', sub)
+          .executeTakeFirstOrThrow();
+        user = data;
         userCache.set(sub, user);
+      } catch {
+        // Preserve the existing lookup behavior: a failed lookup is treated as no user.
       }
     }
 

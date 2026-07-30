@@ -181,11 +181,11 @@
       },
       {
         "title": "Vollständige Tenant-Isolation",
-        "body": "Row-Level Security auf jeder Datenbanktabelle. Die Daten jedes Arbeitsbereichs sind vollständig isoliert — auf Datenbankebene durchgesetzt, nicht nur im Anwendungscode."
+        "body": "Jede Abfrage ist auf den Arbeitsbereich des Aufrufers beschränkt. Das Gateway ermittelt die Tenant-Zugehörigkeit aus der Session, bevor eine Zeile gelesen oder geschrieben wird — einen Weg zwischen Tenants gibt es nicht."
       },
       {
-        "title": "JWT-basierte Auth",
-        "body": "Von Supabase ausgestellte JWTs tragen tenant_id-Claims. Jede Gateway-Route validiert das Token und extrahiert die Identität — kein Session-State serverseitig."
+        "title": "Session-basierte Auth",
+        "body": "Sessions liegen in httpOnly- und Secure-Cookies, die das Gateway ausstellt — nichts, was der Browser lesen oder preisgeben kann. Jede Route ermittelt Session und Tenant, bevor die Anfrage bearbeitet wird."
       },
       {
         "title": "Append-only Nutzungslogs",
@@ -259,7 +259,7 @@
       { "q": "Kann ich meine eigenen API-Schlüssel mitbringen?", "a": "Ja — Pro- und Enterprise-Pläne erlauben Ihnen, kompatible Chat-Zugangsdaten und einen offiziellen OpenAI-Schlüssel zu konfigurieren. Schlüssel werden im Ruhezustand verschlüsselt und nie im Browser offengelegt." },
       { "q": "Wie funktioniert die Abrechnung für mehrere Benutzer?", "a": "Pläne werden pro Arbeitsbereich abgerechnet, nicht pro Platz. Starter deckt 5 Benutzer ab, Pro deckt 20 ab. Enterprise-Preise richten sich nach Ihrer Teamgröße und Ihren Nutzungsmustern." },
       { "q": "Kann ich mitten im Zyklus den Plan wechseln?", "a": "Ja. Upgrades treten sofort in Kraft und werden anteilig berechnet. Downgrades gelten im nächsten Abrechnungszyklus." },
-      { "q": "Sind meine Daten von anderen Tenants isoliert?", "a": "Vollständig. Jeder Arbeitsbereich ist über Row-Level Security in der Datenbank isoliert. Ihre Daten kommen nie mit dem Arbeitsbereich eines anderen Tenants in Berührung." }
+      { "q": "Sind meine Daten von anderen Tenants isoliert?", "a": "Vollständig. Jeder Lese- und Schreibzugriff wird vom Gateway auf Ihren Arbeitsbereich beschränkt, das zuvor Ihren Tenant aus der Session ermittelt. Ihre Daten kommen nie mit dem Arbeitsbereich eines anderen Tenants in Berührung." }
     ],
     "ctaTitle": "Starten Sie noch heute Ihre kostenlose Testversion",
     "ctaSubtitle": "14 Tage. Keine Karte nötig. Jederzeit kündbar.",

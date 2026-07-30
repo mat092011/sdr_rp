@@ -88,7 +88,7 @@ export function AppHeader() {
     navigate('/');
   };
 
-  const displayName = user?.user_metadata?.full_name ?? user?.email ?? '';
+  const displayName = user?.name ?? user?.email ?? '';
   const showNavLinks = isPublicPage;
 
   return (

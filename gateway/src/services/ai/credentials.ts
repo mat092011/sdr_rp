@@ -1,5 +1,5 @@
 import { config } from '../../config.js';
-import { supabaseAdmin } from '../../lib/supabase.js';
+import { getDb } from '../../lib/db.js';
 import { logger } from '../../lib/logger.js';
 import { createTtlCache } from '../../lib/cache.js';
 import { PLATFORM_TENANT_ID } from '../../lib/constants.js';
@@ -32,13 +32,15 @@ function envPlatformCredentials(provider: AiProviderId): AiProviderCredentials |
 // (encrypted at rest like any tenant key — no secret ever lives in the gateway env or on
 // disk). Managed via the super-admin Keys modal on that tenant.
 async function platformTenantCredentials(provider: AiProviderId): Promise<AiProviderCredentials | null> {
-  const { data, error } = await supabaseAdmin
-    .from('tenant_ai_provider_credentials')
-    .select('api_key_enc, base_url')
-    .eq('tenant_id', PLATFORM_TENANT_ID)
-    .eq('provider', provider)
-    .maybeSingle<{ api_key_enc: string; base_url: string | null }>();
-  if (error) {
+  let data: { api_key_enc: string; base_url: string | null } | null;
+  try {
+    data = await getDb()
+      .selectFrom('tenant_ai_provider_credentials')
+      .select(['api_key_enc', 'base_url'])
+      .where('tenant_id', '=', PLATFORM_TENANT_ID)
+      .where('provider', '=', provider)
+      .executeTakeFirst() ?? null;
+  } catch (error) {
     logger.error({ err: error, provider }, 'platform tenant credential lookup failed');
     return null;
   }
@@ -66,12 +68,14 @@ export async function platformKeyAvailable(provider: AiProviderId): Promise<bool
 // Whether a super-admin has opted this tenant into using the shared platform key
 // as a fallback when it has no key of its own (settings.features.usePlatformAiKey).
 async function tenantAllowsPlatformKey(tenantId: string): Promise<boolean> {
-  const { data, error } = await supabaseAdmin
-    .from('tenants')
-    .select('settings')
-    .eq('id', tenantId)
-    .maybeSingle<{ settings: { features?: Record<string, boolean> } | null }>();
-  if (error) {
+  let data;
+  try {
+    data = await getDb()
+      .selectFrom('tenants')
+      .select('settings')
+      .where('id', '=', tenantId)
+      .executeTakeFirst() ?? null;
+  } catch (error) {
     logger.error({ err: error }, 'tenant platform-key flag lookup failed');
     return false;
   }
@@ -83,13 +87,15 @@ export async function resolveProviderCredentials(tenantId: string, provider: AiP
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const { data, error } = await supabaseAdmin
-    .from('tenant_ai_provider_credentials')
-    .select('provider, api_key_enc, base_url')
-    .eq('tenant_id', tenantId)
-    .eq('provider', provider)
-    .maybeSingle<CredentialRow>();
-  if (error) {
+  let data: CredentialRow | null;
+  try {
+    data = await getDb()
+      .selectFrom('tenant_ai_provider_credentials')
+      .select(['provider', 'api_key_enc', 'base_url'])
+      .where('tenant_id', '=', tenantId)
+      .where('provider', '=', provider)
+      .executeTakeFirst() ?? null;
+  } catch (error) {
     logger.error({ err: error, provider }, 'tenant AI provider credential lookup failed');
     throw error;
   }

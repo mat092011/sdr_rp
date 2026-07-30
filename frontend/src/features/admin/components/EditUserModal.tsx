@@ -57,7 +57,7 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
         <div>
           <label className="block text-sm font-medium text-content-muted mb-1">Email</label>
           <input type="text" value={user.email} disabled className={`w-full ${inputClass} opacity-50 cursor-not-allowed`} />
-          <p className="text-xs text-content-muted/70 mt-1">Email changes must be done via Supabase Auth.</p>
+          <p className="text-xs text-content-muted/70 mt-1">Email addresses cannot be changed here.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Select label="Role" value={role} disabled={isSelf} onChange={(e) => setRole(e.target.value as User['role'])}>

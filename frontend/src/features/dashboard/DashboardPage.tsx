@@ -97,7 +97,7 @@ export function DashboardPage() {
   const weeklyProgress = sumField(lastN(last30, 7), 'callsCompleted');
   const monthlyProgress = sumField(last30, 'callsCompleted');
 
-  const firstName = (user?.user_metadata?.full_name as string | undefined)?.split(' ')[0] ?? t('greetingFallback');
+  const firstName = user?.name?.split(' ')[0] ?? t('greetingFallback');
 
   const handleStartCall = () => {
     navigate('/train', { state: { callType, difficulty } });

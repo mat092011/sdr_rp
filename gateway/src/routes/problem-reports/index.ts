@@ -9,6 +9,11 @@ import {
   listProblemReports,
   deleteProblemReport,
 } from '../../services/problem-reports.service.js';
+import {
+  openScreenshot,
+  screenshotContentType,
+  verifyScreenshotUrl,
+} from '../../services/storage.service.js';
 
 const MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -95,6 +100,33 @@ export async function problemReportsRoutes(fastify: FastifyInstance) {
       return reply.send(result);
     },
   );
+
+  // Serve a screenshot from local storage. Deliberately outside the JWT hook
+  // (see auth.plugin.ts): the admin UI renders these with <img src>, which
+  // cannot send an Authorization header. Access is proven by the HMAC
+  // signature instead — the same model as the Supabase signed URLs it replaces.
+  fastify.get('/problem-reports/screenshot', async (request, reply) => {
+    const query = request.query as { path?: string; exp?: string; sig?: string };
+    if (!query.path || !query.exp || !query.sig) {
+      throw createAppError('VALIDATION', 'Missing signature parameters', 400);
+    }
+
+    if (!verifyScreenshotUrl(query.path, query.exp, query.sig)) {
+      throw createAppError('FORBIDDEN', 'Invalid or expired screenshot link', 403);
+    }
+
+    let stream;
+    try {
+      stream = openScreenshot(query.path);
+    } catch {
+      throw createAppError('NOT_FOUND', 'Screenshot not found', 404);
+    }
+
+    return reply
+      .header('Content-Type', screenshotContentType(query.path))
+      .header('Cache-Control', 'private, max-age=3600')
+      .send(stream);
+  });
 
   // Delete a report (and its screenshot) — super-admin only.
   fastify.delete(
