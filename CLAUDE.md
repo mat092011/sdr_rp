@@ -461,10 +461,11 @@ The gateway suite needs env vars present at import time (`config.ts` is Zod-vali
 missing ones); dummy values are fine.
 
 ```bash
-cd gateway && DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/sdr" \
-  BETTER_AUTH_SECRET="$(printf 'x%.0s' {1..32})" BETTER_AUTH_URL="http://localhost:3001" \
-  ENCRYPTION_KEY="$(printf '0%.0s' {1..64})" \
-  CORS_ORIGIN="http://localhost:5173" FRONTEND_URL="http://localhost:5173" bun test test/
+cd gateway && ENCRYPTION_KEY="$(printf '0%.0s' {1..64})" \
+  CORS_ORIGIN="http://localhost:5173" FRONTEND_URL="http://localhost:5173" \
+  DATABASE_URL="postgres://u@localhost:5432/d" \
+  BETTER_AUTH_SECRET="$(printf 'x%.0s' {1..40})" \
+  BETTER_AUTH_URL="http://localhost:3001" bun test test/
 cd gateway && … bun test test/admission.test.ts   # single file, same env vars
 
 cd frontend && bun run test                        # vitest

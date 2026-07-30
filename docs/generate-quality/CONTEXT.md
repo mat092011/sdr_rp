@@ -229,9 +229,22 @@ Every `ENABLE ROW LEVEL SECURITY` and `CREATE POLICY` was deleted and replaced w
 pointing at the gateway's obligation. All reads of the four tables carry an explicit
 `.where('tenant_id', '=', tenantId)`.
 
-**These migrations have not been applied to any database** — there is no local Postgres on this
-machine (no docker, no psql), so they are verified by review only. First `bun run db:migrate`
-against a real database is the outstanding check.
+**Applied and verified**, but not against a server: this machine has no Postgres, docker or brew, so
+the full chain `0000`–`0009` was replayed against an in-process PGlite (Postgres 18.3 compiled to
+WASM) in file order, each file in its own transaction. All ten applied cleanly; the four tables and
+the three columns `0009` adds to existing tables are present; `pg_class.relrowsecurity` is false
+everywhere and `pg_policies` is empty. The live schema was also diffed against
+`gateway/src/types/db.ts` — every column name and nullability matches, including
+`proof_units.metric_value` and `generation_feedback.edit_ratio` as nullable `numeric`.
+
+Two gaps that harness cannot close:
+- **PGlite is PG 18.3; the server runs 17.** Fine for syntax and reference checking, not a guarantee
+  of version-specific behaviour.
+- **pg_cron is absent**, so `0001` and `0003` took their no-op branches. They are written to do
+  exactly that where the extension or the grant is missing, so this is the designed path, not a
+  skipped test — but the pg_cron branches themselves remain unexercised here.
+
+`bun run db:migrate` against a real Postgres is still worth doing once one is available.
 
 ### 4. New tables declared in `gateway/src/types/db.ts`
 
