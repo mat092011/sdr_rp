@@ -17,8 +17,8 @@ Code, Codex, etc.). Follow the steps in order; do not skip the question gate (st
 Background reading (skim before the first run on a machine): the Train feature is voice-only
 in the UI (mic → STT → `POST /ai/chat/stream` → per-sentence `POST /ai/tts`). This harness is
 a hybrid: it logs in through the real UI with agent-browser, then drives multi-round persona
-conversations from the **page context** (`agent-browser eval` → gateway fetch with the session
-JWT), plus one UI smoke test of the real voice screen. Strategy context:
+conversations from the **page context** (`agent-browser eval` → gateway fetch that rides the
+Better Auth session cookie), plus one UI smoke test of the real voice screen. Strategy context:
 `docs/strategy/phase-1.5-realism-and-harness.md` (Task B5), `docs/strategy/testing-and-acceptance.md`,
 `docs/strategy/AGENTS.md`. Reports go to `docs/strategy/test-reports/` per that folder's README.
 
@@ -31,6 +31,9 @@ JWT), plus one UI smoke test of the real voice screen. Strategy context:
 - `scripts/*.js` — page-context snippets for `agent-browser eval` (see invocation pattern).
   `run-call.js` batches a whole call (turns + pacing + TTS probes) into one eval;
   `pack-eval.py` merges an args file and a script into a single eval payload.
+- `scripts/generate-assets.mjs` — standalone Node script (NOT a page-context snippet) that
+  logs in over HTTP and generates the pre-recorded opener/filler audio packs via `POST /ai/tts`.
+  See "Generating the opener/filler packs" at the end.
 - `persona-agent-protocol.md` — template protocol for background persona subagents
   (Claude Code path, see step 9b). Copy into `runs/<ts>/`, fill placeholders.
 - `report-template.md` — copy and fill for every run.
@@ -40,13 +43,15 @@ JWT), plus one UI smoke test of the real voice screen. Strategy context:
 ## Script invocation pattern
 
 Every `scripts/*.js` file is a stateless async IIFE that reads `window.__trainEvalArgs` and
-returns a JSON string. **The session JWT is never handled by the agent** — every fetch
-script reads the token straight from the page's `localStorage` and always uses the freshest
-one supabase-js holds (so a silent mid-run token refresh needs no re-login). `gatewayUrl` is
-optional too: omit it and the script discovers the base URL from the page's own API traffic.
-So args carry only non-secret call data (`scenario`, `persona`, `sellerLines`, …) — no token
-to round-trip, no secret written to disk. Write args to a file under `runs/<ts>/` with the
-Write tool, pack args + script into one payload, then eval it — two simple commands, no pipes:
+returns a JSON string. **The session is never handled by the agent** — auth is a Better Auth
+**httpOnly session cookie** on the `.neurobound.tech` parent domain, which the browser attaches
+automatically to same-parent-domain requests. So every fetch uses `credentials: 'include'` and
+**no** `Authorization` header (there is no bearer token, and an httpOnly cookie can't be read
+from JS anyway). `gatewayUrl` is optional too: omit it and the script discovers the base URL
+from the page's own API traffic. So args carry only non-secret call data (`scenario`, `persona`,
+`sellerLines`, …) — no token to round-trip, no secret written to disk. Write args to a file
+under `runs/<ts>/` with the Write tool, pack args + script into one payload, then eval it — two
+simple commands, no pipes:
 
 ```bash
 python3 .agents/skills/train-eval/scripts/pack-eval.py runs/<ts>/args.json \
@@ -54,8 +59,9 @@ python3 .agents/skills/train-eval/scripts/pack-eval.py runs/<ts>/args.json \
 agent-browser eval --stdin < runs/<ts>/packed.js
 ```
 
-(`get-jwt.js` and `discover-gateway.js` take no args and are only diagnostic helpers —
-a fetch script no longer needs either to run.)
+(`discover-gateway.js` takes no args and is only a diagnostic helper — a fetch script
+auto-discovers the gateway URL itself and relies on the browser's session cookie, so it
+needs no helper to run.)
 
 Parse the returned JSON. Any result with an `error` or `errorCode` field is classified:
 `NO_SESSION`/401 → re-login; 403 `DEMO_LIMIT_EXCEEDED`/`DEMO_EXPIRED` → record + skip
@@ -75,11 +81,10 @@ the orchestrator AND every subagent — put them verbatim into subagent prompts:
   killed the 07-18 run; `pack-eval.py` exists to replace it.
 - **Never call shell `sleep`.** Claude Code blocks foreground sleep. All pacing
   (2.5 s between chat calls, 429 backoff) lives inside `run-call.js` in page context.
-- **Never handle the JWT in the agent layer.** The fetch scripts read the session token
-  from the page's `localStorage` themselves — no `get-jwt` round-trip, no token in args, no
-  `TOKEN=$(...)` (shell state does not persist between calls anyway). This kills the biggest
-  token/action sink of the old flow, where the JWT was dumped into agent context twice per
-  call (get-jwt output + args-file write).
+- **Never handle a session token in the agent layer.** Auth is the browser's httpOnly Better
+  Auth cookie, attached automatically via `credentials: 'include'` — no token in args, no
+  `TOKEN=$(...)` (shell state does not persist between calls anyway), nothing to dump into
+  agent context. A dropped session surfaces as a 401 (`NO_SESSION`) → re-login and continue.
 - **Anything interactive stays in the orchestrator's main thread** (question gate,
   first-time permission prompts, login failures). Background subagents must never face a
   question or a non-allow-listed command.
@@ -102,8 +107,9 @@ are still empty, ask the user for email + password. Offer to save them to `confi
 ### 3. Resolve environment
 
 `defaults.environment` unless the user says otherwise. For **local**: remind the user that
-`npm run supabase:start`, `npm run dev:gateway`, `npm run dev:frontend` must be running, and
-the tenant needs an AI provider key. A "No API key for provider" error is an **expected
+`bun run db:up`, `bun run dev:gateway`, `bun run dev:frontend` must be running (self-hosted
+Postgres via Docker compose — there is no Supabase), and the tenant needs an AI provider key.
+A "No API key for provider" error is an **expected
 configuration state** (per `docs/strategy/AGENTS.md` §2 and root `CLAUDE.md`) — report it as
 a setup blocker, not a product bug.
 
@@ -158,7 +164,7 @@ discovery), then run **one** throwaway `scripts/chat-turn.js` call (`body`:
 `userMessage: "[CALL_CONNECTED]"`, `turnIndex: 0`, `history: []`, `currentWarmth: 5`, default
 scenario/prospect). For **live**, either pass `gatewayUrl` from `discover-gateway.js` or omit
 it and let the probe self-discover; for **local**, pass `gatewayUrl: "http://localhost:3001"`.
-The probe self-fetches the JWT, so its result doubles as the auth check: `NO_SESSION` →
+The probe rides the page's session cookie, so its result doubles as the auth check: `NO_SESSION` →
 re-login; `NO_GATEWAY` → confirm `/dashboard` loaded (or pass `gatewayUrl` explicitly); abort
 the whole run early on 401/403/5xx — do not burn budget on a broken setup.
 
@@ -185,8 +191,8 @@ constraints):
   turns from the persona's core for that callType (adaptation rules in the persona file;
   **log every deviation**), `pacingMs` = `safety.chatPacingMs`, `tts` = `{ enabled: true,
   maxProbesPerReply, voice }`. Add `gatewayUrl` for **local** (`http://localhost:3001`); on
-  **live** omit it to auto-discover. No `token` — the script self-fetches it. Turn 0
-  (`[CALL_CONNECTED]`) is sent automatically.
+  **live** omit it to auto-discover. No `token` — the browser's session cookie rides along
+  automatically. Turn 0 (`[CALL_CONNECTED]`) is sent automatically.
 - `pack-eval.py` args + `scripts/run-call.js` → one `agent-browser eval --stdin < packed.js`
   (set the shell timeout to 300000 ms — a full call takes 1–3 min). The script paces
   between chat calls, retries 429/5xx once, probes TTS on the first `maxProbesPerReply`
@@ -195,9 +201,9 @@ constraints):
 - **Improvised turns** (if the run includes them): read the returned transcript, write the
   improvised seller lines per the persona's Adaptation rules, and run a second
   `run-call.js` eval with `resume: { history, warmth: finalWarmth, turnIndex }`.
-- React to the returned `status`: `auth`/`NO_SESSION` → re-login, then resume (the script
-  re-reads the refreshed token itself); `demo-limit` → record + stop gracefully; `aborted` →
-  record the error, next scenario.
+- React to the returned `status`: `auth`/`NO_SESSION` → re-login, then resume (the refreshed
+  session cookie is picked up automatically); `demo-limit` → record + stop gracefully;
+  `aborted` → record the error, next scenario.
 - Record per turn (from `turns[]`): seller line, prospect reply, `warmthDelta`, running
   warmth, latency `ms`, model; per probe (from `tts[]`): `ttfbMs`, `contentType`, `bytes`,
   `anomaly`.
@@ -273,3 +279,48 @@ the quoted transcript line as evidence. Never quietly round a fail up to a warn.
 - Verify `git status` shows **no** `config.local.json` and nothing under
   `.agents/skills/train-eval/runs/` — if it does, stop and tell the user before any commit.
 - Repo rules: branch off `main`; commit only when the user asks.
+
+## Generating the opener/filler packs (`scripts/generate-assets.mjs`)
+
+Separate from the eval protocol above. The Train UI plays **pre-recorded** opener + filler
+clips served by the gateway (`GET /ai/opener`, `GET /ai/filler`), picked from the folder for
+the active engine (`config.AI_TTS_PROVIDER`). This script (re)builds those packs by driving
+`POST /ai/tts`, one pack per engine. It's a plain Node script — **not** an `agent-browser eval`
+snippet — and needs no browser: it logs in over HTTP with the `config.local.json` test user,
+captures the Better Auth session cookie, and posts each clip.
+
+- **Openers:** 8 per engine = `<lang> × <gender>`, neutral tone, fixed native name/line.
+- **Fillers:** 72 per engine = `<lang> × <gender> × <warmth-bucket{cold,neutral,warm}> × 3
+  variants`; tone baked from the `warmth` field at generation time.
+- **Output:** `gateway/assets/{openers,fillers}/<engine>/…` (committed; served at runtime).
+
+**The engine that voices the clips is the target gateway's `AI_TTS_PROVIDER`, not this script.**
+The script only *labels* the output folder from `ENGINE`, so they must match — `ENGINE` is
+required, no default. **Confirm the target's engine before running** (send two unique-text
+`/ai/tts` calls and time them: a Cartesia gateway answers `male:en` far faster than `female:ru`,
+which it routes to the OpenAI fallback; an OpenAI gateway answers both at the same ~1 s floor).
+
+Run it (from the repo root):
+
+```bash
+# Cartesia pack — point at a gateway running AI_TTS_PROVIDER=cartesia (e.g. staging):
+ENGINE=cartesia node .agents/skills/train-eval/scripts/generate-assets.mjs
+
+# OpenAI pack — needs an AI_TTS_PROVIDER=openai gateway. Either temporarily flip the flag on
+# the staging server (edit gateway/.env, `pm2 restart gateway-staging`), regenerate, flip back;
+# or target prod (BASIC="" — prod has no Caddy basic-auth) accepting the prod spend/usage rows:
+ENGINE=openai node .agents/skills/train-eval/scripts/generate-assets.mjs
+```
+
+Env: `ENGINE` (required), `GATEWAY` (default staging api), `BASIC` (default staging Caddy creds;
+`""` to disable), `WHICH` (`openers|fillers|both`, default both), `FORCE` (overwrite existing).
+
+**After generating, spot-check for clipped clips** — any `.mp3` under ~6 KB (~0.4 s) is likely
+near-silence, not a real word. Re-generation returns cache-identical bytes, so the fix is a
+fuller phrase (see the `PHRASES` note in the script).
+
+This script is the single home for TTS-asset generation. The opener `IDENTITY` mirrors the
+runtime source of truth `frontend/src/features/train/openers.ts` (keep them identical — it also
+seeds the on-screen opener bubble); the filler `PHRASES` + `BUCKET_WARMTH` live **here** (nothing
+else uses them). The warmth→tone baking happens gateway-side in `services/ai/ai-api.service.ts`
+(`warmthInstructions` / `cartesiaWarmthConfig`) — this script just posts the `warmth` field.

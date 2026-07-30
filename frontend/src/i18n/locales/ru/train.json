@@ -18,6 +18,11 @@
     "namePlaceholder": "Имя (например, Alex Morgan)",
     "titlePlaceholder": "Должность (например, VP of Sales)",
     "companyPlaceholder": "Компания",
+    "gender": "Голос",
+    "genders": {
+      "female": "Женский",
+      "male": "Мужской"
+    },
     "language": "Язык разговора",
     "languages": {
       "en": "Английский",

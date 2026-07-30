@@ -178,7 +178,8 @@ export class OpenAiAdapter implements AiProviderAdapter {
     try {
       const response = await clientFor(credentials, this.fetchImpl).audio.speech.create({
         model: options.model,
-        voice: options.voice,
+        // Our TtsVoice union is ahead of the SDK's typed enum (e.g. marin/cedar); the API accepts them.
+        voice: options.voice as OpenAI.Audio.SpeechCreateParams['voice'],
         input: text,
         response_format: 'mp3',
         ...(options.instructions ? { instructions: options.instructions } : {}),

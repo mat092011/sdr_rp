@@ -51,7 +51,7 @@ describe('useTtsQueue filler slot', () => {
 
   function renderQueue() {
     const audioRef = { current: audio };
-    return renderHook(() => useTtsQueue(audioRef, 'nova'));
+    return renderHook(() => useTtsQueue(audioRef, { language: 'en' }));
   }
 
   it('plays the filler first, then hands over when the real slot becomes ready', async () => {
@@ -111,7 +111,7 @@ describe('useTtsQueue filler slot', () => {
     const pending = deferred<Blob>();
     mockedTts.mockReturnValue(pending.promise as ReturnType<typeof aiApi.tts>);
     const audioRef: { current: HTMLAudioElement | null } = { current: null };
-    const { result } = renderHook(() => useTtsQueue(audioRef, 'nova'));
+    const { result } = renderHook(() => useTtsQueue(audioRef, { language: 'en' }));
 
     // No audio element yet → the filler is queued but cannot start.
     act(() => {

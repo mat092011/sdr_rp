@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import type { CallType, Difficulty, Personality, TranscriptTurn } from '../../types';
+import type { CallType, Difficulty, Gender, Personality, TranscriptTurn } from '../../types';
 
 export type CallState = 'idle' | 'setup' | 'active' | 'processing' | 'completed';
 
@@ -18,6 +18,7 @@ export interface CallConfig {
     title: string;
     company: string;
     personality?: Personality;
+    gender?: Gender;
   };
   language: string;
   difficulty: Difficulty;

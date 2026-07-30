@@ -62,9 +62,11 @@ These are the load-bearing conventions; violating them breaks things silently.
   `frontend/src/i18n/index.ts`). Never hardcode the brand name `Neurobound` in a translation string — use the
   `{{brand}}` interpolation.
 - **Prompts** live in the DB (`train_prompts` / `ai_prompts`); `PROMPT_KEYS` / `AI_PROMPT_KEYS` are
-  authoritative. Edit via the prompt path, then **dump to git** (`gateway/scripts/dump-prompts.ts`).
-- **Migrations are source of truth** for schema, and **prod migrations are manual** (`supabase db push` after
-  merge) — a code deploy does not run them.
+  authoritative. Edit via the admin UI — changes persist in the DB, not the repo.
+- **Migrations are source of truth** for schema — `db/migrations/*.sql`, applied by `scripts/migrate.ts` in
+  filename order. Deploys **do** run them now (prod on merge to `main`, staging on `deploy-staging.yml`),
+  before the build, so a failing migration aborts the deploy. The runner checksums applied files: **never edit
+  an applied migration**, add a new one. There is no `supabase db push` any more.
 - **The Realtime speech-to-speech API stays off the production path** (Phase 3 keeps it as a comparison
   experiment only). Don't promote it.
 
@@ -95,8 +97,10 @@ Tick every box that applies before you call a task done:
 - [ ] Relevant **Success criteria** checkboxes ticked in the phase file.
 - [ ] `npm run lint` / `typecheck` / `build` green.
 - [ ] If code changed: **`graphify update .`** run (AST-only, no API cost).
-- [ ] If prompts changed: **fresh dump committed** via `dump-prompts.ts`.
-- [ ] If schema changed: migration added; note that **prod needs `supabase db push`** in the PR.
+- [ ] Prompt changes (if any) made via the **admin UI** — they live in the DB (`train_prompts`/`ai_prompts`), not the repo.
+- [ ] If schema changed: migration added under `db/migrations/` with the next free number, **and** any
+      matching type in `gateway/src/types/db.ts` widened (Kysely will not infer it — a stale union fails
+      `typecheck`/`build`). Deploys apply it automatically.
 - [ ] Phase fully done → fill the phase's row in the [Phase sign-off](testing-and-acceptance.md#phase-sign-off)
       table.
 

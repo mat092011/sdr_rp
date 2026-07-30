@@ -466,29 +466,10 @@ ls -lh /var/backups/pg
 
 ### Train prompts (live `train_prompts` table)
 
-The call-simulator prompts are edited at runtime (admin UI) and live in the DB, not the
-repo migrations. Helper scripts (run from `gateway/`, use `gateway/.env`):
-
-```bash
-bun run dump-prompts            # export live rows -> train_prompts.dump.{json,md} (git-ignored)
-bun run update-prompts          # DRY RUN — preview edits from scripts/prompt-edits.ts
-bun run update-prompts -- --apply   # write edits to live DB
-```
-
-`update-prompts` is idempotent (targeted replacements + full-text overwrites from
-`scripts/fixtures/*.txt`, also git-ignored). Always `dump-prompts` first — that file is your
-backup/rollback.
-
-Both scripts read only `DATABASE_URL` from the environment. `gateway/.env` points at the
-**local** database; to dump/edit **production** prompts, run them on the server (the
-`--env-file=.env` values don't override vars already set in the shell):
-
-```bash
-ssh deploy@135.181.207.204
-cd ~/sdr_rp/gateway
-set -a; source ~/.pg-prod.env; set +a
-DATABASE_URL="$PROD_DATABASE_URL" bun run dump-prompts
-```
+The call-simulator prompts are edited at runtime through the **admin UI** and live in the DB
+(`train_prompts` for Train, `ai_prompts` for everything else), not the repo migrations.
+Super-admins manage the global defaults (`tenant_id IS NULL`); tenant owners manage their own
+overrides. Changes are made and persisted through the app — there is no CLI dump/edit workflow.
 
 ---
 

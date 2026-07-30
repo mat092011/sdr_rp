@@ -207,7 +207,7 @@ the gateway's job:
 
 ### Tenant Isolation
 - All DB queries filtered by an explicit `tenant_id` predicate in the gateway — there is no RLS backstop
-- Separate AI provider config per tenant (they can bring their own key or use platform keys)
+- Separate AI provider config per tenant: tenants may bring their own key or use the shared platform key; keys are provisioned/managed platform-side via the admin panel (tenant admin UI)
 - Usage quotas enforced at gateway level before calling AI
 
 ## Gateway Conventions
@@ -252,11 +252,11 @@ research, transcription, speech, and Realtime operations; provider SDKs stay ins
 
 - **Provider selection**: `AI_<CAPABILITY>_PROVIDER` selects text, research, transcription, TTS, and Realtime independently. Startup fails when a selected adapter lacks the capability.
 - **Credential resolution**: one encrypted `tenant_ai_provider_credentials` row per tenant/provider, then provider-specific platform environment fallback. Provider failure never silently sends data to another provider.
-- **In production the platform env keys are intentionally not set** — each tenant brings their own key via the admin panel. A "No API key for provider" error for a tenant without keys is expected behaviour, not a bug.
+- **Key ownership is a platform decision, per tenant:** each tenant either gets its own key for every required provider (encrypted in `tenant_ai_provider_credentials`, set by a super-admin via the admin panel) **or** falls back to the shared platform key (`usePlatformAiKey`, stored on the `platform` tenant / env). Keys are managed platform-side, not supplied by tenants. In prod the platform env keys are typically unset in favour of stored credentials; a "No API key for provider" error for a tenant with neither a provisioned key nor the platform fallback is expected behaviour, not a bug.
 - **Official OpenAI key resolution**: checks the tenant `openai` provider credential, then `AI_OPENAI_API_KEY`.
 - **Realtime Train**: `POST /ai/realtime-session` resolves the same official key and mints a short-lived OpenAI client secret. The browser uses only that ephemeral secret for the direct WebRTC media connection; instructions and the official key remain on the gateway. It is enabled only by `tenant.settings.features.realtimeTrain`. Tenants without an official key, browsers without WebRTC/mic support, and Realtime connection failures fall back to the existing HTTP Train pipeline.
-- **Current model defaults**: `gpt-5.6-luna` for default text/Train/coach, `gpt-5.6-terra` for research, `gpt-4o-mini-transcribe` for STT, and `gpt-4o-mini-tts` for TTS. All use provider-neutral `AI_*_MODEL` variables. Realtime uses `AI_REALTIME_MODEL`, `AI_REALTIME_VOICE`, and `AI_REALTIME_SECRET_TTL_SECONDS`.
-- STT (`/ai/transcribe`) and TTS (`/ai/tts`) always use official OpenAI.
+- **Current model defaults**: `gpt-5.6-luna` for default text/Train/coach, `gpt-5.6-terra` for research, `gpt-4o-mini-transcribe` for STT, and `gpt-4o-mini-tts-2025-12-15` for TTS (pinned snapshot; `marin`/`cedar` live here). All use provider-neutral `AI_*_MODEL` variables. Realtime uses `AI_REALTIME_MODEL`, `AI_REALTIME_VOICE`, and `AI_REALTIME_SECRET_TTL_SECONDS`.
+- STT (`/ai/transcribe`) always uses official OpenAI. TTS (`/ai/tts`) defaults to OpenAI but `AI_TTS_PROVIDER` also accepts `cartesia` (Cartesia Sonic REST `/tts/bytes` MP3 behind the same `synthesizeSpeech` seam; route still streams `audio/mpeg`, frontend playback unchanged). **Voice is resolved server-side from the persona `{ gender, language }`** (`services/ai/tts-voices.ts`): Cartesia → a UUID from `AI_CARTESIA_VOICE_ID_<GENDER>_<LANG>` → `_<GENDER>` → `AI_CARTESIA_VOICE_ID`; OpenAI → `AI_TTS_VOICE_FEMALE`/`_MALE` (`marin`/`cedar`). `/ai/tts` takes `language` + `gender` (+ an optional OpenAI `voice` override); `AiSpeechOptions` carries `voice`/`voiceId`/`language`. **Fallback:** on any Cartesia `AiProviderError`, `synthesizeSpeech` re-synthesizes the same voice-neutral text on `AI_TTS_FALLBACK_PROVIDER` (default `openai`) with the matching gender voice — no cross-provider data leak; usage attributes the engine actually used (`fellBack` flag). **No-HD-voice personas:** `AI_CARTESIA_UNSUPPORTED_PERSONAS` (`<gender>:<lang>` pairs, e.g. `female:ru,female:uk` — Cartesia ships no female ru/uk) is checked *before* the attempt and routes those personas straight to `AI_TTS_FALLBACK_PROVIDER`, tagged `noHdVoice` rather than `fellBack`, so a permanent capability gap never looks like an outage. Stated explicitly rather than inferred from a missing voiceId, because the global `AI_CARTESIA_VOICE_ID` would otherwise silently substitute a wrong-language/wrong-gender voice. Per-tenant Cartesia creds resolve via `tenant_ai_provider_credentials` (migration `db/migrations/0004_cartesia_provider_credentials.sql` widened the provider + base_url CHECKs; admin Keys UI has a Cartesia row). Cartesia config also: `AI_CARTESIA_API_KEY`, `AI_CARTESIA_BASE_URL`, `AI_CARTESIA_TTS_MODEL` (default `sonic-3.5`), `AI_CARTESIA_VERSION`, `AI_CARTESIA_SAMPLE_RATE`, `AI_CARTESIA_BIT_RATE`, `AI_CARTESIA_LANGUAGE` (default when a request omits language). Voice UUIDs were chosen in the naturalness audition and are set in the deployed env (staging). **Pre-recorded Train assets** (openers + fillers) are served by the gateway (`GET /ai/opener`, `GET /ai/filler` in `routes/ai/train-assets.ts`), which picks the engine folder from `AI_TTS_PROVIDER` so the frontend stays engine-agnostic; assets live in `gateway/assets/{openers,fillers}/<engine>/…` (generated by the train-eval skill's `generate-assets.mjs`, one run per engine — live step). Openers use a **fixed name per (lang×gender)** (`frontend/.../train/openers.ts`; `playPrerecordedOpener` falls back to the live LLM+TTS opener on 404). Fillers are keyed by **warmth** (cold/neutral/warm), tone baked via the `/ai/tts` `warmth` field. WS streaming + HD-channel admission control are Phases C/E.
 
 ### Train Prompts
 
@@ -317,11 +317,11 @@ RESEND_API_KEY=              # optional; unset = invite/reset links are logged, 
 EMAIL_FROM="Neurobound <noreply@neurobound.tech>"
 UPLOADS_DIR=                 # problem-report screenshots on local disk
 ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
-AI_OPENAI_API_KEY=           # optional in config; unset in prod (tenants bring own keys)
+AI_OPENAI_API_KEY=           # optional in config; unset in prod (keys managed platform-side: per-tenant key or shared platform key)
 AI_TEXT_PROVIDER=openai-compatible
 AI_RESEARCH_PROVIDER=openai
 AI_TRANSCRIPTION_PROVIDER=openai
-AI_TTS_PROVIDER=openai
+AI_TTS_PROVIDER=openai       # openai | cartesia
 AI_REALTIME_PROVIDER=openai
 AI_OPENAI_COMPATIBLE_BASE_URL=https://api.openai.com/v1
 AI_OPENAI_COMPATIBLE_API_KEY=
@@ -330,7 +330,23 @@ AI_TRAIN_MODEL=gpt-5.6-luna               # Train chat; unset in prod = this def
 AI_COACH_MODEL=gpt-5.6-luna               # coach reports; unset in prod = this default
 AI_RESEARCH_MODEL=gpt-5.6-terra           # research; unset in prod = this default
 AI_TRANSCRIPTION_MODEL=gpt-4o-mini-transcribe
-AI_TTS_MODEL=gpt-4o-mini-tts
+AI_TTS_MODEL=gpt-4o-mini-tts-2025-12-15    # pinned snapshot; marin/cedar live here
+AI_TTS_VOICE_FEMALE=marin                   # Standard (OpenAI) female voice + fallback
+AI_TTS_VOICE_MALE=cedar                     # Standard (OpenAI) male voice + fallback
+AI_TTS_FALLBACK_PROVIDER=openai             # re-synthesize on this provider if the primary TTS fails
+# Cartesia Sonic TTS — only read when AI_TTS_PROVIDER=cartesia
+AI_CARTESIA_API_KEY=                        # platform key; per-tenant creds via admin Keys UI
+AI_CARTESIA_BASE_URL=https://api.cartesia.ai
+AI_CARTESIA_TTS_MODEL=sonic-3.5
+AI_CARTESIA_VERSION=2026-03-01
+# persona→voiceId map (UUIDs chosen in audition, set in deployed env): _<GENDER>_<LANG> → _<GENDER> → AI_CARTESIA_VOICE_ID
+AI_CARTESIA_VOICE_ID=                       # global default library voice UUID
+AI_CARTESIA_VOICE_ID_FEMALE=               # + _FEMALE_EN/_DE/_RU/_UK
+AI_CARTESIA_VOICE_ID_MALE=                 # + _MALE_EN/_DE/_RU/_UK
+AI_CARTESIA_UNSUPPORTED_PERSONAS=female:ru,female:uk  # <gender>:<lang> pairs with no HD voice → Standard engine by design
+AI_CARTESIA_SAMPLE_RATE=24000              # match OpenAI mp3 (24 kHz)
+AI_CARTESIA_BIT_RATE=128000
+AI_CARTESIA_LANGUAGE=en                     # default when a request omits language (per-call de/ru/uk now wired)
 AI_REALTIME_MODEL=gpt-realtime-2.1-mini
 AI_REALTIME_VOICE=marin
 AI_REALTIME_SECRET_TTL_SECONDS=300

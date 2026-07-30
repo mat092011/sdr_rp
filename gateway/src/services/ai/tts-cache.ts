@@ -4,16 +4,19 @@ import { config } from '../../config.js';
 
 // In-process LRU for synthesized speech (rework 2026-07-16 §3.2, task A4). Keyed on the full
 // generation input; tenant-neutral by design — the audio depends only on text/voice/instructions/
-// model, so identical lines are shared across calls and tenants. Revisit the key if prompts ever
-// leak tenant data into TTS text.
+// model/provider/format, so identical lines are shared across calls and tenants. `provider` + `format`
+// keep OpenAI and Cartesia audio (and future output formats) from colliding for the same text/voice.
+// Revisit the key if prompts ever leak tenant data into TTS text.
 export function ttsCacheKey(
   text: string,
   voice: string,
   instructions: string | undefined,
   model: string,
+  provider: string,
+  format: string,
 ): string {
   return createHash('sha256')
-    .update(`${text}|${voice}|${instructions ?? ''}|${model}`)
+    .update(`${text}|${voice}|${instructions ?? ''}|${model}|${provider}|${format}`)
     .digest('hex');
 }
 

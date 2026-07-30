@@ -36,6 +36,10 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 ## Tasks
 
 ### Task A1 — `TtsProvider` abstraction + Cartesia Sonic  ☐
+> **Detailed build-out:** [cartesia-migration-plan-2026-07-24.md](cartesia-migration-plan-2026-07-24.md) — Cartesia
+> research (measured docs, not brochure), code-level fit analysis, the staged plan (REST-MP3 drop-in gate →
+> per-tenant hardening → WS/Web-Audio streaming → optional browser-direct), the concurrency/fallback design, and
+> the **STT decision (do not migrate — Ink is English-only)**.
 - **Files:** extend `gateway/src/services/ai/` with a Cartesia speech adapter; `gateway/src/config.ts` (provider selector + Cartesia credential); `frontend/src/api/gateway.ts` + `useTtsQueue.ts` only if the wire format changes.
 - **Design:** implement the existing provider-neutral `synthesizeSpeech` contract. Provider selection is explicit per capability; an unsupported or failed provider returns a normalized error and never silently sends tenant data to another provider.
 - **Acceptance:** TTS routes through the abstraction; Cartesia primary, OpenAI fallback on failure; frontend playback unchanged for the MP3/Opus path.
@@ -109,7 +113,7 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 - [ ] History window bounded; eval-harness shows no behavior regression.
 - [ ] **End-to-end voice-to-voice in the ~0.8–1.2 s band** (record vs baselines).
 - [ ] Concurrency validated against expected simultaneous-call volume (Cartesia tier + WS limits).
-- [ ] `lint` / `typecheck` / `build` green; `graphify update .`; prod migrations applied (`supabase db push`) if any schema changed.
+- [ ] `lint` / `typecheck` / `build` green; `graphify update .`; any schema change ships as a `db/migrations/` file (the deploy applies it).
 
 ## Work log
 

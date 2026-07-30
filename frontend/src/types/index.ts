@@ -5,7 +5,11 @@ export type EmailFramework = 'A' | 'B' | 'C' | 'D';
 export type CallType = 'cold_call' | 'discovery' | 'demo' | 'closing' | 'negotiation';
 export type Difficulty = 1 | 2 | 3;
 export type Personality = 'skeptical' | 'friendly' | 'busy' | 'analytical' | 'champion';
-export type TtsVoice = 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer';
+export type Gender = 'female' | 'male';
+// Mirrors the gateway TtsVoice union (contracts.ts): legacy 6 + current gpt-4o-mini-tts voices + marin/cedar.
+export type TtsVoice =
+  | 'alloy' | 'ash' | 'ballad' | 'coral' | 'echo' | 'fable' | 'onyx' | 'nova' | 'sage' | 'shimmer' | 'verse'
+  | 'marin' | 'cedar';
 export type SignalStrength = 'strong' | 'medium' | 'weak';
 
 export interface DemoLimits {

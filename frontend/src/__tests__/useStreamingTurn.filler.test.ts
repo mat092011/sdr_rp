@@ -8,11 +8,17 @@ vi.mock('../api/gateway', () => ({
   aiApi: {
     chatStream: vi.fn(),
     transcribe: vi.fn(),
+    opener: vi.fn(),
   },
 }));
 
 const mockedChatStream = vi.mocked(aiApi.chatStream);
 const mockedTranscribe = vi.mocked(aiApi.transcribe);
+const mockedOpener = vi.mocked(aiApi.opener);
+
+// playPrerecordedOpener creates an object URL from the fetched blob; jsdom has no implementation.
+globalThis.URL.createObjectURL = vi.fn(() => 'blob:opener');
+globalThis.URL.revokeObjectURL = vi.fn();
 
 async function* emptyStream() {
   yield { type: 'done' as const, prospectResponse: 'Hello?', warmthDelta: 0, model: 'm', tokensIn: 1, tokensOut: 1 };
@@ -35,8 +41,10 @@ function makeSession(): CallSession {
 describe('useStreamingTurn filler seeding', () => {
   const ttsQueue = {
     enqueue: vi.fn(),
+    enqueueClip: vi.fn(),
     seedFiller: vi.fn(),
     reset: vi.fn(),
+    primeVoice: vi.fn(),
     isPlaying: false,
   };
   const mutations = {
@@ -54,11 +62,18 @@ describe('useStreamingTurn filler seeding', () => {
     mockedChatStream.mockReturnValue(emptyStream() as ReturnType<typeof aiApi.chatStream>);
   });
 
-  function render(getFillerUrl?: () => string | null) {
+  function render(getFillerUrl?: (warmth: number) => string | null) {
     return renderHook(() =>
       useStreamingTurn(sessionRef, mutations, ttsQueue as never, getFillerUrl),
     );
   }
+
+  const openerConfig = {
+    callType: 'cold_call',
+    persona: { name: 'James', title: 'VP', company: 'Corp', gender: 'male' },
+    language: 'en',
+    difficulty: 2,
+  } as unknown as CallConfig;
 
   it('seeds the filler after reset and before the turn opens on submitStreamingTurn', async () => {
     const getFillerUrl = vi.fn(() => 'blob:filler');
@@ -67,6 +82,8 @@ describe('useStreamingTurn filler seeding', () => {
     await act(() => result.current.submitStreamingTurn(new Blob(['a']), 'I have a question.'));
 
     expect(ttsQueue.seedFiller).toHaveBeenCalledWith('blob:filler');
+    // Filler tone is picked from the live warmth level.
+    expect(getFillerUrl).toHaveBeenCalledWith(5);
     const resetOrder = ttsQueue.reset.mock.invocationCallOrder[0]!;
     const seedOrder = ttsQueue.seedFiller.mock.invocationCallOrder[0]!;
     const streamOrder = mockedChatStream.mock.invocationCallOrder[0]!;
@@ -74,17 +91,11 @@ describe('useStreamingTurn filler seeding', () => {
     expect(seedOrder).toBeLessThan(streamOrder);
   });
 
-  it('never seeds a filler for the opener', async () => {
+  it('never seeds a filler for the live opener fallback', async () => {
     const getFillerUrl = vi.fn(() => 'blob:filler');
     const { result } = render(getFillerUrl);
 
-    const config = {
-      callType: 'cold_call',
-      persona: { name: 'Alex', title: 'VP', company: 'Corp' },
-      language: 'en',
-      difficulty: 2,
-    } as unknown as CallConfig;
-    await act(() => result.current.streamOpener(config));
+    await act(() => result.current.streamOpener(openerConfig));
 
     expect(ttsQueue.seedFiller).not.toHaveBeenCalled();
     expect(mockedChatStream).toHaveBeenCalled();
@@ -110,5 +121,31 @@ describe('useStreamingTurn filler seeding', () => {
     expect(ttsQueue.reset.mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(mutations.setSessionError).toHaveBeenCalledWith(NO_SPEECH_KEY);
     expect(mockedChatStream).not.toHaveBeenCalled();
+  });
+
+  it('plays the pre-recorded opener: seeds the fixed line and enqueues the clip, no live stream', async () => {
+    mockedOpener.mockResolvedValue(new Blob(['mp3']));
+    const { result } = render(() => null);
+
+    await act(() => result.current.playPrerecordedOpener(openerConfig));
+
+    expect(mockedOpener).toHaveBeenCalledWith({ language: 'en', gender: 'male' });
+    // EN male fixed line.
+    expect(mutations.appendProspectTurn).toHaveBeenCalledWith('Hello, this is James.', 0);
+    expect(ttsQueue.enqueueClip).toHaveBeenCalledWith('blob:opener');
+    expect(mutations.setActive).toHaveBeenCalled();
+    expect(mockedChatStream).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the live opener when no pre-recorded clip exists', async () => {
+    mockedOpener.mockResolvedValue(null);
+    const { result } = render(() => null);
+
+    await act(() => result.current.playPrerecordedOpener(openerConfig));
+
+    expect(ttsQueue.enqueueClip).not.toHaveBeenCalled();
+    // Live path: primed voice + chat stream.
+    expect(ttsQueue.primeVoice).toHaveBeenCalled();
+    expect(mockedChatStream).toHaveBeenCalled();
   });
 });

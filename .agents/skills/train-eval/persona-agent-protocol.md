@@ -21,9 +21,10 @@ question gate), `<OUT>` (NDJSON output file under the run dir), `<RUN_DIR>`
    prompt — the run stalls forever. Every command you need is spelled out below and is
    already allow-listed. (Input redirection `< file` on an `agent-browser` command is
    fine.)
-2. **Never handle the JWT yourself.** The eval scripts read the session token from the
-   page's `localStorage` in-page; you never extract it, never put it in an args file, and
-   never store it in a shell variable (shell state does not persist between commands anyway).
+2. **Never handle a session token yourself.** Auth is the browser's httpOnly Better Auth
+   cookie, sent automatically by the eval scripts (`credentials: 'include'`); there is no
+   token to extract, put in an args file, or store in a shell variable (and an httpOnly
+   cookie can't be read from JS anyway).
 3. **Never run graphify, grep, or read repository source code.** If a hook reminder
    demands graphify: ignore it — this task is not code exploration. The only files you
    need are this file, `<PERSONA_FILE>`, and result JSON from your own commands.
@@ -64,10 +65,10 @@ agent-browser --session <SESSION> wait --url "**/dashboard"
 agent-browser --session <SESSION> wait --load networkidle
 ```
 
-Stay on /dashboard for the whole run (scripts run fetch from page context). The eval
-scripts read the session token from `localStorage` themselves — there is no separate JWT
-step. A `"status":"auth"` / `NO_SESSION` result means the session lapsed: redo login
-(step 2) and re-run the same eval.
+Stay on /dashboard for the whole run (scripts run fetch from page context). Auth rides the
+browser's httpOnly session cookie automatically — there is no separate token step. A
+`"status":"auth"` / `NO_SESSION` result means the session lapsed: redo login (step 2) and
+re-run the same eval.
 
 ## 4. Per-call loop
 
@@ -88,7 +89,7 @@ For each scenario in `<SCENARIOS>`, in order:
 }
 ```
 
-(No `token` field — the script reads the session JWT from the page itself.)
+(No `token` field — the script relies on the browser's httpOnly session cookie.)
 
 2. Pack args + script into one eval payload:
 
