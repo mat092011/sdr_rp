@@ -58,6 +58,12 @@ const configSchema = z.object({
   AI_CARTESIA_VOICE_ID_MALE_DE: z.string().optional(),
   AI_CARTESIA_VOICE_ID_MALE_RU: z.string().optional(),
   AI_CARTESIA_VOICE_ID_MALE_UK: z.string().optional(),
+  // Personas the HD engine has no voice for at all, as `<gender>:<lang>` pairs (e.g. Cartesia ships no
+  // female ru/uk). These are routed straight to the Standard engine — a deliberate capability gap, so it
+  // must NOT look like a Cartesia outage in the logs or in `fellBack` usage metadata. Stated explicitly
+  // rather than inferred from a missing voiceId, because the global AI_CARTESIA_VOICE_ID would otherwise
+  // silently substitute a wrong-language/wrong-gender voice. Remove a pair once its voice exists.
+  AI_CARTESIA_UNSUPPORTED_PERSONAS: z.string().default(''),
   AI_CARTESIA_SAMPLE_RATE: z.coerce.number().int().default(24000),
   AI_CARTESIA_BIT_RATE: z.coerce.number().int().default(128000),
   AI_CARTESIA_LANGUAGE: z.string().default('en'),

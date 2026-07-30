@@ -54,6 +54,7 @@ export async function ttsRoutes(fastify: FastifyInstance) {
         cacheHit: result.cacheHit,
         ...(body.warmth !== undefined ? { warmth: body.warmth } : {}),
         ...('fellBack' in result && result.fellBack ? { fellBack: true } : {}),
+        ...('noHdVoice' in result && result.noHdVoice ? { noHdVoice: true } : {}),
       },
     });
 

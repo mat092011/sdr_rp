@@ -7,7 +7,7 @@ import type {
 import { AiProviderError } from './contracts.js';
 import { resolveProviderCredentials, invalidateProviderCredentials } from './credentials.js';
 import { captureForCache, ttsCache, ttsCacheKey } from './tts-cache.js';
-import { resolveCartesiaVoiceId, resolveOpenAiVoice } from './tts-voices.js';
+import { isHdVoiceUnavailable, resolveCartesiaVoiceId, resolveOpenAiVoice } from './tts-voices.js';
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
 import { OpenAiCompatibleAdapter } from './adapters/openai-compatible.adapter.js';
 import { CartesiaAdapter } from './adapters/cartesia.adapter.js';
@@ -252,16 +252,25 @@ export class AiApi {
     options: TtsSynthesisOptions = {},
   ) {
     const primary = capabilityProviders.speech;
+
+    // Deliberate capability gap, checked before the attempt: some personas have no HD voice at all
+    // (AI_CARTESIA_UNSUPPORTED_PERSONAS — Cartesia ships no female ru/uk). Route them to the Standard
+    // engine directly. Going through the error path instead would work, but it would log a warning and
+    // set `fellBack` on every such turn, making a permanent config fact indistinguishable from an
+    // outage — so `noHdVoice` is a separate flag.
+    if (primary === 'cartesia' && isHdVoiceUnavailable(options.gender, options.language)) {
+      const standard = this.standardSpeechProvider(primary);
+      if (standard) {
+        const result = await this.synthOnProvider(tenantId, standard, text, options);
+        return { ...result, noHdVoice: true };
+      }
+    }
+
     try {
       return await this.synthOnProvider(tenantId, primary, text, options);
     } catch (error) {
-      const fallback = config.AI_TTS_FALLBACK_PROVIDER;
-      if (
-        error instanceof AiProviderError &&
-        fallback &&
-        fallback !== primary &&
-        adapters.get(fallback)?.capabilities.has('speech')
-      ) {
+      const fallback = this.standardSpeechProvider(primary);
+      if (error instanceof AiProviderError && fallback) {
         logger.warn({ tenantId, primary, fallback, code: error.code }, 'TTS primary failed — falling back');
         try {
           const result = await this.synthOnProvider(tenantId, fallback, text, options);
@@ -276,6 +285,15 @@ export class AiApi {
       }
       throw error;
     }
+  }
+
+  // The Standard-audio engine to use instead of `primary`, or undefined when there is no usable one
+  // (unset, same as primary, or lacking the speech capability). Shared by both routes off HD: the
+  // deliberate no-HD-voice case and the on-failure fallback.
+  private standardSpeechProvider(primary: AiProviderId): AiProviderId | undefined {
+    const fallback = config.AI_TTS_FALLBACK_PROVIDER;
+    if (!fallback || fallback === primary) return undefined;
+    return adapters.get(fallback)?.capabilities.has('speech') ? fallback : undefined;
   }
 
   private async synthOnProvider(tenantId: string, provider: AiProviderId, text: string, options: TtsSynthesisOptions) {
