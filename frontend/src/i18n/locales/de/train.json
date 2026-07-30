@@ -135,6 +135,7 @@
     "summary_many": "{{count}} Runden abgeschlossen. Endgültige Wärme: {{score}}/10",
     "summary_other": "{{count}} Runden abgeschlossen. Endgültige Wärme: {{score}}/10",
     "newCall": "Neuer Anruf",
-    "viewReport": "Coaching-Bericht anzeigen"
+    "viewReport": "Coaching-Bericht anzeigen",
+    "nothingToReport": "Sie haben während dieses Anrufs nicht gesprochen, daher gibt es keinen Bericht zu erstellen."
   }
 }

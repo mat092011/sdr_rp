@@ -21,11 +21,13 @@ import {
 } from '../../services/generation-evidence.service.js';
 import { validateSingle, violationsToRepairHint } from '../../services/output-validation.service.js';
 import { variantCountFor, selectVariants } from '../../services/candidate-selection.service.js';
+import { emailLanguageInstruction } from '../../services/ai/language-instruction.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
+  prospectEmail: z.string().email().optional(),
   // Free-text signal. Still supported for hand-typed input, but a
   // researchRunId + signalId pair is preferred and takes precedence.
   signal: z.string().optional(),
@@ -36,6 +38,7 @@ const schema = z.object({
   senderName: z.string().optional(),
   senderTitle: z.string().optional(),
   campaignId: z.string().uuid().optional(),
+  language: z.string().default('en'),
 });
 
 export async function generateEmailsRoutes(fastify: FastifyInstance) {
@@ -83,13 +86,26 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       return reply.send({ admission, content: null, framework: body.framework, model: null });
     }
 
-    const contextLines = buildContextLines(body, evidence, campaignCtx);
+    // tenant.about is passed as the sender-context fallback; buildContextLines
+    // drops it once a reviewed capability is available (see the note there).
+    const contextLines = buildContextLines(body, evidence, campaignCtx, {
+      aboutSender: tenant.about ?? undefined,
+    });
 
-    const systemPrompt = prompts.generate_system ?? '';
+    // Inject the language directive into BOTH the system prompt (highest
+    // priority, overrides the English examples/rules) and the tail of the user
+    // prompt (recency). Belt-and-braces because the greeting/sign-off otherwise
+    // tends to stay in English even when the body is translated.
+    const langInstruction = emailLanguageInstruction(body.language);
+    const systemPrompt = (prompts.generate_system ?? '') + langInstruction;
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
       context: contextLines,
       frameworkInstruction,
-    });
+      // Also expose tenant.about under its own placeholder so a DB prompt using
+      // {{tenantContext}} resolves (it previously rendered empty because the var
+      // was never provided). tenant.about is already part of {{context}} above.
+      tenantContext: tenant.about ?? '',
+    }) + langInstruction;
 
     // Ask for alternatives in ONE call rather than N. The assembled context
     // dwarfs a 60-80 word email, so N separate calls would pay for it N times —
@@ -184,6 +200,8 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         prospectCompany: body.prospectCompany,
         emailCount: body.framework === 'D' ? 5 : 1,
         campaignId: body.campaignId,
+        language: body.language,
+        hasProspectEmail: !!body.prospectEmail,
         hasCampaignContext: !!campaignCtx,
         hasSignal: evidence.signalCtx.lines.length > 0,
         researchRunId: body.researchRunId,

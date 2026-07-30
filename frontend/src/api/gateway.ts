@@ -1,4 +1,3 @@
-import { supabase } from '../lib/supabase';
 import { useUiStore } from '../store/ui.store';
 import type {
   Tenant,
@@ -49,32 +48,24 @@ export class GatewayError extends Error {
   }
 }
 
-async function getToken(): Promise<string | null> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  return session?.access_token ?? null;
-}
-
 async function gatewayFetch<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const token = await getToken();
-
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
   };
-
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
 
   if (options.body && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`${GATEWAY_URL}${path}`, { ...options, headers });
+  // The session is an httpOnly cookie on the shared parent domain — no bearer token.
+  const res = await fetch(`${GATEWAY_URL}${path}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
 
   if (res.status === 401) {
     const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
@@ -346,6 +337,8 @@ export const aiApi = {
     senderName?: string;
     senderTitle?: string;
     campaignId?: string;
+    language?: string;
+    prospectEmail?: string;
   }) =>
     // content is null when admission suppressed the request (HTTP 200).
     gatewayFetch<{
@@ -375,6 +368,8 @@ export const aiApi = {
     senderName?: string;
     senderTitle?: string;
     campaignId?: string;
+    language?: string;
+    prospectEmail?: string;
   }) =>
     // sequence is null when admission suppressed the request (HTTP 200).
     gatewayFetch<{
@@ -537,7 +532,6 @@ export const aiApi = {
     }),
 
   transcribe: async (audioBlob: Blob, language?: string): Promise<{ text: string }> => {
-    const token = await getToken();
     const formData = new FormData();
     // Append language BEFORE the file so the gateway has it in data.fields while streaming
     // the file part. Biases Whisper to the call language → no cross-language hallucinations.
@@ -546,8 +540,8 @@ export const aiApi = {
 
     const res = await fetch(`${GATEWAY_URL}/ai/transcribe`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
       body: formData,
+      credentials: 'include',
     });
 
     if (!res.ok) throw new GatewayError(res.status, 'TRANSCRIBE_ERROR', 'Transcription failed');
@@ -561,15 +555,12 @@ export const aiApi = {
     personality?: Personality,
     difficulty?: Difficulty,
   ): Promise<Blob> => {
-    const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voice, personality, difficulty }),
       signal,
+      credentials: 'include',
     });
 
     if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');
@@ -583,15 +574,12 @@ export const aiApi = {
     personality?: Personality,
     difficulty?: Difficulty,
   ): Promise<Response> => {
-    const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voice, personality, difficulty }),
       signal,
+      credentials: 'include',
     });
     if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');
     return res;
@@ -601,15 +589,12 @@ export const aiApi = {
     data: ChatRequestBody,
     signal?: AbortSignal,
   ): AsyncGenerator<ChatStreamEvent> {
-    const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/ai/chat/stream`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
       signal,
+      credentials: 'include',
     });
 
     if (!res.ok) {
@@ -1022,11 +1007,10 @@ export const problemReportsApi = {
   // Submit a report. `form` is a FormData with category/description/pageUrl/metadata
   // text fields and an optional `screenshot` image file (multipart, like transcribe).
   create: async (form: FormData): Promise<{ id: string }> => {
-    const token = await getToken();
     const res = await fetch(`${GATEWAY_URL}/problem-reports`, {
       method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       body: form,
+      credentials: 'include',
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
@@ -1039,14 +1023,27 @@ export const problemReportsApi = {
     return res.json() as Promise<{ id: string }>;
   },
 
-  list: (params?: { page?: number; limit?: number }) => {
+  list: async (params?: { page?: number; limit?: number }) => {
     const q = new URLSearchParams();
     if (params?.page) q.set('page', String(params.page));
     if (params?.limit) q.set('limit', String(params.limit));
     const qs = q.toString();
-    return gatewayFetch<{ data: ProblemReport[]; total: number; page: number; limit: number }>(
-      `/problem-reports${qs ? `?${qs}` : ''}`,
-    );
+    const res = await gatewayFetch<{
+      data: ProblemReport[];
+      total: number;
+      page: number;
+      limit: number;
+    }>(`/problem-reports${qs ? `?${qs}` : ''}`);
+
+    // The gateway returns a signed, path-only screenshot URL; make it absolute
+    // so <img src> resolves against the gateway rather than the app origin.
+    return {
+      ...res,
+      data: res.data.map((r) => ({
+        ...r,
+        screenshotUrl: r.screenshotUrl ? `${GATEWAY_URL}${r.screenshotUrl}` : null,
+      })),
+    };
   },
 
   remove: (id: string) => gatewayFetch<void>(`/problem-reports/${id}`, { method: 'DELETE' }),

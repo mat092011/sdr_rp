@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '../../lib/supabase';
-import { capturedAuthParams } from '../../lib/inviteTokens';
+import { authClient } from '../../lib/authClient';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { Spinner } from '../../components/ui';
 import { BRAND } from '../../i18n';
@@ -19,50 +18,21 @@ export function AcceptInvitePage() {
   const [sessionState, setSessionState] = useState<SessionState>('pending');
   const [invalidKey, setInvalidKey] = useState<'invalidLink' | 'alreadyUsed'>('invalidLink');
 
+  // Better Auth issues a one-time token in the query string. Accepting an invite is
+  // the same underlying flow as a password reset, so there is no session to bind and
+  // nothing to rescue from the URL hash before the SDK clears it.
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token');
+
   useEffect(() => {
-    let cancelled = false;
-
-    async function bindInviteSession() {
-      // Tokens are snapshotted at app entry (lib/inviteTokens) before Supabase's
-      // async detectSessionInUrl clears the hash — read from there, not the URL.
-      const accessToken = capturedAuthParams.access_token;
-      const refreshToken = capturedAuthParams.refresh_token;
-      const tokenType = capturedAuthParams.type;
-
-      if (!accessToken || !refreshToken || tokenType !== 'invite') {
-        // A consumed/expired one-time link redirects with an error_code
-        // (e.g. otp_expired) instead of tokens — show a precise message then.
-        if (!cancelled) {
-          setInvalidKey(capturedAuthParams.error_code ? 'alreadyUsed' : 'invalidLink');
-          setSessionState('invalid');
-        }
-        return;
-      }
-
-      // Bind the invite tokens as the current session. setSession replaces any
-      // pre-existing session, so the password is always set on the invitee's own
-      // account (BUG-002). Do NOT signOut first: signOut posts /logout and would
-      // revoke the invite session that detectSessionInUrl already adopted, making
-      // the following /user call fail with "Session not found".
-      const { error: setErr } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-
-      if (cancelled) return;
-      if (setErr) {
-        setInvalidKey('invalidLink');
-        setSessionState('invalid');
-        return;
-      }
-
-      window.history.replaceState(null, '', window.location.pathname);
+    if (token) {
       setSessionState('ready');
+      return;
     }
-
-    void bindInviteSession();
-    return () => { cancelled = true; };
-  }, []);
+    // A consumed or expired one-time link arrives with an error code instead.
+    setInvalidKey(searchParams.get('error') ? 'alreadyUsed' : 'invalidLink');
+    setSessionState('invalid');
+  }, [token, searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,12 +47,16 @@ export function AcceptInvitePage() {
     setError(null);
     setIsLoading(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) {
-        setError(updateError.message);
+      const { error: resetError } = await authClient.resetPassword({
+        newPassword: password,
+        token: token ?? '',
+      });
+      if (resetError) {
+        setError(resetError.message ?? t('invite.errors.mismatch'));
         return;
       }
-      navigate('/', { replace: true });
+      // Password set; sign in with it so the invitee lands authenticated.
+      navigate('/login', { replace: true });
     } finally {
       setIsLoading(false);
     }

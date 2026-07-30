@@ -5,6 +5,8 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
 import { config } from './config.js';
+import { closeDb } from './lib/db.js';
+import { auth } from './lib/auth.js';
 import { errorHandler } from './plugins/error-handler.js';
 import { authPlugin } from './plugins/auth.plugin.js';
 import { tenantPlugin } from './plugins/tenant.plugin.js';
@@ -43,6 +45,10 @@ const fastify = Fastify({
 });
 
 async function buildApp() {
+  fastify.addHook('onClose', async () => {
+    await closeDb();
+  });
+
   // Error handler first
   await fastify.register(errorHandler);
 
@@ -62,6 +68,47 @@ async function buildApp() {
     limits: {
       fileSize: 25 * 1024 * 1024, // 25MB max audio
     },
+  });
+
+  // Better Auth owns /api/auth/* (sign-in, sign-out, reset, magic link). It must be
+  // registered before authPlugin's onRequest hook, which 401s anything unauthenticated.
+  //
+  // Registered as an encapsulated plugin so body parsing is replaced with a raw
+  // pass-through *only here*. auth.handler takes a fetch Request and does its own
+  // parsing, so re-serialising Fastify's parsed object would be a needless round
+  // trip. Global JSON parsing is left exactly as it was.
+  await fastify.register(async (instance) => {
+    instance.removeAllContentTypeParsers();
+    instance.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, done) => {
+      done(null, body);
+    });
+
+    instance.route({
+      method: ['GET', 'POST'],
+      url: '/api/auth/*',
+      async handler(request, reply) {
+        const url = new URL(request.url, config.BETTER_AUTH_URL);
+        const headers = new Headers();
+        for (const [key, value] of Object.entries(request.headers)) {
+          if (value === undefined) continue;
+          if (Array.isArray(value)) value.forEach((v) => headers.append(key, v));
+          else headers.append(key, value);
+        }
+
+        const raw = request.body as Buffer | undefined;
+        const response = await auth.handler(
+          new Request(url, {
+            method: request.method,
+            headers,
+            body: raw && raw.length > 0 ? new Uint8Array(raw) : undefined,
+          }),
+        );
+
+        reply.status(response.status);
+        response.headers.forEach((value, key) => reply.header(key, value));
+        return reply.send(response.body ? await response.text() : null);
+      },
+    });
   });
 
   // Auth & tenant middleware

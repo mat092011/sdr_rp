@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useUiStore } from '../store/ui.store';
-import { supabase } from '../lib/supabase';
+import { authClient } from '../lib/authClient';
 
 export function TenantInactiveScreen() {
   const { t } = useTranslation('common');
@@ -14,7 +14,7 @@ export function TenantInactiveScreen() {
   const variant = tenantUnassigned ? 'tenantUnassigned' : 'tenantInactive';
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    await authClient.signOut();
     setTenantInactive(false);
     setTenantUnassigned(false);
     navigate('/login', { replace: true });

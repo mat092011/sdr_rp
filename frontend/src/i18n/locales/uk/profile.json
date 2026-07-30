@@ -42,11 +42,13 @@
   },
   "password": {
     "title": "Пароль",
+    "currentPlaceholder": "Поточний пароль",
     "newPlaceholder": "Новий пароль",
     "confirmPlaceholder": "Підтвердьте новий пароль",
     "errors": {
       "tooShort": "Пароль має містити щонайменше 8 символів.",
-      "mismatch": "Паролі не збігаються."
+      "mismatch": "Паролі не збігаються.",
+      "wrongCurrent": "Поточний пароль неправильний"
     },
     "success": "Пароль оновлено.",
     "update": "Оновити пароль",

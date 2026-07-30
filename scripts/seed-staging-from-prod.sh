@@ -1,41 +1,43 @@
 #!/usr/bin/env bash
-# seed-staging-from-prod.sh — copy prod data into the STAGING Supabase project.
+# seed-staging-from-prod.sh — copy prod data into the staging database.
 #
 # RUN ON THE HETZNER SERVER (ssh deploy@135.181.207.204), NOT on a dev machine.
+# Both databases are local to that box (sdr_prod and sdr_staging in the same cluster).
 # Requires postgresql-client-17 (pg_dump/psql).
-# Reads PROD_DB_URL and STAGING_DB_URL from ~/.seed-staging.env (chmod 600).
-# Both must be SESSION-POOLER strings (port 5432).
+# Reads PROD_DATABASE_URL and STAGING_DATABASE_URL from ~/.seed-staging.env (chmod 600).
 #
-# Copies: auth.users + auth.identities (so prod logins work on staging) and all
-# public.* data EXCEPT encrypted AI credentials (undecryptable with staging's
-# fresh ENCRYPTION_KEY) and usage logs (kept out to stay under free-tier size).
+# Copies: the Better Auth identities and credentials (so prod logins work on staging)
+# and all public data EXCEPT encrypted AI credentials (undecryptable with staging's own
+# ENCRYPTION_KEY) and usage logs (kept out to keep the copy small).
+# Sessions and verification tokens are deliberately NOT copied — they are signed with
+# the environment's own BETTER_AUTH_SECRET and are meaningless across environments.
 # After restore, forces every tenant onto the platform AI key (usePlatformAiKey).
 set -euo pipefail
 
-source "${SEED_ENV_FILE:-$HOME/.seed-staging.env}"
+set -a; source "${SEED_ENV_FILE:-$HOME/.seed-staging.env}"; set +a
 
-: "${PROD_DB_URL:?PROD_DB_URL not set in seed env file}"
-: "${STAGING_DB_URL:?STAGING_DB_URL not set in seed env file}"
-
-PROD_REF="lxpjkfjufpybvdixcwrg"
+: "${PROD_DATABASE_URL:?PROD_DATABASE_URL not set in seed env file}"
+: "${STAGING_DATABASE_URL:?STAGING_DATABASE_URL not set in seed env file}"
 
 # --- Safety guards: never write to prod ---
-case "$STAGING_DB_URL" in
-  *"$PROD_REF"*) echo "FATAL: STAGING_DB_URL points at the PROD project ($PROD_REF). Aborting."; exit 1 ;;
+case "$STAGING_DATABASE_URL" in
+  *sdr_prod*) echo "FATAL: STAGING_DATABASE_URL points at the PROD database. Aborting."; exit 1 ;;
 esac
-case "$PROD_DB_URL" in
-  *"$PROD_REF"*) ;;
-  *) echo "FATAL: PROD_DB_URL does not look like the prod project ($PROD_REF). Aborting."; exit 1 ;;
+case "$PROD_DATABASE_URL" in
+  *sdr_prod*) ;;
+  *) echo "FATAL: PROD_DATABASE_URL does not look like the prod database. Aborting."; exit 1 ;;
 esac
 
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
-echo "=== dump prod auth (users + identities) ==="
-pg_dump "$PROD_DB_URL" --data-only --no-owner --no-privileges \
-  -t auth.users -t auth.identities > "$WORK/auth.sql"
+echo "=== dump prod identities (auth_user + auth_account) ==="
+pg_dump "$PROD_DATABASE_URL" --data-only --no-owner --no-privileges \
+  -t public.auth_user -t public.auth_account > "$WORK/auth.sql"
 
-echo "=== dump prod public data (AI creds + usage excluded) ==="
-pg_dump "$PROD_DB_URL" --data-only --no-owner --no-privileges --schema=public \
+echo "=== dump prod app data (identities, AI creds and usage excluded) ==="
+pg_dump "$PROD_DATABASE_URL" --data-only --no-owner --no-privileges --schema=public \
+  --exclude-table='public.auth_*' \
+  --exclude-table='public.schema_migrations' \
   --exclude-table-data='public.tenant_ai_provider_credentials' \
   --exclude-table-data='public.tenant_ai_keys' \
   --exclude-table-data='public.usage_events' \
@@ -43,13 +45,11 @@ pg_dump "$PROD_DB_URL" --data-only --no-owner --no-privileges --schema=public \
   > "$WORK/public.sql"
 
 echo "=== wipe staging data ==="
-# Truncate auth.users (cascades to identities/sessions/public.users) plus EVERY public
-# table — including migration-seeded global rows (ai_prompts, train_prompts) that don't
-# reference tenants and would otherwise collide with the prod restore. Schema and the
-# supabase_migrations history (other schemas) are untouched.
-psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+# Truncates every public table — including migration-seeded global rows (ai_prompts,
+# train_prompts) that don't reference a tenant and would otherwise collide with the
+# restore. schema_migrations is preserved so the migration history stays intact.
+psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 BEGIN;
-TRUNCATE auth.users CASCADE;
 DO $$
 DECLARE stmt text;
 BEGIN
@@ -57,22 +57,22 @@ BEGIN
        || string_agg(format('%I.%I', schemaname, tablename), ', ')
        || ' CASCADE'
     INTO stmt
-    FROM pg_tables WHERE schemaname = 'public';
+    FROM pg_tables
+   WHERE schemaname = 'public' AND tablename <> 'schema_migrations';
   EXECUTE stmt;
 END $$;
 COMMIT;
 SQL
 
-echo "=== restore auth then public (FK-safe order) ==="
-# pg_dump --data-only emits tables in FK-dependency order, and auth.users has no
-# trigger that auto-creates public.users, so a plain ordered restore satisfies FKs
-# without needing superuser-only session_replication_role tricks.
-psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 --single-transaction \
+echo "=== restore identities then app data (FK-safe order) ==="
+# public.users.id references auth_user.id, so identities must land first. Within each
+# file pg_dump emits table data in dependency order.
+psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction \
   -f "$WORK/auth.sql" \
   -f "$WORK/public.sql"
 
 echo "=== staging fixups: force platform AI key for all tenants ==="
-psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 UPDATE public.tenants
 SET settings = jsonb_set(coalesce(settings, '{}'::jsonb),
                          '{features,usePlatformAiKey}', 'true'::jsonb);

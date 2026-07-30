@@ -27,7 +27,20 @@ interface LocationState {
 }
 
 type GenerateResult =
-  | { kind: 'sequence'; sequence: SequenceEmail[]; admission?: AdmissionDecision; briefId?: string | null }
+  | {
+      kind: 'sequence';
+      sequence: SequenceEmail[];
+      /** Identifies this draft to the Outreach import handoff. */
+      importId: string;
+      prospect: {
+        name: string;
+        email: string;
+        title: string;
+        company: string;
+      };
+      admission?: AdmissionDecision;
+      briefId?: string | null;
+    }
   | {
       kind: 'single';
       content: string;
@@ -117,6 +130,7 @@ export function GeneratePage() {
         prospectName: data.prospectName,
         prospectTitle: data.prospectTitle,
         prospectCompany: data.prospectCompany,
+        prospectEmail: data.prospectEmail || undefined,
         signal: data.signal || undefined,
         ...(signalUnedited
           ? { researchRunId: researchRef.current!.runId, signalId: researchRef.current!.signalId }
@@ -124,6 +138,7 @@ export function GeneratePage() {
         socialProof: data.socialProof || undefined,
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
+        language: data.language,
       };
 
       if (data.option === 'sequence') {
@@ -131,7 +146,19 @@ export function GeneratePage() {
         // A suppressed request returns 200 with a null body and an admission
         // verdict — surfaced as guidance, not as an error.
         return res.sequence
-          ? { kind: 'sequence', sequence: res.sequence, admission: res.admission, briefId: res.briefId }
+          ? {
+              kind: 'sequence',
+              sequence: res.sequence,
+              importId: crypto.randomUUID(),
+              prospect: {
+                name: data.prospectName,
+                email: data.prospectEmail?.trim() ?? '',
+                title: data.prospectTitle,
+                company: data.prospectCompany,
+              },
+              admission: res.admission,
+              briefId: res.briefId,
+            }
           : { kind: 'suppressed', admission: res.admission };
       }
 
@@ -253,7 +280,13 @@ export function GeneratePage() {
               {result.admission && (
                 <AdmissionPanel admission={result.admission} suppressed={result.kind === 'suppressed'} />
               )}
-              {result.kind === 'sequence' && <SequencePreview sequence={result.sequence} />}
+              {result.kind === 'sequence' && (
+                <SequencePreview
+                  sequence={result.sequence}
+                  importId={result.importId}
+                  prospect={result.prospect}
+                />
+              )}
               {result.kind === 'single' &&
                 (result.alternatives && result.alternatives.length > 0 ? (
                   <VariantPicker

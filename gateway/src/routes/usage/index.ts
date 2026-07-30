@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { supabaseAdmin } from '../../lib/supabase.js';
+import { sql } from 'kysely';
+import { getDb } from '../../lib/db.js';
 import { createAppError } from '../../types/index.js';
 import { ROLES } from '../../lib/roles.js';
 import { requireRole } from '../../plugins/guards.js';
@@ -10,29 +11,42 @@ import {
 } from '../../services/quality-metrics.service.js';
 import { summarizeFeedback, type FeedbackRow } from '../../services/feedback.service.js';
 
+// usage_daily.tokens_in / tokens_out are bigint, which pg returns as strings.
+// These rows are sent straight to the frontend, which expects numbers.
+function mapUsageDaily<T extends { tokens_in: unknown; tokens_out: unknown }>(row: T) {
+  return { ...row, tokens_in: Number(row.tokens_in), tokens_out: Number(row.tokens_out) };
+}
+
+function isoDaysAgo(days: number): string {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 export async function usageRoutes(fastify: FastifyInstance) {
   // GET /usage/summary — tenant's own usage summary
   fastify.get('/usage/summary', async (request, reply) => {
     const tenantId = request.user.tenantId;
     const today = new Date().toISOString().slice(0, 10);
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    const thirtyDaysAgo = isoDaysAgo(30);
 
-    const { data, error } = await supabaseAdmin
-      .from('usage_daily')
-      .select('*')
-      .eq('tenant_id', tenantId)
-      .gte('date', thirtyDaysAgo)
-      .order('date', { ascending: true });
+    let rows;
+    try {
+      rows = await getDb()
+        .selectFrom('usage_daily')
+        .selectAll()
+        .where('tenant_id', '=', tenantId)
+        .where('date', '>=', thirtyDaysAgo)
+        .orderBy('date', 'asc')
+        .execute();
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
 
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-
-    const todayRow = data?.find((d: { date: string }) => d.date === today);
+    const data = rows.map(mapUsageDaily);
+    const todayRow = data.find((d) => d.date === today);
 
     return reply.send({
       today: todayRow ?? null,
-      last30Days: data ?? [],
+      last30Days: data,
       demoLimits: request.tenant.plan === 'demo' ? request.tenant.demoLimits : null,
     });
   });
@@ -45,21 +59,38 @@ export async function usageRoutes(fastify: FastifyInstance) {
     const limit = Math.min(parseInt(query.limit ?? '50', 10), 100);
     const offset = (page - 1) * limit;
 
-    let q = supabaseAdmin
-      .from('usage_events')
-      .select('*', { count: 'exact' })
-      .eq('tenant_id', tenantId)
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+    const db = getDb();
+    let rowsQuery = db
+      .selectFrom('usage_events')
+      .selectAll()
+      .where('tenant_id', '=', tenantId)
+      .orderBy('created_at', 'desc')
+      .limit(limit)
+      .offset(offset);
+
+    let countQuery = db
+      .selectFrom('usage_events')
+      .select((eb) => eb.fn.countAll().as('count'))
+      .where('tenant_id', '=', tenantId);
 
     if (query.feature) {
-      q = q.eq('feature', query.feature);
+      const feature = query.feature as 'generate' | 'research' | 'train';
+      rowsQuery = rowsQuery.where('feature', '=', feature);
+      countQuery = countQuery.where('feature', '=', feature);
     }
 
-    const { data, error, count } = await q;
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
+    let data;
+    let totalRow;
+    try {
+      [data, totalRow] = await Promise.all([
+        rowsQuery.execute(),
+        countQuery.executeTakeFirstOrThrow(),
+      ]);
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
 
-    return reply.send({ data, total: count, page, limit });
+    return reply.send({ data, total: Number(totalRow.count), page, limit });
   });
 
   // GET /usage/stats — all-time aggregated stats for the current user
@@ -67,53 +98,79 @@ export async function usageRoutes(fastify: FastifyInstance) {
     const tenantId = request.user.tenantId;
     const userId = request.user.id;
 
-    // Count-only queries (head: true) so response size stays O(1) regardless of
-    // how much usage history the user has accumulated.
-    const [callsResult, emailsResult, successResult] = await Promise.all([
-      supabaseAdmin
-        .from('usage_events')
-        .select('id', { count: 'exact', head: true })
-        .eq('tenant_id', tenantId)
-        .eq('user_id', userId)
-        .eq('event_type', 'call_completed'),
-      supabaseAdmin
-        .from('usage_events')
-        .select('id', { count: 'exact', head: true })
-        .eq('tenant_id', tenantId)
-        .eq('user_id', userId)
-        .eq('event_type', 'email_generated'),
-      supabaseAdmin
-        .from('call_reports')
-        .select('id', { count: 'exact', head: true })
-        .eq('tenant_id', tenantId)
-        .eq('user_id', userId)
-        .in('grade', ['A', 'B']),
-    ]);
+    // Count-only queries so the response stays O(1) regardless of how much
+    // usage history the user has accumulated.
+    const db = getDb();
+    let calls;
+    let emails;
+    let successes;
+    try {
+      [calls, emails, successes] = await Promise.all([
+        db
+          .selectFrom('usage_events')
+          .select((eb) => eb.fn.countAll().as('count'))
+          .where('tenant_id', '=', tenantId)
+          .where('user_id', '=', userId)
+          .where('event_type', '=', 'call_completed')
+          .executeTakeFirstOrThrow(),
+        db
+          .selectFrom('usage_events')
+          .select((eb) => eb.fn.countAll().as('count'))
+          .where('tenant_id', '=', tenantId)
+          .where('user_id', '=', userId)
+          .where('event_type', '=', 'email_generated')
+          .executeTakeFirstOrThrow(),
+        db
+          .selectFrom('call_reports')
+          .select((eb) => eb.fn.countAll().as('count'))
+          .where('tenant_id', '=', tenantId)
+          .where('user_id', '=', userId)
+          .where('grade', 'in', ['A', 'B'])
+          .executeTakeFirstOrThrow(),
+      ]);
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
 
-    if (callsResult.error) throw createAppError('DB_ERROR', callsResult.error.message, 500);
-    if (emailsResult.error) throw createAppError('DB_ERROR', emailsResult.error.message, 500);
-    if (successResult.error) throw createAppError('DB_ERROR', successResult.error.message, 500);
-
-    const totalCalls = callsResult.count ?? 0;
-    const totalEmails = emailsResult.count ?? 0;
-    const successfulCalls = successResult.count ?? 0;
-
-    return reply.send({ totalCalls, successfulCalls, totalEmails });
+    return reply.send({
+      totalCalls: Number(calls.count),
+      successfulCalls: Number(successes.count),
+      totalEmails: Number(emails.count),
+    });
   });
 
   // GET /admin/usage — super-admin: all tenants usage
-  fastify.get('/admin/usage', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+  fastify.get('/admin/usage', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (_request, reply) => {
+    const thirtyDaysAgo = isoDaysAgo(30);
 
-    const { data, error } = await supabaseAdmin
-      .from('usage_daily')
-      .select('*, tenants(name, slug, plan)')
-      .gte('date', thirtyDaysAgo)
-      .order('date', { ascending: false });
+    let rows;
+    try {
+      rows = await getDb()
+        .selectFrom('usage_daily')
+        // Replaces PostgREST's `tenants(name, slug, plan)` embedding.
+        .leftJoin('tenants', 'tenants.id', 'usage_daily.tenant_id')
+        .selectAll('usage_daily')
+        .select([
+          'tenants.name as joined_tenant_name',
+          'tenants.slug as joined_tenant_slug',
+          'tenants.plan as joined_tenant_plan',
+        ])
+        .where('usage_daily.date', '>=', thirtyDaysAgo)
+        .orderBy('usage_daily.date', 'desc')
+        .execute();
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
 
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
+    const data = rows.map(
+      ({ joined_tenant_name, joined_tenant_slug, joined_tenant_plan, ...row }) => ({
+        ...mapUsageDaily(row),
+        tenants: joined_tenant_name
+          ? { name: joined_tenant_name, slug: joined_tenant_slug, plan: joined_tenant_plan }
+          : null,
+      }),
+    );
+
     return reply.send(data);
   });
 
@@ -129,38 +186,50 @@ export async function usageRoutes(fastify: FastifyInstance) {
     const query = request.query as { days?: string; tenantId?: string };
     const parsed = parseInt(query.days ?? '7', 10);
     const days = Number.isNaN(parsed) ? 7 : Math.min(90, Math.max(1, parsed));
-    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-    let builder = supabaseAdmin
-      .from('usage_events')
-      .select('feature, created_at, metadata')
-      .in('feature', ['generate', 'sequences'])
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
+    let builder = getDb()
+      .selectFrom('usage_events')
+      .select(['feature', 'created_at', 'metadata'])
+      .where('feature', 'in', ['generate', 'sequences'] as const)
+      .where('created_at', '>=', since)
+      .orderBy('created_at', 'desc')
       // Bounded so one busy tenant cannot make this query unbounded; the cap is
       // reported so a truncated window is never mistaken for a quiet one.
       .limit(5000);
 
-    if (query.tenantId) builder = builder.eq('tenant_id', query.tenantId);
+    if (query.tenantId) builder = builder.where('tenant_id', '=', query.tenantId);
 
-    const { data, error } = await builder;
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-
-    const rows = (data ?? []) as QualityEventRow[];
+    let rows: QualityEventRow[];
+    try {
+      const records = await builder.execute();
+      // created_at comes back as a Date; compareQuality splits the window by
+      // sorting these lexicographically, which only works on ISO strings.
+      rows = records.map((row) => ({
+        feature: row.feature,
+        created_at: row.created_at.toISOString(),
+        // The quality metrics read free-form keys the typed metadata does not
+        // declare (admissionStatus, hardViolations, …).
+        metadata: row.metadata as Record<string, unknown>,
+      }));
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
 
     // Seller feedback is the only human judgement in the set; everything else
     // above is the system assessing itself.
-    let feedbackBuilder = supabaseAdmin
-      .from('generation_feedback')
-      .select('action, edit_ratio, admission_status, evidence_level')
-      .gte('created_at', since)
-      .limit(5000);
-    if (query.tenantId) feedbackBuilder = feedbackBuilder.eq('tenant_id', query.tenantId);
-
-    const { data: feedbackData, error: feedbackError } = await feedbackBuilder;
-    // A missing feedback table (migration not yet applied) must not take the
-    // whole dashboard down — the pre-production metrics are still useful.
-    if (feedbackError) {
+    let feedbackRows: FeedbackRow[] = [];
+    try {
+      let feedbackBuilder = getDb()
+        .selectFrom('generation_feedback')
+        .select(['action', 'edit_ratio', 'admission_status', 'evidence_level'])
+        .where('created_at', '>=', since)
+        .limit(5000);
+      if (query.tenantId) feedbackBuilder = feedbackBuilder.where('tenant_id', '=', query.tenantId);
+      feedbackRows = await feedbackBuilder.execute();
+    } catch (feedbackError) {
+      // A missing feedback table (migration not yet applied) must not take the
+      // whole dashboard down — the pre-production metrics are still useful.
       request.log.warn({ err: feedbackError }, 'generate-quality: feedback query failed');
     }
 
@@ -170,7 +239,7 @@ export async function usageRoutes(fastify: FastifyInstance) {
       truncated: rows.length >= 5000,
       summary: summarizeQuality(rows),
       trend: compareQuality(rows),
-      feedback: summarizeFeedback((feedbackData ?? []) as FeedbackRow[]),
+      feedback: summarizeFeedback(feedbackRows),
     });
   });
 
@@ -180,26 +249,32 @@ export async function usageRoutes(fastify: FastifyInstance) {
     const parsed = parseInt(query.days ?? '7', 10);
     const days = Number.isNaN(parsed) ? 7 : Math.min(90, Math.max(1, parsed));
 
-    const { data, error } = await supabaseAdmin.rpc('latency_stats', { days });
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-    return reply.send({ days, rows: data ?? [] });
+    try {
+      const result = await sql<Record<string, unknown>>`
+        SELECT * FROM public.latency_stats(${days}::int)
+      `.execute(getDb());
+      return reply.send({ days, rows: result.rows });
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
   });
 
   // GET /admin/tenants/:id/usage — detailed usage for one tenant
   fastify.get('/admin/tenants/:id/usage', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    const thirtyDaysAgo = isoDaysAgo(30);
 
-    const { data, error } = await supabaseAdmin
-      .from('usage_daily')
-      .select('*')
-      .eq('tenant_id', id)
-      .gte('date', thirtyDaysAgo)
-      .order('date', { ascending: true });
-
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-    return reply.send(data);
+    try {
+      const rows = await getDb()
+        .selectFrom('usage_daily')
+        .selectAll()
+        .where('tenant_id', '=', id)
+        .where('date', '>=', thirtyDaysAgo)
+        .orderBy('date', 'asc')
+        .execute();
+      return reply.send(rows.map(mapUsageDaily));
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
   });
 }

@@ -10,18 +10,12 @@
  * "accepted as written" and "accepted after a full rewrite" are otherwise the
  * same event, and they mean opposite things.
  */
-import { supabaseAdmin } from '../lib/supabase.js';
+import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
+import type { FeedbackAction as DbFeedbackAction } from '../types/db.js';
 
-export type FeedbackAction =
-  | 'accepted'
-  | 'edited'
-  | 'regenerated'
-  | 'discarded'
-  | 'copied'
-  | 'sent'
-  /** An alternative was preferred over the primary — the first attempt was not the best available. */
-  | 'alternative_selected';
+/** Includes `alternative_selected`: an alternative was preferred over the primary. */
+export type FeedbackAction = DbFeedbackAction;
 
 export interface FeedbackInput {
   tenantId: string;
@@ -99,26 +93,30 @@ export function editRatio(original: string, edited: string): number {
  */
 export async function recordFeedback(input: FeedbackInput): Promise<void> {
   try {
-    const { error } = await supabaseAdmin.from('generation_feedback').insert({
-      tenant_id: input.tenantId,
-      user_id: input.userId,
-      campaign_id: input.campaignId ?? null,
-      research_run_id: input.researchRunId ?? null,
-      signal_id: input.signalId ?? null,
-      capability_id: input.capabilityId ?? null,
-      proof_id: input.proofId ?? null,
-      feature: input.feature,
-      framework: input.framework ?? null,
-      admission_status: input.admissionStatus ?? null,
-      evidence_level: input.evidenceLevel ?? null,
-      action: input.action,
-      edit_ratio: input.editRatio ?? null,
-      reason: input.reason ?? null,
-      message_brief_id: input.messageBriefId ?? null,
-      variant_index: input.variantIndex ?? null,
-    });
-    if (error) logger.error({ err: error, action: input.action }, 'failed to record generation feedback');
+    await getDb()
+      .insertInto('generation_feedback')
+      .values({
+        tenant_id: input.tenantId,
+        user_id: input.userId,
+        campaign_id: input.campaignId ?? null,
+        research_run_id: input.researchRunId ?? null,
+        signal_id: input.signalId ?? null,
+        capability_id: input.capabilityId ?? null,
+        proof_id: input.proofId ?? null,
+        feature: input.feature,
+        framework: input.framework ?? null,
+        admission_status: input.admissionStatus ?? null,
+        evidence_level: input.evidenceLevel ?? null,
+        action: input.action,
+        edit_ratio: input.editRatio ?? null,
+        reason: input.reason ?? null,
+        message_brief_id: input.messageBriefId ?? null,
+        variant_index: input.variantIndex ?? null,
+      })
+      .execute();
   } catch (err) {
+    // Kysely throws instead of returning { error }, so this catch is the only
+    // failure path — and it must stay swallowed, as the doc comment says.
     logger.error({ err, action: input.action }, 'failed to record generation feedback');
   }
 }

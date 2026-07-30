@@ -2,8 +2,8 @@
 
 > Living handoff doc for the Generate/Research quality work. Keep it current.
 >
-> **Last updated:** 2026-07-30 (rev 2)
-> **Branch:** `feat/generate-quality-phase-1` (branched from `main`, 16 commits, pushed)
+> **Last updated:** 2026-07-30 (rev 3 — merged `origin/main`, ported to Kysely/Better Auth)
+> **Branch:** `feat/generate-quality-phase-1` (branched from `main`, 21 commits + the merge)
 > **Deployed:** nowhere. Not on staging, not in production.
 
 ---
@@ -85,16 +85,18 @@ assertion — you are about to break every legacy tenant.
 
 ## 5. What's built
 
-### Migrations (`0052`–`0057`)
+### Migrations (`db/migrations/0004`–`0009`)
+
+Renumbered from `0052`–`0057` when `supabase/migrations/` was retired; see §8b.
 
 | File | Adds |
 |---|---|
-| `0052_sequences_prompt_cleanup.sql` | Resets `sequences_system` / `sequences_user_template` to known-good text with the six legacy instructions removed. Full replacement, not `replace()` — a previous mitigation copied `generate_system` over these rows in prod/staging, so current content can't be assumed. |
-| `0053_research_typed_signals.sql` | Research emits `eventDate`, `sourceQuality`, `directness`, `candidateOwners`, `candidateWorkflows`, `whyNow`, `doesNotProve` |
-| `0054_capability_registry.sql` | `tenant_capabilities` + `proof_units`, RLS-scoped, `reviewed` status required at runtime |
-| `0055_sequence_variable_length.sql` | `{{sequenceLength}}` parameter in the sequence template |
-| `0056_generation_feedback.sql` | Append-only seller feedback: accepted / edited / discarded, with edit ratio |
-| `0057_message_briefs.sql` | Immutable brief per generation (incl. the exact `contextText`), `message_brief_id` on emails + feedback, `alternative_selected` action |
+| `0004_sequences_prompt_cleanup.sql` | Resets `sequences_system` / `sequences_user_template` to known-good text with the six legacy instructions removed. Full replacement, not `replace()` — a previous mitigation copied `generate_system` over these rows in prod/staging, so current content can't be assumed. |
+| `0005_research_typed_signals.sql` | Research emits `eventDate`, `sourceQuality`, `directness`, `candidateOwners`, `candidateWorkflows`, `whyNow`, `doesNotProve` |
+| `0006_capability_registry.sql` | `tenant_capabilities` + `proof_units`, `reviewed` status required at runtime. No RLS — tenant scoping is the gateway's job. |
+| `0007_sequence_variable_length.sql` | `{{sequenceLength}}` parameter in the sequence template |
+| `0008_generation_feedback.sql` | Append-only seller feedback: accepted / edited / discarded, with edit ratio |
+| `0009_message_briefs.sql` | Immutable brief per generation (incl. the exact `contextText`), `message_brief_id` on emails + feedback, `alternative_selected` action |
 
 ### Gateway services
 
@@ -177,72 +179,75 @@ Nothing from the spec's Definition of Done remains. Optional follow-ons:
 
 ---
 
-## 8b. OUTSTANDING: port to Kysely / Better Auth
+## 8b. DONE: port to Kysely / Better Auth
 
-**This branch predates main's move off Supabase and does not build against it.** Do this before the
-PR can leave draft.
+`origin/main` merged in on 2026-07-30. Typecheck, lint, build and both test suites are green.
+Main had changed the foundation in three commits: `9741e05` (PostgREST → Kysely), `8520d58`
+(Supabase Auth → Better Auth), `36e8350` (Supabase deleted; migrations moved to `db/migrations/`
+and **applied on deploy**).
 
-Main changed the foundation in three commits: `9741e05` (PostgREST → Kysely), `8520d58` (Supabase
-Auth → Better Auth), `36e8350` (Supabase deleted; migrations moved to `db/migrations/` and **applied
-on deploy**). Main is ~45 commits ahead of our merge base.
-
-**Merging before the port would auto-apply migrations that target a database that no longer exists
-in this shape.** That is why the PR is a draft.
-
-### 1. Six merge conflicts — keep BOTH sides
+### 1. Six merge conflicts — both sides kept
 
 `CLAUDE.md`, `frontend/src/api/gateway.ts`, `GeneratePage.tsx`, `ProspectForm.tsx`,
 `gateway/src/routes/ai/generate-emails.ts`, `gateway/src/routes/ai/sequences.ts`.
 
-Main added `prospectEmail`, output-language selection and `emailLanguageInstruction` to exactly the
-generate paths this branch rewrote. Do not resolve by taking one side.
+Main's `prospectEmail`, output-language selection and `emailLanguageInstruction` now sit on top of
+this branch's evidence pipeline. Two resolutions were judgement calls rather than unions:
 
-### 2. Four files still call `supabaseAdmin`
+- **`GenerateResult.sequence`** carries main's `importId`/`prospect` (the Outreach import handoff)
+  *and* this branch's `admission`/`briefId`. A suppressed sequence still returns `kind: 'suppressed'`,
+  so the import affordance never renders for output that was never generated.
+- **`tenant.about` on the single-email path.** Main added it directly to `contextLines` because
+  Generate could not otherwise describe the product honestly. It is now passed through
+  `buildContextLines({ aboutSender })`, which **drops it once a reviewed capability exists** — the
+  same rule the sequence system prompt already applied. Sending both would put the marketing
+  narrative back into buyer-facing copy, which is the thing the registry replaced.
 
-`services/capability.service.ts` (~10 queries), `services/feedback.service.ts`,
-`services/generation-evidence.service.ts` (`persistBrief`), and the `/admin/generate-quality` query
-in `routes/usage/index.ts`.
+### 2. The four `supabaseAdmin` files are converted
 
-**`routes/usage/index.ts` auto-merges without a conflict marker** — leaving `supabaseAdmin` in an
-otherwise-Kysely file. It fails at typecheck, not at merge. Assume there are more of that shape and
-let typecheck find them.
+`capability.service.ts`, `feedback.service.ts`, `generation-evidence.service.ts` (`persistBrief`)
+and the `/admin/generate-quality` query in `routes/usage/index.ts`. As predicted, the last one
+auto-merged without a conflict marker and was caught by typecheck, not by git.
 
-Conversion is not mechanical (per main's CLAUDE.md §"Database Access"):
-- Kysely **throws** where Supabase returned `{ data, error }` → every `if (error) throw error`
-  becomes try/catch.
-- `.maybeSingle()` → `executeTakeFirst()` **plus an explicit null check**.
-- `numeric` returns a **string**. `proof_units.metric_value` and `generation_feedback.edit_ratio` are
-  both numeric — `Number()` coercion is already present in `mapProof` and `summarizeFeedback`, but
-  confirm rather than assume.
-- `json<T>(value)` is **mandatory for jsonb writes** (a raw JS array silently becomes `{}`). Verify
-  whether the new tables use jsonb at all — they appear to use `text[]`/`uuid[]`, which pg handles
-  natively, but check.
+Two traps that bit, beyond the ones main's CLAUDE.md lists:
 
-### 3. Migrations: relocate, renumber, strip RLS
+- **`created_at` comes back as a `Date`, not an ISO string.** `compareQuality()` splits its window
+  with `String(a.created_at).localeCompare(...)`, which sorts correctly on ISO strings and
+  *silently wrongly* on `Date.toString()`. The route now maps `created_at` to `.toISOString()`
+  before handing rows to the pure aggregation. Nothing fails loudly if this is undone.
+- **`capabilityPatch`/`proofPatch` were `Record<string, unknown>` builders.** Kysely will not accept
+  those into `.set()`, and casting would have thrown away the column-name checking that is the
+  reason to port at all. Both are now explicit typed partials.
 
-`supabase/migrations/0052`–`0057` → `db/migrations/`, renumbered (main is at `0003`).
+`json<T>()` turned out not to be needed: the new tables use `text[]`/`uuid[]`, which node-postgres
+handles natively. No jsonb columns were added.
 
-**Delete every `ENABLE ROW LEVEL SECURITY` and `CREATE POLICY`.** Main's baseline has zero RLS by
-design: the database is localhost-only with a single role, so isolation is entirely the gateway's
-job. Then re-verify that every read of the four new tables carries an explicit
-`.where('tenant_id', '=', tenantId)` — there is no database backstop, and a missing predicate is a
-cross-tenant leak rather than a slow query.
+### 3. Migrations relocated, renumbered, RLS stripped
 
-### 4. Declare the new tables in `gateway/src/types/db.ts`
+`supabase/migrations/0052`–`0057` → `db/migrations/0004`–`0009`. The `supabase/` directory is gone.
+Every `ENABLE ROW LEVEL SECURITY` and `CREATE POLICY` was deleted and replaced with a comment
+pointing at the gateway's obligation. All reads of the four tables carry an explicit
+`.where('tenant_id', '=', tenantId)`.
 
-`tenant_capabilities`, `proof_units`, `generation_feedback`, `message_briefs`. Kysely will not
-compile a query against an undeclared table.
+**These migrations have not been applied to any database** — there is no local Postgres on this
+machine (no docker, no psql), so they are verified by review only. First `bun run db:migrate`
+against a real database is the outstanding check.
+
+### 4. New tables declared in `gateway/src/types/db.ts`
+
+`tenant_capabilities`, `proof_units`, `generation_feedback`, `message_briefs`, plus
+`campaign_emails.message_brief_id` and `generation_feedback.variant_index`.
 
 ---
 
 ## 9. Deployment
 
-- **Migrations are not applied by deploy.** `bunx supabase db push` after merging.
-- **Staging is blocked** (as of 2026-07-30): its DB carries migration `0044` from
-  `research/cartesia-tts-migration`, which this branch doesn't contain. Supabase requires local
-  migration history to be a superset of what's applied remotely, so an incremental deploy fails with
-  *"Remote migration versions not found in local migrations directory"*. The fix is
-  `-f reset=true`, which **wipes other consultants' staging data** — the user is coordinating this.
+- **Deploys now apply migrations.** `deploy.yml` runs `bun scripts/migrate.ts` on the server before
+  the build, so a failing migration aborts the deploy with the previous release still serving.
+  Never edit an already-applied migration — the runner checksums them.
+- The Supabase-era staging block (divergent migration `0044`, `-f reset=true` wiping other
+  consultants' data) no longer applies: staging is a plain Postgres database driven by the same
+  checksum-guarded runner.
 - `gh` is not installed locally; staging deploys go via the GitHub REST `workflow_dispatch` API using
   the git keychain credential.
 

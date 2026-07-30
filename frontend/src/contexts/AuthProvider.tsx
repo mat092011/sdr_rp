@@ -1,39 +1,53 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
-import type { Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
+import { authClient, useSession } from '../lib/authClient';
 import { AuthContext } from './AuthContext';
+import type { AuthSession } from './AuthContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data, isPending } = useSession();
   const queryClient = useQueryClient();
+  const wasSignedIn = useRef(false);
+
+  // Memoised so the sign-out effect below doesn't re-run on every render.
+  const session: AuthSession | null = useMemo(
+    () =>
+      data?.user
+        ? {
+            user: {
+              id: data.user.id,
+              email: data.user.email,
+              name: data.user.name,
+              image: data.user.image,
+            },
+          }
+        : null,
+    [data?.user],
+  );
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s);
-      setIsLoading(false);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
-      setSession(s);
-      // Drop the previous user's cached data on sign-out so the next login
-      // starts from a clean slate (prevents stale role/tenant context).
-      if (event === 'SIGNED_OUT') {
-        queryClient.clear();
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [queryClient]);
+    if (session) {
+      wasSignedIn.current = true;
+      return;
+    }
+    // Drop the previous user's cached data on sign-out so the next login starts
+    // from a clean slate (prevents stale role/tenant context).
+    if (wasSignedIn.current) {
+      wasSignedIn.current = false;
+      queryClient.clear();
+    }
+  }, [session, queryClient]);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
-  }, []);
+    await authClient.signOut();
+    queryClient.clear();
+  }, [queryClient]);
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, isLoading, signOut }}>
+    <AuthContext.Provider
+      value={{ session, user: session?.user ?? null, isLoading: isPending, signOut }}
+    >
       {children}
     </AuthContext.Provider>
   );

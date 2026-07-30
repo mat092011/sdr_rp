@@ -1,5 +1,6 @@
-import { supabaseAdmin } from '../lib/supabase.js';
+import { getDb, json } from '../lib/db.js';
 import type { ApolloLeadCandidate, CampaignLead } from '../types/index.js';
+import type { JsonObject } from '../types/db.js';
 
 function mapRow(row: Record<string, unknown>): CampaignLead {
   return {
@@ -13,7 +14,8 @@ function mapRow(row: Record<string, unknown>): CampaignLead {
     linkedinUrl: (row.linkedin_url as string | null) ?? null,
     location: (row.location as string | null) ?? null,
     researchRunId: (row.research_run_id as string | null) ?? null,
-    createdAt: row.created_at as string,
+    createdAt:
+      row.created_at instanceof Date ? row.created_at.toISOString() : (row.created_at as string),
   };
 }
 
@@ -38,28 +40,35 @@ export async function importLeads(
     company_domain: l.companyDomain,
     linkedin_url: l.linkedinUrl,
     location: l.location,
-    raw: l,
+    raw: json<JsonObject>(l),
   }));
 
-  const { data, error } = await supabaseAdmin
-    .from('campaign_leads')
-    .upsert(rows, { onConflict: 'campaign_id,apollo_person_id', ignoreDuplicates: true })
-    .select('*');
+  const inserted = await getDb()
+    .insertInto('campaign_leads')
+    .values(rows)
+    // campaign_leads_campaign_person_uniq is a PARTIAL index
+    // (WHERE apollo_person_id IS NOT NULL), so the predicate must be repeated
+    // here for Postgres to infer it. Only genuinely new rows come back, which
+    // matches the previous ignoreDuplicates behaviour.
+    .onConflict((oc) =>
+      oc.columns(['campaign_id', 'apollo_person_id']).where('apollo_person_id', 'is not', null).doNothing(),
+    )
+    .returningAll()
+    .execute();
 
-  if (error) throw error;
-  return (data ?? []).map((r) => mapRow(r as Record<string, unknown>));
+  return inserted.map((r) => mapRow(r as unknown as Record<string, unknown>));
 }
 
 export async function listLeads(tenantId: string, campaignId: string): Promise<CampaignLead[]> {
-  const { data, error } = await supabaseAdmin
-    .from('campaign_leads')
-    .select('*')
-    .eq('tenant_id', tenantId)
-    .eq('campaign_id', campaignId)
-    .order('created_at', { ascending: false });
+  const rows = await getDb()
+    .selectFrom('campaign_leads')
+    .selectAll()
+    .where('tenant_id', '=', tenantId)
+    .where('campaign_id', '=', campaignId)
+    .orderBy('created_at', 'desc')
+    .execute();
 
-  if (error) throw error;
-  return (data ?? []).map((r) => mapRow(r as Record<string, unknown>));
+  return rows.map((r) => mapRow(r as unknown as Record<string, unknown>));
 }
 
 /** Link a lead to the research run produced for it. Best-effort. */
@@ -68,11 +77,10 @@ export async function setLeadResearchRun(
   leadId: string,
   researchRunId: string,
 ): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('campaign_leads')
-    .update({ research_run_id: researchRunId })
-    .eq('tenant_id', tenantId)
-    .eq('id', leadId);
-
-  if (error) throw error;
+  await getDb()
+    .updateTable('campaign_leads')
+    .set({ research_run_id: researchRunId })
+    .where('tenant_id', '=', tenantId)
+    .where('id', '=', leadId)
+    .execute();
 }

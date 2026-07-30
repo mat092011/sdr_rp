@@ -25,11 +25,13 @@ import {
   persistBrief,
 } from '../../services/generation-evidence.service.js';
 import { validateSequence, violationsToRepairHint } from '../../services/output-validation.service.js';
+import { sequenceLanguageInstruction } from '../../services/ai/language-instruction.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
+  prospectEmail: z.string().email().optional(),
   // Free-text signal. Still supported for hand-typed input, but a
   // researchRunId + signalId pair is preferred and takes precedence.
   signal: z.string().optional(),
@@ -39,6 +41,7 @@ const schema = z.object({
   senderName: z.string().optional(),
   senderTitle: z.string().optional(),
   campaignId: z.string().uuid().optional(),
+  language: z.string().default('en'),
 });
 
 const MAX_EMAILS = 5;
@@ -142,11 +145,17 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     // tenant.about is the fallback only. Once reviewed capabilities exist they
     // are the product's account of itself, and the marketing narrative stops
     // reaching buyer-facing copy (its phrases were converging across personas).
-    const systemPrompt = interpolate(prompts.sequences_system ?? '', {
-      tenantContext: capabilityLines.length
-        ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
-        : tenant.about ?? 'COMPANY CONTEXT: Not yet configured by admin.',
-    });
+    // Reinforce the language directive at the system-prompt level too: the
+    // sequence system prompt is dense with English rules/examples, so the
+    // greeting and sign-off otherwise stay in English even when the body is
+    // translated.
+    const langInstruction = sequenceLanguageInstruction(body.language);
+    const systemPrompt =
+      interpolate(prompts.sequences_system ?? '', {
+        tenantContext: capabilityLines.length
+          ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
+          : tenant.about ?? 'COMPANY CONTEXT: Not yet configured by admin.',
+      }) + langInstruction;
     // Length follows the evidence, but only for tenants that opted in — turning
     // this on silently would drop a five-touch sequence to one for anyone whose
     // signal is thin, which is a decision to make deliberately.
@@ -155,10 +164,11 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       ? Math.min(MAX_EMAILS, Math.max(1, allowedSequenceLength(admission)))
       : MAX_EMAILS;
 
-    const userPrompt = interpolate(prompts.sequences_user_template ?? '', {
-      context: contextLines,
-      sequenceLength: String(expectedEmails),
-    });
+    const userPrompt =
+      interpolate(prompts.sequences_user_template ?? '', {
+        context: contextLines,
+        sequenceLength: String(expectedEmails),
+      }) + langInstruction;
 
     const messages = [
       { role: 'system' as const, content: systemPrompt },
@@ -244,6 +254,8 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         hasSignal: signalCtx.lines.length > 0,
         hasSocialProof: !!body.socialProof,
         emailCount: sequence ? sequence.sequence.length : 0,
+        language: body.language,
+        hasProspectEmail: !!body.prospectEmail,
         campaignId: body.campaignId,
         hasCampaignContext: !!campaignCtx,
         researchRunId: body.researchRunId,

@@ -11,9 +11,15 @@
  * can be proposed (e.g. extracted from tenants.about) without reaching a buyer
  * unread.
  */
-import { supabaseAdmin } from '../lib/supabase.js';
+import type { Selectable, Updateable } from 'kysely';
+import { getDb } from '../lib/db.js';
+import type {
+  ProofUnitTable,
+  RegistryStatus as DbRegistryStatus,
+  TenantCapabilityTable,
+} from '../types/db.js';
 
-export type RegistryStatus = 'draft' | 'reviewed' | 'archived';
+export type RegistryStatus = DbRegistryStatus;
 export type CapabilityFit = 'exact' | 'adjacent' | 'none';
 export type ProofFit = 'exact' | 'adjacent' | 'weak' | 'mismatched';
 
@@ -54,44 +60,45 @@ export interface ProofUnit {
   status: RegistryStatus;
 }
 
-function mapCapability(row: Record<string, unknown>): Capability {
+function mapCapability(row: Selectable<TenantCapabilityTable>): Capability {
   return {
-    id: row.id as string,
-    tenantId: row.tenant_id as string,
-    name: row.name as string,
-    supportedUsers: (row.supported_users as string[]) ?? [],
-    supportedSeniorities: (row.supported_seniorities as string[]) ?? [],
-    supportedWorkflows: (row.supported_workflows as string[]) ?? [],
-    userAction: (row.user_action as string | null) ?? null,
-    systemAction: (row.system_action as string | null) ?? null,
-    output: (row.output as string | null) ?? null,
-    notSupported: (row.not_supported as string[]) ?? [],
-    approvedPhrases: (row.approved_phrases as string[]) ?? [],
-    status: row.status as RegistryStatus,
-    sourceContextVersion: (row.source_context_version as string | null) ?? null,
-    reviewedBy: (row.reviewed_by as string | null) ?? null,
-    reviewedAt: (row.reviewed_at as string | null) ?? null,
+    id: row.id,
+    tenantId: row.tenant_id,
+    name: row.name,
+    supportedUsers: row.supported_users ?? [],
+    supportedSeniorities: row.supported_seniorities ?? [],
+    supportedWorkflows: row.supported_workflows ?? [],
+    userAction: row.user_action ?? null,
+    systemAction: row.system_action ?? null,
+    output: row.output ?? null,
+    notSupported: row.not_supported ?? [],
+    approvedPhrases: row.approved_phrases ?? [],
+    status: row.status,
+    sourceContextVersion: row.source_context_version ?? null,
+    reviewedBy: row.reviewed_by ?? null,
+    reviewedAt: row.reviewed_at?.toISOString() ?? null,
   };
 }
 
-function mapProof(row: Record<string, unknown>): ProofUnit {
+function mapProof(row: Selectable<ProofUnitTable>): ProofUnit {
   return {
-    id: row.id as string,
-    tenantId: row.tenant_id as string,
-    actor: row.actor as string,
-    context: (row.context as string | null) ?? null,
-    productAction: row.product_action as string,
-    outcome: row.outcome as string,
+    id: row.id,
+    tenantId: row.tenant_id,
+    actor: row.actor,
+    context: row.context ?? null,
+    productAction: row.product_action,
+    outcome: row.outcome,
+    // numeric arrives as a string from node-postgres, unlike PostgREST.
     metricValue: row.metric_value === null ? null : Number(row.metric_value),
-    metricUnit: (row.metric_unit as string | null) ?? null,
-    sourceType: row.source_type as ProofUnit['sourceType'],
-    sourceUrl: (row.source_url as string | null) ?? null,
+    metricUnit: row.metric_unit ?? null,
+    sourceType: row.source_type,
+    sourceUrl: row.source_url ?? null,
     verified: !!row.verified,
-    allowedCapabilityIds: (row.allowed_capability_ids as string[]) ?? [],
-    comparableIndustries: (row.comparable_industries as string[]) ?? [],
-    comparableCompanySizes: (row.comparable_company_sizes as string[]) ?? [],
-    prohibitedTransformations: (row.prohibited_transformations as string[]) ?? [],
-    status: row.status as RegistryStatus,
+    allowedCapabilityIds: row.allowed_capability_ids ?? [],
+    comparableIndustries: row.comparable_industries ?? [],
+    comparableCompanySizes: row.comparable_company_sizes ?? [],
+    prohibitedTransformations: row.prohibited_transformations ?? [],
+    status: row.status,
   };
 }
 
@@ -101,22 +108,20 @@ export async function listCapabilities(
   tenantId: string,
   options: { status?: RegistryStatus } = {},
 ): Promise<Capability[]> {
-  let query = supabaseAdmin.from('tenant_capabilities').select('*').eq('tenant_id', tenantId);
-  if (options.status) query = query.eq('status', options.status);
-  const { data, error } = await query.order('created_at', { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map(mapCapability);
+  let query = getDb().selectFrom('tenant_capabilities').selectAll().where('tenant_id', '=', tenantId);
+  if (options.status) query = query.where('status', '=', options.status);
+  const rows = await query.orderBy('created_at', 'asc').execute();
+  return rows.map(mapCapability);
 }
 
 export async function listProofUnits(
   tenantId: string,
   options: { status?: RegistryStatus } = {},
 ): Promise<ProofUnit[]> {
-  let query = supabaseAdmin.from('proof_units').select('*').eq('tenant_id', tenantId);
-  if (options.status) query = query.eq('status', options.status);
-  const { data, error } = await query.order('created_at', { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map(mapProof);
+  let query = getDb().selectFrom('proof_units').selectAll().where('tenant_id', '=', tenantId);
+  if (options.status) query = query.where('status', '=', options.status);
+  const rows = await query.orderBy('created_at', 'asc').execute();
+  return rows.map(mapProof);
 }
 
 // ── Writes ────────────────────────────────────────────────────────────────────
@@ -137,34 +142,31 @@ export type CapabilityInput = Partial<
 >;
 
 /** camelCase input -> snake_case columns, skipping keys the caller omitted. */
-function capabilityPatch(input: CapabilityInput): Record<string, unknown> {
-  const map: Record<string, string> = {
-    name: 'name',
-    supportedUsers: 'supported_users',
-    supportedSeniorities: 'supported_seniorities',
-    supportedWorkflows: 'supported_workflows',
-    userAction: 'user_action',
-    systemAction: 'system_action',
-    output: 'output',
-    notSupported: 'not_supported',
-    approvedPhrases: 'approved_phrases',
-  };
-  const patch: Record<string, unknown> = {};
-  for (const [key, column] of Object.entries(map)) {
-    const value = (input as Record<string, unknown>)[key];
-    if (value !== undefined) patch[column] = value;
-  }
+function capabilityPatch(input: CapabilityInput): Updateable<TenantCapabilityTable> {
+  const patch: Updateable<TenantCapabilityTable> = {};
+  if (input.name !== undefined) patch.name = input.name;
+  if (input.supportedUsers !== undefined) patch.supported_users = input.supportedUsers;
+  if (input.supportedSeniorities !== undefined) patch.supported_seniorities = input.supportedSeniorities;
+  if (input.supportedWorkflows !== undefined) patch.supported_workflows = input.supportedWorkflows;
+  if (input.userAction !== undefined) patch.user_action = input.userAction;
+  if (input.systemAction !== undefined) patch.system_action = input.systemAction;
+  if (input.output !== undefined) patch.output = input.output;
+  if (input.notSupported !== undefined) patch.not_supported = input.notSupported;
+  if (input.approvedPhrases !== undefined) patch.approved_phrases = input.approvedPhrases;
   return patch;
 }
 
 export async function createCapability(tenantId: string, input: CapabilityInput): Promise<Capability> {
-  const { data, error } = await supabaseAdmin
-    .from('tenant_capabilities')
-    .insert({ tenant_id: tenantId, name: input.name ?? 'Untitled capability', ...capabilityPatch(input) })
-    .select('*')
-    .single();
-  if (error) throw error;
-  return mapCapability(data as Record<string, unknown>);
+  const row = await getDb()
+    .insertInto('tenant_capabilities')
+    .values({
+      ...capabilityPatch(input),
+      tenant_id: tenantId,
+      name: input.name ?? 'Untitled capability',
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+  return mapCapability(row);
 }
 
 /**
@@ -179,21 +181,20 @@ export async function updateCapability(
   tenantId: string,
   input: CapabilityInput,
 ): Promise<Capability | null> {
-  const { data, error } = await supabaseAdmin
-    .from('tenant_capabilities')
-    .update({
+  const row = await getDb()
+    .updateTable('tenant_capabilities')
+    .set({
       ...capabilityPatch(input),
       status: 'draft',
       reviewed_by: null,
       reviewed_at: null,
-      updated_at: new Date().toISOString(),
+      updated_at: new Date(),
     })
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .select('*')
-    .maybeSingle();
-  if (error) throw error;
-  return data ? mapCapability(data as Record<string, unknown>) : null;
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .returningAll()
+    .executeTakeFirst();
+  return row ? mapCapability(row) : null;
 }
 
 export async function setCapabilityStatus(
@@ -202,30 +203,28 @@ export async function setCapabilityStatus(
   status: RegistryStatus,
   reviewerId: string | null,
 ): Promise<Capability | null> {
-  const { data, error } = await supabaseAdmin
-    .from('tenant_capabilities')
-    .update({
+  const row = await getDb()
+    .updateTable('tenant_capabilities')
+    .set({
       status,
       // Only a review records an approver; archiving is not an approval.
       reviewed_by: status === 'reviewed' ? reviewerId : null,
-      reviewed_at: status === 'reviewed' ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString(),
+      reviewed_at: status === 'reviewed' ? new Date() : null,
+      updated_at: new Date(),
     })
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .select('*')
-    .maybeSingle();
-  if (error) throw error;
-  return data ? mapCapability(data as Record<string, unknown>) : null;
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .returningAll()
+    .executeTakeFirst();
+  return row ? mapCapability(row) : null;
 }
 
 export async function deleteCapability(id: string, tenantId: string): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('tenant_capabilities')
-    .delete()
-    .eq('id', id)
-    .eq('tenant_id', tenantId);
-  if (error) throw error;
+  await getDb()
+    .deleteFrom('tenant_capabilities')
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .execute();
 }
 
 export type ProofInput = Partial<
@@ -247,44 +246,41 @@ export type ProofInput = Partial<
   >
 >;
 
-function proofPatch(input: ProofInput): Record<string, unknown> {
-  const map: Record<string, string> = {
-    actor: 'actor',
-    context: 'context',
-    productAction: 'product_action',
-    outcome: 'outcome',
-    metricValue: 'metric_value',
-    metricUnit: 'metric_unit',
-    sourceType: 'source_type',
-    sourceUrl: 'source_url',
-    verified: 'verified',
-    allowedCapabilityIds: 'allowed_capability_ids',
-    comparableIndustries: 'comparable_industries',
-    comparableCompanySizes: 'comparable_company_sizes',
-    prohibitedTransformations: 'prohibited_transformations',
-  };
-  const patch: Record<string, unknown> = {};
-  for (const [key, column] of Object.entries(map)) {
-    const value = (input as Record<string, unknown>)[key];
-    if (value !== undefined) patch[column] = value;
+function proofPatch(input: ProofInput): Updateable<ProofUnitTable> {
+  const patch: Updateable<ProofUnitTable> = {};
+  if (input.actor !== undefined) patch.actor = input.actor;
+  if (input.context !== undefined) patch.context = input.context;
+  if (input.productAction !== undefined) patch.product_action = input.productAction;
+  if (input.outcome !== undefined) patch.outcome = input.outcome;
+  if (input.metricValue !== undefined) patch.metric_value = input.metricValue;
+  if (input.metricUnit !== undefined) patch.metric_unit = input.metricUnit;
+  if (input.sourceType !== undefined) patch.source_type = input.sourceType;
+  if (input.sourceUrl !== undefined) patch.source_url = input.sourceUrl;
+  if (input.verified !== undefined) patch.verified = input.verified;
+  if (input.allowedCapabilityIds !== undefined) patch.allowed_capability_ids = input.allowedCapabilityIds;
+  if (input.comparableIndustries !== undefined) patch.comparable_industries = input.comparableIndustries;
+  if (input.comparableCompanySizes !== undefined) {
+    patch.comparable_company_sizes = input.comparableCompanySizes;
+  }
+  if (input.prohibitedTransformations !== undefined) {
+    patch.prohibited_transformations = input.prohibitedTransformations;
   }
   return patch;
 }
 
 export async function createProofUnit(tenantId: string, input: ProofInput): Promise<ProofUnit> {
-  const { data, error } = await supabaseAdmin
-    .from('proof_units')
-    .insert({
+  const row = await getDb()
+    .insertInto('proof_units')
+    .values({
+      ...proofPatch(input),
       tenant_id: tenantId,
       actor: input.actor ?? '',
       product_action: input.productAction ?? '',
       outcome: input.outcome ?? '',
-      ...proofPatch(input),
     })
-    .select('*')
-    .single();
-  if (error) throw error;
-  return mapProof(data as Record<string, unknown>);
+    .returningAll()
+    .executeTakeFirstOrThrow();
+  return mapProof(row);
 }
 
 /** Editing revokes review, for the same reason as capabilities. */
@@ -293,15 +289,14 @@ export async function updateProofUnit(
   tenantId: string,
   input: ProofInput,
 ): Promise<ProofUnit | null> {
-  const { data, error } = await supabaseAdmin
-    .from('proof_units')
-    .update({ ...proofPatch(input), status: 'draft', updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .select('*')
-    .maybeSingle();
-  if (error) throw error;
-  return data ? mapProof(data as Record<string, unknown>) : null;
+  const row = await getDb()
+    .updateTable('proof_units')
+    .set({ ...proofPatch(input), status: 'draft', updated_at: new Date() })
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .returningAll()
+    .executeTakeFirst();
+  return row ? mapProof(row) : null;
 }
 
 export async function setProofStatus(
@@ -309,20 +304,22 @@ export async function setProofStatus(
   tenantId: string,
   status: RegistryStatus,
 ): Promise<ProofUnit | null> {
-  const { data, error } = await supabaseAdmin
-    .from('proof_units')
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .eq('tenant_id', tenantId)
-    .select('*')
-    .maybeSingle();
-  if (error) throw error;
-  return data ? mapProof(data as Record<string, unknown>) : null;
+  const row = await getDb()
+    .updateTable('proof_units')
+    .set({ status, updated_at: new Date() })
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .returningAll()
+    .executeTakeFirst();
+  return row ? mapProof(row) : null;
 }
 
 export async function deleteProofUnit(id: string, tenantId: string): Promise<void> {
-  const { error } = await supabaseAdmin.from('proof_units').delete().eq('id', id).eq('tenant_id', tenantId);
-  if (error) throw error;
+  await getDb()
+    .deleteFrom('proof_units')
+    .where('id', '=', id)
+    .where('tenant_id', '=', tenantId)
+    .execute();
 }
 
 // ── Matching (pure) ───────────────────────────────────────────────────────────

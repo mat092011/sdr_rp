@@ -42,11 +42,13 @@
   },
   "password": {
     "title": "Пароль",
+    "currentPlaceholder": "Текущий пароль",
     "newPlaceholder": "Новый пароль",
     "confirmPlaceholder": "Подтвердите новый пароль",
     "errors": {
       "tooShort": "Пароль должен содержать минимум 8 символов.",
-      "mismatch": "Пароли не совпадают."
+      "mismatch": "Пароли не совпадают.",
+      "wrongCurrent": "Текущий пароль неверен"
     },
     "success": "Пароль обновлён.",
     "update": "Обновить пароль",

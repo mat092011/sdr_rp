@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { supabaseAdmin } from '../../lib/supabase.js';
+import { getDb } from '../../lib/db.js';
 import { createAppError } from '../../types/index.js';
 
 interface DbCallReport {
@@ -10,10 +10,11 @@ interface DbCallReport {
   call_type: string;
   language: string;
   transcript: unknown;
-  warmth_final: number;
+  // pg gives numeric as string and timestamptz as Date; both are normalised in toCallReport.
+  warmth_final: number | string;
   grade: string | null;
   report: unknown;
-  created_at: string;
+  created_at: Date | string;
   campaign?: { id: string; name: string } | null;
 }
 
@@ -27,16 +28,31 @@ function toCallReport(r: DbCallReport) {
     callType: r.call_type,
     language: r.language,
     transcript: r.transcript,
-    warmthFinal: r.warmth_final,
+    // warmth_final is numeric — pg returns it as a string.
+    warmthFinal: Number(r.warmth_final),
     grade: r.grade,
     report: r.report,
-    createdAt: r.created_at,
+    createdAt:
+      r.created_at instanceof Date ? r.created_at.toISOString() : (r.created_at as string),
   };
 }
 
-// Supabase nested select returns the joined relation under the FK-target name.
-// `campaign:campaigns(id,name)` aliases the row shape so it matches our type.
-const SELECT_WITH_CAMPAIGN = '*, campaign:campaigns(id, name)';
+// Shared shape for the two report queries: the campaign relation is a left join
+// mapped back into `campaign: { id, name } | null` (previously a PostgREST embed).
+type JoinedReportRow = Omit<DbCallReport, 'campaign'> & {
+  joined_campaign_id: string | null;
+  joined_campaign_name: string | null;
+};
+
+function withCampaign(row: JoinedReportRow): DbCallReport {
+  const { joined_campaign_id, joined_campaign_name, ...rest } = row;
+  return {
+    ...rest,
+    campaign: joined_campaign_id
+      ? { id: joined_campaign_id, name: joined_campaign_name as string }
+      : null,
+  };
+}
 
 export async function reportsRoutes(fastify: FastifyInstance) {
   // GET /reports — user's own call reports, newest first
@@ -47,16 +63,33 @@ export async function reportsRoutes(fastify: FastifyInstance) {
     const limit = Math.min(parseInt(query.limit ?? '20', 10), 100);
     const offset = (page - 1) * limit;
 
-    const { data, error, count } = await supabaseAdmin
-      .from('call_reports')
-      .select(SELECT_WITH_CAMPAIGN, { count: 'exact' })
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+    const db = getDb();
+    let rows;
+    let totalRow;
+    try {
+      [rows, totalRow] = await Promise.all([
+        db
+          .selectFrom('call_reports')
+          .leftJoin('campaigns', 'campaigns.id', 'call_reports.campaign_id')
+          .selectAll('call_reports')
+          .select(['campaigns.id as joined_campaign_id', 'campaigns.name as joined_campaign_name'])
+          .where('call_reports.user_id', '=', userId)
+          .orderBy('call_reports.created_at', 'desc')
+          .limit(limit)
+          .offset(offset)
+          .execute(),
+        db
+          .selectFrom('call_reports')
+          .select((eb) => eb.fn.countAll().as('count'))
+          .where('user_id', '=', userId)
+          .executeTakeFirstOrThrow(),
+      ]);
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
 
-    if (error) throw createAppError('DB_ERROR', error.message, 500);
-
-    return reply.send({ data: ((data ?? []) as unknown as DbCallReport[]).map(toCallReport), total: count ?? 0, page, limit });
+    const data = (rows as unknown as JoinedReportRow[]).map((r) => toCallReport(withCampaign(r)));
+    return reply.send({ data, total: Number(totalRow.count), page, limit });
   });
 
   // GET /reports/:id — single call report
@@ -64,15 +97,18 @@ export async function reportsRoutes(fastify: FastifyInstance) {
     const { id } = request.params as { id: string };
     const { id: userId } = request.user;
 
-    const { data, error } = await supabaseAdmin
-      .from('call_reports')
-      .select(SELECT_WITH_CAMPAIGN)
-      .eq('id', id)
-      .eq('user_id', userId)
-      .single();
+    const row = await getDb()
+      .selectFrom('call_reports')
+      .leftJoin('campaigns', 'campaigns.id', 'call_reports.campaign_id')
+      .selectAll('call_reports')
+      .select(['campaigns.id as joined_campaign_id', 'campaigns.name as joined_campaign_name'])
+      .where('call_reports.id', '=', id)
+      .where('call_reports.user_id', '=', userId)
+      .executeTakeFirst()
+      .catch(() => undefined);
 
-    if (error || !data) throw createAppError('NOT_FOUND', 'Report not found', 404);
+    if (!row) throw createAppError('NOT_FOUND', 'Report not found', 404);
 
-    return reply.send(toCallReport(data as unknown as DbCallReport));
+    return reply.send(toCallReport(withCampaign(row as unknown as JoinedReportRow)));
   });
 }

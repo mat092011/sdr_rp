@@ -10,7 +10,7 @@
  * Contains no AI call and no writes, so the preflight can run it freely without
  * spending a generation or a demo-limit slot.
  */
-import { supabaseAdmin } from '../lib/supabase.js';
+import { getDb } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
 import type { TenantContext } from '../types/index.js';
 import type { CampaignContext } from './campaign.service.js';
@@ -125,12 +125,17 @@ export async function resolveGenerationEvidence(
  * Order is meaningful: identity, then the signal, then what the product can
  * claim, then proof. Campaign fields come last as background — they were the
  * only product context before the registry existed and remain the fallback.
+ *
+ * `aboutSender` (the tenant's Profile blurb) follows the same rule the sequence
+ * system prompt applies: it is the fallback account of the product, and a
+ * reviewed capability supersedes it. Sending both would put the marketing
+ * narrative back into buyer-facing copy, which is what the registry replaced.
  */
 export function buildContextLines(
   body: EvidenceRequest,
   evidence: GenerationEvidence,
   campaignCtx?: CampaignContext | null,
-  options: { signalFallback?: string; proofFallback?: string } = {},
+  options: { signalFallback?: string; proofFallback?: string; aboutSender?: string } = {},
 ): string {
   const signalLines = evidence.signalCtx.lines.length
     ? evidence.signalCtx.lines
@@ -140,7 +145,13 @@ export function buildContextLines(
 
   const noProofAtAll = evidence.proofLines.length === 0 && !body.socialProof;
 
+  const aboutSender =
+    options.aboutSender && evidence.capabilityLines.length === 0
+      ? `About the sender's company (use to describe the product honestly): ${options.aboutSender}`
+      : '';
+
   return [
+    aboutSender,
     `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
     ...signalLines,
     ...evidence.capabilityLines,
@@ -188,9 +199,11 @@ export async function persistBrief(
   },
 ): Promise<string | null> {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('message_briefs')
-      .insert({
+    // Kysely throws rather than returning an error object, so the try/catch is
+    // the only failure path here.
+    const row = await getDb()
+      .insertInto('message_briefs')
+      .values({
         tenant_id: tenant.id,
         user_id: userId,
         campaign_id: details.campaignId ?? null,
@@ -210,14 +223,14 @@ export async function persistBrief(
         prompt_key: details.promptKey ?? null,
         model: details.model ?? null,
       })
-      .select('id')
-      .single();
+      .returning('id')
+      .executeTakeFirst();
 
-    if (error) {
-      logger.error({ err: error, feature: details.feature }, 'failed to persist message brief');
+    if (!row) {
+      logger.error({ feature: details.feature }, 'failed to persist message brief: no row returned');
       return null;
     }
-    return (data as { id: string }).id;
+    return row.id;
   } catch (err) {
     logger.error({ err, feature: details.feature }, 'failed to persist message brief');
     return null;

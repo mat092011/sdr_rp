@@ -10,6 +10,9 @@
   "form": {
     "prospectHeader": "Prospect",
     "fullName": "Full name",
+    "prospectEmail": "Email",
+    "prospectEmailPlaceholder": "sarah@acme.com",
+    "outreachOptional": "(needed to preload in Outreach)",
     "title": "Title",
     "company": "Company",
     "required": "*",
@@ -21,6 +24,8 @@
     "socialProof": "Social proof / case study",
     "socialProofPlaceholder": "e.g. We helped HubSpot increase reply rate by 40%",
     "optional": "(optional)",
+    "language": "Output language",
+    "languageHint": "The generated email(s) will be written in this language.",
     "style": "Email style",
     "recommended": "Recommended",
     "otherStyles": "Other styles",
@@ -34,6 +39,7 @@
   },
   "errors": {
     "prospectName": "Prospect name is required",
+    "prospectEmail": "Enter a valid prospect email",
     "prospectTitle": "Prospect title is required",
     "company": "Company is required"
   },
@@ -73,6 +79,8 @@
     "sendDay": "Day {{day}}",
     "copy": "Copy",
     "copied": "Copied",
+    "preloadOutreach": "Preload in Outreach",
+    "outreachNeedsEmail": "Add the prospect’s email and generate the sequence again to preload it in Outreach.",
     "types": {
       "problem": "Problem Email",
       "bubbleUp": "Bubble Up",

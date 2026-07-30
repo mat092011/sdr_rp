@@ -2,9 +2,17 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SequenceEmail, SequenceEmailType } from '../../types';
 import { Card } from '../../components/ui';
+import { buildOutreachImportUrl } from './outreach-import';
 
 interface Props {
   sequence: SequenceEmail[];
+  importId: string;
+  prospect: {
+    name: string;
+    email: string;
+    title: string;
+    company: string;
+  };
 }
 
 const TYPE_KEY_MAP: Record<SequenceEmailType, string> = {
@@ -15,9 +23,19 @@ const TYPE_KEY_MAP: Record<SequenceEmailType, string> = {
   'Breakup': 'sequencePreview.types.breakup',
 };
 
-export function SequencePreview({ sequence }: Props) {
+export function SequencePreview({ sequence, importId, prospect }: Props) {
   const { t } = useTranslation('generate');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const outreachImportUrl = prospect.email
+    ? buildOutreachImportUrl({
+        version: 1,
+        source: 'neurobound',
+        importId,
+        prospect,
+        sequence,
+      })
+    : null;
 
   const handleCopy = async (email: SequenceEmail) => {
     const text = `${email.subject}\n\n${email.body}`;
@@ -28,9 +46,42 @@ export function SequencePreview({ sequence }: Props) {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-bold text-content-primary">
-        {t('sequencePreview.header', { count: sequence.length })}
-      </h2>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h2 className="text-lg font-bold text-content-primary">
+          {t('sequencePreview.header', { count: sequence.length })}
+        </h2>
+        {outreachImportUrl ? (
+          <a
+            href={outreachImportUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-semibold px-4 py-2 rounded-xl text-white text-center"
+            style={{ background: 'var(--brand-gradient)' }}
+          >
+            {t('sequencePreview.preloadOutreach')}
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setExportError(t('sequencePreview.outreachNeedsEmail'))}
+            className="text-sm font-semibold px-4 py-2 rounded-xl text-white"
+            style={{ background: 'var(--brand-gradient)' }}
+          >
+            {t('sequencePreview.preloadOutreach')}
+          </button>
+        )}
+      </div>
+      {exportError && (
+        <p
+          className="text-sm rounded-xl px-4 py-3 text-amber-200"
+          style={{
+            background: 'rgb(var(--warn-rgb) / 0.1)',
+            border: '1px solid rgb(var(--warn-rgb) / 0.3)',
+          }}
+        >
+          {exportError}
+        </p>
+      )}
       <div className="space-y-3">
         {sequence.map((email) => (
           <Card key={email.email} className="rounded-2xl p-5">

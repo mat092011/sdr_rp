@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '../lib/supabase.js';
+import { getDb, json } from '../lib/db.js';
 import type { EventType, FeatureType, UsageEventMetadata } from '../types/index.js';
 
 export interface TrackParams {
@@ -14,19 +14,22 @@ export interface TrackParams {
 }
 
 export async function track(params: TrackParams): Promise<void> {
-  const { error } = await supabaseAdmin.from('usage_events').insert({
-    tenant_id: params.tenantId,
-    user_id: params.userId,
-    event_type: params.eventType,
-    feature: params.feature,
-    tokens_in: params.tokensIn ?? 0,
-    tokens_out: params.tokensOut ?? 0,
-    ai_provider: params.aiProvider ?? null,
-    ai_model: params.aiModel ?? null,
-    metadata: params.metadata ?? {},
-  });
-
-  if (error) {
+  try {
+    await getDb()
+      .insertInto('usage_events')
+      .values({
+        tenant_id: params.tenantId,
+        user_id: params.userId,
+        event_type: params.eventType,
+        feature: params.feature,
+        tokens_in: params.tokensIn ?? 0,
+        tokens_out: params.tokensOut ?? 0,
+        ai_provider: params.aiProvider ?? null,
+        ai_model: params.aiModel ?? null,
+        metadata: json(params.metadata ?? {}),
+      })
+      .execute();
+  } catch (error) {
     // Log but don't throw — usage tracking failure should not break the main flow
     console.error('Usage tracking failed:', error);
   }
@@ -48,28 +51,28 @@ export async function countEventsToday(
   tenantId: string,
   eventTypes: EventType[],
 ): Promise<number> {
-  const { count, error } = await supabaseAdmin
-    .from('usage_events')
-    .select('id', { count: 'exact', head: true })
-    .eq('tenant_id', tenantId)
-    .in('event_type', eventTypes)
-    .gte('created_at', startOfUtcDayISO());
+  const result = await getDb()
+    .selectFrom('usage_events')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('tenant_id', '=', tenantId)
+    .where('event_type', 'in', eventTypes)
+    .where('created_at', '>=', new Date(startOfUtcDayISO()))
+    .executeTakeFirstOrThrow();
 
-  if (error) throw error;
-  return count ?? 0;
+  return Number(result.count);
 }
 
 /** Sum of tokens_in + tokens_out a tenant has spent since the start of the UTC day. */
 export async function sumTokensToday(tenantId: string): Promise<number> {
-  const { data, error } = await supabaseAdmin
-    .from('usage_events')
-    .select('tokens_in, tokens_out')
-    .eq('tenant_id', tenantId)
-    .gte('created_at', startOfUtcDayISO());
+  const rows = await getDb()
+    .selectFrom('usage_events')
+    .select(['tokens_in', 'tokens_out'])
+    .where('tenant_id', '=', tenantId)
+    .where('created_at', '>=', new Date(startOfUtcDayISO()))
+    .execute();
 
-  if (error) throw error;
-  return (data ?? []).reduce(
-    (sum, r) => sum + ((r.tokens_in as number) ?? 0) + ((r.tokens_out as number) ?? 0),
+  return rows.reduce(
+    (sum, row) => sum + Number(row.tokens_in ?? 0) + Number(row.tokens_out ?? 0),
     0,
   );
 }
@@ -85,19 +88,32 @@ export async function getDailyUsage(
   tokens_out: number;
   active_users: number;
 } | null> {
-  const { data } = await supabaseAdmin
-    .from('usage_daily')
-    .select('*')
-    .eq('tenant_id', tenantId)
-    .eq('date', date)
-    .single();
+  let row;
+  try {
+    row = await getDb()
+      .selectFrom('usage_daily')
+      .select([
+        'emails_generated',
+        'signals_researched',
+        'calls_completed',
+        'tokens_in',
+        'tokens_out',
+        'active_users',
+      ])
+      .where('tenant_id', '=', tenantId)
+      .where('date', '=', date)
+      .executeTakeFirstOrThrow();
+  } catch {
+    // Preserve the existing nullable result for a missing row or failed lookup.
+    return null;
+  }
 
-  return data as {
-    emails_generated: number;
-    signals_researched: number;
-    calls_completed: number;
-    tokens_in: number;
-    tokens_out: number;
-    active_users: number;
-  } | null;
+  return {
+    emails_generated: row.emails_generated,
+    signals_researched: row.signals_researched,
+    calls_completed: row.calls_completed,
+    tokens_in: Number(row.tokens_in),
+    tokens_out: Number(row.tokens_out),
+    active_users: row.active_users,
+  };
 }

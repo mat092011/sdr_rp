@@ -9,8 +9,11 @@
     "skipLibCheck": true,
     "outDir": "dist",
     "rootDir": "src",
-    "declaration": true,
-    "declarationMap": true,
+    // The gateway is an application, not a published library — nothing consumes its
+    // .d.ts. Emitting declarations also forces tsc to name types from transitive deps
+    // (better-auth's nested zod), which fails with TS2742.
+    "declaration": false,
+    "declarationMap": false,
     "sourceMap": true,
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,

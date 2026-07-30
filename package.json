@@ -12,19 +12,21 @@
     "lint": "bun run --filter gateway lint && bun run --filter frontend lint",
     "typecheck": "bun run --filter gateway typecheck && bun run --filter frontend typecheck",
     "build": "bun run --filter gateway build && bun run --filter frontend build",
-    "supabase:start": "bunx supabase start",
-    "supabase:stop": "bunx supabase stop",
-    "supabase:reset": "bunx supabase db reset",
-    "supabase:status": "bunx supabase status",
-    "local:admin": "bun --env-file=.env.local scripts/create-local-admin.ts",
-    "init-setup-launch": "cp -n gateway/.env.example gateway/.env 2>/dev/null || true && cp -n frontend/.env.example frontend/.env 2>/dev/null || true && bunx supabase db reset && concurrently --names \"gateway,frontend\" --prefix-colors \"blue,green\" \"bun run dev:gateway\" \"bun run dev:frontend\""
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "bun --env-file=gateway/.env scripts/migrate.ts",
+    "db:reset": "bun --env-file=gateway/.env scripts/migrate.ts --reset --seed",
+    "local:admin": "bun --env-file=gateway/.env --env-file=.env.local scripts/create-local-admin.ts",
+    "init-setup-launch": "cp -n gateway/.env.example gateway/.env 2>/dev/null || true && cp -n frontend/.env.example frontend/.env 2>/dev/null || true && bun run db:up && bun run db:reset && concurrently --names \"gateway,frontend\" --prefix-colors \"blue,green\" \"bun run dev:gateway\" \"bun run dev:frontend\""
   },
   "engines": {
     "node": ">=22.0.0",
     "bun": ">=1.2.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
+    "@types/pg": "^8.20.0",
+    "bcryptjs": "^3.0.3",
     "concurrently": "^9.2.1",
-    "supabase": "^2.109.1"
+    "pg": "^8.22.0"
   }
 }
