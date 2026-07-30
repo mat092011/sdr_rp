@@ -141,6 +141,11 @@ export interface UsageEventMetadata {
   capabilityFit?: string;
   proofId?: string;
   proofFit?: string;
+  // ─── Deterministic output validation ───
+  // Hard violations reject the copy; soft ones are heuristics kept for
+  // measurement. A rising rate here is how a prompt regression shows up.
+  hardViolations?: string[];
+  softViolations?: string[];
 }
 
 export type EventType =

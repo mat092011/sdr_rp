@@ -15,6 +15,7 @@ import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 import { resolveSignalContext } from '../../services/signal-context.service.js';
 import { evaluateAdmission } from '../../services/admission.service.js';
+import { validateSingle, violationsToRepairHint } from '../../services/output-validation.service.js';
 import {
   listCapabilities,
   listProofUnits,
@@ -136,11 +137,45 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       frameworkInstruction,
     });
 
+    const messages = [
+      { role: 'system' as const, content: systemPrompt },
+      { role: 'user' as const, content: userPrompt },
+    ];
+
+    // This route returns prose rather than JSON, so validation is the only
+    // structural check it has. One repair attempt, told exactly what broke.
+    const validationCtx = {
+      recipientFirstName: body.prospectName,
+      senderName: body.senderName,
+      contextText: contextLines,
+      proofMetric:
+        proofLines.length && proofSel.proof && proofSel.proof.metricValue !== null
+          ? { value: proofSel.proof.metricValue, unit: proofSel.proof.metricUnit }
+          : null,
+    };
+
     const t0 = Date.now();
-    const aiResponse = await aiApi.generateText(tenant.id, [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ]);
+    let aiResponse = await aiApi.generateText(tenant.id, messages);
+    let validation = validateSingle({ body: aiResponse.content }, validationCtx);
+    let retried = false;
+
+    if (!validation.valid) {
+      retried = true;
+      const hint = violationsToRepairHint(validation.violations);
+      request.log.warn(
+        { tenantId: tenant.id, violations: validation.violations.filter((v) => v.severity === 'hard').map((v) => v.code) },
+        'email output rejected; retrying once with repair instructions',
+      );
+      aiResponse = await aiApi.generateText(tenant.id, [
+        ...messages,
+        { role: 'assistant' as const, content: aiResponse.content },
+        {
+          role: 'user' as const,
+          content: `Your previous output broke these hard rules:\n${hint}\n\nRewrite the email fixing every one. Do not introduce new facts, names or numbers.`,
+        },
+      ]);
+      validation = validateSingle({ body: aiResponse.content }, validationCtx);
+    }
     const aiMs = Date.now() - t0;
 
     await track({
@@ -172,9 +207,25 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         proofId: proofSel.proof?.id,
         proofFit: proofSel.fit,
         gateEnabled,
+        retried,
+        valid: validation.valid,
+        hardViolations: validation.violations.filter((v) => v.severity === 'hard').map((v) => v.code),
+        softViolations: validation.violations.filter((v) => v.severity === 'soft').map((v) => v.code),
         aiMs,
       },
     });
+
+    // Fail closed rather than handing over copy that broke a mechanical rule —
+    // the seller cannot see what is wrong with it, and a missing greeting name or
+    // a leaked placeholder is worse in an inbox than a retry.
+    if (!validation.valid) {
+      return reply.status(502).send({
+        error: {
+          code: 'EMAIL_FAILED_VALIDATION',
+          message: 'The generated email did not meet the required checks. Please try again.',
+        },
+      });
+    }
 
     if (campaign) {
       try {

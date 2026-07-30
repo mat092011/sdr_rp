@@ -19,6 +19,7 @@ import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 import { resolveSignalContext } from '../../services/signal-context.service.js';
 import { evaluateAdmission, allowedSequenceLength } from '../../services/admission.service.js';
+import { validateSequence, violationsToRepairHint } from '../../services/output-validation.service.js';
 import {
   listCapabilities,
   listProofUnits,
@@ -201,23 +202,68 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       { role: 'user' as const, content: userPrompt },
     ];
 
-    // One bounded retry. Historical runs returned HTTP-success empty content on
-    // roughly 1 in 10 sequence calls; without this the user saw a hard failure.
+    // One bounded repair attempt covering both failure modes: unparseable output
+    // (historically ~1 in 10 sequence calls came back empty) and output that
+    // parses but breaks a mechanical rule. The second attempt is told exactly
+    // what was wrong, since "try again" alone reproduces the same mistake.
+    const validationCtx = {
+      recipientFirstName: body.prospectName,
+      senderName: body.senderName,
+      contextText: contextLines,
+      proofMetric:
+        proofLines.length && proofSel.proof?.metricValue !== null && proofSel.proof
+          ? { value: proofSel.proof.metricValue as number, unit: proofSel.proof.metricUnit }
+          : null,
+    };
+
     const t0 = Date.now();
     let aiResponse = await aiApi.generateText(tenant.id, messages, { expectJson: true });
     let sequence = parseSequence(aiResponse.content);
+    let validation = sequence
+      ? validateSequence(
+          sequence.sequence.map((e) => ({ position: e.email, subject: e.subject, body: e.body })),
+          validationCtx,
+        )
+      : null;
     let retried = false;
 
-    if (!sequence) {
+    if (!sequence || !validation?.valid) {
       retried = true;
+      const hint = validation ? violationsToRepairHint(validation.violations) : '';
       request.log.warn(
-        { tenantId: tenant.id, empty: !aiResponse.content?.trim() },
-        'sequence output invalid; retrying once',
+        {
+          tenantId: tenant.id,
+          empty: !aiResponse.content?.trim(),
+          violations: validation?.violations.filter((v) => v.severity === 'hard').map((v) => v.code),
+        },
+        'sequence output rejected; retrying once with repair instructions',
       );
-      aiResponse = await aiApi.generateText(tenant.id, messages, { expectJson: true });
+
+      const repairMessages = hint
+        ? [
+            ...messages,
+            { role: 'assistant' as const, content: aiResponse.content },
+            {
+              role: 'user' as const,
+              content: `Your previous output broke these hard rules:\n${hint}\n\nRewrite the complete sequence fixing every one. Keep the same JSON structure. Do not introduce new facts, names or numbers.`,
+            },
+          ]
+        : messages;
+
+      aiResponse = await aiApi.generateText(tenant.id, repairMessages, { expectJson: true });
       sequence = parseSequence(aiResponse.content);
+      validation = sequence
+        ? validateSequence(
+            sequence.sequence.map((e) => ({ position: e.email, subject: e.subject, body: e.body })),
+            validationCtx,
+          )
+        : null;
     }
     const aiMs = Date.now() - t0;
+
+    // Fail closed: invalid copy is worse than no copy, because the seller cannot
+    // see what is wrong with it.
+    if (sequence && validation && !validation.valid) sequence = null;
 
     await track({
       tenantId: tenant.id,
@@ -253,6 +299,10 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         proofId: proofSel.proof?.id,
         proofFit: proofSel.fit,
         gateEnabled,
+        // Which mechanical rules the model broke, so prompt regressions are
+        // visible as a rising violation rate rather than as vague complaints.
+        hardViolations: validation?.violations.filter((v) => v.severity === 'hard').map((v) => v.code),
+        softViolations: validation?.violations.filter((v) => v.severity === 'soft').map((v) => v.code),
         aiMs,
       },
     });
