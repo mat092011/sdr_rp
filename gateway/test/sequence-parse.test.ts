@@ -44,6 +44,18 @@ describe('parseSequence', () => {
     expect(parseSequence(JSON.stringify(short))).toBeNull();
   });
 
+  // Length is evidence-derived now, so the expected count is a parameter rather
+  // than a fixed five.
+  it('accepts a shorter sequence when that many were requested', () => {
+    const short = validSequence();
+    short.sequence = short.sequence.slice(0, 2);
+    expect(parseSequence(JSON.stringify(short), 2)).not.toBeNull();
+  });
+
+  it('rejects five emails when fewer were requested', () => {
+    expect(parseSequence(JSON.stringify(validSequence()), 2)).toBeNull();
+  });
+
   // The old length-only check passed these through: five entries was enough,
   // regardless of whether any of them were usable as an email.
   it('rejects an email with an empty body', () => {

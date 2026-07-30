@@ -44,7 +44,7 @@ const schema = z.object({
   campaignId: z.string().uuid().optional(),
 });
 
-const EXPECTED_EMAILS = 5;
+const MAX_EMAILS = 5;
 
 /**
  * Output envelope. Replaces a raw JSON.parse plus a length check, which let a
@@ -52,16 +52,20 @@ const EXPECTED_EMAILS = 5;
  * the user as long as the array happened to have five entries.
  */
 const sequenceEmailSchema = z.object({
-  email: z.number().int().min(1).max(EXPECTED_EMAILS),
+  email: z.number().int().min(1).max(MAX_EMAILS),
   sendDay: z.number().int().min(1),
   type: z.enum(['Problem Email', 'Bubble Up', 'Make It Real', 'Second Problem', 'Breakup']),
   subject: z.string().min(1),
   body: z.string().min(1),
 });
 
-const sequenceResponseSchema = z.object({
-  sequence: z.array(sequenceEmailSchema).length(EXPECTED_EMAILS),
-});
+/**
+ * Built per request: the expected count now depends on how much distinct
+ * evidence there is, so it cannot be a module-level constant.
+ */
+function sequenceResponseSchemaFor(expected: number) {
+  return z.object({ sequence: z.array(sequenceEmailSchema).length(expected) });
+}
 
 // Models occasionally wrap JSON in a markdown fence despite being told not to.
 // Strip it as a compatibility repair only — never as a substitute for validation.
@@ -73,7 +77,10 @@ function stripFence(raw: string): string {
 
 // Exported for unit testing — this is the guard that decides whether model
 // output reaches the user, so it is tested directly rather than through a route.
-export function parseSequence(raw: string): z.infer<typeof sequenceResponseSchema> | null {
+export function parseSequence(
+  raw: string,
+  expected: number = MAX_EMAILS,
+): { sequence: z.infer<typeof sequenceEmailSchema>[] } | null {
   if (!raw?.trim()) return null;
   let json: unknown;
   try {
@@ -81,7 +88,7 @@ export function parseSequence(raw: string): z.infer<typeof sequenceResponseSchem
   } catch {
     return null;
   }
-  const result = sequenceResponseSchema.safeParse(json);
+  const result = sequenceResponseSchemaFor(expected).safeParse(json);
   return result.success ? result.data : null;
 }
 
@@ -195,7 +202,18 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
         : tenant.about ?? 'COMPANY CONTEXT: Not yet configured by admin.',
     });
-    const userPrompt = interpolate(prompts.sequences_user_template ?? '', { context: contextLines });
+    // Length follows the evidence, but only for tenants that opted in — turning
+    // this on silently would drop a five-touch sequence to one for anyone whose
+    // signal is thin, which is a decision to make deliberately.
+    const variableSequences = tenant.settings?.features?.variableSequences === true;
+    const expectedEmails = variableSequences
+      ? Math.min(MAX_EMAILS, Math.max(1, allowedSequenceLength(admission)))
+      : MAX_EMAILS;
+
+    const userPrompt = interpolate(prompts.sequences_user_template ?? '', {
+      context: contextLines,
+      sequenceLength: String(expectedEmails),
+    });
 
     const messages = [
       { role: 'system' as const, content: systemPrompt },
@@ -218,11 +236,12 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
 
     const t0 = Date.now();
     let aiResponse = await aiApi.generateText(tenant.id, messages, { expectJson: true });
-    let sequence = parseSequence(aiResponse.content);
+    let sequence = parseSequence(aiResponse.content, expectedEmails);
     let validation = sequence
       ? validateSequence(
           sequence.sequence.map((e) => ({ position: e.email, subject: e.subject, body: e.body })),
           validationCtx,
+          expectedEmails,
         )
       : null;
     let retried = false;
@@ -251,11 +270,12 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
         : messages;
 
       aiResponse = await aiApi.generateText(tenant.id, repairMessages, { expectJson: true });
-      sequence = parseSequence(aiResponse.content);
+      sequence = parseSequence(aiResponse.content, expectedEmails);
       validation = sequence
         ? validateSequence(
             sequence.sequence.map((e) => ({ position: e.email, subject: e.subject, body: e.body })),
             validationCtx,
+            expectedEmails,
           )
         : null;
     }
