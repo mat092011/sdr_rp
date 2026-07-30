@@ -17,6 +17,7 @@ import {
   resolveGenerationEvidence,
   buildContextLines,
   evidenceTelemetry,
+  persistBrief,
 } from '../../services/generation-evidence.service.js';
 import { validateSingle, violationsToRepairHint } from '../../services/output-validation.service.js';
 
@@ -169,6 +170,18 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       });
     }
 
+    // Persisted only after validation passes: a brief records an approved decision
+    // that actually produced copy, not an attempt.
+    const briefId = await persistBrief(tenant, user.id, evidence, {
+      feature: 'generate',
+      contextText: contextLines,
+      campaignId: body.campaignId,
+      researchRunId: body.researchRunId,
+      framework: body.framework,
+      promptKey: 'generate_system',
+      model: aiResponse.model,
+    });
+
     if (campaign) {
       try {
         await saveCampaignEmail(tenant.id, campaign.id, {
@@ -187,6 +200,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       content: aiResponse.content,
       framework: body.framework,
       model: aiResponse.model,
+      briefId,
       admission,
     });
   });

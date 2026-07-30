@@ -20,6 +20,8 @@ const schema = z.object({
   capabilityId: z.string().uuid().optional(),
   proofId: z.string().uuid().optional(),
   framework: z.string().max(4).optional(),
+  // Links the action to the exact evidence decision that produced the copy.
+  messageBriefId: z.string().uuid().optional(),
   admissionStatus: z.string().max(64).optional(),
   evidenceLevel: z.string().max(16).optional(),
   // Both are needed to measure how much changed; capped to keep the diff bounded.
@@ -60,6 +62,7 @@ export async function generationFeedbackRoutes(fastify: FastifyInstance) {
         evidenceLevel: body.evidenceLevel,
         editRatio: ratio,
         reason: body.reason,
+        messageBriefId: body.messageBriefId,
       });
 
       // 202: the event is recorded best-effort and the client has nothing to do

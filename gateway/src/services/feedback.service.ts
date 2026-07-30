@@ -30,6 +30,8 @@ export interface FeedbackInput {
   evidenceLevel?: string | null;
   editRatio?: number | null;
   reason?: string | null;
+  /** The persisted brief this output came from, when one was recorded. */
+  messageBriefId?: string | null;
 }
 
 /**
@@ -102,6 +104,7 @@ export async function recordFeedback(input: FeedbackInput): Promise<void> {
       action: input.action,
       edit_ratio: input.editRatio ?? null,
       reason: input.reason ?? null,
+      message_brief_id: input.messageBriefId ?? null,
     });
     if (error) logger.error({ err: error, action: input.action }, 'failed to record generation feedback');
   } catch (err) {

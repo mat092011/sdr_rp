@@ -10,6 +10,8 @@
  * Contains no AI call and no writes, so the preflight can run it freely without
  * spending a generation or a demo-limit slot.
  */
+import { supabaseAdmin } from '../lib/supabase.js';
+import { logger } from '../lib/logger.js';
 import type { TenantContext } from '../types/index.js';
 import type { CampaignContext } from './campaign.service.js';
 import { resolveSignalContext, type ResolvedSignalContext } from './signal-context.service.js';
@@ -158,6 +160,68 @@ export function buildContextLines(
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/**
+ * Persist the approved brief and return its id.
+ *
+ * Records the exact `contextText` the model was given, not just the evidence
+ * references: prompt text and campaign context also move, so references alone
+ * only approximate what happened. This is what makes a past generation
+ * reproducible and lets prompt/model comparisons run on identical briefs.
+ *
+ * Never throws — losing a brief row must not fail the user's generation. Returns
+ * null on failure so the caller can carry on without one.
+ */
+export async function persistBrief(
+  tenant: TenantContext,
+  userId: string,
+  evidence: GenerationEvidence,
+  details: {
+    feature: 'generate' | 'sequences';
+    contextText: string;
+    campaignId?: string;
+    researchRunId?: string;
+    framework?: string;
+    promptKey?: string;
+    model?: string;
+  },
+): Promise<string | null> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('message_briefs')
+      .insert({
+        tenant_id: tenant.id,
+        user_id: userId,
+        campaign_id: details.campaignId ?? null,
+        research_run_id: details.researchRunId ?? null,
+        signal_id: evidence.signalCtx.signalId ?? null,
+        capability_id: evidence.capability.capability?.id ?? null,
+        proof_id: evidence.proof.proof?.id ?? null,
+        feature: details.feature,
+        framework: details.framework ?? null,
+        admission_status: evidence.admission.status,
+        evidence_level: evidence.admission.evidenceLevel,
+        owner_fit: evidence.admission.ownerFit,
+        capability_fit: evidence.capability.evaluated ? evidence.capability.fit : null,
+        proof_fit: evidence.proof.fit,
+        allowed_sequence_length: evidence.allowedSequenceLength,
+        context_text: details.contextText,
+        prompt_key: details.promptKey ?? null,
+        model: details.model ?? null,
+      })
+      .select('id')
+      .single();
+
+    if (error) {
+      logger.error({ err: error, feature: details.feature }, 'failed to persist message brief');
+      return null;
+    }
+    return (data as { id: string }).id;
+  } catch (err) {
+    logger.error({ err, feature: details.feature }, 'failed to persist message brief');
+    return null;
+  }
 }
 
 /** Telemetry fields every generation route reports, so they stay consistent. */

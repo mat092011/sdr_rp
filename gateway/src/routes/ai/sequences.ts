@@ -22,6 +22,7 @@ import {
   resolveGenerationEvidence,
   buildContextLines,
   evidenceTelemetry,
+  persistBrief,
 } from '../../services/generation-evidence.service.js';
 import { validateSequence, violationsToRepairHint } from '../../services/output-validation.service.js';
 
@@ -270,10 +271,21 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       });
     }
 
+    const briefId = await persistBrief(tenant, user.id, evidence, {
+      feature: 'sequences',
+      contextText: contextLines,
+      campaignId: body.campaignId,
+      researchRunId: body.researchRunId,
+      framework: 'D',
+      promptKey: 'sequences_system',
+      model: aiResponse.model,
+    });
+
     return reply.send({
       sequence: sequence.sequence,
       model: aiResponse.model,
       admission,
+      briefId,
     });
   });
 }
