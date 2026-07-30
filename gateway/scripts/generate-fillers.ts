@@ -37,11 +37,14 @@ const BUCKETS = Object.keys(BUCKET_WARMTH) as WarmthBucket[];
 
 // Semantically empty thinking sounds only — a filler must never be able to contradict the
 // prospect's actual reply. Non-English strings are voice-input data (same as i18n resources).
+// The Cyrillic forms use a doubled vowel + period rather than a bare "…": ultra-short interjections
+// like "Хм…" render as ~0.12 s near-silence under some warmth instructions (gpt-4o-mini-tts quirk,
+// confirmed on staging 2026-07-30); "Хм-м." renders a full ~1 s thinking sound on both engines.
 const PHRASES: Record<(typeof LANGS)[number], [string, string, string]> = {
   en: ['Hmm…', 'Mm-hm.', 'So…'],
   de: ['Hm…', 'Mhm.', 'Also…'],
-  ru: ['Хм…', 'Мм…', 'Так…'],
-  uk: ['Хм…', 'Мм…', 'Ну…'],
+  ru: ['Хм-м.', 'Мм-м.', 'Так.'],
+  uk: ['Хм-м.', 'Мм-м.', 'Ну.'],
 };
 
 const force = process.argv.includes('--force');
