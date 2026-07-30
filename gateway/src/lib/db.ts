@@ -9,9 +9,9 @@ import type { DB } from '../types/db.js';
 // research_runs.as_of are part of the API contract, so keep them as strings.
 pg.types.setTypeParser(pg.types.builtins.DATE, (value: string) => value);
 
-// The self-hosted Postgres connection. DATABASE_URL is still optional at this stage of the
-// Supabase migration, so the pool is built on first use rather than at import time —
-// environments that have not been given the variable yet keep booting normally.
+// The self-hosted Postgres connection, shared by the app queries and Better Auth.
+// Built on first use rather than at import time so importing a module for a script
+// or a test does not open a connection as a side effect.
 let pool: Pool | undefined;
 let db: Kysely<DB> | undefined;
 

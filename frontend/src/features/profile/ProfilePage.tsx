@@ -7,7 +7,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import { userApi, tenantApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { STATIC_QUERY } from '../../api/queryDefaults';
-import { supabase } from '../../lib/supabase';
+import { authClient } from '../../lib/authClient';
 import { formatDate } from '../../lib/format';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
 import { Section, Spinner } from '../../components/ui';
@@ -102,8 +102,12 @@ export function ProfilePage() {
     setPwSuccess(false);
     if (!pw.next || pw.next.length < 8) return setPwError(t('password.errors.tooShort'));
     if (pw.next !== pw.confirm) return setPwError(t('password.errors.mismatch'));
-    const { error } = await supabase.auth.updateUser({ password: pw.next });
-    if (error) return setPwError(error.message);
+    const { error } = await authClient.changePassword({
+      newPassword: pw.next,
+      currentPassword: pw.current,
+      revokeOtherSessions: true,
+    });
+    if (error) return setPwError(error.message ?? t('password.errors.wrongCurrent'));
     setPwSuccess(true);
     setPw({ current: '', next: '', confirm: '' });
     setTimeout(() => { setPwMode(false); setPwSuccess(false); }, 2000);
@@ -218,13 +222,16 @@ export function ProfilePage() {
             {pwMode ? (
               <div className="space-y-3">
                 <div className="space-y-2">
-                  {(['next', 'confirm'] as const).map(k => (
+                  {/* Current password is required: changing a password now proves
+                      knowledge of the old one, so a hijacked session cannot lock
+                      the owner out. */}
+                  {(['current', 'next', 'confirm'] as const).map(k => (
                     <input
                       key={k}
                       type="password"
                       value={pw[k]}
                       onChange={e => setPw(p => ({ ...p, [k]: e.target.value }))}
-                      placeholder={k === 'next' ? t('password.newPlaceholder') : t('password.confirmPlaceholder')}
+                      placeholder={t(`password.${k}Placeholder`)}
                       className={`w-full ${inputClass}`}
                     />
                   ))}

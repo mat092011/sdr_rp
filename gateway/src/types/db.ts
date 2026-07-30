@@ -259,7 +259,60 @@ export interface TenantAiProviderCredentialTable {
   updated_at: GeneratedTimestamp;
 }
 
+// Better Auth owns these four (db/migrations/0002_better_auth.sql). Better Auth uses
+// its own internal Kysely instance; they are declared here only so gateway code can
+// read them — hence camelCase column names, which are Better Auth's convention.
+export interface AuthUserTable {
+  id: Generated<string>;
+  name: string;
+  email: string;
+  emailVerified: Generated<boolean>;
+  image: NullableColumn<string>;
+  createdAt: GeneratedTimestamp;
+  updatedAt: GeneratedTimestamp;
+}
+
+export interface AuthSessionTable {
+  id: Generated<string>;
+  expiresAt: ColumnType<Date, Date | string, Date | string>;
+  token: string;
+  createdAt: GeneratedTimestamp;
+  updatedAt: ColumnType<Date, Date | string, Date | string>;
+  ipAddress: NullableColumn<string>;
+  userAgent: NullableColumn<string>;
+  userId: string;
+}
+
+export interface AuthAccountTable {
+  id: Generated<string>;
+  accountId: string;
+  providerId: string;
+  userId: string;
+  accessToken: NullableColumn<string>;
+  refreshToken: NullableColumn<string>;
+  idToken: NullableColumn<string>;
+  accessTokenExpiresAt: NullableTimestamp;
+  refreshTokenExpiresAt: NullableTimestamp;
+  scope: NullableColumn<string>;
+  password: NullableColumn<string>;
+  createdAt: GeneratedTimestamp;
+  updatedAt: ColumnType<Date, Date | string, Date | string>;
+}
+
+export interface AuthVerificationTable {
+  id: Generated<string>;
+  identifier: string;
+  value: string;
+  expiresAt: ColumnType<Date, Date | string, Date | string>;
+  createdAt: GeneratedTimestamp;
+  updatedAt: GeneratedTimestamp;
+}
+
 export interface DB {
+  auth_account: AuthAccountTable;
+  auth_session: AuthSessionTable;
+  auth_user: AuthUserTable;
+  auth_verification: AuthVerificationTable;
   ai_prompts: AiPromptTable;
   call_reports: CallReportTable;
   call_sessions: CallSessionTable;

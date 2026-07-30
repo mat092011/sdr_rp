@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
-import { supabaseAdmin } from '../../lib/supabase.js';
+import { deleteAuthUser } from '../../services/auth-users.service.js';
 import { getDb } from '../../lib/db.js';
 import { ROLES, assignableRoles, hasRole, canEditUser } from '../../lib/roles.js';
 import { PLATFORM_TENANT_ID } from '../../lib/constants.js';
@@ -298,9 +298,13 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
   // DELETE /users/me — delete own account
   fastify.delete('/users/me', async (request, reply) => {
     const userId = request.user.id;
-    await getDb().deleteFrom('users').where('id', '=', userId).execute();
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-    if (error) throw createAppError('DELETE_FAILED', 'Failed to delete account', 500);
+    // Deleting the identity cascades to auth_session, auth_account and, via
+    // users_id_auth_user_fk, the public.users row itself.
+    try {
+      await deleteAuthUser(userId);
+    } catch {
+      throw createAppError('DELETE_FAILED', 'Failed to delete account', 500);
+    }
     userCache.delete(userId);
     return reply.status(204).send();
   });

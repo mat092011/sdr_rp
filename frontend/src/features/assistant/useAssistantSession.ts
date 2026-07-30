@@ -78,7 +78,7 @@ export function useAssistantSession(audioRef: RefObject<HTMLAudioElement | null>
       try {
         const session = await aiApi.createAssistantSession({
           language: i18n.language,
-          context: { currentPage: currentPathRef.current, userName: user?.user_metadata?.full_name ?? user?.email },
+          context: { currentPage: currentPathRef.current, userName: user?.name ?? user?.email },
         });
         if (cancelled || useAssistantStore.getState().mode !== 'voice') return;
         const connection = await createRealtimeConnection({
@@ -174,7 +174,7 @@ export function useAssistantSession(audioRef: RefObject<HTMLAudioElement | null>
       for (let iteration = 0; iteration < 5; iteration += 1) {
         const response = await aiApi.assistantChat({
           language: i18n.language,
-          context: { currentPage: currentPathRef.current, userName: user?.user_metadata?.full_name ?? user?.email },
+          context: { currentPage: currentPathRef.current, userName: user?.name ?? user?.email },
           messages: textHistoryRef.current.slice(-40),
         });
         if (!response.toolCalls?.length) {

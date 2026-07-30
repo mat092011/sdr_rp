@@ -1,6 +1,12 @@
-import { supabaseAdmin } from '../lib/supabase.js';
 import { getDb } from '../lib/db.js';
 import { encrypt } from './encryption.js';
+import {
+  createInvitedUser,
+  deleteAuthUser,
+  getAuthUser,
+  listOrphanedAuthUsers,
+  sendInviteLink,
+} from './auth-users.service.js';
 import { createAppError } from '../types/index.js';
 import { PLATFORM_TENANT_ID } from '../lib/constants.js';
 import { config } from '../config.js';
@@ -75,20 +81,18 @@ export async function createTenant(params: CreateTenantParams) {
     throw createAppError('DB_ERROR', (error as Error).message, 500);
   }
 
-  // Create Supabase auth user (sends magic link invite)
-  const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-    ownerEmail,
-    { data: { full_name: ownerName }, redirectTo: `${config.FRONTEND_URL}/accept-invite` },
-  );
-
-  if (authError) {
+  // Create the owner's identity (invite email is sent once the users row exists)
+  let ownerId: string;
+  try {
+    ownerId = await createInvitedUser(ownerEmail, ownerName);
+  } catch (error) {
     // Rollback tenant creation
     try {
       await getDb().deleteFrom('tenants').where('id', '=', tenant.id).execute();
     } catch {
       // Preserve the original auth failure if the compensating cleanup also fails.
     }
-    throw createAppError('AUTH_ERROR', authError.message, 500);
+    throw error;
   }
 
   // Create user row linked to tenant
@@ -96,7 +100,7 @@ export async function createTenant(params: CreateTenantParams) {
     await getDb()
       .insertInto('users')
       .values({
-        id: authUser.user.id,
+        id: ownerId,
         tenant_id: tenant.id,
         email: ownerEmail,
         full_name: ownerName,
@@ -111,9 +115,13 @@ export async function createTenant(params: CreateTenantParams) {
     } catch {
       // Preserve the users insert failure and continue cleaning up the auth user.
     }
-    await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
+    await deleteAuthUser(ownerId);
     throw createAppError('DB_ERROR', (error as Error).message, 500);
   }
+
+  // Sent last so a failed send never leaves a half-created tenant behind; the
+  // owner can always be re-invited from the admin UI.
+  await sendInviteLink(ownerEmail);
 
   return mapTenant(tenant);
 }
@@ -258,18 +266,14 @@ export async function inviteUser(tenantId: string, email: string, fullName: stri
     );
   }
 
-  const { data: authUser, error: authError } =
-    await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-      redirectTo: `${config.FRONTEND_URL}/accept-invite`,
-    });
-  if (authError) throw createAppError('AUTH_ERROR', authError.message, 500);
+  const authUserId = await createInvitedUser(email, fullName);
 
   let user;
   try {
     user = await getDb()
       .insertInto('users')
       .values({
-        id: authUser.user.id,
+        id: authUserId,
         tenant_id: tenantId,
         email,
         full_name: fullName,
@@ -278,8 +282,12 @@ export async function inviteUser(tenantId: string, email: string, fullName: stri
       .returningAll()
       .executeTakeFirstOrThrow();
   } catch (error) {
+    // Don't strand an identity with no membership row.
+    await deleteAuthUser(authUserId);
     throw createAppError('DB_ERROR', (error as Error).message, 500);
   }
+
+  await sendInviteLink(email);
   return mapUser(user);
 }
 
@@ -399,7 +407,7 @@ export async function setPlatformKeySharing(tenantId: string, enabled: boolean) 
 }
 
 export async function listAllUsers() {
-  const [publicUsers, { data: authData, error: authError }] = await Promise.all([
+  const [publicUsers, orphanRows] = await Promise.all([
     getDb()
       .selectFrom('users')
       .leftJoin('tenants', 'tenants.id', 'users.tenant_id')
@@ -414,12 +422,12 @@ export async function listAllUsers() {
       .catch((error: unknown) => {
         throw createAppError('DB_ERROR', (error as Error).message, 500);
       }),
-    supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
+    // The orphan half is now a left-join instead of a paged auth-provider listing,
+    // so it can no longer silently truncate at 1000 accounts.
+    listOrphanedAuthUsers().catch((error: unknown) => {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }),
   ]);
-
-  if (authError) throw createAppError('AUTH_ERROR', authError.message, 500);
-
-  const linkedIds = new Set(publicUsers.map((user) => user.id));
 
   const linked = publicUsers.map((user) => ({
     ...mapUser(user),
@@ -432,23 +440,23 @@ export async function listAllUsers() {
   }));
 
   // Auth users that have no public.users row (orphaned / invited but never completed)
-  const orphaned = (authData.users ?? [])
-    .filter((au) => !linkedIds.has(au.id))
-    .map((au) => ({
-      id: au.id,
-      tenantId: null,
-      email: au.email ?? '',
-      fullName: (au.user_metadata?.full_name as string | null) ?? null,
-      role: 'user',
-      isActive: false,
-      lastSeenAt: au.last_sign_in_at ?? null,
-      createdAt: au.created_at,
-      tenantName: null,
-      tenantSlug: null,
-      tenantPlan: null,
-      isOrphaned: true,
-      isUnassigned: false,
-    }));
+  const orphaned = orphanRows.map((row) => ({
+    id: row.id,
+    tenantId: null,
+    email: row.email,
+    fullName: row.name ?? null,
+    role: 'user',
+    isActive: false,
+    // auth_user has no last-sign-in column; the app tracks that on public.users,
+    // which by definition does not exist for an orphan.
+    lastSeenAt: null,
+    createdAt: row.createdAt.toISOString(),
+    tenantName: null,
+    tenantSlug: null,
+    tenantPlan: null,
+    isOrphaned: true,
+    isUnassigned: false,
+  }));
 
   return [...linked, ...orphaned];
 }
@@ -499,11 +507,11 @@ export async function assignOrphanedUser(
   }
 
   // No public.users row — adopt the orphaned auth user.
-  const { data: authUser, error: authErr } = await supabaseAdmin.auth.admin.getUserById(userId);
-  if (authErr || !authUser.user) throw createAppError('NOT_FOUND', 'Auth user not found', 404);
+  const authUser = await getAuthUser(userId);
+  if (!authUser) throw createAppError('NOT_FOUND', 'Auth user not found', 404);
 
-  const email = authUser.user.email ?? '';
-  const name = fullName ?? (authUser.user.user_metadata?.full_name as string | null) ?? email;
+  const email = authUser.email;
+  const name = fullName ?? authUser.name ?? email;
 
   let user;
   try {

@@ -42,11 +42,13 @@
   },
   "password": {
     "title": "Password",
+    "currentPlaceholder": "Current password",
     "newPlaceholder": "New password",
     "confirmPlaceholder": "Confirm new password",
     "errors": {
       "tooShort": "Password must be at least 8 characters.",
-      "mismatch": "Passwords do not match."
+      "mismatch": "Passwords do not match.",
+      "wrongCurrent": "Current password is incorrect"
     },
     "success": "Password updated.",
     "update": "Update password",
