@@ -16,20 +16,18 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createClient } from '@supabase/supabase-js';
+import { Client } from 'pg';
 import { EDITS, STALE_TENANT_ID, STALE_TENANT_KEYS } from './prompt-edits.js';
 
 const FIXTURES_DIR = resolve(import.meta.dirname, 'fixtures');
 
 const APPLY = process.argv.includes('--apply');
 
-const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!url || !key) {
-  console.error('❌ Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in env');
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  console.error('❌ Missing DATABASE_URL in env');
   process.exit(1);
 }
-const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 
 function applyReplacements(key: string, text: string): { next: string; ok: boolean } {
   const edit = EDITS.find((e) => e.promptKey === key);
@@ -63,62 +61,62 @@ function applyReplacements(key: string, text: string): { next: string; ok: boole
 async function main(): Promise<void> {
   console.log(APPLY ? '⚠️  APPLY MODE — writing changes\n' : '🔍 DRY RUN — no writes (pass --apply to write)\n');
 
+  const db = new Client({ connectionString });
+  await db.connect();
+
   let updated = 0;
   let failed = 0;
 
-  for (const edit of EDITS) {
-    console.log(`\n## ${edit.promptKey}`);
-    const { data, error } = await db
-      .from('train_prompts')
-      .select('id, prompt_text')
-      .eq('prompt_key', edit.promptKey)
-      .is('tenant_id', null)
-      .maybeSingle();
+  try {
+    for (const edit of EDITS) {
+      console.log(`\n## ${edit.promptKey}`);
+      const { rows } = await db.query<{ id: string; prompt_text: string }>(
+        `SELECT id, prompt_text
+         FROM train_prompts
+         WHERE prompt_key = $1 AND tenant_id IS NULL`,
+        [edit.promptKey],
+      );
 
-    if (error || !data) {
-      console.error(`  ✗ global row not found (${error?.message ?? 'no row'})`);
-      failed++;
-      continue;
-    }
-
-    const before = data.prompt_text as string;
-    const { next, ok } = applyReplacements(edit.promptKey, before);
-    if (!ok) {
-      failed++;
-      continue;
-    }
-    console.log(`  Δ length ${before.length} -> ${next.length}`);
-
-    if (APPLY) {
-      const { error: upErr } = await db
-        .from('train_prompts')
-        .update({ prompt_text: next, updated_at: new Date().toISOString() })
-        .eq('id', data.id);
-      if (upErr) {
-        console.error(`  ✗ update failed: ${upErr.message}`);
+      const row = rows[0];
+      if (!row) {
+        console.error('  ✗ global row not found');
         failed++;
         continue;
       }
-    }
-    updated++;
-  }
 
-  // Stale tenant-override rows
-  console.log(`\n## Stale tenant overrides (${STALE_TENANT_ID})`);
-  const { data: stale } = await db
-    .from('train_prompts')
-    .select('prompt_key')
-    .eq('tenant_id', STALE_TENANT_ID)
-    .in('prompt_key', STALE_TENANT_KEYS);
-  console.log(`  found: ${(stale ?? []).map((r) => r.prompt_key).join(', ') || 'none'}`);
-  if (APPLY && stale && stale.length) {
-    const { error: delErr } = await db
-      .from('train_prompts')
-      .delete()
-      .eq('tenant_id', STALE_TENANT_ID)
-      .in('prompt_key', STALE_TENANT_KEYS);
-    if (delErr) console.error(`  ✗ delete failed: ${delErr.message}`);
-    else console.log(`  ✓ deleted ${stale.length} row(s)`);
+      const before = row.prompt_text;
+      const { next, ok } = applyReplacements(edit.promptKey, before);
+      if (!ok) {
+        failed++;
+        continue;
+      }
+      console.log(`  Δ length ${before.length} -> ${next.length}`);
+
+      if (APPLY) {
+        await db.query(
+          'UPDATE train_prompts SET prompt_text = $1, updated_at = now() WHERE id = $2',
+          [next, row.id],
+        );
+      }
+      updated++;
+    }
+
+    // Stale tenant-override rows
+    console.log(`\n## Stale tenant overrides (${STALE_TENANT_ID})`);
+    const { rows: stale } = await db.query<{ prompt_key: string }>(
+      'SELECT prompt_key FROM train_prompts WHERE tenant_id = $1 AND prompt_key = ANY($2)',
+      [STALE_TENANT_ID, STALE_TENANT_KEYS],
+    );
+    console.log(`  found: ${stale.map((r) => r.prompt_key).join(', ') || 'none'}`);
+    if (APPLY && stale.length) {
+      const result = await db.query(
+        'DELETE FROM train_prompts WHERE tenant_id = $1 AND prompt_key = ANY($2)',
+        [STALE_TENANT_ID, STALE_TENANT_KEYS],
+      );
+      console.log(`  ✓ deleted ${result.rowCount ?? 0} row(s)`);
+    }
+  } finally {
+    await db.end();
   }
 
   console.log(`\n${APPLY ? 'Applied' : 'Would apply'}: ${updated} row(s) updated, ${failed} failed.`);

@@ -1,21 +1,22 @@
-/** Create or reset the local Supabase super-admin defined in .env.local. */
-import { execFileSync } from "node:child_process";
-import { createClient } from "@supabase/supabase-js";
+/**
+ * Create or reset the local super-admin defined in .env.local.
+ *
+ *   bun run local:admin
+ *
+ * Writes the three rows a login needs: the Better Auth identity (auth_user), its
+ * credential (auth_account, providerId 'credential'), and the app membership row
+ * (public.users) on the platform tenant.
+ */
+import { randomUUID } from "node:crypto";
+import bcrypt from "bcryptjs";
+import { Client } from "pg";
 
 const PLATFORM_TENANT_ID = "00000000-0000-0000-0000-000000000001";
+// Must match BCRYPT_ROUNDS in gateway/src/lib/auth.ts, which verifies these hashes.
+const BCRYPT_ROUNDS = 10;
 
-function parseEnv(output: string): Record<string, string> {
-  return Object.fromEntries(
-    output
-      .split(/\r?\n/)
-      .map((line) => line.match(/^([A-Z0-9_]+)="(.*)"$/))
-      .filter((match): match is RegExpMatchArray => match !== null)
-      .map((match) => [match[1], match[2]]),
-  );
-}
-
-function isLoopback(url: string): boolean {
-  const host = new URL(url).hostname;
+function isLoopback(databaseUrl: string): boolean {
+  const host = new URL(databaseUrl).hostname;
   return host === "127.0.0.1" || host === "localhost" || host === "::1";
 }
 
@@ -26,65 +27,70 @@ async function main(): Promise<void> {
     throw new Error(
       "Missing LOCAL_ADMIN_EMAIL or LOCAL_ADMIN_PASSWORD in .env.local",
     );
-  const command =
-    process.platform === "win32"
-      ? ["cmd.exe", ["/d", "/s", "/c", "npx supabase status -o env"]]
-      : ["npx", ["supabase", "status", "-o", "env"]];
-  const cliEnv = parseEnv(
-    execFileSync(command[0], command[1], { encoding: "utf8" }),
-  );
-  const url = process.env.SUPABASE_URL ?? cliEnv.API_URL;
-  const serviceKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ?? cliEnv.SERVICE_ROLE_KEY;
-  const anonKey = process.env.SUPABASE_ANON_KEY ?? cliEnv.ANON_KEY;
-  if (!url || !serviceKey || !anonKey)
-    throw new Error("Local Supabase is not running or did not return API keys");
-  if (!isLoopback(url))
-    throw new Error("Refusing to create an admin outside local Supabase");
-  const admin = createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-  const { data: listed, error: listError } = await admin.auth.admin.listUsers({
-    perPage: 1000,
-  });
-  if (listError) throw listError;
-  const existing = listed.users.find(
-    (user) => user.email?.toLowerCase() === email.toLowerCase(),
-  );
-  const authResult = existing
-    ? await admin.auth.admin.updateUserById(existing.id, {
-        password,
-        email_confirm: true,
-      })
-    : await admin.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-      });
-  if (authResult.error || !authResult.data.user)
-    throw (
-      authResult.error ?? new Error("Supabase did not return an admin user")
+
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl)
+    throw new Error("Missing DATABASE_URL (expected in gateway/.env)");
+  if (!isLoopback(databaseUrl))
+    throw new Error("Refusing to create an admin outside a local database");
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const client = new Client({ connectionString: databaseUrl });
+  await client.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Reuse the existing id when resetting, so the app row and every tenant FK
+    // that already points at this admin stay valid.
+    const existing = await client.query<{ id: string }>(
+      'SELECT id FROM auth_user WHERE lower("email") = lower($1)',
+      [email],
     );
-  const { error: profileError } = await admin
-    .from("users")
-    .upsert({
-      id: authResult.data.user.id,
-      tenant_id: PLATFORM_TENANT_ID,
-      email,
-      full_name: "Local Administrator",
-      role: "superadmin",
-      is_active: true,
-    });
-  if (profileError) throw profileError;
-  const browser = createClient(url, anonKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-  const { data: session, error: loginError } =
-    await browser.auth.signInWithPassword({ email, password });
-  if (loginError || !session.session)
-    throw (
-      loginError ?? new Error("Admin was created but password sign-in failed")
+    const id = existing.rows[0]?.id ?? randomUUID();
+
+    await client.query(
+      `INSERT INTO auth_user ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, true, now(), now())
+       ON CONFLICT ("id") DO UPDATE
+         SET "email" = EXCLUDED."email", "emailVerified" = true, "updatedAt" = now()`,
+      [id, "Local Administrator", email],
     );
+
+    // auth_account has no unique key on (userId, providerId), so replace rather
+    // than upsert — this is a reset, and the identity keeps its id either way.
+    await client.query(
+      `DELETE FROM auth_account WHERE "userId" = $1 AND "providerId" = 'credential'`,
+      [id],
+    );
+    await client.query(
+      // accountId is text and userId is uuid, so they need separate placeholders —
+      // reusing one leaves Postgres unable to deduce a single type for it.
+      `INSERT INTO auth_account
+         ("id", "accountId", "providerId", "userId", "password", "createdAt", "updatedAt")
+       VALUES ($1, $2, 'credential', $3, $4, now(), now())`,
+      [randomUUID(), id, id, passwordHash],
+    );
+
+    await client.query(
+      `INSERT INTO users (id, tenant_id, email, full_name, role, is_active)
+       VALUES ($1, $2, $3, 'Local Administrator', 'superadmin', true)
+       ON CONFLICT (id) DO UPDATE
+         SET tenant_id = EXCLUDED.tenant_id,
+             email = EXCLUDED.email,
+             role = 'superadmin',
+             is_active = true`,
+      [id, PLATFORM_TENANT_ID, email],
+    );
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    await client.end();
+  }
+
   console.log(`Local super-admin is ready: ${email}`);
 }
 

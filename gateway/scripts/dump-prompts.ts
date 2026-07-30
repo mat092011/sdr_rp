@@ -11,21 +11,17 @@
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createClient } from '@supabase/supabase-js';
+import { Client } from 'pg';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
 
-// Self-contained client — only needs SUPABASE creds, not the full gateway config
+// Self-contained client — only needs DATABASE_URL, not the full gateway config
 // (so a partial .env without FRONTEND_URL/CORS_ORIGIN still works).
-const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!url || !key) {
-  console.error('❌ Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in env');
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  console.error('❌ Missing DATABASE_URL in env');
   process.exit(1);
 }
-const supabaseAdmin = createClient(url, key, {
-  auth: { autoRefreshToken: false, persistSession: false },
-});
 
 interface PromptRow {
   prompt_key: string;
@@ -35,18 +31,25 @@ interface PromptRow {
 }
 
 async function main(): Promise<void> {
-  const { data, error } = await supabaseAdmin
-    .from('train_prompts')
-    .select('prompt_key, prompt_text, tenant_id, updated_at')
-    .order('tenant_id', { ascending: true, nullsFirst: true })
-    .order('prompt_key', { ascending: true });
+  const client = new Client({ connectionString });
+  await client.connect();
 
-  if (error) {
-    console.error('❌ Query failed:', error.message);
-    process.exit(1);
+  let rows: PromptRow[];
+  try {
+    ({ rows } = await client.query<PromptRow>(`
+      -- to_char keeps updated_at a plain ISO string, as the dump format expects,
+      -- rather than the Date object node-postgres would otherwise build.
+      SELECT prompt_key,
+             prompt_text,
+             tenant_id,
+             to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SSZ') AS updated_at
+      FROM train_prompts
+      ORDER BY tenant_id ASC NULLS FIRST, prompt_key ASC
+    `));
+  } finally {
+    await client.end();
   }
 
-  const rows = (data ?? []) as PromptRow[];
   console.log(`Fetched ${rows.length} train_prompts rows`);
 
   const jsonPath = resolve(REPO_ROOT, 'train_prompts.dump.json');

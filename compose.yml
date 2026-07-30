@@ -1,8 +1,7 @@
-version: '3.9'
-
-# Supabase is managed by the Supabase CLI (bunx supabase start).
-# This compose file is for the gateway + frontend in Docker (optional).
-# For dev, prefer: bun run dev:gateway && bun run dev:frontend
+# The `postgres` service is the local development database — `bun run db:up` starts
+# it and `bun run db:reset` replays db/migrations + db/seed.sql into it.
+# The gateway and frontend services are optional; for dev, prefer running them on the
+# host with `bun run dev:gateway` && `bun run dev:frontend`.
 
 services:
   postgres:

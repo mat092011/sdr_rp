@@ -27,6 +27,9 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
+          # Migrations run on the server, not the runner: the database listens on
+          # localhost only, so no DB secret is needed in GitHub. The server sources
+          # PROD_DATABASE_URL from ~/.pg-prod.env.
           ssh -o BatchMode=yes -o ConnectTimeout=15 "$SSH_USER@$SSH_HOST" bash -s <<'REMOTE'
           set -euo pipefail
           cd ~/sdr_rp
@@ -37,6 +40,11 @@ jobs:
           export BUN_INSTALL="$HOME/.bun"; export PATH="$BUN_INSTALL/bin:$PATH"
           command -v bun >/dev/null || curl -fsSL https://bun.sh/install | bash
           bun install --frozen-lockfile
+          echo "=== apply migrations ==="
+          # Before the build, so a failing migration aborts the deploy with the
+          # previous release still running.
+          set -a; source ~/.pg-prod.env; set +a
+          DATABASE_URL="$PROD_DATABASE_URL" bun scripts/migrate.ts
           echo "=== build ==="
           export NODE_ENV=production
           bun run build
