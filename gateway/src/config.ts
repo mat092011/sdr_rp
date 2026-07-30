@@ -44,9 +44,10 @@ const configSchema = z.object({
   AI_CARTESIA_BASE_URL: z.string().url().default('https://api.cartesia.ai'),
   AI_CARTESIA_TTS_MODEL: z.string().default('sonic-3.5'),
   AI_CARTESIA_VERSION: z.string().default('2026-03-01'),
-  // Persona→voiceId map (Phase B, audition-gated). Resolution precedence in tts-voices.ts:
+  // Persona→voiceId map (Phase B). Resolution precedence in tts-voices.ts:
   //   AI_CARTESIA_VOICE_ID_<GENDER>_<LANG> → AI_CARTESIA_VOICE_ID_<GENDER> → AI_CARTESIA_VOICE_ID.
-  // Fill the UUIDs after the naturalness audition; the single AI_CARTESIA_VOICE_ID stays the global default.
+  // UUIDs were chosen in the naturalness audition and are set in the deployed env (staging); the single
+  // AI_CARTESIA_VOICE_ID stays the global default.
   AI_CARTESIA_VOICE_ID: z.string().optional(),
   AI_CARTESIA_VOICE_ID_FEMALE: z.string().optional(),
   AI_CARTESIA_VOICE_ID_MALE: z.string().optional(),

@@ -3,8 +3,8 @@ import type { TtsVoice } from './contracts.js';
 
 // Persona→voice resolution (Phase B/A2 + Phase B+). The concrete voice is chosen server-side from the
 // call persona's { gender, language } so a caller never has to know a Cartesia UUID, and a Standard
-// (OpenAI) fallback changes only quality, not the person. Values are audition-gated and live in config
-// (env), so picking voices after the audition needs no code change (plan §5 B/B+).
+// (OpenAI) fallback changes only quality, not the person. Values live in config (env) — chosen in the
+// audition and set in the deployed env (staging) — so changing a voice needs no code change (plan §5 B/B+).
 
 export type Gender = 'female' | 'male';
 
