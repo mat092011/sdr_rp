@@ -2,8 +2,8 @@
 
 > Living handoff doc for the Generate/Research quality work. Keep it current.
 >
-> **Last updated:** 2026-07-30
-> **Branch:** `feat/generate-quality-phase-1` (branched from `main`, 9 commits, pushed)
+> **Last updated:** 2026-07-30 (rev 2)
+> **Branch:** `feat/generate-quality-phase-1` (branched from `main`, 16 commits, pushed)
 > **Deployed:** nowhere. Not on staging, not in production.
 
 ---
@@ -85,7 +85,7 @@ assertion — you are about to break every legacy tenant.
 
 ## 5. What's built
 
-### Migrations (`0052`–`0055`)
+### Migrations (`0052`–`0056`)
 
 | File | Adds |
 |---|---|
@@ -93,6 +93,7 @@ assertion — you are about to break every legacy tenant.
 | `0053_research_typed_signals.sql` | Research emits `eventDate`, `sourceQuality`, `directness`, `candidateOwners`, `candidateWorkflows`, `whyNow`, `doesNotProve` |
 | `0054_capability_registry.sql` | `tenant_capabilities` + `proof_units`, RLS-scoped, `reviewed` status required at runtime |
 | `0055_sequence_variable_length.sql` | `{{sequenceLength}}` parameter in the sequence template |
+| `0056_generation_feedback.sql` | Append-only seller feedback: accepted / edited / discarded, with edit ratio |
 
 ### Gateway services
 
@@ -104,6 +105,9 @@ assertion — you are about to break every legacy tenant.
 | `output-validation.service.ts` | Hard checks reject copy; soft checks are logged only |
 | `quality-metrics.service.ts` | Pure aggregation over `usage_events` rows |
 | `prompt-registry.ts` | Declares which routes read which prompt keys |
+| `generation-evidence.service.ts` | **Shared by both generate routes AND the preflight** — one resolver, so they cannot disagree |
+| `campaign-readiness.service.ts` | Scores whether a campaign has the context Generate needs |
+| `feedback.service.ts` | Seller accept/edit/discard + server-side edit distance |
 
 ### The six legacy instructions removed from the sequence prompt
 
@@ -113,9 +117,16 @@ failing to remove them: the channel bump, `Any thoughts?`, the 30-day check-back
 
 ### UI
 
-`SignalCard` typed metadata (incl. a `doesNotProve` caution block) · Generate `AdmissionPanel` ·
-Profile `CapabilityRegistry` + `ProofLibrary` · superadmin `GenerateQualityTab` · prompt-usage
-badges in `AiPromptsTab`.
+`SignalCard` typed metadata (incl. a `doesNotProve` caution block) · Generate `AdmissionPanel`,
+`PreflightPanel` (silent when evidence is fine) and `FeedbackBar` · Profile `CapabilityRegistry` +
+`ProofLibrary` · Campaign `ReadinessPanel` · superadmin `GenerateQualityTab` · prompt-usage badges
+in `AiPromptsTab`.
+
+### Evaluation
+
+`.agents/skills/generate-eval/` — the §13 Quality Lab. Its central rule: **score eligible and
+ineligible inputs separately.** 13 frozen scenarios; uses `/ai/generate-preflight` to classify
+them without spending generations.
 
 ---
 
@@ -147,12 +158,12 @@ broke.
 
 ## 8. Not built yet
 
-- **Feedback collector (§7.12)** — accept / edit / discard / regenerate events. The dashboard is
-  ready to display them; nothing emits them.
-- **Generate preflight (§11.4)** — evidence readiness shown *before* generating. Today the verdict
-  appears alongside the result.
-- **Campaign readiness panel (§11.2)**
-- **Multi-candidate generation + strict-buyer ranking (§7.10, Phase 6)**
+- **Multi-candidate generation + strict-buyer ranking (§7.10, Phase 6)** — the last major spec
+  item. Triples AI cost per generation, so it needs a product decision rather than a unilateral
+  build. Everything it depends on (validators, briefs, admission) now exists.
+- **Persisted message briefs (§8.5, DoD item 8)** — the brief is currently assembled in-memory by
+  `buildContextLines()` and not stored, so "regenerate from the same brief" re-runs admission and
+  history is not byte-reproducible.
 - **`capability_mismatch` preview on signal cards (§11.3)** — deliberately skipped; labelling a
   signal "usable"/"wrong owner" in Research needs the admission logic to run there too.
 - **Quality Lab skill (§13)** — dev tooling, modelled on `.agents/skills/train-eval`.
@@ -190,8 +201,26 @@ Current: **192 gateway tests, 27 frontend, all green.** i18n parity is checked a
 
 ---
 
-## 11. Commits
+## 11. Definition of Done (spec §23)
 
+| # | Requirement | Status |
+|---|---|---|
+| 1 | Sequence UX and Framework D use one canonical service + prompt source | done |
+| 2 | No super-admin prompt field falsely appears active | done (prompt registry) |
+| 3 | Research passes a stable typed signal reference to Generate | done |
+| 4 | Tenant product knowledge resolves to reviewed capabilities | done |
+| 5 | Proof stored and selected atomically | done |
+| 6 | Every request receives an explicit admission result | done |
+| 7 | Ineligible cases can return no-send with remediation | done (flag-gated) |
+| 8 | Every sendable case has an **immutable message brief** | **not done** — assembled in memory by `buildContextLines()`, never persisted |
+| 9 | Sequence length is evidence-dependent | done (flag-gated) |
+| 10 | Every model result passes validation or fails closed | done |
+| 11 | Eligible and ineligible cases scored separately | done (`generate-eval`) |
+| 12 | Strict buyer agents rank only valid candidates | **not done** — needs multi-candidate generation |
+| 13 | Seller actions attributable to the decision chain | done |
+| 14 | Staging/prod release evidence | blocked on staging migration divergence |
+
+## 12. Commits
 ```
 6105cc0  prompt runtime registry — which routes read each prompt
 e29218b  segmented generate-quality dashboard
