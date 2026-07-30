@@ -101,5 +101,29 @@
       "output": "Was dabei herauskommt",
       "notSupported": "Was es NICHT tut"
     }
+  },
+  "proof": {
+    "title": "Kundenbelege",
+    "description": "Echte Ergebnisse, die Sie zitieren können — in Einzelteilen gespeichert, damit Akteur, Aktion, Ergebnis und Zahl in einer generierten E-Mail nicht verändert werden. Belege müssen mit einer Fähigkeit verknüpft sein.",
+    "noneReviewed": "Noch keine freigegebenen Belege — E-Mails vermeiden Ergebnisaussagen.",
+    "reviewedCount": "{{count}} von {{total}} freigegeben und im Einsatz.",
+    "add": "Beleg hinzufügen",
+    "save": "Als Entwurf speichern",
+    "saving": "Speichern…",
+    "cancel": "Abbrechen",
+    "listHint": "Mehrere Werte mit Kommas trennen.",
+    "unscoped": "Keiner Fähigkeit zugeordnet — wird nicht verwendet",
+    "noCapabilities": "Zuerst eine Fähigkeit anlegen: Belege müssen damit verknüpft werden.",
+    "fields": {
+      "actor": "Wer das Ergebnis erzielt hat (z. B. ein B2B-Software-Vertriebsteam)",
+      "context": "In welchem Kontext (z. B. Einarbeitung neuer Mitarbeiter)",
+      "productAction": "Was mit Ihrem Produkt getan wurde",
+      "outcome": "Was sich dadurch verändert hat",
+      "metricValue": "Zahl",
+      "metricUnit": "Einheit (Tage, %, Stunden)",
+      "comparableIndustries": "Vergleichbare Branchen",
+      "prohibited": "Niemals umformulieren als",
+      "capabilities": "Unterstützt"
+    }
   }
 }

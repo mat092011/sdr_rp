@@ -13,6 +13,7 @@ import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
 import { Section, Spinner } from '../../components/ui';
 import { Field } from './components/Field';
 import { CapabilityRegistry } from './components/CapabilityRegistry';
+import { ProofLibrary } from './components/ProofLibrary';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { BRAND } from '../../i18n';
@@ -388,6 +389,10 @@ export function ProfilePage() {
               narrative is source material, these are the claims the product is
               allowed to make. */}
           <CapabilityRegistry canEdit={canEditOrg} />
+
+          {/* Proof sits after capabilities because it is scoped to them: a proof
+              unit with no capability attached is never used. */}
+          <ProofLibrary canEdit={canEditOrg} />
         </div>
       </div>
     </div>

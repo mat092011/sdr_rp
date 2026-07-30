@@ -101,5 +101,29 @@
       "output": "What they get",
       "notSupported": "What it does NOT do"
     }
+  },
+  "proof": {
+    "title": "Customer proof",
+    "description": "Real results you can cite, stored in parts so the actor, action, outcome and number cannot be altered in a generated email. Proof must be linked to a capability to be used.",
+    "noneReviewed": "No approved proof yet — emails will avoid making result claims.",
+    "reviewedCount": "{{count}} of {{total}} approved and in use.",
+    "add": "Add proof",
+    "save": "Save as draft",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "listHint": "Separate multiple values with commas.",
+    "unscoped": "Not linked to a capability — will not be used",
+    "noCapabilities": "Add a capability first: proof has to be linked to one to be used.",
+    "fields": {
+      "actor": "Who got the result (e.g. a B2B software sales team)",
+      "context": "In what context (e.g. new-rep onboarding)",
+      "productAction": "What they did with your product",
+      "outcome": "What changed as a result",
+      "metricValue": "Number",
+      "metricUnit": "Unit (days, %, hours)",
+      "comparableIndustries": "Comparable industries",
+      "prohibited": "Never restate this as",
+      "capabilities": "Supports"
+    }
   }
 }
