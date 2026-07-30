@@ -151,5 +151,10 @@
         "mismatched": "Beleg: passt nicht"
       }
     }
+  },
+  "variants": {
+    "label": "Version:",
+    "primary": "Version 1",
+    "option": "Version {{n}}"
   }
 }

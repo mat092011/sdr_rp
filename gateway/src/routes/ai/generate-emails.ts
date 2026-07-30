@@ -20,6 +20,7 @@ import {
   persistBrief,
 } from '../../services/generation-evidence.service.js';
 import { validateSingle, violationsToRepairHint } from '../../services/output-validation.service.js';
+import { variantCountFor, selectVariants } from '../../services/candidate-selection.service.js';
 
 const schema = z.object({
   prospectName: z.string().min(1),
@@ -90,9 +91,20 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       frameworkInstruction,
     });
 
+    // Ask for alternatives in ONE call rather than N. The assembled context
+    // dwarfs a 60-80 word email, so N separate calls would pay for it N times —
+    // that, not the model tier, is where multi-candidate cost lives.
+    const variantsEnabled = tenant.settings?.features?.multiCandidate === true;
+    const wantVariants = variantCountFor(admission.evidenceLevel, variantsEnabled);
+
+    const variantInstruction =
+      wantVariants > 1
+        ? `\n\nProduce ${wantVariants} genuinely different versions of this email, separated by a line containing only "---". Vary the angle or the opening, not just the wording — two versions saying the same thing differently are worth nothing to the seller. Every version must obey every rule above.`
+        : '';
+
     const messages = [
       { role: 'system' as const, content: systemPrompt },
-      { role: 'user' as const, content: userPrompt },
+      { role: 'user' as const, content: userPrompt + variantInstruction },
     ];
 
     // This route returns prose rather than JSON, so validation is the only
@@ -107,9 +119,31 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
           : null,
     };
 
+    /**
+     * Split a multi-variant response, and validate each part.
+     *
+     * A variant that breaks a hard rule is dropped rather than failing the whole
+     * response — one bad alternative should not cost the seller a good primary.
+     * The request only fails when nothing survives.
+     */
+    const splitAndValidate = (content: string) => {
+      const parts =
+        wantVariants > 1
+          ? content.split(/^\s*---\s*$/m).map((p) => p.trim()).filter(Boolean)
+          : [content];
+
+      const variants = parts.map((body, i) => ({ index: i + 1, body }));
+      const valid = variants.filter((variant) => validateSingle({ body: variant.body }, validationCtx).valid);
+      // Report the primary's violations when nothing passed, so the repair hint
+      // and telemetry describe a real failure rather than an empty set.
+      const report = validateSingle({ body: variants[0]?.body ?? '' }, validationCtx);
+      return { variants, valid, report };
+    };
+
     const t0 = Date.now();
     let aiResponse = await aiApi.generateText(tenant.id, messages);
-    let validation = validateSingle({ body: aiResponse.content }, validationCtx);
+    let split = splitAndValidate(aiResponse.content);
+    let validation = split.valid.length > 0 ? { valid: true, violations: [] } : split.report;
     let retried = false;
 
     if (!validation.valid) {
@@ -127,9 +161,14 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
           content: `Your previous output broke these hard rules:\n${hint}\n\nRewrite the email fixing every one. Do not introduce new facts, names or numbers.`,
         },
       ]);
-      validation = validateSingle({ body: aiResponse.content }, validationCtx);
+      split = splitAndValidate(aiResponse.content);
+      validation = split.valid.length > 0 ? { valid: true, violations: [] } : split.report;
     }
     const aiMs = Date.now() - t0;
+
+    // Drop alternatives that merely reword the primary: a false choice costs the
+    // seller attention and told us nothing about which angle worked.
+    const selection = selectVariants(split.valid);
 
     await track({
       tenantId: tenant.id,
@@ -154,6 +193,11 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         valid: validation.valid,
         hardViolations: validation.violations.filter((v) => v.severity === 'hard').map((v) => v.code),
         softViolations: validation.violations.filter((v) => v.severity === 'soft').map((v) => v.code),
+        // Requested vs offered: the gap is how often the model returns a false
+        // choice, which is what decides whether variants are worth their tokens.
+        variantsRequested: wantVariants,
+        variantsOffered: selection.kept.length,
+        variantsDroppedDuplicate: selection.droppedAsDuplicate.length,
         aiMs,
       },
     });
@@ -197,7 +241,10 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     }
 
     return reply.send({
-      content: aiResponse.content,
+      // The primary stays in `content` so existing clients are unaffected;
+      // alternatives are additive and absent when only one variant survived.
+      content: selection.kept[0]?.body ?? aiResponse.content,
+      alternatives: selection.kept.slice(1).map((variant) => variant.body),
       framework: body.framework,
       model: aiResponse.model,
       briefId,

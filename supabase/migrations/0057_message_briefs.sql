@@ -72,3 +72,24 @@ ALTER TABLE campaign_emails
 
 ALTER TABLE generation_feedback
   ADD COLUMN IF NOT EXISTS message_brief_id uuid REFERENCES message_briefs(id) ON DELETE SET NULL;
+
+-- Picking an alternative is its own signal, distinct from accepting the primary:
+-- it says the first attempt was not the best one available, which is exactly what
+-- decides whether offering a choice earns its tokens.
+ALTER TABLE generation_feedback
+  DROP CONSTRAINT IF EXISTS generation_feedback_action_check;
+
+ALTER TABLE generation_feedback
+  ADD CONSTRAINT generation_feedback_action_check CHECK (action IN (
+    'accepted',
+    'edited',
+    'regenerated',
+    'discarded',
+    'copied',
+    'sent',
+    'alternative_selected'
+  ));
+
+-- Which alternative was chosen (1-based; 0 or null = the primary).
+ALTER TABLE generation_feedback
+  ADD COLUMN IF NOT EXISTS variant_index int;

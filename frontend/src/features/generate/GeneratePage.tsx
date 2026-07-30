@@ -7,6 +7,7 @@ import { EmailDraftPreview } from './EmailDraftPreview';
 import { SequencePreview } from './SequencePreview';
 import { AdmissionPanel } from './AdmissionPanel';
 import { FeedbackBar } from './FeedbackBar';
+import { VariantPicker } from './VariantPicker';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
@@ -26,8 +27,15 @@ interface LocationState {
 }
 
 type GenerateResult =
-  | { kind: 'sequence'; sequence: SequenceEmail[]; admission?: AdmissionDecision }
-  | { kind: 'single'; content: string; admission?: AdmissionDecision }
+  | { kind: 'sequence'; sequence: SequenceEmail[]; admission?: AdmissionDecision; briefId?: string | null }
+  | {
+      kind: 'single';
+      content: string;
+      /** Extra variants, when the evidence justified offering a choice. */
+      alternatives?: string[];
+      admission?: AdmissionDecision;
+      briefId?: string | null;
+    }
   /** Generation was declined; the admission verdict replaces the output. */
   | { kind: 'suppressed'; admission?: AdmissionDecision };
 
@@ -123,13 +131,19 @@ export function GeneratePage() {
         // A suppressed request returns 200 with a null body and an admission
         // verdict — surfaced as guidance, not as an error.
         return res.sequence
-          ? { kind: 'sequence', sequence: res.sequence, admission: res.admission }
+          ? { kind: 'sequence', sequence: res.sequence, admission: res.admission, briefId: res.briefId }
           : { kind: 'suppressed', admission: res.admission };
       }
 
       const res = await aiApi.generateEmails({ ...shared, framework: data.option, campaignId });
       return res.content
-        ? { kind: 'single', content: res.content, admission: res.admission }
+        ? {
+            kind: 'single',
+            content: res.content,
+            alternatives: res.alternatives,
+            admission: res.admission,
+            briefId: res.briefId,
+          }
         : { kind: 'suppressed', admission: res.admission };
     },
     onSuccess: (data) => {
@@ -240,7 +254,19 @@ export function GeneratePage() {
                 <AdmissionPanel admission={result.admission} suppressed={result.kind === 'suppressed'} />
               )}
               {result.kind === 'sequence' && <SequencePreview sequence={result.sequence} />}
-              {result.kind === 'single' && <EmailDraftPreview content={result.content} />}
+              {result.kind === 'single' &&
+                (result.alternatives && result.alternatives.length > 0 ? (
+                  <VariantPicker
+                    primary={result.content}
+                    alternatives={result.alternatives}
+                    briefId={result.briefId ?? undefined}
+                    campaignId={campaignId}
+                    framework={lastFrameworkRef.current}
+                    admission={result.admission}
+                  />
+                ) : (
+                  <EmailDraftPreview content={result.content} />
+                ))}
 
               {/* Only ask about output that exists — a suppressed request has
                   nothing to accept or discard. */}
@@ -252,6 +278,7 @@ export function GeneratePage() {
                   signalId={researchRef.current?.signalId}
                   framework={result.kind === 'single' ? lastFrameworkRef.current : undefined}
                   admission={result.admission}
+                  briefId={result.briefId ?? undefined}
                 />
               )}
             </>

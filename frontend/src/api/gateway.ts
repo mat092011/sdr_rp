@@ -348,7 +348,15 @@ export const aiApi = {
     campaignId?: string;
   }) =>
     // content is null when admission suppressed the request (HTTP 200).
-    gatewayFetch<{ content: string | null; framework: EmailFramework; model: string | null; admission?: AdmissionDecision }>(
+    gatewayFetch<{
+      content: string | null;
+      /** Additional variants when the evidence justified offering a choice. */
+      alternatives?: string[];
+      framework: EmailFramework;
+      model: string | null;
+      admission?: AdmissionDecision;
+      briefId?: string | null;
+    }>(
       '/ai/generate-emails',
       {
         method: 'POST',
@@ -369,7 +377,12 @@ export const aiApi = {
     campaignId?: string;
   }) =>
     // sequence is null when admission suppressed the request (HTTP 200).
-    gatewayFetch<{ sequence: SequenceEmail[] | null; model: string | null; admission?: AdmissionDecision }>('/ai/sequences', {
+    gatewayFetch<{
+      sequence: SequenceEmail[] | null;
+      model: string | null;
+      admission?: AdmissionDecision;
+      briefId?: string | null;
+    }>('/ai/sequences', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -398,7 +411,14 @@ export const aiApi = {
    */
   generationFeedback: (data: {
     feature: 'generate' | 'sequences';
-    action: 'accepted' | 'edited' | 'regenerated' | 'discarded' | 'copied' | 'sent';
+    action:
+      | 'accepted'
+      | 'edited'
+      | 'regenerated'
+      | 'discarded'
+      | 'copied'
+      | 'sent'
+      | 'alternative_selected';
     campaignId?: string;
     researchRunId?: string;
     signalId?: string;
@@ -408,6 +428,9 @@ export const aiApi = {
     originalText?: string;
     editedText?: string;
     reason?: string;
+    messageBriefId?: string;
+    /** 1-based; omit or 0 for the primary. */
+    variantIndex?: number;
   }) =>
     gatewayFetch<{ recorded: boolean; editRatio: number | null }>('/ai/generation-feedback', {
       method: 'POST',

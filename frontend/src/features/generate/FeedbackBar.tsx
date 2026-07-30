@@ -11,6 +11,8 @@ interface Props {
   signalId?: string;
   framework?: string;
   admission?: AdmissionDecision;
+  /** Ties the action to the exact evidence decision that produced the copy. */
+  briefId?: string;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  * field in the dataset; it is optional because a required one would just get
  * filled with noise.
  */
-export function FeedbackBar({ feature, campaignId, researchRunId, signalId, framework, admission }: Props) {
+export function FeedbackBar({ feature, campaignId, researchRunId, signalId, framework, admission, briefId }: Props) {
   const { t } = useTranslation('generate');
   const [submitted, setSubmitted] = useState<'accepted' | 'discarded' | null>(null);
   const [askingReason, setAskingReason] = useState(false);
@@ -46,6 +48,7 @@ export function FeedbackBar({ feature, campaignId, researchRunId, signalId, fram
         framework,
         admissionStatus: admission?.status,
         evidenceLevel: admission?.evidenceLevel,
+        messageBriefId: briefId,
         reason: withReason?.trim() || undefined,
       })
       .catch(() => {});

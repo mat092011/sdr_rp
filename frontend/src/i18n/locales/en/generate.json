@@ -151,5 +151,10 @@
         "mismatched": "Proof: does not fit"
       }
     }
+  },
+  "variants": {
+    "label": "Version:",
+    "primary": "Version 1",
+    "option": "Version {{n}}"
   }
 }

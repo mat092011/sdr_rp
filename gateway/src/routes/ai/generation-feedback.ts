@@ -13,7 +13,7 @@ import { recordFeedback, editRatio } from '../../services/feedback.service.js';
 
 const schema = z.object({
   feature: z.enum(['generate', 'sequences']),
-  action: z.enum(['accepted', 'edited', 'regenerated', 'discarded', 'copied', 'sent']),
+  action: z.enum(['accepted', 'edited', 'regenerated', 'discarded', 'copied', 'sent', 'alternative_selected']),
   campaignId: z.string().uuid().optional(),
   researchRunId: z.string().uuid().optional(),
   signalId: z.string().optional(),
@@ -22,6 +22,7 @@ const schema = z.object({
   framework: z.string().max(4).optional(),
   // Links the action to the exact evidence decision that produced the copy.
   messageBriefId: z.string().uuid().optional(),
+  variantIndex: z.number().int().min(0).max(5).optional(),
   admissionStatus: z.string().max(64).optional(),
   evidenceLevel: z.string().max(16).optional(),
   // Both are needed to measure how much changed; capped to keep the diff bounded.
@@ -63,6 +64,7 @@ export async function generationFeedbackRoutes(fastify: FastifyInstance) {
         editRatio: ratio,
         reason: body.reason,
         messageBriefId: body.messageBriefId,
+        variantIndex: body.variantIndex,
       });
 
       // 202: the event is recorded best-effort and the client has nothing to do

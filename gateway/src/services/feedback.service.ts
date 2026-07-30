@@ -13,7 +13,15 @@
 import { supabaseAdmin } from '../lib/supabase.js';
 import { logger } from '../lib/logger.js';
 
-export type FeedbackAction = 'accepted' | 'edited' | 'regenerated' | 'discarded' | 'copied' | 'sent';
+export type FeedbackAction =
+  | 'accepted'
+  | 'edited'
+  | 'regenerated'
+  | 'discarded'
+  | 'copied'
+  | 'sent'
+  /** An alternative was preferred over the primary — the first attempt was not the best available. */
+  | 'alternative_selected';
 
 export interface FeedbackInput {
   tenantId: string;
@@ -32,6 +40,8 @@ export interface FeedbackInput {
   reason?: string | null;
   /** The persisted brief this output came from, when one was recorded. */
   messageBriefId?: string | null;
+  /** Which alternative was chosen; 1-based, null/0 for the primary. */
+  variantIndex?: number | null;
 }
 
 /**
@@ -105,6 +115,7 @@ export async function recordFeedback(input: FeedbackInput): Promise<void> {
       edit_ratio: input.editRatio ?? null,
       reason: input.reason ?? null,
       message_brief_id: input.messageBriefId ?? null,
+      variant_index: input.variantIndex ?? null,
     });
     if (error) logger.error({ err: error, action: input.action }, 'failed to record generation feedback');
   } catch (err) {
@@ -176,7 +187,11 @@ export function summarizeFeedback(rows: FeedbackRow[]): FeedbackSummary {
     if (
       typeof row.admission_status === 'string' &&
       BLOCKING_STATUSES.has(row.admission_status) &&
-      (action === 'accepted' || action === 'edited' || action === 'sent' || action === 'copied')
+      (action === 'accepted' ||
+        action === 'edited' ||
+        action === 'sent' ||
+        action === 'copied' ||
+        action === 'alternative_selected')
     ) {
       summary.keptDespiteBlockingStatus += 1;
     }

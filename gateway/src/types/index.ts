@@ -146,6 +146,12 @@ export interface UsageEventMetadata {
   // measurement. A rising rate here is how a prompt regression shows up.
   hardViolations?: string[];
   softViolations?: string[];
+  // ─── Multi-candidate ───
+  // requested vs offered: the gap is how often the model returns a false choice,
+  // which decides whether variants are worth their output tokens.
+  variantsRequested?: number;
+  variantsOffered?: number;
+  variantsDroppedDuplicate?: number;
 }
 
 export type EventType =
