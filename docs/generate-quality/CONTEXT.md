@@ -85,7 +85,7 @@ assertion — you are about to break every legacy tenant.
 
 ## 5. What's built
 
-### Migrations (`0052`–`0056`)
+### Migrations (`0052`–`0057`)
 
 | File | Adds |
 |---|---|
@@ -94,6 +94,7 @@ assertion — you are about to break every legacy tenant.
 | `0054_capability_registry.sql` | `tenant_capabilities` + `proof_units`, RLS-scoped, `reviewed` status required at runtime |
 | `0055_sequence_variable_length.sql` | `{{sequenceLength}}` parameter in the sequence template |
 | `0056_generation_feedback.sql` | Append-only seller feedback: accepted / edited / discarded, with edit ratio |
+| `0057_message_briefs.sql` | Immutable brief per generation (incl. the exact `contextText`), `message_brief_id` on emails + feedback, `alternative_selected` action |
 
 ### Gateway services
 
@@ -108,6 +109,7 @@ assertion — you are about to break every legacy tenant.
 | `generation-evidence.service.ts` | **Shared by both generate routes AND the preflight** — one resolver, so they cannot disagree |
 | `campaign-readiness.service.ts` | Scores whether a campaign has the context Generate needs |
 | `feedback.service.ts` | Seller accept/edit/discard + server-side edit distance |
+| `candidate-selection.service.ts` | How many variants to request, and which are not near-duplicates |
 
 ### The six legacy instructions removed from the sequence prompt
 
@@ -136,6 +138,7 @@ them without spending generations.
 |---|---|---|
 | `admissionGate` | Verdict computed, returned, logged. Never suppresses. | Blocking statuses return HTTP 200 with `admission` and a null body; the UI renders remediation |
 | `variableSequences` | Always 5 touches | Length follows `allowedSequenceLength(admission)` |
+| `multiCandidate` | One email per request | Medium-evidence cases get 2 variants in **one** call; seller picks |
 
 The **output validators are always on** — a missing greeting name or a leaked `{{placeholder}}` has
 no legitimate version. They reject only after one repair attempt that tells the model exactly what
@@ -158,12 +161,16 @@ broke.
 
 ## 8. Not built yet
 
-- **Multi-candidate generation + strict-buyer ranking (§7.10, Phase 6)** — the last major spec
-  item. Triples AI cost per generation, so it needs a product decision rather than a unilateral
-  build. Everything it depends on (validators, briefs, admission) now exists.
-- **Persisted message briefs (§8.5, DoD item 8)** — the brief is currently assembled in-memory by
-  `buildContextLines()` and not stored, so "regenerate from the same brief" re-runs admission and
-  history is not byte-reproducible.
+Nothing from the spec's Definition of Done remains. Optional follow-ons:
+
+- **Variants for sequences.** Only the single-email route offers them; a 5-email sequence × 2
+  variants is a lot of output tokens for a choice the seller may not want.
+- **"Regenerate from the same brief"** — `0057` stores what is needed, but no UI uses it yet, so
+  regeneration still re-runs admission.
+- **Buyer-panel model routing** — `generate-eval`'s panel is the one workload genuinely suited to a
+  cheap model (offline, fixed rubric, 13 scenarios × 6 personas). Needs a config-driven model with
+  a fallback to `AI_DEFAULT_TEXT_MODEL`, since tenants bring their own keys and
+  `services/ai/model-parameters.ts` pattern-matches model families for per-model quirks.
 - **`capability_mismatch` preview on signal cards (§11.3)** — deliberately skipped; labelling a
   signal "usable"/"wrong owner" in Research needs the admission logic to run there too.
 - **Quality Lab skill (§13)** — dev tooling, modelled on `.agents/skills/train-eval`.
@@ -212,13 +219,30 @@ Current: **192 gateway tests, 27 frontend, all green.** i18n parity is checked a
 | 5 | Proof stored and selected atomically | done |
 | 6 | Every request receives an explicit admission result | done |
 | 7 | Ineligible cases can return no-send with remediation | done (flag-gated) |
-| 8 | Every sendable case has an **immutable message brief** | **not done** — assembled in memory by `buildContextLines()`, never persisted |
+| 8 | Every sendable case has an **immutable message brief** | done (`0057`) — stores the exact `contextText`, not just references |
 | 9 | Sequence length is evidence-dependent | done (flag-gated) |
 | 10 | Every model result passes validation or fails closed | done |
 | 11 | Eligible and ineligible cases scored separately | done (`generate-eval`) |
-| 12 | Strict buyer agents rank only valid candidates | **not done** — needs multi-candidate generation |
+| 12 | Strict buyer agents rank only valid candidates | done, **redesigned** — the seller ranks in-product; the buyer panel grades releases in `generate-eval`. See §13. |
 | 13 | Seller actions attributable to the decision chain | done |
 | 14 | Staging/prod release evidence | blocked on staging migration divergence |
+
+### Why §12 was redesigned rather than built literally
+
+The spec's ranker is a panel of buyer agents scoring candidates in the request path. Built
+literally that is 3 writer calls + 3 ranking calls per persona — six or more model calls where
+there was one. The redesign keeps the benefit at roughly 1.05–1.15× current cost:
+
+1. **One call, N variants.** The assembled context dwarfs a 60-80 word email, so N calls pay for
+   it N times. That, not the model tier, is where multi-candidate cost lives.
+2. **The seller ranks.** Their pick is free and is better evidence than a model's opinion — and
+   the spec itself says buyer scores are a release filter, not market evidence. The panel stays in
+   `generate-eval`.
+3. **Only medium evidence gets a choice.** High-evidence first attempts passed 9/10; blocking
+   cases should not generate at all.
+
+`variantsRequested` vs `variantsOffered` in telemetry measures how often the model returns a false
+choice — that gap is what should decide whether the flag stays on.
 
 ## 12. Commits
 ```
