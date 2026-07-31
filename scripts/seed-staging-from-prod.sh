@@ -45,9 +45,10 @@ pg_dump "$PROD_DATABASE_URL" --data-only --no-owner --no-privileges --schema=pub
   > "$WORK/public.sql"
 
 echo "=== wipe staging data ==="
-# Truncates every public table — including migration-seeded global rows (ai_prompts,
-# train_prompts) that don't reference a tenant and would otherwise collide with the
-# restore. schema_migrations is preserved so the migration history stays intact.
+# Truncates every public table, discovered from pg_tables rather than a fixed list, so it keeps
+# working as tables come and go. schema_migrations is preserved so the migration history stays
+# intact. Prompts are unaffected either way: they ship from the sdr_rp_prompts repo, not the DB,
+# so reseeding staging from prod no longer clobbers a staging prompt experiment.
 psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 BEGIN;
 DO $$

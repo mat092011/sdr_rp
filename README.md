@@ -464,12 +464,27 @@ systemctl list-timers pg-backup.timer
 ls -lh /var/backups/pg
 ```
 
-### Train prompts (live `train_prompts` table)
+### Prompts (separate repo, separate deploy)
 
-The call-simulator prompts are edited at runtime through the **admin UI** and live in the DB
-(`train_prompts` for Train, `ai_prompts` for everything else), not the repo migrations.
-Super-admins manage the global defaults (`tenant_id IS NULL`); tenant owners manage their own
-overrides. Changes are made and persisted through the app — there is no CLI dump/edit workflow.
+Prompts are **not in the database** and the admin UI views are **read-only**. All 42 live in the
+[`sdr_rp_prompts`](https://github.com/mat092011/sdr_rp_prompts) repo and ship on their own pipeline:
+artifact swap into `/srv/prompts/current` plus `pm2 sendSignal SIGHUP gateway` — no app build, no
+restart, ~15 s. There are no per-tenant overrides; every tenant gets the same text.
+
+```bash
+# what is live right now
+curl -fsS https://api.neurobound.tech/health   # promptsVersion, promptsSource, lastPromptLoad
+
+# deploy / roll back (from the prompts repo)
+gh workflow run deploy-prompts.yml --repo mat092011/sdr_rp_prompts -f tag=v2026.07.31-1 -f env=prod
+
+# history
+ssh deploy@135.181.207.204 'ls -l /srv/prompts/current; tail /srv/prompts/deploy.log'
+```
+
+The gateway validates every artifact against the contract it was compiled with and **refuses one
+that does not fit, continuing to serve the previous prompts**. So a "deploy that did nothing" is
+usually a rejected artifact — `lastPromptLoad.errors` on `/health` says why.
 
 ---
 

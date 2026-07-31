@@ -6,6 +6,8 @@ import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
 import { config } from './config.js';
 import { closeDb } from './lib/db.js';
+import { logger } from './lib/logger.js';
+import { loadPrompts } from './services/global-prompts.js';
 import { auth } from './lib/auth.js';
 import { errorHandler } from './plugins/error-handler.js';
 import { authPlugin } from './plugins/auth.plugin.js';
@@ -146,7 +148,23 @@ async function buildApp() {
 buildApp()
   .then((app) => app.listen({ port: config.PORT, host: '0.0.0.0' }))
   .then(() => {
-    console.log(`🚀 Gateway running on port ${config.PORT}`);
+    // Prompts deploy independently of the app: the pipeline swaps PROMPTS_DIR/current and sends
+    // SIGHUP. A signal rather than an HTTP route keeps the reload off the public surface entirely
+    // — nothing to expose through Caddy and nothing to authenticate. loadPrompts() rejects an
+    // artifact that fails the compiled contract and keeps serving the current one, so a bad
+    // reload cannot take the app down.
+    const boot = loadPrompts(config.PROMPTS_DIR);
+    console.log(
+      `🚀 Gateway running on port ${config.PORT} — prompts ${boot.version} (${boot.source})`,
+    );
+    if (!boot.ok) {
+      console.error('⚠ prompts failed to load from PROMPTS_DIR; serving the bundled baseline');
+    }
+
+    process.on('SIGHUP', () => {
+      const result = loadPrompts(config.PROMPTS_DIR);
+      logger.info(result, 'prompts: SIGHUP reload');
+    });
   })
   .catch((err: unknown) => {
     console.error('Failed to start server:', err);

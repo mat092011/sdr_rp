@@ -17,8 +17,6 @@ describe('queryKeys', () => {
   it('builds parameterized keys', () => {
     expect(qk.tenantUsers('abc')).toEqual(['tenant-users', 'abc']);
     expect(qk.callReports(3)).toEqual(['call-reports', 3]);
-    expect(qk.trainPromptOverrides('t1')).toEqual(['train-prompt-overrides', 't1']);
-    expect(qk.trainPromptTenantDefaults('t1')).toEqual(['train-prompt-tenant-defaults', 't1']);
     expect(qk.campaign('c1')).toEqual(['campaign', 'c1']);
     expect(qk.aiKeyStatus('t1')).toEqual(['ai-key-status', 't1']);
   });

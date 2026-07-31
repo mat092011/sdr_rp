@@ -10,7 +10,7 @@ Author: agent (train-eval skill) on behalf of {{USER}}
 Phase / tasks: `1.5` (adjacent to `P15-B5` eval harness)
 Environment: {{local|live}} — frontend `{{FRONTEND_URL}}`, gateway `{{GATEWAY_URL}}`
 Model(s) observed: `{{MODEL_FROM_RESPONSES}}` (chat) · `{{COACH_MODEL}}` (coach) · TTS voice `{{VOICE}}`
-Prompt ref: git `{{GIT_SHA}}`, `train_prompts.dump.json` dated `{{DUMP_DATE}}`
+Prompt ref: app git `{{GIT_SHA}}` · prompts `{{PROMPTS_VERSION}}` (from `GET /health` → `promptsVersion`)
 Run config (credentials redacted): personas `{{PERSONAS}}` · calls/persona `{{CALLS}}` · turns/call `{{TURNS}}` · scenarios `{{SCENARIOS}}` · coach `{{on|off}}`
 
 ## Method

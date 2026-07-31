@@ -61,8 +61,11 @@ These are the load-bearing conventions; violating them breaks things silently.
 - **i18n:** any user-facing string ships in **en + ru + uk** (authoritative list: `NAMESPACES` in
   `frontend/src/i18n/index.ts`). Never hardcode the brand name `Neurobound` in a translation string — use the
   `{{brand}}` interpolation.
-- **Prompts** live in the DB (`train_prompts` / `ai_prompts`); `PROMPT_KEYS` / `AI_PROMPT_KEYS` are
-  authoritative. Edit via the admin UI — changes persist in the DB, not the repo.
+- **Prompts** live in the separate `sdr_rp_prompts` repo, not the DB and not the admin UI (those
+  views are read-only). `PROMPT_KEYS` / `AI_PROMPT_KEYS` in `gateway/src/lib/prompt-keys.ts` are the
+  authoritative vocabulary; `gateway/src/lib/prompt-contract.ts` declares which `{{vars}}` each
+  prompt may use. Prompt edits are a PR in that repo, gated by its contract tests, and deploy
+  independently of the app.
 - **Migrations are source of truth** for schema — `db/migrations/*.sql`, applied by `scripts/migrate.ts` in
   filename order. Deploys **do** run them now (prod on merge to `main`, staging on `deploy-staging.yml`),
   before the build, so a failing migration aborts the deploy. The runner checksums applied files: **never edit
@@ -97,7 +100,8 @@ Tick every box that applies before you call a task done:
 - [ ] Relevant **Success criteria** checkboxes ticked in the phase file.
 - [ ] `npm run lint` / `typecheck` / `build` green.
 - [ ] If code changed: **`graphify update .`** run (AST-only, no API cost).
-- [ ] Prompt changes (if any) made via the **admin UI** — they live in the DB (`train_prompts`/`ai_prompts`), not the repo.
+- [ ] Prompt changes (if any) made as a PR in **`sdr_rp_prompts`**, gate green (`bun run check`), and
+      deployed to staging before prod. If a change needed a new `{{var}}`, `prompt-contract.ts` shipped first.
 - [ ] If schema changed: migration added under `db/migrations/` with the next free number, **and** any
       matching type in `gateway/src/types/db.ts` widened (Kysely will not infer it — a stale union fails
       `typecheck`/`build`). Deploys apply it automatically.

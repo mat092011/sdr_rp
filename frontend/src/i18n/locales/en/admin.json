@@ -4,8 +4,7 @@
     "tabs": {
       "users": "Users",
       "organisation": "Organisation",
-      "aiSettings": "AI Settings",
-      "trainPrompts": "Train Prompts"
+      "aiSettings": "AI Settings"
     },
     "users": {
       "seats": "{{used}} of {{max}} seats used",
@@ -49,13 +48,6 @@
       "apollo": "Apollo.io API Key",
       "save": "Save API Keys",
       "saving": "Saving..."
-    },
-    "trainPrompts": {
-      "matrixTab": "Behavior Matrix",
-      "systemTab": "System Prompts",
-      "matrixDesc": "One prompt per cell (call type × difficulty). Click any cell to view or override for this workspace.",
-      "systemDesc": "Override the wrapper system prompts. These apply to all call types and difficulties.",
-      "callTypeColumn": "Call type"
     }
   },
   "superAdmin": {
@@ -71,7 +63,11 @@
     },
     "latency": {
       "intro": "Server-side timing of AI stages (p50/p95, in ms). Network, mic capture and audio playback are not measured.",
-      "period": { "24h": "24h", "7d": "7d", "30d": "30d" },
+      "period": {
+        "24h": "24h",
+        "7d": "7d",
+        "30d": "30d"
+      },
       "columns": {
         "stage": "Stage",
         "provider": "Provider",
@@ -98,19 +94,12 @@
       "campaignChat": "Campaign Chat"
     },
     "aiPrompts": {
-      "intro": "Edit globally-applied prompts for this feature. Changes take effect on the next request — no restart needed.",
-      "empty": "No prompts defined for this category.",
-      "clickToEdit": "Empty — click to add",
-      "save": "Save",
-      "saving": "Saving…",
-      "cancel": "Cancel",
-      "saved": "Saved.",
-      "validation": {
-        "empty": "Prompt cannot be empty",
-        "tooLong": "Prompt too long — max {{max}} characters, got {{actual}}",
-        "invalidChars": "Prompt contains an invalid control character at position {{position}}",
-        "charCount": "{{count}} / {{max}}"
-      }
+      "empty": "No prompts defined for this category."
     }
+  },
+  "prompts": {
+    "readOnly": "Prompts are managed in the {{brand}} prompts repository and deploy separately from the app.",
+    "editInRepo": "Edit in sdr_rp_prompts →",
+    "version": "Prompts {{version}}"
   }
 }

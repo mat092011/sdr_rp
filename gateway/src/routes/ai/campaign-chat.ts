@@ -86,7 +86,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       { role: 'user' as const, content: message },
     ];
 
-    const prompts = await getAiPrompts();
+    const prompts = getAiPrompts();
     const tenantAbout = request.tenant.about ?? null;
     const systemPrompt = interpolate(prompts.campaign_chat_system ?? '', {
       goal: campaign.goal ?? 'Not yet specified — ask the user to describe what they are trying to achieve.',
@@ -94,7 +94,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
         ? `\n## Company background (already known — use this, don't re-ask)\n${tenantAbout}\n`
         : '',
       collected: buildCollectedBlock(campaign.context),
-    });
+    }, 'campaign_chat_system');
 
     const messages = [
       { role: 'system' as const, content: systemPrompt },

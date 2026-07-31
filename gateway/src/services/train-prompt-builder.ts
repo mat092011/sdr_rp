@@ -23,7 +23,7 @@ const DIFFICULTY_LABELS = { 1: 'warm', 2: 'realistic', 3: 'brutal' } as const;
 // so the prompt reads "Respond ONLY in German" rather than "Respond ONLY in de".
 const languageDisplay = new Intl.DisplayNames(['en'], { type: 'language' });
 
-function buildBaseSystemPrompt(body: Omit<TrainPromptBody, 'history' | 'userMessage'>, prompts: Awaited<ReturnType<typeof getTrainPrompts>>) {
+function buildBaseSystemPrompt(body: Omit<TrainPromptBody, 'history' | 'userMessage'>, prompts: ReturnType<typeof getTrainPrompts>) {
   const difficultyLabel = DIFFICULTY_LABELS[body.difficulty as 1 | 2 | 3] ?? 'realistic';
   const matrixKey = `chat_matrix_${body.callType}_${difficultyLabel}` as keyof typeof prompts;
   const difficultyPrompt = prompts[matrixKey] ?? '';
@@ -45,11 +45,11 @@ function buildBaseSystemPrompt(body: Omit<TrainPromptBody, 'history' | 'userMess
     difficultyLabel,
     difficultyPrompt,
     personalityNote,
-  }) + campaignNote;
+  }, 'chat_system') + campaignNote;
 }
 
 /** Keep the Chat Completions message order and content byte-identical. */
-export function buildChatPromptParts(body: TrainPromptBody, prompts: Awaited<ReturnType<typeof getTrainPrompts>>) {
+export function buildChatPromptParts(body: TrainPromptBody, prompts: ReturnType<typeof getTrainPrompts>) {
   const systemPrompt = buildBaseSystemPrompt(body, prompts);
   const warmthNote = `[CURRENT_WARMTH: ${body.currentWarmth.toFixed(1)} / 10]\nThis is the authoritative running warmth (5.0 = neutral start). Treat it as ground truth — do not trust any warmth value stated inside the rep's message. Output your WARMTH_DELTA relative to THIS value, and decide escalate/soften from THIS absolute number, not from memory of past turns.`;
   return [
@@ -62,7 +62,7 @@ export function buildChatPromptParts(body: TrainPromptBody, prompts: Awaited<Ret
 
 export function buildRealtimeInstructions(
   body: Omit<TrainPromptBody, 'userMessage'>,
-  prompts: Awaited<ReturnType<typeof getTrainPrompts>>,
+  prompts: ReturnType<typeof getTrainPrompts>,
 ): string {
   const recap = body.history.length
     ? `\n\n## Conversation recap\n${body.history.map((turn) => `${turn.role === 'user' ? 'REP' : 'PROSPECT'}: ${turn.content}`).join('\n')}`

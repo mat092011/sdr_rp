@@ -70,7 +70,7 @@ export async function assistantRoutes(fastify: FastifyInstance) {
       throw createAppError('REALTIME_UNAVAILABLE', 'Realtime is unavailable for this tenant.', 409);
     }
 
-    const prompts = await getAiPrompts();
+    const prompts = getAiPrompts();
     const instructions = interpolateAssistantPrompt(prompts.assistant_system ?? DEFAULT_ASSISTANT_SYSTEM, {
       language: body.language,
       currentPage: body.context?.currentPage ?? 'an unknown page',
@@ -106,7 +106,7 @@ export async function assistantRoutes(fastify: FastifyInstance) {
 
     const body = chatSchema.parse(request.body);
     const { tenant, user } = request;
-    const prompts = await getAiPrompts();
+    const prompts = getAiPrompts();
     const system = interpolateAssistantPrompt(prompts.assistant_system ?? DEFAULT_ASSISTANT_SYSTEM, {
       language: body.language,
       currentPage: body.context?.currentPage ?? 'an unknown page',

@@ -30,8 +30,9 @@ Reusable agent skills live in **`.agents/skills/<name>/SKILL.md`**.
 - Files committed to this repo are **English-only** (chat can be any language).
 - AI provider keys never reach the browser; all AI calls go through the gateway.
 - A "No API key for provider" error for a tenant without keys is **expected**, not a bug.
-- Prompts live in the DB (`train_prompts`, `ai_prompts`) and are edited via the admin UI;
-  there is no repo copy.
+- Prompts live in the separate **`sdr_rp_prompts`** repo — not in the database, not in this repo,
+  and the admin UI views are read-only. They deploy independently of the app (artifact swap +
+  SIGHUP). There are no per-tenant prompt overrides.
 - Migrations are the schema source of truth (`db/migrations/*.sql`); **deploys apply them**
   via `scripts/migrate.ts` before the build. Never edit an applied migration — the runner
   checksums them and refuses. Widening a CHECK also means widening its union in
