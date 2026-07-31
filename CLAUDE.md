@@ -2,36 +2,39 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Working Agreement
+
+Biased toward caution over speed. Use judgment on trivial tasks.
+
+**Think before coding.** State assumptions; ask when uncertain. If a request has several readings,
+present them rather than silently picking one. If a simpler approach exists, say so.
+
+**Simplest thing that works.** No features that weren't asked for, no abstractions for single-use
+code, no error handling for impossible states. If 200 lines could be 50, rewrite it.
+
+**Surgical changes.** Every changed line should trace to the request. Don't improve adjacent code,
+don't refactor what isn't broken, match surrounding style. Remove imports and helpers *your* change
+orphaned; mention pre-existing dead code instead of deleting it.
+
+**Verify, don't assume.** Turn the task into a checkable goal — "fix the bug" becomes "write a test
+that reproduces it, then make it pass". For multi-step work, state the steps and how each is
+verified. Report what actually happened, including failures.
+
 ## Project Overview — AI Sales Platform (Multi-Tenant)
 
 A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/clients) get isolated workspaces where their users can generate cold emails, research prospects, simulate sales calls, and receive AI coaching. A super-admin can provision tenants, toggle demo mode, and monitor all usage.
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                         FRONTEND                            │
-│              React 19 + TypeScript + Vite                   │
-│  Auth UI │ Tenant Dashboard │ App (Generate/Research/Train) │
-└──────────────────────┬──────────────────────────────────────┘
-                       │ HTTPS (httpOnly session cookie)
-┌──────────────────────▼──────────────────────────────────────┐
-│                         GATEWAY                             │
-│                Bun + Fastify + TypeScript                   │
-│  Better Auth │ Tenant Resolution │ Rate Limiting            │
-│  AI Proxy │ Usage Tracking │ Demo Mode Enforcement          │
-└──────────┬────────────────────────┬────────────────────────-┘
-           │                        │
-┌──────────▼──────┐      ┌──────────▼──────────────────────┐
-│   AI PROVIDERS  │      │      POSTGRESQL 17 (self-hosted) │
-│ Gemini / OpenAI │      │  Auth tables + Tenant Data       │
-│ Anthropic Claude│      │  Usage Logs + Screenshots on disk│
-└─────────────────┘      └──────────────────────────────────┘
-```
+React SPA → Fastify gateway (Bun) → self-hosted Postgres 17 + AI providers. The browser holds only
+an httpOnly session cookie; prompts ship from a separate repo (see **Prompts**).
 
-**Key principle**: All AI API calls originate from the Gateway server — never from the browser. API keys for AI providers live only in Gateway environment variables.
+**Two rules everything else follows from:**
 
-**Second key principle**: The database is reachable only from the gateway (localhost). There is no RLS and no direct client access — **every query must carry its own `tenant_id` predicate**.
+1. **All AI calls originate in the gateway, never the browser.** Provider keys live only in gateway
+   env or encrypted per-tenant rows.
+2. **The database is reachable only from the gateway, over localhost, as one role. There is no RLS**
+   — so **every query must carry its own `tenant_id` predicate**.
 
 ## Tech Stack
 
@@ -48,151 +51,46 @@ A multi-tenant, AI-powered B2B sales enablement platform. Tenants (companies/cli
 
 ## Repository Structure
 
-```
-/
-├── frontend/                  # React SPA
-│   ├── src/
-│   │   ├── api/               # Gateway API client (typed)
-│   │   ├── components/        # Shared UI components
-│   │   ├── features/          # auth, landing, dashboard, generate, research,
-│   │   │                      # train, report, campaigns, profile, admin
-│   │   ├── contexts/          # Auth, Tenant, Locale contexts
-│   │   ├── i18n/              # locales/<en|ru|uk>/<namespace>.json
-│   │   ├── hooks/             # Shared React hooks
-│   │   ├── lib/               # Better Auth client, utils
-│   │   └── types/             # Shared TypeScript types
-│   └── vite.config.ts
-│
-├── gateway/                   # Fastify API Gateway
-│   ├── src/
-│   │   ├── server.ts          # Entry — registers all plugins + routes
-│   │   ├── config.ts          # Zod-validated env; invalid env = exit at startup
-│   │   ├── plugins/           # auth, tenant, demo limits, guards, error handler
-│   │   ├── routes/
-│   │   │   ├── ai/            # generate-emails, sequences, research, chat, coach,
-│   │   │   │                  # call-sessions, campaign-chat, transcribe, tts
-│   │   │   ├── ai-prompts/    # Global AI prompt management (superadmin)
-│   │   │   ├── apollo/        # Apollo.io lead search + import
-│   │   │   ├── campaigns/     # Campaign CRUD + leads
-│   │   │   ├── problem-reports/ # User-filed problem reports
-│   │   │   ├── reports/       # Call coaching report history
-│   │   │   ├── tenants/       # Tenant CRUD, user mgmt, tenant AI keys
-│   │   │   ├── train-prompts/ # Train prompt overrides
-│   │   │   └── usage/         # Usage reporting endpoints
-│   │   ├── services/          # ai, research, campaign(+leads), apollo, tenant,
-│   │   │                      # usage, encryption, train-prompts, ai-prompts
-│   │   ├── lib/               # db (Kysely pool), auth (Better Auth), logger, roles
-│   │   └── types/
-│   └── tsconfig.json
-│
-├── db/
-│   ├── migrations/            # SQL migration files (source of truth for schema)
-│   └── seed.sql               # Dev seed data
-│
-├── scripts/                   # migrate.ts (checksum-guarded runner), create-local-admin.ts,
-│                              # import-supabase-auth.ts, staging reset/seed shell scripts
-│
-├── docs/strategy/             # Service Quality Strategy: phase files, testing & acceptance,
-│                              # TTS rework, test-reports/ — has its own AGENTS.md workflow
-├── .agents/skills/            # Vendor-neutral agent skills (train-eval, deploy-staging,
-│                              # agent-browser); .claude/skills/ symlinks to these
-├── AGENTS.md                  # Router for all coding agents → points back here
-└── CLAUDE.md
-```
+`frontend/` React SPA · `gateway/` Fastify API · `db/migrations/` schema source of truth ·
+`scripts/` migrate + staging tooling · `docs/strategy/` Service Quality Strategy (own AGENTS.md
+workflow) · `.agents/skills/` vendor-neutral agent skills, symlinked from `.claude/skills/`.
+
+Only the non-obvious placements:
+
+- `gateway/src/config.ts` — Zod-validated env. Invalid env exits at startup, so a missing var is a
+  boot failure, not a runtime surprise. Its inline comments are the real env documentation.
+- `gateway/src/lib/` — `db.ts` (Kysely pool), `auth.ts` (Better Auth), `prompt-keys.ts`,
+  `prompt-contract.ts`.
+- `gateway/scripts/` — one-off operational scripts, **not** typechecked by `tsc` (`include` is
+  `src/**/*`). Run them to verify changes.
+- `frontend/src/features/admin/` — both the tenant admin and superadmin pages.
 
 ## Database Schema
 
-### Core Tables
+**`db/migrations/*.sql` is the source of truth — read it before assuming a column or table exists.**
+Kysely types in `gateway/src/types/db.ts` must be widened by hand to match; Kysely will not infer
+them and a stale union fails at compile time.
 
-```sql
--- Tenants (organizations/clients)
-tenants (
-  id uuid PK,
-  name text,
-  slug text UNIQUE,           -- used in subdomain or URL path
-  plan text DEFAULT 'demo',   -- 'demo' | 'starter' | 'pro' | 'enterprise'
-  is_active boolean,
-  demo_expires_at timestamptz, -- null = unlimited
-  max_users int DEFAULT 5,
-  settings jsonb,             -- theme, feature flags, etc.
-  created_at timestamptz
-)
+Only what the DDL doesn't tell you:
 
--- Users (belong to a tenant)
-users (
-  id uuid PK,                 -- FK to auth_user.id (Better Auth identity)
-  tenant_id uuid FK tenants,
-  email text,
-  full_name text,
-  role text DEFAULT 'user',   -- 'owner' | 'admin' | 'user'
-  is_active boolean,
-  last_seen_at timestamptz,
-  created_at timestamptz
-)
+- **No prompt tables.** Prompts live in the `sdr_rp_prompts` repo (see **Prompts**).
+- `tenant_ai_keys` is legacy — application code uses it only for non-AI integration credentials such
+  as Apollo. AI credentials live in `tenant_ai_provider_credentials`, encrypted at rest.
+- `usage_events` is **append-only**; `usage_daily` is refreshed hourly by the `sdr-usage-aggregate`
+  systemd timer.
+- Better Auth tables are `auth_user`, `auth_session`, `auth_account`, `auth_verification` — renamed
+  via `modelName` overrides in `lib/auth.ts`, because a plain `user` table beside the app's `users`
+  would be a permanent foot-gun. Passwords are bcrypt in `auth_account.password` where
+  `providerId = 'credential'`. `public.users.id` references `auth_user.id` `ON DELETE CASCADE`.
 
--- Usage Events (append-only log, never update)
-usage_events (
-  id uuid PK,
-  tenant_id uuid FK tenants,
-  user_id uuid FK users,
-  event_type text,            -- 'email_generated' | 'signal_researched' | 'call_started' | 'call_completed' | 'token_used'
-  feature text,               -- 'generate' | 'research' | 'train'
-  tokens_in int DEFAULT 0,
-  tokens_out int DEFAULT 0,
-  ai_provider text,
-  ai_model text,
-  metadata jsonb,             -- email framework, call type, signal count, etc.
-  created_at timestamptz
-)
+### Tenant isolation — no RLS
 
--- Usage Aggregates (refreshed hourly by the sdr-usage-aggregate systemd timer)
-usage_daily (
-  tenant_id uuid,
-  date date,
-  emails_generated int,
-  signals_researched int,
-  calls_completed int,
-  tokens_in bigint,
-  tokens_out bigint,
-  active_users int,
-  PRIMARY KEY (tenant_id, date)
-)
+The database is not client-reachable, so isolation is entirely the gateway's job:
 
--- Tenant AI provider keys (encrypted at rest)
-tenant_ai_provider_credentials (
-  id uuid PK,
-  tenant_id uuid FK tenants,
-  provider text,              -- 'openai' | 'openai-compatible'
-  api_key_enc text,           -- encrypted provider credential
-  base_url text,              -- required only for compatible providers
-  updated_at timestamptz,
-  UNIQUE (tenant_id, provider)
-)
-```
-
-Application code uses `tenant_ai_keys` only for non-AI integration credentials such as Apollo. Its legacy
-AI columns remain temporarily for rollback and should be removed in a later cleanup migration.
-
-Later migrations add more tables: `campaigns` (+ `campaign_leads`, `campaign_research`, `campaign_emails`), `research_runs`, `call_sessions`, `call_reports`, `train_prompts`, `ai_prompts`, `problem_reports`, Apollo integration tables, `latency_stats`. **`db/migrations/` is the source of truth** — check there before assuming a column or table exists.
-
-### Auth Tables (Better Auth)
-
-`auth_user`, `auth_session`, `auth_account`, `auth_verification` — all `uuid` ids, names set via
-`modelName` overrides in `gateway/src/lib/auth.ts` (plain `user` beside the app's `users` table
-would be a permanent foot-gun). Passwords are bcrypt hashes in
-`auth_account.password` where `providerId = 'credential'`; `public.users.id` references
-`auth_user.id` with `ON DELETE CASCADE`, so deleting an identity removes the app row too.
-
-### Tenant Isolation — no RLS
-
-**There is no row-level security.** The database is not exposed to clients; the gateway is the
-only thing that connects to it, over localhost, with one role. Isolation is therefore entirely
-the gateway's job:
-
-- **Every query must include its own `tenant_id` predicate.** A missing `.where('tenant_id', '=', …)`
-  is a cross-tenant data leak, not a slow query. Review new queries with that in mind.
-- `requireTenantConsistency()` asserts the session's tenant matches the resolved tenant on AI routes.
-- Superadmin routes are the deliberate exception and are gated by `requireRole('superadmin')`.
+- **Every query needs its own `tenant_id` predicate.** A missing `.where('tenant_id', '=', …)` is a
+  cross-tenant leak, not a slow query.
+- `requireTenantConsistency()` asserts session tenant == resolved tenant on AI routes.
+- Superadmin routes are the deliberate exception, gated by `requireRole('superadmin')`.
 
 ## Multi-Tenancy Model
 
@@ -287,12 +185,18 @@ restart, ~15 s. Every tenant gets identical text.
   declares `vars` (everything the call site supplies — an allowed superset) and `requiredVars`
   (what a prompt must still reference). The split is deliberate: prompts and code ship
   independently, so an exact match would deadlock every change in one repo or the other.
-- **Three enforcement points, all from that one table**: `interpolate(template, vars, promptKey)`
+- **Four enforcement points, all from that one table**: `interpolate(template, vars, promptKey)`
   throws outside production if a call site drifts from the contract; `scripts/export-prompt-contract.ts`
-  serialises it for the prompts repo's CI gate; and `loadPrompts()` re-validates every artifact
-  against the *compiled* contract before swapping it in — **a rejected artifact leaves the previous
-  prompts serving**, which is what makes independent deploys safe. Covered by
-  `test/global-prompts.test.ts`.
+  serialises it for the prompts repo's CI gate; the deploy script pre-flights `promptContractHash`
+  (below); and `loadPrompts()` re-validates every artifact against the *compiled* contract before
+  swapping it in — **a rejected artifact leaves the previous prompts serving**, which is what makes
+  independent deploys safe. Covered by `test/global-prompts.test.ts`.
+- **`promptContractHash()`** fingerprints the compiled contract (sha256, keys sorted, so it tracks
+  content not declaration order). It is exposed on `/health` and written into `contract.json`, from
+  where the prompts repo carries it into the artifact. The deploy compares the two **before** the
+  symlink swap and refuses on mismatch, so an artifact validated against a contract this environment
+  doesn't run fails up front instead of being rejected after the swap. It only blocks when *both*
+  sides report a hash — otherwise whichever repo ships a contract change second could not deploy.
 - **`chat_matrix_*` / `chat_personality_*` must contain no placeholders.** They are substituted as
   *values* into `chat_system`, and `String.replace` does not rescan inserted text, so a `{{x}}` in
   one of them reaches the model literally. The contract marks them `rule: 'noPlaceholders'`.
@@ -351,75 +255,27 @@ Both are guarded by role check in the router.
 
 ## Environment Variables
 
-### Gateway (.env)
-```
-DATABASE_URL=                # self-hosted Postgres; localhost only
-BETTER_AUTH_SECRET=          # >=32 chars; changing it signs everyone out
-BETTER_AUTH_URL=             # the gateway's own public origin (it mints the email links)
-AUTH_COOKIE_DOMAIN=          # optional; shared parent domain in deployed envs
-AUTH_COOKIE_PREFIX=nb        # MUST differ per environment (prod nb / staging nb-staging)
-RESEND_API_KEY=              # optional; unset = invite/reset links are logged, not sent
-EMAIL_FROM="Neurobound <noreply@neurobound.tech>"
-UPLOADS_DIR=                 # problem-report screenshots on local disk
-PROMPTS_DIR=                 # optional; deployed prompts.json dir (prod /srv/prompts/current).
-                             # Unset = the prompts compiled into the build. Reload with SIGHUP.
-ENCRYPTION_KEY=              # 64-char hex string (32 bytes) — validated at startup; wrong length = hard crash
-AI_OPENAI_API_KEY=           # optional in config; unset in prod (keys managed platform-side: per-tenant key or shared platform key)
-AI_TEXT_PROVIDER=openai-compatible
-AI_RESEARCH_PROVIDER=openai
-AI_TRANSCRIPTION_PROVIDER=openai
-AI_TTS_PROVIDER=openai       # openai | cartesia
-AI_REALTIME_PROVIDER=openai
-AI_OPENAI_COMPATIBLE_BASE_URL=https://api.openai.com/v1
-AI_OPENAI_COMPATIBLE_API_KEY=
-AI_DEFAULT_TEXT_MODEL=gpt-5.6-luna        # generate/sequences/campaign-chat; unset in prod = this default
-AI_TRAIN_MODEL=gpt-5.6-luna               # Train chat; unset in prod = this default
-AI_COACH_MODEL=gpt-5.6-luna               # coach reports; unset in prod = this default
-AI_RESEARCH_MODEL=gpt-5.6-terra           # research; unset in prod = this default
-AI_TRANSCRIPTION_MODEL=gpt-4o-mini-transcribe
-AI_TTS_MODEL=gpt-4o-mini-tts-2025-12-15    # pinned snapshot; marin/cedar live here
-AI_TTS_VOICE_FEMALE=marin                   # Standard (OpenAI) female voice + fallback
-AI_TTS_VOICE_MALE=cedar                     # Standard (OpenAI) male voice + fallback
-AI_TTS_FALLBACK_PROVIDER=openai             # re-synthesize on this provider if the primary TTS fails
-# Cartesia Sonic TTS — only read when AI_TTS_PROVIDER=cartesia
-AI_CARTESIA_API_KEY=                        # platform key; per-tenant creds via admin Keys UI
-AI_CARTESIA_BASE_URL=https://api.cartesia.ai
-AI_CARTESIA_TTS_MODEL=sonic-3.5
-AI_CARTESIA_VERSION=2026-03-01
-# persona→voiceId map (UUIDs chosen in audition, set in deployed env): _<GENDER>_<LANG> → _<GENDER> → AI_CARTESIA_VOICE_ID
-AI_CARTESIA_VOICE_ID=                       # global default library voice UUID
-AI_CARTESIA_VOICE_ID_FEMALE=               # + _FEMALE_EN/_DE/_RU/_UK
-AI_CARTESIA_VOICE_ID_MALE=                 # + _MALE_EN/_DE/_RU/_UK
-AI_CARTESIA_UNSUPPORTED_PERSONAS=female:ru,female:uk  # <gender>:<lang> pairs with no HD voice → Standard engine by design
-AI_CARTESIA_SAMPLE_RATE=24000              # match OpenAI mp3 (24 kHz)
-AI_CARTESIA_BIT_RATE=128000
-AI_CARTESIA_LANGUAGE=en                     # default when a request omits language (per-call de/ru/uk now wired)
-# Streaming TTS (Phase C) — raw PCM over /ai/tts/stream; per-tenant opt-in via settings.features.streamingTts
-AI_TTS_STREAMING_ENABLED=true              # "false" = kill switch; the route replies whole-clip MP3
-AI_CARTESIA_WS_URL=                        # default: AI_CARTESIA_BASE_URL https→wss + /tts/websocket
-AI_CARTESIA_WS_TTFB_TIMEOUT_MS=5000        # no first audio frame in time → Standard-engine fallback
-AI_CARTESIA_WS_IDLE_CLOSE_MS=60000         # close the socket after this long with no active contexts
-AI_CARTESIA_MAX_BUFFER_DELAY_MS=           # optional; inert while contexts are sent whole (continue:false)
-# HD-channel admission control + idle lifecycle (Phase E) — active whenever AI_TTS_PROVIDER=cartesia
-AI_HD_AUDIO_DEFAULT_CONCURRENCY=15         # per-tenant override: settings.hdAudio.concurrency; 0 = all Standard
-AI_HD_CHANNEL_TTL_MS=90000                 # channel counted free after this long with no heartbeat (3 missed beats)
-AI_IDLE_NUDGE_MS=45000                     # rep silent this long → the prospect checks in
-AI_IDLE_HANGUP_MS=90000                    # rep silent this long → the prospect signs off; == channel TTL by design
-AI_REALTIME_MODEL=gpt-realtime-2.1-mini
-AI_REALTIME_VOICE=marin
-AI_REALTIME_SECRET_TTL_SECONDS=300
-PORT=3001
-NODE_ENV=development
-CORS_ORIGIN=http://localhost:5173
-FRONTEND_URL=http://localhost:5173   # required — used for invite-email redirect links
-```
+`gateway/.env.example` and the Zod schema in `gateway/src/config.ts` are the authoritative lists —
+both carry inline comments. Don't duplicate them here; they drift. Frontend needs only
+`VITE_GATEWAY_URL`.
 
-> **Note**: There is no `JWT_SECRET` and no bearer token anywhere. Sessions are httpOnly cookies signed with `BETTER_AUTH_SECRET`.
+The ones that bite:
 
-### Frontend (.env)
-```
-VITE_GATEWAY_URL=http://localhost:3001
-```
+- `AUTH_COOKIE_PREFIX` — **must differ per environment** (`nb` / `nb-staging`). Both are scoped to
+  `.neurobound.tech`, so sharing a prefix means a staging login overwrites the prod session.
+- `ENCRYPTION_KEY` — 64-char hex. Wrong length is a hard crash at startup, by design.
+- `BETTER_AUTH_SECRET` — changing it signs everyone out. `BETTER_AUTH_URL` is the *gateway's* own
+  origin (it mints the email links), not `FRONTEND_URL`.
+- `PROMPTS_DIR` — deployed prompt artifact. Unset = the prompts compiled into the build.
+- `RESEND_API_KEY` — unset means invite/reset links are logged, not sent. Fine locally.
+- `AI_OPENAI_API_KEY` and friends — **unset in prod on purpose**; tenants bring their own keys. A
+  "No API key for provider" error for a keyless tenant is expected behaviour, not a bug.
+- Cartesia TTS vars are read only when `AI_TTS_PROVIDER=cartesia`. Voice resolution order is
+  `AI_CARTESIA_VOICE_ID_<GENDER>_<LANG>` → `_<GENDER>` → `AI_CARTESIA_VOICE_ID`; see
+  `services/ai/tts-voices.ts` and the config comments.
+
+There is no `JWT_SECRET` and no bearer token anywhere — sessions are httpOnly cookies signed with
+`BETTER_AUTH_SECRET`.
 
 ## Development Workflow
 
