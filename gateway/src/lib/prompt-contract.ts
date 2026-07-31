@@ -156,12 +156,17 @@ export const PROMPT_CONTRACT = {
   // routes/ai/research.ts:324
   research_user_template: { kind: 'ai', vars: ['context', 'today'], requiredVars: ['context'] },
 
-  // Dead keys. routes/ai/sequences.ts builds its system prompt in code (buildSystemPrompt(tenant),
-  // line 206) and never calls getAiPrompts(), so nothing reads these. In prod they are byte-identical
-  // copies of generate_system and generate_framework_d. Migrated as-is to preserve current
-  // behaviour; drop them from AI_PROMPT_KEYS when the admin UI can lose the two entries.
-  sequences_system: { ...PLAIN_AI, deprecated: true },
-  sequences_user_template: { ...PLAIN_AI, deprecated: true },
+  // routes/ai/sequences.ts. No longer dead: the route stopped building its prompts in TypeScript
+  // and reads these two at request time, so their text finally governs runtime. `context` carries
+  // the whole resolved evidence block (prospect, signal, capability, proof) and `sequenceLength`
+  // the number of touches the evidence can carry — a prompt that hard-codes five fights the
+  // route's own expected-count check once `variableSequences` is on.
+  //
+  // `context` is not in requiredVars yet: the app ships the var first and the prompt PR follows
+  // (see the header). Promote it once the released artifact references {{context}} — a sequence
+  // prompt without it silently gets no evidence at all, which is exactly what requiredVars is for.
+  sequences_system: { kind: 'ai', vars: ['tenantContext'], requiredVars: [] },
+  sequences_user_template: { kind: 'ai', vars: ['context', 'sequenceLength'], requiredVars: [] },
 
   // routes/ai/coach.ts:139
   coach_user_template: {
