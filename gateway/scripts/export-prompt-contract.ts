@@ -17,8 +17,9 @@ import {
   MAX_AI_PROMPT,
   MAX_TRAIN_PROMPT,
 } from '../src/lib/prompt-validation.js';
-import { AI_PROMPT_CATEGORIES, AI_PROMPT_KEYS } from '../src/services/ai-prompts.service.js';
-import { PROMPT_KEYS } from '../src/services/train-prompts.service.js';
+// Imported from the leaf key module, not the services: those pull in global-prompts -> logger ->
+// config, whose env validation exits the process. This script must run in CI with no .env at all.
+import { AI_PROMPT_CATEGORIES, AI_PROMPT_KEYS, PROMPT_KEYS } from '../src/lib/prompt-keys.js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
 const DEFAULT_OUT = resolve(REPO_ROOT, '..', 'sdr_rp_prompts', 'contract', 'contract.json');
