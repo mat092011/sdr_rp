@@ -107,7 +107,7 @@ export async function realtimeRoutes(fastify: FastifyInstance) {
       throw createAppError('REALTIME_UNAVAILABLE', 'Realtime is unavailable for this tenant.', 409);
     }
 
-    const prompts = await getTrainPrompts(tenant.id);
+    const prompts = getTrainPrompts();
     const instructions = buildRealtimeInstructions(body, prompts);
     // Deploys ship code before migrations run; until the realtime_coach_hint row exists
     // the key is undefined and hints must degrade to disabled instead of a 500.
@@ -117,7 +117,7 @@ export async function realtimeRoutes(fastify: FastifyInstance) {
           instructions: interpolate(prompts.realtime_coach_hint, {
             hintLanguage: hintLanguageName(body.uiLanguage),
             callType: body.callType.replace(/_/g, ' '),
-          }),
+          }, 'realtime_coach_hint'),
           minIntervalMs: 20000,
         }
       : { enabled: false as const };

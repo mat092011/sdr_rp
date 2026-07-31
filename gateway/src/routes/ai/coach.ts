@@ -96,7 +96,7 @@ export function buildCoachSystemPrompt(coachSystem: string | undefined, input: C
     finalWarmth: String(input.finalWarmth),
     difficulty: DIFFICULTY_LABELS[input.difficulty ?? 2] ?? 'realistic',
     context: buildCoachContext(input.campaignContext),
-  });
+  }, 'coach_system');
 }
 
 export async function coachRoutes(fastify: FastifyInstance) {
@@ -123,10 +123,8 @@ export async function coachRoutes(fastify: FastifyInstance) {
       .map((t) => `${t.role === 'rep' ? 'REP' : 'PROSPECT'}: ${t.content}`)
       .join('\n');
 
-    const [trainPrompts, aiPrompts] = await Promise.all([
-      getTrainPrompts(tenant.id),
-      getAiPrompts(),
-    ]);
+    const trainPrompts = getTrainPrompts();
+    const aiPrompts = getAiPrompts();
     const systemPrompt = buildCoachSystemPrompt(trainPrompts.coach_system, body);
 
     const pillarsText =
@@ -143,7 +141,7 @@ export async function coachRoutes(fastify: FastifyInstance) {
       finalWarmth: String(body.finalWarmth),
       turnCount: String(body.transcript.length),
       pillarsSchema,
-    });
+    }, 'coach_user_template');
 
     const t0 = Date.now();
     const aiResponse = await aiApi.generateText(tenant.id, [

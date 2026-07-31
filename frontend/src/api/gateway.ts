@@ -778,49 +778,18 @@ export const trainSessionApi = {
     }),
 };
 
-// --- Train prompt endpoints ---
-export const trainPromptsApi = {
-  getOverrides: (tenantId: string) =>
-    gatewayFetch<{ promptKey: string; promptText: string; updatedAt: string }[]>(
-      `/tenants/${tenantId}/train-prompts`,
-    ),
-
-  setOverride: (tenantId: string, key: string, promptText: string) =>
-    gatewayFetch<{ success: boolean }>(`/tenants/${tenantId}/train-prompts/${key}`, {
-      method: 'PUT',
-      body: JSON.stringify({ promptText }),
-    }),
-
-  deleteOverride: (tenantId: string, key: string) =>
-    gatewayFetch<void>(`/tenants/${tenantId}/train-prompts/${key}`, { method: 'DELETE' }),
-
-  getGlobalDefaults: () =>
-    gatewayFetch<{ promptKey: string; promptText: string; updatedAt: string }[]>(
-      '/admin/train-prompts',
-    ),
-
-  setGlobalDefault: (key: string, promptText: string) =>
-    gatewayFetch<{ success: boolean }>(`/admin/train-prompts/${key}`, {
-      method: 'PUT',
-      body: JSON.stringify({ promptText }),
-    }),
-
-  getTenantDefaults: (tenantId: string) =>
-    gatewayFetch<{ promptKey: string; promptText: string; updatedAt: string }[]>(
-      `/tenants/${tenantId}/train-prompt-defaults`,
-    ),
-
-  setTenantDefault: (tenantId: string, key: string, promptText: string) =>
-    gatewayFetch<{ success: boolean }>(`/tenants/${tenantId}/train-prompt-defaults/${key}`, {
-      method: 'PUT',
-      body: JSON.stringify({ promptText }),
-    }),
-
-  deleteTenantDefault: (tenantId: string, key: string) =>
-    gatewayFetch<void>(`/tenants/${tenantId}/train-prompt-defaults/${key}`, { method: 'DELETE' }),
+// --- Prompt endpoints (read-only; prompts live in the sdr_rp_prompts repo) ---
+export type PromptRow = {
+  promptKey: string;
+  promptText: string;
+  updatedAt: string;
 };
 
-// --- AI prompt endpoints (global, super-admin managed) ---
+export const trainPromptsApi = {
+  getGlobalDefaults: () =>
+    gatewayFetch<{ promptsVersion: string; prompts: PromptRow[] }>('/admin/train-prompts'),
+};
+
 export type AiPromptRow = {
   promptKey: string;
   promptText: string;
@@ -830,13 +799,7 @@ export type AiPromptRow = {
 };
 
 export const aiPromptsApi = {
-  list: () => gatewayFetch<AiPromptRow[]>('/admin/ai-prompts'),
-
-  update: (key: string, promptText: string) =>
-    gatewayFetch<{ success: boolean }>(`/admin/ai-prompts/${key}`, {
-      method: 'PUT',
-      body: JSON.stringify({ promptText }),
-    }),
+  list: () => gatewayFetch<{ promptsVersion: string; prompts: AiPromptRow[] }>('/admin/ai-prompts'),
 };
 
 // --- Campaign endpoints ---

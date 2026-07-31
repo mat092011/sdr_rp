@@ -42,7 +42,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const campaign = body.campaignId ? await getCampaign(body.campaignId, tenant.id, user.id) : null;
     const campaignCtx = campaign?.context;
 
-    const prompts = await getAiPrompts();
+    const prompts = getAiPrompts();
     const frameworkKey = `generate_framework_${body.framework.toLowerCase()}`;
     const frameworkInstruction = prompts[frameworkKey] ?? '';
 
@@ -75,7 +75,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       // {{tenantContext}} resolves (it previously rendered empty because the var
       // was never provided). tenant.about is already part of {{context}} above.
       tenantContext: tenant.about ?? '',
-    }) + langInstruction;
+    }, 'generate_user_template') + langInstruction;
 
     const t0 = Date.now();
     const aiResponse = await aiApi.generateText(tenant.id, [

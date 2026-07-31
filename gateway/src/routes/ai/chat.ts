@@ -58,7 +58,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    const prompts = await getTrainPrompts(tenant.id);
+    const prompts = getTrainPrompts();
     const messages = buildChatPromptParts(body, prompts);
 
     const provider = aiApi.providerFor('text');
@@ -125,7 +125,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     const body = schema.parse(request.body);
     const { tenant, user } = request;
 
-    const prompts = await getTrainPrompts(tenant.id);
+    const prompts = getTrainPrompts();
     const messages = buildChatPromptParts(body, prompts);
 
     const sseStream = new PassThrough();

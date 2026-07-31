@@ -316,12 +316,18 @@ export async function researchRoutes(fastify: FastifyInstance) {
       campaignCtx ? '\nFocus signals that are most relevant to selling this specific product to this type of buyer.' : '',
     ].filter(Boolean).join('\n');
 
-    const prompts = await getAiPrompts();
+    const prompts = getAiPrompts();
     const today = new Date().toISOString().slice(0, 10);
-    const systemPrompt = interpolate(prompts.research_system ?? '', { today });
+    // tenantContext mirrors the same fix already applied to generate_user_template: the DB prompt
+    // has always used {{tenantContext}}, but the var was never supplied, so the sentence "The
+    // company doing the research is {{tenantContext}}." rendered as a dangling "is ." on every call.
+    const systemPrompt = interpolate(prompts.research_system ?? '', {
+      today,
+      tenantContext: tenant.about ?? '',
+    }, 'research_system');
     const languageName = languageDisplay.of(body.language) ?? 'English';
     const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys, source URLs, and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs) in English.`;
-    const baseUserPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines, today }) + languageInstruction;
+    const baseUserPrompt = interpolate(prompts.research_user_template ?? '', { context: contextLines, today }, 'research_user_template') + languageInstruction;
 
     // One paid web search. On bad/truncated JSON, repair cheaply with CHAT_MODEL
     // (no second web search) — reformat only, never add facts.

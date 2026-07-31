@@ -12,9 +12,8 @@ import { Spinner, ConfirmDialog } from '../../components/ui';
 import { formatDate } from '../../lib/format';
 import { InviteModal } from './components/InviteModal';
 import { RoleBadge } from './components/RoleBadge';
-import { TrainPromptsTab } from './components/TrainPromptsTab';
 
-type Tab = 'users' | 'organisation' | 'ai-settings' | 'train-prompts';
+type Tab = 'users' | 'organisation' | 'ai-settings';
 
 export function TenantAdminPage() {
   const { t } = useTranslation('admin');
@@ -121,20 +120,11 @@ export function TenantAdminPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  // Train Prompts is hidden by default. A super-admin can open it per-tenant via
-  // the Super Admin panel (settings.features.trainPrompts); super-admins always
-  // retain access regardless of the flag.
-  const canTrainPrompts = hasRole(role, ROLES.OWNER)
-    && (role === ROLES.SUPERADMIN || tenant?.settings.features?.trainPrompts === true);
-
   const tabs: { id: Tab; label: string }[] = [
     { id: 'users', label: t('tenantAdmin.tabs.users') },
     { id: 'organisation', label: t('tenantAdmin.tabs.organisation') },
     ...(hasRole(role, ROLES.OWNER) ? [
       { id: 'ai-settings' as Tab, label: t('tenantAdmin.tabs.aiSettings') },
-    ] : []),
-    ...(canTrainPrompts ? [
-      { id: 'train-prompts' as Tab, label: t('tenantAdmin.tabs.trainPrompts') },
     ] : []),
   ];
 
@@ -356,10 +346,6 @@ export function TenantAdminPage() {
             {saveKeysMutation.isPending ? t('tenantAdmin.aiSettings.saving') : t('tenantAdmin.aiSettings.save')}
           </button>
         </div>
-      )}
-
-      {activeTab === 'train-prompts' && tenantId && (
-        <TrainPromptsTab tenantId={tenantId} />
       )}
 
       {showInviteModal && tenantId && (

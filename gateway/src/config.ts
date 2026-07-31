@@ -3,6 +3,10 @@ import { z } from 'zod';
 const configSchema = z.object({
   DATABASE_URL: z.string().url(),
   UPLOADS_DIR: z.string().default('/home/deploy/sdr-uploads'),
+  // Directory holding the deployed prompts.json, swapped by the prompt-deploy pipeline and
+  // reloaded on SIGHUP. Unset (local dev, CI, tests) falls back to the prompts compiled into the
+  // build, so the gateway never depends on the directory existing.
+  PROMPTS_DIR: z.string().optional(),
   // Better Auth. BETTER_AUTH_URL is the gateway's own public origin (it mints the
   // links that land in emails), which is not the same host as FRONTEND_URL.
   BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET must be at least 32 chars'),
