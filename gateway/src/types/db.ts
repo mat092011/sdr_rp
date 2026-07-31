@@ -106,14 +106,6 @@ export interface UsageDailyTable {
   active_users: Generated<number>;
 }
 
-export interface TrainPromptTable {
-  id: Generated<string>;
-  tenant_id: NullableColumn<string>;
-  prompt_key: string;
-  prompt_text: string;
-  updated_at: GeneratedTimestamp;
-}
-
 export interface CampaignTable {
   id: Generated<string>;
   tenant_id: string;
@@ -130,23 +122,6 @@ export interface CampaignTable {
   outcome: NullableColumn<CampaignOutcome>;
   close_comment: NullableColumn<string>;
   closed_at: NullableTimestamp;
-}
-
-export interface TenantPromptDefaultTable {
-  id: Generated<string>;
-  tenant_id: string;
-  prompt_key: string;
-  prompt_text: string;
-  updated_at: GeneratedTimestamp;
-}
-
-export interface AiPromptTable {
-  id: Generated<string>;
-  category: string;
-  prompt_key: string;
-  prompt_text: string;
-  description: NullableColumn<string>;
-  updated_at: GeneratedTimestamp;
 }
 
 export interface ResearchRunTable {
@@ -322,7 +297,6 @@ export interface DB {
   auth_session: AuthSessionTable;
   auth_user: AuthUserTable;
   auth_verification: AuthVerificationTable;
-  ai_prompts: AiPromptTable;
   call_reports: CallReportTable;
   call_sessions: CallSessionTable;
   campaign_emails: CampaignEmailTable;
@@ -333,9 +307,7 @@ export interface DB {
   research_runs: ResearchRunTable;
   tenant_ai_keys: TenantAiKeyTable;
   tenant_ai_provider_credentials: TenantAiProviderCredentialTable;
-  tenant_prompt_defaults: TenantPromptDefaultTable;
   tenants: TenantTable;
-  train_prompts: TrainPromptTable;
   usage_daily: UsageDailyTable;
   usage_events: UsageEventTable;
   users: UserTable;
