@@ -12,6 +12,7 @@ import { formatDate } from '../../lib/format';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
 import { Section, Spinner } from '../../components/ui';
 import { Field } from './components/Field';
+import { BuyerSegments } from './components/BuyerSegments';
 import { CapabilityRegistry } from './components/CapabilityRegistry';
 import { ProofLibrary } from './components/ProofLibrary';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
@@ -396,6 +397,7 @@ export function ProfilePage() {
               narrative is source material, these are the claims the product is
               allowed to make. */}
           <CapabilityRegistry canEdit={canEditOrg} />
+          <BuyerSegments canEdit={canEditOrg} />
 
           {/* Proof sits after capabilities because it is scoped to them: a proof
               unit with no capability attached is never used. */}

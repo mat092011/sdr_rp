@@ -142,9 +142,6 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       proofFallback: 'Social proof: none — do not invent proof.',
     });
 
-    // tenant.about is the fallback only. Once reviewed capabilities exist they
-    // are the product's account of itself, and the marketing narrative stops
-    // reaching buyer-facing copy (its phrases were converging across personas).
     // Reinforce the language directive at the system-prompt level too: the
     // sequence system prompt is dense with English rules/examples, so the
     // greeting and sign-off otherwise stay in English even when the body is
@@ -154,9 +151,12 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       interpolate(
         prompts.sequences_system ?? '',
         {
+          // tenant.about is deliberately gone. As the only product description
+          // in context it became the capability the model pitched; see
+          // generation-evidence.service.
           tenantContext: capabilityLines.length
             ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
-            : tenant.about ?? 'COMPANY CONTEXT: Not yet configured by admin.',
+            : 'COMPANY CONTEXT: no reviewed capability applies to this recipient. Claim no product capability beyond what the request below supplies.',
         },
         'sequences_system',
       ) + langInstruction;

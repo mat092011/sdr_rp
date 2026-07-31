@@ -85,12 +85,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       });
       return reply.send({ admission, content: null, framework: body.framework, model: null });
     }
-
-    // tenant.about is passed as the sender-context fallback; buildContextLines
-    // drops it once a reviewed capability is available (see the note there).
-    const contextLines = buildContextLines(body, evidence, campaignCtx, {
-      aboutSender: tenant.about ?? undefined,
-    });
+    const contextLines = buildContextLines(body, evidence, campaignCtx);
 
     // Inject the language directive into BOTH the system prompt (highest
     // priority, overrides the English examples/rules) and the tail of the user
@@ -101,10 +96,12 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
       context: contextLines,
       frameworkInstruction,
-      // Also expose tenant.about under its own placeholder so a DB prompt using
-      // {{tenantContext}} resolves (it previously rendered empty because the var
-      // was never provided). tenant.about is already part of {{context}} above.
-      tenantContext: tenant.about ?? '',
+      // Never tenant.about. The contract still declares this var, so the prompt
+      // keeps resolving, but what it resolves to is a boundary rather than a
+      // marketing narrative the model can mine for a capability to pitch.
+      tenantContext: evidence.capabilityLines.length
+        ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
+        : 'COMPANY CONTEXT: no reviewed capability applies to this recipient. Claim no product capability beyond what the request below supplies.',
     }, 'generate_user_template') + langInstruction;
 
     // Ask for alternatives in ONE call rather than N. The assembled context

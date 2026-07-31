@@ -127,5 +127,55 @@
       "prohibited": "Never restate this as",
       "capabilities": "Supports"
     }
+  },
+  "buyerSegments": {
+    "title": "Buyer segments",
+    "description": "Who you sell to, and what goes wrong in their week. Generated copy uses this to describe the buyer’s job instead of guessing at it. Only approved segments are used.",
+    "noneReviewed": "No approved segments yet — generated copy has nothing to say about the buyer’s work.",
+    "reviewedCount": "{{count}} of {{total}} approved and in use",
+    "add": "Add segment",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "approve": "Approve",
+    "unapprove": "Return to draft",
+    "delete": "Delete",
+    "momentHint": "Write a scene, not a category. \"Ramp is slow\" earns nothing; \"the Thursday pipeline review where a new rep has no next step on three deals\" is what a buyer recognises.",
+    "provenanceHint": "Decides how copy may use this. Only observed segments are stated as fact; the rest are raised as questions the buyer can say no to.",
+    "status": {
+      "draft": "Draft",
+      "reviewed": "Approved",
+      "archived": "Archived"
+    },
+    "seniority": {
+      "ic": "Individual contributor",
+      "manager": "Manager",
+      "director": "Director / Head",
+      "vp": "VP",
+      "c_level": "C-level"
+    },
+    "experience": {
+      "any": "Any tenure",
+      "new_in_seat": "New in seat",
+      "established": "Established",
+      "tenured": "Long tenured"
+    },
+    "provenance": {
+      "observed": "Observed with real customers",
+      "operator_experience": "From our own experience in the role",
+      "hypothesis": "Hypothesis — not yet checked"
+    },
+    "fields": {
+      "name": "Segment name, e.g. VP Sales scaling a team",
+      "function": "Function (sales, marketing, revops…)",
+      "moment": "The moment it goes wrong — a scene from their week",
+      "consequence": "What it costs them if it continues",
+      "ownedMetric": "What this role is measured on",
+      "currentWorkaround": "How they cope today (spreadsheet, manager, competitor…)",
+      "urgentWhen": "When this rises to the top of their list",
+      "theirWords": "Their words for it, comma separated",
+      "neverCallIt": "Never call it, comma separated",
+      "notAFitWhen": "Not a fit when… comma separated"
+    }
   }
 }

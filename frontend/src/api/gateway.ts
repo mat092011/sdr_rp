@@ -25,6 +25,7 @@ import type {
   CampaignQuestion,
   SequenceEmail,
   AdmissionDecision,
+  BuyerSegment,
   EvidenceNotice,
   PreflightResult,
   CampaignReadiness,
@@ -133,6 +134,26 @@ export const userApi = {
 };
 
 // --- Capability registry / proof library ---
+export const buyerSegmentApi = {
+  list: () => gatewayFetch<BuyerSegment[]>('/buyer-segments'),
+
+  create: (data: Partial<BuyerSegment>) =>
+    gatewayFetch<BuyerSegment>('/buyer-segments', { method: 'POST', body: JSON.stringify(data) }),
+
+  update: (id: string, data: Partial<BuyerSegment>) =>
+    gatewayFetch<BuyerSegment>(`/buyer-segments/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
+  // Separate from update() for the same reason capabilities are: editing revokes
+  // review, so approving is its own deliberate action.
+  setStatus: (id: string, status: RegistryStatus) =>
+    gatewayFetch<BuyerSegment>(`/buyer-segments/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
+
+  remove: (id: string) => gatewayFetch<void>(`/buyer-segments/${id}`, { method: 'DELETE' }),
+};
+
 export const capabilityApi = {
   list: () => gatewayFetch<Capability[]>('/capabilities'),
 

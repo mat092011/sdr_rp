@@ -198,6 +198,32 @@ export type RemediationType =
  * Advisory notes about the evidence a generation rested on. Never blocking: the
  * copy is returned regardless, and these tell the seller what to check.
  */
+/**
+ * A reviewed description of a buyer: who they are and what goes wrong in their
+ * week. `provenance` governs how strongly copy may state it — see
+ * gateway/src/services/buyer-segment.service.ts.
+ */
+export interface BuyerSegment {
+  id: string;
+  name: string;
+  buyerFunction: string;
+  seniority: 'ic' | 'manager' | 'director' | 'vp' | 'c_level';
+  experience: 'new_in_seat' | 'established' | 'tenured' | 'any';
+  moment: string | null;
+  consequence: string | null;
+  ownedMetric: string | null;
+  currentWorkaround: string | null;
+  theirWords: string[];
+  neverCallIt: string[];
+  urgentWhen: string | null;
+  notAFitWhen: string[];
+  triggerSignalTypes: string[];
+  capabilityIds: string[];
+  provenance: 'observed' | 'operator_experience' | 'hypothesis';
+  evidenceNote: string | null;
+  status: RegistryStatus;
+}
+
 export type EvidenceNotice =
   | 'capability_unmatched'
   | 'capability_adjacent'

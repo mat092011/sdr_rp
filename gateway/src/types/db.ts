@@ -337,6 +337,32 @@ export interface TenantCapabilityTable {
   updated_at: GeneratedTimestamp;
 }
 
+export interface BuyerSegmentTable {
+  id: Generated<string>;
+  tenant_id: string;
+  name: string;
+  buyer_function: string;
+  seniority: string;
+  experience: Generated<string>;
+  moment: NullableColumn<string>;
+  consequence: NullableColumn<string>;
+  owned_metric: NullableColumn<string>;
+  current_workaround: NullableColumn<string>;
+  their_words: GeneratedTextArray;
+  never_call_it: GeneratedTextArray;
+  urgent_when: NullableColumn<string>;
+  not_a_fit_when: GeneratedTextArray;
+  trigger_signal_types: GeneratedTextArray;
+  capability_ids: GeneratedTextArray;
+  provenance: Generated<string>;
+  evidence_note: NullableColumn<string>;
+  status: Generated<RegistryStatus>;
+  reviewed_by: NullableColumn<string>;
+  reviewed_at: NullableTimestamp;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
 export interface ProofUnitTable {
   id: Generated<string>;
   tenant_id: string;
@@ -413,6 +439,7 @@ export interface DB {
   campaign_emails: CampaignEmailTable;
   campaign_leads: CampaignLeadTable;
   campaign_research: CampaignResearchTable;
+  buyer_segments: BuyerSegmentTable;
   campaigns: CampaignTable;
   generation_feedback: GenerationFeedbackTable;
   message_briefs: MessageBriefTable;

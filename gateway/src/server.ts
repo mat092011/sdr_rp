@@ -31,6 +31,7 @@ import { reportsRoutes } from './routes/reports/index.js';
 import { trainPromptRoutes } from './routes/train-prompts/index.js';
 import { aiPromptRoutes } from './routes/ai-prompts/index.js';
 import { campaignRoutes } from './routes/campaigns/index.js';
+import { buyerSegmentRoutes } from './routes/buyer-segments/index.js';
 import { capabilityRoutes } from './routes/capabilities/index.js';
 import { generationFeedbackRoutes } from './routes/ai/generation-feedback.js';
 import { generatePreflightRoutes } from './routes/ai/generate-preflight.js';
@@ -144,6 +145,7 @@ async function buildApp() {
   await fastify.register(aiPromptRoutes);
   await fastify.register(campaignRoutes);
   await fastify.register(capabilityRoutes);
+  await fastify.register(buyerSegmentRoutes);
   await fastify.register(generationFeedbackRoutes);
   await fastify.register(generatePreflightRoutes);
   await fastify.register(campaignChatRoutes);

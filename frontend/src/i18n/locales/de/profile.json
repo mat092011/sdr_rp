@@ -127,5 +127,55 @@
       "prohibited": "Niemals umformulieren als",
       "capabilities": "Unterstützt"
     }
+  },
+  "buyerSegments": {
+    "title": "Käufersegmente",
+    "description": "An wen Sie verkaufen und was in deren Arbeitswoche schiefgeht. Generierte Texte beschreiben die Aufgabe des Käufers damit, statt sie zu erraten. Es werden nur freigegebene Segmente verwendet.",
+    "noneReviewed": "Noch keine freigegebenen Segmente — generierte Texte können nichts über die Arbeit des Käufers sagen.",
+    "reviewedCount": "{{count}} von {{total}} freigegeben und in Verwendung",
+    "add": "Segment hinzufügen",
+    "save": "Speichern",
+    "saving": "Speichern…",
+    "cancel": "Abbrechen",
+    "approve": "Freigeben",
+    "unapprove": "Zurück zum Entwurf",
+    "delete": "Löschen",
+    "momentHint": "Beschreiben Sie eine Szene, keine Kategorie. \"Einarbeitung dauert lange\" bringt nichts; \"das Pipeline-Meeting am Donnerstag, in dem ein neuer Rep bei drei Deals keinen nächsten Schritt hat\" erkennt ein Käufer wieder.",
+    "provenanceHint": "Bestimmt, wie der Text dies verwenden darf. Nur beobachtete Segmente werden als Tatsache formuliert, alle anderen als Frage, die der Käufer verneinen kann.",
+    "status": {
+      "draft": "Entwurf",
+      "reviewed": "Freigegeben",
+      "archived": "Archiviert"
+    },
+    "seniority": {
+      "ic": "Sachbearbeitung",
+      "manager": "Manager",
+      "director": "Director / Leitung",
+      "vp": "VP",
+      "c_level": "C-Level"
+    },
+    "experience": {
+      "any": "Beliebige Dauer",
+      "new_in_seat": "Neu in der Rolle",
+      "established": "Etabliert",
+      "tenured": "Langjährig"
+    },
+    "provenance": {
+      "observed": "Bei echten Kunden beobachtet",
+      "operator_experience": "Aus eigener Erfahrung in der Rolle",
+      "hypothesis": "Hypothese — noch nicht geprüft"
+    },
+    "fields": {
+      "name": "Segmentname, z. B. VP Sales beim Teamaufbau",
+      "function": "Funktion (Sales, Marketing, RevOps…)",
+      "moment": "Der Moment, in dem es schiefgeht — eine Szene aus ihrer Woche",
+      "consequence": "Was es sie kostet, wenn es so bleibt",
+      "ownedMetric": "Woran diese Rolle gemessen wird",
+      "currentWorkaround": "Wie sie sich heute behelfen (Tabelle, Manager, Wettbewerber…)",
+      "urgentWhen": "Wann dies ganz oben auf der Liste landet",
+      "theirWords": "Ihre Worte dafür, kommagetrennt",
+      "neverCallIt": "Niemals so nennen, kommagetrennt",
+      "notAFitWhen": "Kein Fit, wenn… kommagetrennt"
+    }
   }
 }

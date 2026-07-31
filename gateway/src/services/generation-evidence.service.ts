@@ -17,6 +17,12 @@ import type { CampaignContext } from './campaign.service.js';
 import { resolveSignalContext, type ResolvedSignalContext } from './signal-context.service.js';
 import { evaluateAdmission, allowedSequenceLength, type AdmissionDecision } from './admission.service.js';
 import {
+  listBuyerSegments,
+  selectSegment,
+  segmentToLines,
+  type SegmentSelection,
+} from './buyer-segment.service.js';
+import {
   listCapabilities,
   listProofUnits,
   selectCapability,
@@ -69,6 +75,10 @@ export interface GenerationEvidence {
   proofLines: string[];
   /** How many touches the evidence can carry. */
   allowedSequenceLength: number;
+  /** Who the recipient is, and what their week looks like. */
+  segment: SegmentSelection;
+  /** Prompt lines describing the buyer; empty when no segment matched. */
+  segmentLines: string[];
   /** Advisory notices for the seller. Never a reason to withhold copy. */
   notices: EvidenceNotice[];
   /** Capability actually referenced, so the UI can name it. */
@@ -96,14 +106,30 @@ export async function resolveGenerationEvidence(
     userId,
   );
 
-  const [capabilities, proofUnits] = await Promise.all([
+  const [capabilities, proofUnits, segments] = await Promise.all([
     listCapabilities(tenant.id, { status: 'reviewed' }),
     listProofUnits(tenant.id, { status: 'reviewed' }),
+    listBuyerSegments(tenant.id, { status: 'reviewed' }),
   ]);
 
+  // Who we are writing to. Resolved from the recipient's title alone, which
+  // makes it the one evidence source present even when no signal was supplied.
+  const segment = selectSegment(
+    segments,
+    body.prospectTitle,
+    signalCtx.signal?.type ? [signalCtx.signal.type] : [],
+  );
+
+  // Workflows from the signal are the strongest key. Failing that, the matched
+  // segment names the capabilities that serve this buyer — that is the path that
+  // works with no signal at all, and it is what replaced falling back to the
+  // tenant's marketing narrative and letting the model pick from it.
+  const segmentWorkflows = segment.segment
+    ? capabilities.filter((c) => segment.segment?.capabilityIds.includes(c.id)).flatMap((c) => c.supportedWorkflows)
+    : [];
   const capability = selectCapability(
     capabilities,
-    signalCtx.signal?.candidateWorkflows ?? [],
+    signalCtx.signal?.candidateWorkflows?.length ? signalCtx.signal.candidateWorkflows : segmentWorkflows,
     body.prospectTitle,
   );
   const proof = selectProof(proofUnits, capability.capability?.id ?? null);
@@ -139,9 +165,14 @@ export async function resolveGenerationEvidence(
     else if (proof.fit === 'weak' || proof.fit === 'mismatched') notices.push('proof_omitted');
   }
 
+  const segmentLines =
+    segment.segment && segment.fit !== 'none' ? segmentToLines(segment.segment, segment.fit) : [];
+
   return {
     notices,
     capabilityName: capability.capability?.name ?? null,
+    segment,
+    segmentLines,
     signalCtx,
     capability,
     proof,
@@ -161,16 +192,20 @@ export async function resolveGenerationEvidence(
  * claim, then proof. Campaign fields come last as background — they were the
  * only product context before the registry existed and remain the fallback.
  *
- * `aboutSender` (the tenant's Profile blurb) follows the same rule the sequence
- * system prompt applies: it is the fallback account of the product, and a
- * reviewed capability supersedes it. Sending both would put the marketing
- * narrative back into buyer-facing copy, which is what the registry replaced.
+ * `tenants.about` is deliberately absent. It used to be injected whenever no
+ * capability matched, and because it was then the only product description in
+ * context, the model picked a capability out of the marketing narrative — six of
+ * seven hard failures in the 2026-08-01 run, plus the "blank AI canvas" and
+ * "senior-quality" phrasings the prompts ban precisely because they live there.
+ * A vacuum filled with positioning is worse than a vacuum: the buyer segment and
+ * the capability registry are the supported ways to say what the product does,
+ * and if neither has anything, the honest output is a narrower email.
  */
 export function buildContextLines(
   body: EvidenceRequest,
   evidence: GenerationEvidence,
   campaignCtx?: CampaignContext | null,
-  options: { signalFallback?: string; proofFallback?: string; aboutSender?: string } = {},
+  options: { signalFallback?: string; proofFallback?: string } = {},
 ): string {
   // With no signal at all, say so explicitly and forbid the substitute. Leaving
   // the section out entirely read to the model as "nothing to mention here", and
@@ -185,14 +220,17 @@ export function buildContextLines(
 
   const noProofAtAll = evidence.proofLines.length === 0 && !body.socialProof;
 
-  const aboutSender =
-    options.aboutSender && evidence.capabilityLines.length === 0
-      ? `About the sender's company (use to describe the product honestly): ${options.aboutSender}`
-      : '';
+  // No capability and no segment means there is nothing reviewed to say about
+  // the product or the buyer. Say that, rather than leaving the model to fill
+  // the gap — which is what it did when tenants.about was the fallback.
+  const nothingReviewed = evidence.capabilityLines.length === 0 && evidence.segmentLines.length === 0;
 
   return [
-    aboutSender,
     `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
+    // The buyer block sits with the signal, not with the product: it is part of
+    // what is known about them, and carries the same "what this does not
+    // establish" discipline.
+    ...evidence.segmentLines,
     ...signalLines,
     ...evidence.capabilityLines,
     ...evidence.proofLines,
@@ -207,6 +245,9 @@ export function buildContextLines(
     campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join('; ')}` : '',
     campaignCtx?.icp?.titles?.length ? `ICP titles: ${campaignCtx.icp.titles.join('; ')}` : '',
     campaignCtx?.commonObjections?.length ? `Known objections: ${campaignCtx.commonObjections.join('; ')}` : '',
+    nothingReviewed
+      ? 'No reviewed capability and no reviewed buyer segment applies to this recipient. Describe only what the supplied evidence supports, name no product capability you were not given, and keep the message short rather than filling it out.'
+      : '',
     campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
   ]
     .filter(Boolean)
