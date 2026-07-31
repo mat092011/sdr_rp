@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import { config } from '../src/config.js';
 import { CartesiaAdapter } from '../src/services/ai/adapters/cartesia.adapter.js';
+import type { CartesiaWsClient } from '../src/services/ai/adapters/cartesia-ws.js';
+import type { AiSpeechStreamEvent } from '../src/services/ai/contracts.js';
 import { cartesiaSpeechConfig } from '../src/services/ai/ai-api.service.js';
 
 // The adapter reads its default voice from config at call time; set it for the success cases and clear
@@ -142,6 +144,64 @@ test('Cartesia adapter maps a 500 to AI_PROVIDER_REQUEST_FAILED', async () => {
       { model: 'sonic-3.5', voice: 'nova' },
     ),
   ).rejects.toMatchObject({ code: 'AI_PROVIDER_REQUEST_FAILED', provider: 'cartesia' });
+});
+
+// ── Phase C: streamSpeech (WS raw PCM) ──────────────────────────────────────────────────────────
+
+function fakeWsClient() {
+  const calls: { apiKey: string; frame: Record<string, unknown> }[] = [];
+  const client = {
+    async *streamContext(apiKey: string, frame: Record<string, unknown>): AsyncGenerator<AiSpeechStreamEvent> {
+      calls.push({ apiKey, frame });
+      yield { type: 'chunk', audio: Buffer.from('pcm-bytes') };
+      yield { type: 'done' };
+    },
+  } as unknown as CartesiaWsClient;
+  return { client, calls };
+}
+
+test('streamSpeech sends a raw pcm_s16le WS frame sharing voice/language/tone with the REST body', async () => {
+  config.AI_CARTESIA_VOICE_ID = 'config-default-voice';
+  const { client, calls } = fakeWsClient();
+  const adapter = new CartesiaAdapter(fetch, client);
+
+  const events: AiSpeechStreamEvent[] = [];
+  for await (const event of adapter.streamSpeech!(
+    { apiKey: 'key-1' },
+    'Guten Tag.',
+    { model: 'sonic-3.5', voice: 'nova', voiceId: 'persona-voice-de', language: 'de', instructions: cartesiaSpeechConfig('busy', 3) },
+  )) {
+    events.push(event);
+  }
+
+  expect(calls).toHaveLength(1);
+  expect(calls[0].apiKey).toBe('key-1');
+  expect(calls[0].frame).toMatchObject({
+    model_id: 'sonic-3.5',
+    transcript: 'Guten Tag.',
+    voice: { mode: 'id', id: 'persona-voice-de' },
+    language: 'de',
+    continue: false,
+    output_format: { container: 'raw', encoding: 'pcm_s16le', sample_rate: config.AI_CARTESIA_SAMPLE_RATE },
+    generation_config: { emotion: 'neutral', speed: 1.1 },
+  });
+  expect(typeof calls[0].frame.context_id).toBe('string');
+  expect((calls[0].frame.context_id as string).length).toBeGreaterThan(0);
+  expect(events).toEqual([{ type: 'chunk', audio: Buffer.from('pcm-bytes') }, { type: 'done' }]);
+});
+
+test('streamSpeech falls back to the config voice and throws AI_PROVIDER_NOT_CONFIGURED without one', async () => {
+  config.AI_CARTESIA_VOICE_ID = 'config-default-voice';
+  const { client, calls } = fakeWsClient();
+  const adapter = new CartesiaAdapter(fetch, client);
+  for await (const _ of adapter.streamSpeech!({ apiKey: 'k' }, 'Hi.', { model: 'sonic-3.5', voice: 'nova' })) {
+    void _;
+  }
+  expect(calls[0].frame.voice).toEqual({ mode: 'id', id: 'config-default-voice' });
+
+  config.AI_CARTESIA_VOICE_ID = undefined;
+  const gen = adapter.streamSpeech!({ apiKey: 'k' }, 'Hi.', { model: 'sonic-3.5', voice: 'nova' });
+  await expect(gen.next()).rejects.toMatchObject({ code: 'AI_PROVIDER_NOT_CONFIGURED', provider: 'cartesia' });
 });
 
 test('cartesiaSpeechConfig maps persona × difficulty and returns undefined when unset', () => {

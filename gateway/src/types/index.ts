@@ -46,6 +46,10 @@ export interface TenantSettings {
   features?: Record<string, boolean>;
   demoLimits?: DemoLimits;
   theme?: Record<string, string>;
+  // Phase E — how many of this tenant's calls may run on the HD (Cartesia) engine at the same time.
+  // Absent = AI_HD_AUDIO_DEFAULT_CONCURRENCY. Calls beyond it use the Standard engine, which is cheaper
+  // per minute — the cap is a quality boundary, not a spend one.
+  hdAudio?: { concurrency?: number };
 }
 
 export interface TenantContext {
@@ -119,6 +123,20 @@ export interface UsageEventMetadata {
   // The HD engine has no voice for this persona at all (AI_CARTESIA_UNSUPPORTED_PERSONAS), so Standard
   // served it by design. Deliberately distinct from `fellBack` so outage rates stay meaningful.
   noHdVoice?: boolean;
+  // ─── Streaming TTS (Phase C) ───
+  // 'ws' = PCM streamed from the Cartesia WebSocket; 'rest' = whole-clip MP3 (any engine).
+  transport?: 'ws' | 'rest';
+  // The browser dropped the /ai/tts/stream request mid-stream (barge-in or navigation).
+  clientAborted?: boolean;
+  // ─── HD-channel admission control (Phase E) ───
+  // The engine pinned on the call at start, and the tier the rep actually got. Their ratio over time is
+  // the signal for whether a tenant's HD channel cap needs raising.
+  ttsEngine?: 'cartesia' | 'openai';
+  audioTier?: 'hd' | 'standard';
+  // HD channels already in use for the tenant at the moment of the reservation.
+  hdChannelsInUse?: number;
+  // The call ended because the rep went silent past AI_IDLE_HANGUP_MS, not via End Call.
+  abandoned?: boolean;
 }
 
 export type EventType =

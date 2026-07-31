@@ -1,10 +1,13 @@
 # Cartesia TTS Migration — Research & Implementation Plan
 
 **Date:** 2026-07-24 · **Status:** research done · plan approved for staged implementation · **Phase A code
-implemented 2026-07-27** (latency gate PASS) · **Phase B + B+ code implemented 2026-07-28** (branch
-`research/cartesia-tts-migration`; audition + live steps pending) · Phases C–E not started
+implemented 2026-07-27** (latency gate PASS) · **Phase B + B+ code implemented 2026-07-28** · **Phase C
+code implemented 2026-07-31** · **Phase E code implemented 2026-07-31** (branch
+`research/cartesia-tts-migration`; audition + live acceptance steps pending) · **Phase D still gated** on
+the Phase C staging measurements
 **Owner:** _TBD_ · **Handoffs:** [Phase A](cartesia-phase-a-handoff-2026-07-27.md) ·
-[Phase B + B+](cartesia-phase-b-handoff-2026-07-28.md)
+[Phase B + B+](cartesia-phase-b-handoff-2026-07-28.md) · [Phase C](cartesia-phase-c-handoff-2026-07-31.md) ·
+[Phase E](cartesia-phase-e-handoff-2026-07-31.md)
 **Decision:** Adopt **Cartesia Sonic** as the primary Train/voice TTS engine, behind the existing
 `synthesizeSpeech` provider seam, in stages — REST(MP3) drop-in first as a go/no-go gate, then WebSocket
 streaming for the real latency win. **Keep OpenAI (`gpt-4o-mini-tts`) as the automatic fallback.**
@@ -288,7 +291,27 @@ add a prospect-gender field, and rebuild the filler bank to match. Final picks a
   `marin`/`cedar` clearly beat `nova`; the gender selector yields the right-gender voice on **both** engines; fillers
   match the HD voice; no mid-reply timbre jump.
 
-### Phase C — WebSocket streaming + Web-Audio playback  ☐  *(the latency win — Task F2)*
+### Phase C — WebSocket streaming + Web-Audio playback  ◑  *(the latency win — Task F2 · code done 2026-07-31 · live measurement + cross-browser smoke pending)*
+
+> **Progress 2026-07-31 (branch `research/cartesia-tts-migration`):** all code shipped — see
+> [handoff](cartesia-phase-c-handoff-2026-07-31.md) for exact files, env vars, and the live gate.
+> Implementation choices vs the sketch below: the browser leg is **chunked HTTP** (`POST /ai/tts/stream`, new route; per-sentence
+> fetch + AbortController maps 1:1 onto the existing slot queue and barge-in), not a browser WS; the
+> gateway↔Cartesia leg is a **persistent WS per API key** with one `context_id` per sentence
+> (`continue:false` — per-sentence prosody, same as REST), **hand-rolled on Bun's native WebSocket**
+> (`adapters/cartesia-ws.ts`, ~200 lines, injectable socket factory) instead of `@cartesia/cartesia-js`;
+> abort sends a `cancel` frame so barge-in frees the US-side concurrency slot. The route replies
+> `audio/pcm;rate=…;encoding=pcm_s16le` on success and **falls back to `audio/mpeg`** (whole-clip, Standard
+> engine) for noHdVoice personas, pre-audio failures, non-streaming engines, or flags off — the client
+> branches on Content-Type, so the frontend stays engine-agnostic. `synthesizeSpeechStream` resolves after
+> the **first audio chunk** (ttsTtfbMs semantics preserved — no `latency_stats` change); PCM cached under a
+> `pcm:<rate>:<lang>` key, never on error/abort. Frontend: `useTtsQueue` slot union (`url` slots — filler/
+> opener/MP3 fallback — stay on the `<audio>` element; `pcm` slots play via the Web-Audio scheduler in
+> `pcmAudio.ts` with cross-chunk byte carry + gapless scheduling); zero-audio stream failure retries once via
+> `/ai/tts`. Flags: env `AI_TTS_STREAMING_ENABLED` + tenant `settings.features.streamingTts` (+ client
+> AudioContext support). Gateway 87 + frontend 48 tests green; lint/typecheck/build green. **Still live
+> (separate session):** staging TTFB probe vs the 313 ms REST result, Chrome+Safari (incl. iOS) smoke,
+> barge-in-under-streaming, WS-drop fault injection against real Cartesia.
 
 - Gateway: `CartesiaAdapter` WS mode using `@cartesia/cartesia-js` managed contexts; stream LLM sentences in with
   `continue`, low `max_buffer_delay_ms`; relay PCM chunks to the browser (gateway WS or chunked binary).
@@ -297,13 +320,38 @@ add a prospect-gender field, and rebuild the filler bank to match. Final picks a
 - **Acceptance:** `ttsTtfbMs` at provider-streaming levels (~40–150 ms target, measured); sentence ordering +
   barge-in preserved; cross-browser (Chrome + Safari) WebAudio smoke.
 
-### Phase D — (Optional) browser-direct streaming  ☐
+### Phase D — (Optional) browser-direct streaming  ☐  *(still gated — not started, by decision 2026-07-31)*
 
 - Mint a short-lived Cartesia `access_token` on the gateway (mirror the Realtime `client_secrets` route);
   browser streams media **directly** to Cartesia, cutting the EU gateway media hop. Instructions/voice map/key
   stay server-side. Gate on Phase C data — only if the gateway hop proves to be a meaningful latency tax.
+- **Gate status 2026-07-31:** the deciding input is the Phase C staging TTFB probe, which has not been run.
+  Phase E was implemented ahead of D deliberately; revisit D only once the probe shows the gateway hop
+  costing meaningful milliseconds.
 
-### Phase E — HD-audio channel admission control & idle lifecycle  ☐
+### Phase E — HD-audio channel admission control & idle lifecycle  ◑  *(code done 2026-07-31 · live acceptance pending)*
+
+> **Progress 2026-07-31 (branch `research/cartesia-tts-migration`):** all code shipped — see
+> [handoff](cartesia-phase-e-handoff-2026-07-31.md). Implementation decisions vs the sketch below:
+> **(E0, new)** the facade read its provider from a module-level constant, so a per-request
+> `TtsSynthesisOptions.engine` override had to come first — with `engine: 'openai'` the existing
+> fallback/`noHdVoice` branches become no-ops on their own. **(E2)** `/ai/tts` + `/ai/tts/stream` take an
+> optional `callSessionId`, never an engine; `ttsRequestSchema` has no engine field and zod strips unknown
+> keys, so a forged `engine` is ignored (asserted in a test). The pinned engine is memoised per
+> tenant+user+session — keying by session id alone let a warm entry answer a request the tenant predicate
+> would have rejected, caught during DB verification. **(E2b, new)** `/ai/opener` + `/ai/filler` now pick
+> their pack by the *pinned* engine, not the global one; otherwise a Standard-tier call opens with an
+> HD-voiced clip and jumps timbre into its first live reply. **(E3)** reclaim is count-only — never
+> rewriting `status`, because the resume-draft feature depends on stale `active` rows surviving.
+> **(E5)** the nudge/sign-off lines ship as a **static gateway module** (`services/train/idle-lines.ts`)
+> rather than `train_prompts` rows: no prompt key in this product has a language axis, the repo seeds no
+> prompt rows at all, and new keys would be invisible in the admin UI — while the openers already
+> establish the static per-language prospect-utterance pattern. The wire shape (text in the start
+> response) is identical either way, so promoting them to editable rows later is gateway-only.
+> The Realtime lane pins `openai`, consumes no channel, and keeps its in-model silence handling.
+> Gateway 103 + frontend 62 tests green; lint/typecheck/build green; migration `0005` applied and
+> verified idempotent locally. **Still live (separate session):** force-overflow at cap=2, engine-override
+> rejection, tab-kill TTL reclaim, idle nudge/hangup by ear in en/de/ru/uk, Standard-pack check.
 
 *Goal: platform-managed Cartesia ("HD audio") with a per-tenant concurrent-channel cap; the engine is chosen once
 at call start and pinned for the whole call; calls over the cap use OpenAI ("Standard audio"); idle calls self-end.
@@ -415,13 +463,13 @@ first-2-sentences per reply + 5×4 controlled series) and appends a `test-report
 - [x] B+. Widen voice enum (`marin`/`cedar`) + `voiceId`; best-voice defaults (HD Cartesia + Standard `marin`/`cedar`). *(2026-07-28)*
 - [x] B+. `persona.gender` field + setup UI + dual-engine gender voice map. *(2026-07-28)*
 - [◑] B+. Filler-bank rebuild per HD voice (`generate-fillers.ts`, `useFillerAudio.ts`, `<lang>/<gender>/` paths). *(2026-07-28 code; audio regen is a live step)*
-- [ ] C. WS streaming adapter + Web-Audio playback (F2) + measured TTFB + cross-browser.
-- [ ] D. (Optional) browser-direct `access_token` route.
-- [ ] E. `call_sessions.tts_engine` + `last_seen_at` migration; per-tenant `hdAudio.concurrency` setting + admin UI.
-- [ ] E. `POST /ai/call-session/start` admission (advisory-lock reserve) + server-authoritative engine pinning on `/ai/tts`.
-- [ ] E. Heartbeat (~30 s) + 90 s TTL reclaim; idle nudge (45 s) + auto-hangup (90 s); nudge/sign-off lines en/de/ru/uk × persona.
-- [ ] E. Prereq: **Phase B+** (voice/gender/filler) completed first.
-- [ ] E. Force-overflow test (cap=2, 3 calls) + leak/TTL test + idle test + engine-override rejection.
+- [◑] C. WS streaming adapter + Web-Audio playback (F2) + measured TTFB + cross-browser. *(2026-07-31 code done — `/ai/tts/stream` chunked-HTTP browser leg + hand-rolled per-key Cartesia WS (`cartesia-ws.ts`) + `pcmAudio.ts` scheduler + Content-Type fallback branching; live TTFB probe + Chrome/Safari smoke pending)*
+- [ ] D. (Optional) browser-direct `access_token` route. *(gate unresolved — needs the Phase C staging TTFB probe first)*
+- [x] E. `call_sessions.tts_engine` + `last_seen_at` migration; per-tenant `hdAudio.concurrency` setting + admin UI. *(2026-07-31, `0005`; field in EditTenantModal)*
+- [x] E. `POST /ai/call-session/start` admission (advisory-lock reserve) + server-authoritative engine pinning on `/ai/tts`. *(2026-07-31; also `/ai/tts/stream` + the opener/filler packs, and the `TtsSynthesisOptions.engine` seam it needed)*
+- [x] E. Heartbeat (~30 s) + 90 s TTL reclaim; idle nudge (45 s) + auto-hangup (90 s); nudge/sign-off lines en/de/ru/uk × persona. *(2026-07-31; lines are a static gateway module, not prompt rows — see the Phase E note in §5)*
+- [x] E. Prereq: **Phase B+** (voice/gender/filler) completed first. *(2026-07-28)*
+- [ ] E. Force-overflow test (cap=2, 3 calls) + leak/TTL test + idle test + engine-override rejection. *(live — deferred to a separate session)*
 - [ ] STT: **no change**; log the English-only Ink turn-detection idea in F1/F3 backlog.
 
 ---

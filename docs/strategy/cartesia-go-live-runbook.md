@@ -104,6 +104,40 @@ toggle — same as OpenAI.
 
 ---
 
+## Step 7 — Set the HD channel cap per tenant (Phase E)
+Cartesia's Scale tier allows **15 concurrent TTS streams per account**. Since Phase E the engine is
+chosen once at call start and pinned for the call; calls past the cap run on the Standard (OpenAI)
+engine instead of failing. Sizing is therefore about **peak simultaneous calls**, not monthly minutes.
+
+- Default cap: `AI_HD_AUDIO_DEFAULT_CONCURRENCY=15` in the gateway env (leave it alone unless the
+  account tier differs).
+- Per tenant: super-admin → Tenants → **Edit** → **HD audio channels**. Empty = platform default.
+  Set it *below* the account's real limit when several tenants share one Cartesia account.
+- Optional: `AI_HD_CHANNEL_TTL_MS` (90000), `AI_IDLE_NUDGE_MS` (45000), `AI_IDLE_HANGUP_MS` (90000).
+  The hangup deadline equals the channel TTL by design — the client releases the channel just as the
+  server would have reclaimed it.
+- Sanity check after a smoke call: `usage_events` rows of type `call_started` carry
+  `metadata.audioTier` (`hd`/`standard`) and `metadata.hdChannelsInUse`. A tenant whose calls are
+  drifting to `standard` needs a bigger cap (or a bigger account), not a bug report.
+
+To exercise overflow deliberately, set a tenant's cap to **2** and run three simultaneous calls: the
+third must speak in the Standard voice while the first two stay HD and never switch mid-call.
+
+---
+
 ## Deferred (not part of go-live)
-Telephony 8 kHz μ-law profile, Polish, realtime gender voice, and Phase C (WS streaming) / D / E — see the
-handoff's "Intentionally NOT in Phase B/B+" section.
+Telephony 8 kHz μ-law profile, Polish, realtime gender voice, and **Phase D** — see the
+handoff's "Intentionally NOT in Phase B/B+" section. Phase D remains gated on the Phase C staging
+latency numbers.
+
+**Phase C (WS streaming) is code-complete as of 2026-07-31** on the same branch but ships **dark** — it
+only activates when `AI_TTS_STREAMING_ENABLED` (default on) meets a tenant's
+`settings.features.streamingTts` flag, so this runbook's B/B+ go-live is unaffected. Its own live gate
+(staging TTFB probe, cross-browser smoke) is listed in
+[cartesia-phase-c-handoff-2026-07-31.md](cartesia-phase-c-handoff-2026-07-31.md).
+
+**Phase E (HD-channel admission control + idle lifecycle) is code-complete as of 2026-07-31** on the same
+branch and is **on by default** once `AI_TTS_PROVIDER=cartesia` — unlike Phase C it has no feature flag,
+because its purpose is to keep calls working at the concurrency ceiling rather than to add a capability.
+With `AI_TTS_PROVIDER=openai` it is inert (every call pins Standard). Its live acceptance steps are in
+[cartesia-phase-e-handoff-2026-07-31.md](cartesia-phase-e-handoff-2026-07-31.md).

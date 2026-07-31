@@ -206,6 +206,11 @@ export interface CallReportTable {
   campaign_id: NullableColumn<string>;
 }
 
+// The TTS engine pinned on a call at start (Phase E). Must stay in sync with the CHECK in
+// db/migrations/0005_call_session_hd_channels.sql. NULL on rows written before Phase E — readers fall
+// back to the globally configured AI_TTS_PROVIDER.
+export type PinnedTtsEngine = 'cartesia' | 'openai';
+
 export interface CallSessionTable {
   id: Generated<string>;
   tenant_id: string;
@@ -221,6 +226,8 @@ export interface CallSessionTable {
   status: Generated<string>;
   started_at: GeneratedTimestamp;
   updated_at: GeneratedTimestamp;
+  tts_engine: NullableColumn<PinnedTtsEngine>;
+  last_seen_at: GeneratedTimestamp;
 }
 
 export interface ProblemReportTable {

@@ -32,10 +32,13 @@ export function useFillerAudio(args: {
   enabled: boolean;
   language: string;
   gender?: Gender;
+  // The call's reservation (Phase E) — the gateway serves the pack for the engine pinned on it, so the
+  // filler timbre matches the live reply on both tiers.
+  callSessionId?: string;
 }): { nextFillerUrl: (warmth: number) => string | null } {
   const bankRef = useRef<Record<Bucket, string[]>>(emptyBank());
   const cursorsRef = useRef<Record<Bucket, number>>({ cold: 0, neutral: 0, warm: 0 });
-  const { enabled, language } = args;
+  const { enabled, language, callSessionId } = args;
   const gender = args.gender ?? DEFAULT_GENDER;
 
   useEffect(() => {
@@ -48,7 +51,7 @@ export function useFillerAudio(args: {
         BUCKETS.flatMap((bucket) =>
           Array.from({ length: FILLER_VARIANTS }, async (_, i) => {
             try {
-              const blob = await aiApi.filler({ language, gender, bucket, variant: i + 1 });
+              const blob = await aiApi.filler({ language, gender, bucket, variant: i + 1, callSessionId });
               if (!blob) return null;
               return { bucket, url: URL.createObjectURL(blob) };
             } catch {
@@ -83,7 +86,7 @@ export function useFillerAudio(args: {
       for (const url of objectUrls) URL.revokeObjectURL(url);
       bankRef.current = emptyBank();
     };
-  }, [enabled, language, gender]);
+  }, [enabled, language, gender, callSessionId]);
 
   const nextFillerUrl = useCallback((warmth: number) => {
     const bucket = warmthBucket(warmth);

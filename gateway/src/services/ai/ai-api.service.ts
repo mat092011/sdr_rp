@@ -2,11 +2,12 @@ import { Readable } from 'node:stream';
 import { config } from '../../config.js';
 import { logger } from '../../lib/logger.js';
 import type {
-  AiCapability, AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderId, AiRealtimeOptions, AiTextOptions, TtsVoice,
+  AiCapability, AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderId, AiRealtimeOptions,
+  AiSpeechStreamEvent, AiTextOptions, TtsVoice,
 } from './contracts.js';
 import { AiProviderError } from './contracts.js';
 import { resolveProviderCredentials, invalidateProviderCredentials } from './credentials.js';
-import { captureForCache, ttsCache, ttsCacheKey } from './tts-cache.js';
+import { captureForCache, captureGeneratorForCache, ttsCache, ttsCacheKey } from './tts-cache.js';
 import { isHdVoiceUnavailable, resolveCartesiaVoiceId, resolveOpenAiVoice } from './tts-voices.js';
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
 import { OpenAiCompatibleAdapter } from './adapters/openai-compatible.adapter.js';
@@ -73,6 +74,10 @@ export interface TtsSynthesisOptions {
   warmth?: number;
   // Optional named-voice override (OpenAI only; Cartesia resolves a UUID from gender/language).
   voice?: TtsVoice;
+  // Phase E — the engine pinned on this call by admission control, overriding the globally configured
+  // AI_TTS_PROVIDER for this request. Resolved server-side from the call session; it is never readable
+  // from a request body, so a client cannot promote itself onto the HD engine past the cap.
+  engine?: AiProviderId;
 }
 
 export type WarmthBucket = 'cold' | 'neutral' | 'warm';
@@ -127,6 +132,33 @@ export function warmthInstructions(warmth: number): string {
       return 'A neutral, businesslike prospect on a phone call: even, professional tone.';
   }
 }
+
+// Phase C — result of `synthesizeSpeechStream`. `pcm` means Cartesia WS audio is flowing: the first
+// chunk is already in hand (so ttsTtfbMs keeps its "time to first audio available" semantics) and the
+// rest streams from `rest`. `mp3` is every whole-clip path: noHdVoice personas, non-streaming engines,
+// the flag-off route branch, and the Standard-engine fallback after a pre-audio failure.
+export type SpeechStreamResult =
+  | {
+      kind: 'pcm';
+      sampleRate: number;
+      firstChunk: Buffer;
+      rest: AsyncGenerator<AiSpeechStreamEvent>;
+      cancel: () => void;
+      model: string;
+      provider: AiProviderId;
+      cacheHit?: boolean;
+    }
+  | {
+      kind: 'mp3';
+      stream: NodeJS.ReadableStream;
+      model: string;
+      provider: AiProviderId;
+      cacheHit?: boolean;
+      fellBack?: boolean;
+      noHdVoice?: boolean;
+    };
+
+async function* noMoreEvents(): AsyncGenerator<AiSpeechStreamEvent> {}
 
 // Warmth-reactive tone for Cartesia (generation_config JSON, same shape as cartesiaSpeechConfig). Uses only
 // emotion values already exercised by the persona path (neutral/content) to stay within the valid enum.
@@ -253,7 +285,10 @@ export class AiApi {
     text: string,
     options: TtsSynthesisOptions = {},
   ) {
-    const primary = capabilityProviders.speech;
+    // A call pinned to the Standard engine by admission control (Phase E) passes `engine: 'openai'`; then
+    // primary === the fallback, standardSpeechProvider() returns undefined, and both the noHdVoice branch
+    // and the fallback branch correctly become no-ops.
+    const primary = options.engine ?? capabilityProviders.speech;
 
     // Deliberate capability gap, checked before the attempt: some personas have no HD voice at all
     // (AI_CARTESIA_UNSUPPORTED_PERSONAS — Cartesia ships no female ru/uk). Route them to the Standard
@@ -298,8 +333,10 @@ export class AiApi {
     return adapters.get(fallback)?.capabilities.has('speech') ? fallback : undefined;
   }
 
-  private async synthOnProvider(tenantId: string, provider: AiProviderId, text: string, options: TtsSynthesisOptions) {
-    const adapter = adapterFor('speech', provider);
+  // Everything that determines the audio for a given provider × persona: the model, both voice shapes,
+  // and the provider-specific opaque tone value. Shared by the whole-clip and streaming paths so the
+  // two transports can never drift apart on voice or tone.
+  private resolveSynthPlan(provider: AiProviderId, options: TtsSynthesisOptions) {
     const model = provider === 'cartesia' ? config.AI_CARTESIA_TTS_MODEL : config.AI_TTS_MODEL;
 
     // Resolve the concrete voice per engine from the persona {gender, language}: Cartesia uses a UUID
@@ -314,6 +351,13 @@ export class AiApi {
       : (provider === 'cartesia'
           ? cartesiaSpeechConfig(options.personality, options.difficulty)
           : ttsInstructions(options.personality, options.difficulty));
+
+    return { model, voice, voiceId, instructions };
+  }
+
+  private async synthOnProvider(tenantId: string, provider: AiProviderId, text: string, options: TtsSynthesisOptions) {
+    const adapter = adapterFor('speech', provider);
+    const { model, voice, voiceId, instructions } = this.resolveSynthPlan(provider, options);
 
     // Cache key spans everything that changes the audio. `format` folds language in for Cartesia (which
     // synthesizes per-language for the same text); OpenAI infers language from the text, so its key omits it.
@@ -338,6 +382,82 @@ export class AiApi {
       cacheHit: false,
       stream: captureForCache(result.stream, config.AI_TTS_CACHE_MAX_BYTES, (body) => ttsCache.set(key, body)),
     };
+  }
+
+  // Phase C — streaming synthesis for /ai/tts/stream. Resolves only after the first audio is in hand:
+  // a cache hit, the first Cartesia PCM chunk, or a complete whole-clip fallback stream. Every failure
+  // *before* audio therefore lands here, funnels through the same Standard-engine fallback as
+  // synthesizeSpeech, and the route never has to switch Content-Type mid-response.
+  async synthesizeSpeechStream(
+    tenantId: string,
+    text: string,
+    options: TtsSynthesisOptions = {},
+  ): Promise<SpeechStreamResult> {
+    const primary = options.engine ?? capabilityProviders.speech;
+    const adapter = adapterFor('speech', primary);
+
+    // A non-streaming engine (OpenAI) serves the route as a whole clip — synthesizeSpeech keeps its
+    // own fallback/noHdVoice semantics, so this stays a thin delegation.
+    if (!adapter.streamSpeech) {
+      const result = await this.synthesizeSpeech(tenantId, text, options);
+      return { kind: 'mp3', ...result };
+    }
+
+    // Same deliberate capability gap as synthesizeSpeech: no-HD-voice personas go straight to the
+    // Standard engine, tagged noHdVoice (never fellBack).
+    if (primary === 'cartesia' && isHdVoiceUnavailable(options.gender, options.language)) {
+      const standard = this.standardSpeechProvider(primary);
+      if (standard) {
+        const result = await this.synthOnProvider(tenantId, standard, text, options);
+        return { kind: 'mp3', ...result, noHdVoice: true };
+      }
+    }
+
+    const { model, voice, voiceId, instructions } = this.resolveSynthPlan(primary, options);
+    const sampleRate = config.AI_CARTESIA_SAMPLE_RATE;
+    // Distinct from the mp3 tag so REST and WS audio for the same line never collide in the cache.
+    const format = `pcm:${sampleRate}:${options.language ?? config.AI_CARTESIA_LANGUAGE}`;
+    const key = ttsCacheKey(text, voiceId ?? voice, instructions, model, primary, format);
+    const cached = ttsCache.get(key);
+    if (cached) {
+      return {
+        kind: 'pcm', sampleRate, firstChunk: cached, rest: noMoreEvents(), cancel: () => {},
+        model, provider: primary, cacheHit: true,
+      };
+    }
+
+    try {
+      const credentials = await resolveProviderCredentials(tenantId, primary);
+      const source = adapter.streamSpeech(credentials, text, { model, voice, voiceId, language: options.language, instructions });
+      const captured = captureGeneratorForCache(source, config.AI_TTS_CACHE_MAX_BYTES, (body) => ttsCache.set(key, body));
+      const first = await captured.next();
+      if (first.done || first.value.type !== 'chunk') {
+        throw new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The provider returned no audio for the utterance.', primary);
+      }
+      return {
+        kind: 'pcm', sampleRate, firstChunk: first.value.audio, rest: captured,
+        // Early cancel (client gone / barge-in): closing the wrapper propagates return() to the
+        // adapter generator, whose finally sends the Cartesia cancel frame.
+        cancel: () => { void captured.return(undefined as never).catch(() => {}); },
+        model, provider: primary, cacheHit: false,
+      };
+    } catch (error) {
+      const fallback = this.standardSpeechProvider(primary);
+      if (error instanceof AiProviderError && fallback) {
+        logger.warn({ tenantId, primary, fallback, code: error.code }, 'TTS streaming primary failed — falling back');
+        try {
+          const result = await this.synthOnProvider(tenantId, fallback, text, options);
+          return { kind: 'mp3', ...result, fellBack: true };
+        } catch (fallbackError) {
+          logger.error(
+            { tenantId, fallback, message: (fallbackError as Error)?.message },
+            'TTS fallback also failed — surfacing the original primary error',
+          );
+          throw error;
+        }
+      }
+      throw error;
+    }
   }
 
   async createRealtimeSession(tenantId: string, options: Omit<AiRealtimeOptions, 'ttlSeconds' | 'transcriptionModel'>) {

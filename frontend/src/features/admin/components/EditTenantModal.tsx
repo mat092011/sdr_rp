@@ -16,6 +16,10 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
   const [demoExpiresAt, setDemoExpiresAt] = useState(tenant.demoExpiresAt ? tenant.demoExpiresAt.slice(0, 10) : '');
   const [maxUsers, setMaxUsers] = useState(tenant.maxUsers);
   const [about, setAbout] = useState(tenant.about ?? '');
+  // Empty = use the platform default (AI_HD_AUDIO_DEFAULT_CONCURRENCY).
+  const [hdChannels, setHdChannels] = useState(
+    tenant.settings?.hdAudio?.concurrency !== undefined ? String(tenant.settings.hdAudio.concurrency) : '',
+  );
 
   const { mutate, isPending, errorMessage } = useFormMutation({
     mutationFn: () =>
@@ -27,6 +31,14 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
         demoExpiresAt: demoExpiresAt ? new Date(demoExpiresAt).toISOString() : null,
         maxUsers,
         about: about.trim() || null,
+        // The backend replaces the whole settings JSONB rather than merging, so send it fully merged —
+        // same reason TenantsTab does it for the Train Prompts toggle.
+        settings: {
+          ...(tenant.settings ?? {}),
+          ...(hdChannels.trim() === ''
+            ? { hdAudio: undefined }
+            : { hdAudio: { ...(tenant.settings?.hdAudio ?? {}), concurrency: Number(hdChannels) } }),
+        },
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.tenants });
@@ -57,6 +69,23 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
         </div>
 
         <TextInput label="Demo expiry" type="date" value={demoExpiresAt} onChange={(e) => setDemoExpiresAt(e.target.value)} />
+
+        <div>
+          <TextInput
+            label="HD audio channels"
+            type="number"
+            min={0}
+            max={500}
+            value={hdChannels}
+            placeholder="Platform default"
+            onChange={(e) => setHdChannels(e.target.value)}
+          />
+          <p className="text-xs text-content-muted mt-1">
+            How many of this tenant&apos;s calls may use the HD voice engine at the same time. Calls beyond the
+            cap run on the Standard engine — audible as a slightly lower-quality voice, never as a failure.
+            Leave empty for the platform default.
+          </p>
+        </div>
 
         <div>
           <label className="block text-sm font-medium text-content-muted mb-1">About organisation</label>

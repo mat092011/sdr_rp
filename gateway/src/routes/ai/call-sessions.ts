@@ -1,10 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { config } from '../../config.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getDb, json } from '../../lib/db.js';
+import { logger } from '../../lib/logger.js';
 import type { JsonArray, JsonObject } from '../../types/db.js';
 import { createAppError } from '../../types/index.js';
 import { track } from '../../services/usage.service.js';
+import { hdConcurrency, reserveChannel, touchChannel } from '../../services/train/hd-channels.service.js';
+import { resolveIdleLine } from '../../services/train/idle-lines.js';
 
 const turnSchema = z.object({
   role: z.enum(['rep', 'prospect']),
@@ -17,6 +21,9 @@ const personaSchema = z.object({
   title: z.string(),
   company: z.string(),
   personality: z.string().optional(),
+  // Persisted since Phase E: the voice is resolved server-side from { gender, language }, so a resumed
+  // draft that dropped `gender` here came back speaking with the wrong voice.
+  gender: z.enum(['female', 'male']).optional(),
 });
 
 const saveSchema = z.object({
@@ -40,7 +47,25 @@ const completeSchema = z.object({
     fallbackReason: z.string().max(300).optional(),
     hintCount: z.number().int().min(0).optional(),
     bargeInCount: z.number().int().min(0).optional(),
+    // The idle lifecycle hung the call up instead of the rep pressing End Call (Phase E).
+    abandoned: z.boolean().optional(),
   }).optional(),
+});
+
+// Phase E — a call start reserves an HD channel before any audio is produced.
+const startSchema = z.object({
+  callType: z.string(),
+  persona: personaSchema,
+  language: z.string().default('en'),
+  difficulty: z.number().int().min(1).max(3),
+  campaignId: z.string().uuid().optional(),
+  // The Realtime lane speaks through OpenAI's speech-to-speech model and never calls /ai/tts, so it takes
+  // no HD channel. Only the HTTP lane competes for the cap.
+  mode: z.enum(['http', 'realtime']).default('http'),
+});
+
+const heartbeatSchema = z.object({
+  callSessionId: z.string().uuid(),
 });
 
 interface DbCallSession {
@@ -80,6 +105,92 @@ function toCallSession(r: DbCallSession) {
 }
 
 export async function callSessionRoutes(fastify: FastifyInstance) {
+  // POST /ai/call-session/start — reserve an HD-audio channel and pin the TTS engine for the whole call
+  // (Phase E). Must run BEFORE the opener, whose audio already consumes the channel. The engine returned
+  // here is informational for the client (an "HD/Standard" badge); every /ai/tts request re-resolves it
+  // server-side from the session id, so the client can never talk itself onto the HD engine.
+  fastify.post('/ai/call-session/start', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const body = startSchema.parse(request.body);
+    const { tenant, user } = request;
+
+    let reservation;
+    try {
+      reservation = await reserveChannel({
+        tenantId: tenant.id,
+        userId: user.id,
+        cap: hdConcurrency(tenant),
+        callType: body.callType,
+        language: body.language,
+        difficulty: body.difficulty,
+        persona: body.persona as JsonObject,
+        campaignId: body.campaignId ?? null,
+        wantsHd: body.mode === 'http',
+      });
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
+
+    const idleContext = {
+      language: body.language,
+      personality: body.persona.personality,
+      difficulty: body.difficulty,
+      persona: body.persona,
+    };
+
+    // Not gated by enforceDemoLimit: the demo `calls` quota counts `call_completed` (emitted by the coach
+    // route), and adding a second gate here would silently change demo behaviour.
+    await track({
+      tenantId: tenant.id,
+      userId: user.id,
+      eventType: 'call_started',
+      feature: 'train',
+      metadata: {
+        callType: body.callType,
+        language: body.language,
+        difficulty: body.difficulty,
+        personality: body.persona.personality,
+        gender: body.persona.gender,
+        mode: body.mode,
+        ttsEngine: reservation.ttsEngine,
+        audioTier: reservation.audioTier,
+        hdChannelsInUse: reservation.hdChannelsInUse,
+      },
+    });
+
+    return reply.send({
+      callSessionId: reservation.callSessionId,
+      ttsEngine: reservation.ttsEngine,
+      audioTier: reservation.audioTier,
+      // Idle lifecycle: thresholds and the two utterances travel with the reservation so the client needs
+      // no extra round trip at the moment the call has gone quiet.
+      idle: {
+        nudgeMs: config.AI_IDLE_NUDGE_MS,
+        hangupMs: config.AI_IDLE_HANGUP_MS,
+        nudgeText: resolveIdleLine('nudge', idleContext),
+        signOffText: resolveIdleLine('signOff', idleContext),
+      },
+    });
+  });
+
+  // POST /ai/call-session/heartbeat — keep the reserved channel alive (~30 s from the client). A channel
+  // unseen for AI_HD_CHANNEL_TTL_MS is counted free again, so a crashed tab releases itself.
+  fastify.post('/ai/call-session/heartbeat', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const body = heartbeatSchema.parse(request.body);
+    const { tenant, user } = request;
+
+    let alive: boolean;
+    try {
+      alive = await touchChannel(tenant.id, user.id, body.callSessionId);
+    } catch (error) {
+      // A failed heartbeat is not worth failing the call over — the worst case is the channel being
+      // reclaimed early, which the next start re-decides cleanly.
+      logger.warn({ tenantId: tenant.id, message: (error as Error)?.message }, 'call-session heartbeat failed');
+      return reply.send({ alive: false });
+    }
+
+    return reply.send({ alive });
+  });
+
   // PUT /ai/call-session — upsert the user's single active draft (one row per user).
   // Called after every phrase (rep + prospect) so an interrupted call can be resumed.
   fastify.put('/ai/call-session', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
@@ -183,6 +294,7 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
           fallbackReason: body.usage.fallbackReason,
           hintCount: body.usage.hintCount,
           bargeInCount: body.usage.bargeInCount,
+          ...(body.usage.abandoned ? { abandoned: true } : {}),
         },
       });
     }

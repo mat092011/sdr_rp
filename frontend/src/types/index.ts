@@ -23,6 +23,9 @@ export interface TenantSettings {
   features?: Record<string, boolean>;
   demoLimits?: DemoLimits;
   theme?: Record<string, string>;
+  // How many of this tenant's calls may run on the HD (Cartesia) engine at once. Absent = the platform
+  // default. Calls beyond the cap use the Standard engine — a quality boundary, not a spend one.
+  hdAudio?: { concurrency?: number };
 }
 
 export interface Tenant {
