@@ -65,7 +65,11 @@ These are the load-bearing conventions; violating them breaks things silently.
   views are read-only). `PROMPT_KEYS` / `AI_PROMPT_KEYS` in `gateway/src/lib/prompt-keys.ts` are the
   authoritative vocabulary; `gateway/src/lib/prompt-contract.ts` declares which `{{vars}}` each
   prompt may use. Prompt edits are a PR in that repo, gated by its contract tests, and deploy
-  independently of the app.
+  independently of the app (~15 s, no build, no restart). A prompt that needs a **new** `{{var}}`
+  requires `prompt-contract.ts` to ship **first** — the deploy pre-flights `promptContractHash` from
+  `/health` and refuses an artifact built against a contract the target environment doesn't run.
+  Since prompts and code now move separately, an app git SHA no longer pins prompt behaviour: record
+  `promptsVersion` alongside it in any measurement.
 - **Migrations are source of truth** for schema — `db/migrations/*.sql`, applied by `scripts/migrate.ts` in
   filename order. Deploys **do** run them now (prod on merge to `main`, staging on `deploy-staging.yml`),
   before the build, so a failing migration aborts the deploy. The runner checksums applied files: **never edit
@@ -102,6 +106,8 @@ Tick every box that applies before you call a task done:
 - [ ] If code changed: **`graphify update .`** run (AST-only, no API cost).
 - [ ] Prompt changes (if any) made as a PR in **`sdr_rp_prompts`**, gate green (`bun run check`), and
       deployed to staging before prod. If a change needed a new `{{var}}`, `prompt-contract.ts` shipped first.
+- [ ] If a prompt or contract change is part of the result, the **prompt version is recorded** in the
+      report: `GET /health` → `promptsVersion`. App git SHA alone no longer identifies the prompts.
 - [ ] If schema changed: migration added under `db/migrations/` with the next free number, **and** any
       matching type in `gateway/src/types/db.ts` widened (Kysely will not infer it — a stale union fails
       `typecheck`/`build`). Deploys apply it automatically.
