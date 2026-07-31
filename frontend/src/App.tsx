@@ -19,10 +19,18 @@ import { UpgradeModal } from './components/UpgradeModal';
 import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
-import { ProblemReportButton } from './components/ProblemReportButton';
 import { useSidebar } from './contexts/SidebarContext';
 import { SidebarProvider } from './contexts/SidebarProvider';
-import { AssistantOverlay } from './features/assistant/AssistantOverlay';
+
+// Signed-in-only chrome. Both already render conditionally, so splitting them keeps
+// their code off the critical path of the prerendered marketing pages, which are the
+// only routes a first-time visitor (or a crawler) ever downloads.
+const AssistantOverlay = lazy(() =>
+  import('./features/assistant/AssistantOverlay').then(m => ({ default: m.AssistantOverlay })),
+);
+const ProblemReportButton = lazy(() =>
+  import('./components/ProblemReportButton').then(m => ({ default: m.ProblemReportButton })),
+);
 
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const ResetPasswordPage = lazy(() => import('./features/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
@@ -153,9 +161,13 @@ function AppShellInner() {
         </ErrorBoundary>
       </main>
       <UpgradeModal />
-      {session && <AssistantOverlay />}
       <TenantInactiveScreen />
-      {user && !hidesChrome(location.pathname) && <ProblemReportButton />}
+      {/* No fallback: both are floating affordances, so an empty frame while the
+          chunk arrives is better than a placeholder shifting the layout. */}
+      <Suspense fallback={null}>
+        {session && <AssistantOverlay />}
+        {user && !hidesChrome(location.pathname) && <ProblemReportButton />}
+      </Suspense>
     </div>
   );
 }

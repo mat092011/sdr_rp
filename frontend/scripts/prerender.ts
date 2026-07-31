@@ -15,7 +15,6 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  MARKETING_ROUTES,
   SITE_URL,
   SUPPORTED_LANGUAGES,
   allMarketingPages,
@@ -119,9 +118,13 @@ ${urls}
 }
 
 /**
- * A plain-text brief for generative engines, built from the same translations as the
- * pages so it cannot go stale. Answers the questions an LLM is actually asked:
- * what is it, what does it do, what does it cost.
+ * A brief for generative engines, built from the same translations as the pages so
+ * it cannot go stale. Answers what an LLM actually gets asked: what is it, what does
+ * it do, what does it cost.
+ *
+ * Follows the llmstxt.org structure — an H1, a blockquote summary, then H2 sections
+ * whose entries are `- [name](url): description` link lists. Validators reject a
+ * file with no Markdown links, so every entry points at the page that backs it.
  */
 function buildLlmsTxt(): string {
   const t = landingT('en');
@@ -130,41 +133,59 @@ function buildLlmsTxt(): string {
   const plans = ['starter', 'pro', 'enterprise'] as const;
   const faqs = t('pricing.faqs', { returnObjects: true }) as { q: string; a: string }[];
 
+  /** Collapses a multi-line value: one link entry must stay on one line. */
+  const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+  const link = (name: string, path: string, description: string) =>
+    `- [${oneLine(name)}](${SITE_URL}${path}): ${oneLine(description)}`;
+
   const lines = [
     `# ${brand}`,
     '',
-    `> ${t('hero.subtitle', { brand })}`,
+    `> ${oneLine(t('hero.subtitle', { brand }))}`,
     '',
     `${brand} is a multi-tenant AI sales enablement platform for B2B outbound teams.`,
-    `Site: ${SITE_URL}`,
-    `Contact: alex@neurobound.tech`,
-    `Languages: ${SUPPORTED_LANGUAGES.join(', ')}`,
+    `Every plan includes a 14-day free trial. Contact: alex@neurobound.tech.`,
+    `Available in ${SUPPORTED_LANGUAGES.join(', ')}; non-English pages live under a path`,
+    `prefix, for example ${SITE_URL}/de/pricing.`,
+    '',
+    '## Pages',
+    '',
+    link(brand, '/', t('footer.tagline', { brand })),
+    link(t('platform.label'), '/platform', t('platform.subtitle', { brand })),
+    link(t('pricing.label'), '/pricing', t('pricing.subtitle')),
     '',
     '## Capabilities',
     '',
-    ...tools.flatMap((tool) => [
-      `### ${t(`features.${tool}.title`)} — ${t(`features.${tool}.tagline`)}`,
-      t(`features.${tool}.description`),
-      ...((t(`features.${tool}.capabilities`, { returnObjects: true }) as string[]) ?? []).map(
-        (c) => `- ${c}`,
+    ...tools.map((tool) =>
+      link(
+        `${t(`features.${tool}.title`)} — ${t(`features.${tool}.tagline`)}`,
+        '/platform',
+        `${t(`features.${tool}.description`)} Includes: ${(
+          (t(`features.${tool}.capabilities`, { returnObjects: true }) as string[]) ?? []
+        ).join('; ')}.`,
       ),
-      '',
-    ]),
+    ),
+    '',
     '## Pricing',
     '',
-    ...plans.map((plan) => {
-      const period = t(`pricing.plans.${plan}.period`) || '';
-      return `- **${t(`pricing.plans.${plan}.name`)}** — ${t(`pricing.plans.${plan}.price`)}${period}: ${t(`pricing.plans.${plan}.description`)}`;
-    }),
-    '',
-    t('pricing.subtitle'),
+    ...plans.map((plan) =>
+      link(
+        `${t(`pricing.plans.${plan}.name`)} — ${t(`pricing.plans.${plan}.price`)}${
+          t(`pricing.plans.${plan}.period`) || ''
+        }`,
+        '/pricing',
+        t(`pricing.plans.${plan}.description`),
+      ),
+    ),
     '',
     '## FAQ',
     '',
-    ...faqs.flatMap((faq) => [`### ${faq.q}`, faq.a, '']),
-    '## Pages',
+    ...faqs.map((faq) => link(faq.q, '/pricing', faq.a)),
     '',
-    ...MARKETING_ROUTES.map((route: string) => `- ${SITE_URL}${route}`),
+    '## Optional',
+    '',
+    link('Sitemap', '/sitemap.xml', 'Every page in every language, with hreflang alternates'),
+    link('Robots', '/robots.txt', 'Crawl rules; AI crawlers are allowed on the marketing pages'),
     '',
   ];
 
