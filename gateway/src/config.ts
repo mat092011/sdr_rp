@@ -68,6 +68,20 @@ const configSchema = z.object({
   AI_CARTESIA_SAMPLE_RATE: z.coerce.number().int().default(24000),
   AI_CARTESIA_BIT_RATE: z.coerce.number().int().default(128000),
   AI_CARTESIA_LANGUAGE: z.string().default('en'),
+  // Phase C — WS streaming (raw PCM over the persistent Cartesia socket; /ai/tts/stream).
+  // z.coerce.boolean() would turn the string "false" into true; parse explicitly.
+  AI_TTS_STREAMING_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  // Default derived at use-site from AI_CARTESIA_BASE_URL (https→wss + /tts/websocket).
+  AI_CARTESIA_WS_URL: z.string().url().optional(),
+  // No first audio frame for a context within this window → AI_PROVIDER_TIMEOUT → the facade
+  // falls back to the Standard engine before any response headers are committed.
+  AI_CARTESIA_WS_TTFB_TIMEOUT_MS: z.coerce.number().int().min(500).default(5000),
+  AI_CARTESIA_WS_IDLE_CLOSE_MS: z.coerce.number().int().min(1000).default(60000),
+  // Inert while contexts are sent whole (`continue: false`); reserved for cross-sentence streaming.
+  AI_CARTESIA_MAX_BUFFER_DELAY_MS: z.coerce.number().int().min(0).max(5000).optional(),
   AI_TTS_CACHE_TTL_MS: z.coerce.number().int().min(0).default(6 * 60 * 60 * 1000),
   AI_TTS_CACHE_MAX_BYTES: z.coerce.number().int().min(0).default(50 * 1024 * 1024),
   AI_CHAT_TTFB_BUDGET_MS: z.coerce.number().int().min(1000).default(5000),

@@ -1,7 +1,8 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 import type { RefObject } from 'react';
 import { aiApi } from '../../api/gateway';
 import type { Gender, Personality, Difficulty } from '../../types';
+import { Pcm16Decoder, PcmPlayer, type PcmSlot } from './pcmAudio';
 
 const MS_MIME = 'audio/mpeg';
 const canStream =
@@ -9,7 +10,14 @@ const canStream =
   'MediaSource' in window &&
   MediaSource.isTypeSupported(MS_MIME);
 
-type Slot = { url: string; cleanup: () => void; isFiller?: boolean } | null | undefined;
+// `url` slots play through the shared <audio> element (MediaSource or blob URL — the pre-Phase-C
+// path, still used by fillers, openers, and every MP3 fallback). `pcm` slots hold streamed Web-Audio
+// playback (Phase C). Only one slot plays at a time, so the two engines never overlap.
+type Slot =
+  | { kind: 'url'; url: string; cleanup: () => void; isFiller?: boolean }
+  | { kind: 'pcm'; player: PcmSlot; cleanup: () => void }
+  | null
+  | undefined;
 
 // Hard cap on filler playback so it can never overrun the real reply (Phase 2 C1).
 const FILLER_MAX_MS = 1200;
@@ -76,7 +84,8 @@ function pipeToMediaSource(
 export function useTtsQueue(
   audioRef: RefObject<HTMLAudioElement | null>,
   // Voice is resolved server-side from { gender, language }; the client just forwards the persona.
-  opts: { language: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty },
+  // `streaming` opts into the /ai/tts/stream PCM path (tenant feature flag + AudioContext support).
+  opts: { language: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty; streaming?: boolean },
 ) {
   // Voice params are read at enqueue time from a ref, not the render closure: the opener enqueues in the
   // same tick handleStart populates the persona, before React commits it, so a closure value would still be
@@ -94,8 +103,12 @@ export function useTtsQueue(
   const fillerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // enqueue → cancelFiller → tryPlayOrdered form a cycle; break it with a function ref.
   const cancelFillerRef = useRef<() => void>(() => {});
+  // One shared AudioContext for all PCM slots of this mount, created on the first streamed sentence.
+  const pcmPlayerRef = useRef<PcmPlayer | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+
+  useEffect(() => () => pcmPlayerRef.current?.close(), []);
 
   const clearFillerState = useCallback(() => {
     if (fillerTimerRef.current !== null) {
@@ -115,7 +128,7 @@ export function useTtsQueue(
 
     // A queued filler is pointless when the first real slot is already ready (cache hit /
     // near-instant TTS) — skip straight to the real audio.
-    if (slot?.isFiller && slots.current[idx + 1]) {
+    if (slot?.kind === 'url' && slot.isFiller && slots.current[idx + 1]) {
       nextPlayIndex.current++;
       slot.cleanup();
       clearFillerState();
@@ -132,6 +145,18 @@ export function useTtsQueue(
 
     isPlayingRef.current = true;
     setIsPlaying(true);
+
+    if (slot.kind === 'pcm') {
+      // Web-Audio playback; `onEnded` mirrors audio.onended below.
+      slot.player.play(() => {
+        slot.cleanup();
+        isPlayingRef.current = false;
+        setIsPlaying(false);
+        if (!resetRequestedRef.current) tryPlayOrdered();
+      });
+      return;
+    }
+
     if (slot.isFiller) {
       fillerTimerRef.current = setTimeout(() => cancelFillerRef.current(), FILLER_MAX_MS);
     }
@@ -188,7 +213,7 @@ export function useTtsQueue(
       if (resetRequestedRef.current || nextEnqueueIndex.current !== 0) return;
       const idx = nextEnqueueIndex.current++;
       fillerIndexRef.current = idx;
-      slots.current[idx] = { url, cleanup: () => {}, isFiller: true };
+      slots.current[idx] = { kind: 'url', url, cleanup: () => {}, isFiller: true };
       tryPlayOrdered();
     },
     [tryPlayOrdered],
@@ -203,38 +228,107 @@ export function useTtsQueue(
     }
   }, []);
 
+  // Consume an `audio/pcm` streaming response into a Web-Audio slot. The slot turns ready — and the
+  // filler hands over — on the *first decoded chunk*, i.e. when audio truly exists (slightly stronger
+  // than the MediaSource path's headers-arrived). Throws only while nothing has been scheduled yet;
+  // a loss after audible audio finishes the slot with what arrived (never replay a half-heard line).
+  const playPcmResponse = useCallback(
+    async (res: Response, idx: number) => {
+      if (!res.body) throw new Error('no body');
+      const rate = /rate=(\d+)/.exec(res.headers.get('content-type') ?? '')?.[1];
+      pcmPlayerRef.current ??= new PcmPlayer();
+      const player = pcmPlayerRef.current.createSlot(rate ? Number(rate) : 24000);
+      const decoder = new Pcm16Decoder();
+      const reader = res.body.getReader();
+      let scheduled = false;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const samples = decoder.push(value);
+          if (samples.length === 0) continue;
+          player.append(samples);
+          if (!scheduled) {
+            scheduled = true;
+            slots.current[idx] = { kind: 'pcm', player, cleanup: () => player.stop() };
+            handoverFromFiller(idx);
+            tryPlayOrdered();
+          }
+        }
+        player.endOfStream();
+      } catch (err) {
+        if (!scheduled) {
+          player.stop();
+          throw err;
+        }
+        player.endOfStream();
+      }
+    },
+    [tryPlayOrdered, handoverFromFiller],
+  );
+
   const enqueue = useCallback(
     (text: string) => {
       if (resetRequestedRef.current) return;
-      const { language, gender, personality, difficulty } = voiceParamsRef.current;
+      const { language, gender, personality, difficulty, streaming } = voiceParamsRef.current;
+      const params = { language, gender, personality, difficulty };
       const idx = nextEnqueueIndex.current++;
       slots.current[idx] = undefined;
       const ctrl = new AbortController();
       abortCtrls.current[idx] = ctrl;
 
+      const finishAsBlobSlot = (blob: Blob) => {
+        if (resetRequestedRef.current) return;
+        const url = URL.createObjectURL(blob);
+        slots.current[idx] = { kind: 'url', url, cleanup: () => URL.revokeObjectURL(url) };
+        handoverFromFiller(idx);
+        tryPlayOrdered();
+      };
+
+      // Progressive MP3 playback: the slot is ready as soon as the headers arrived — sourceopen
+      // fires when audio.src is set in tryPlayOrdered and bytes append as they download.
+      const finishAsMediaSourceSlot = (res: Response) => {
+        if (resetRequestedRef.current) return;
+        if (!res.body) throw new Error('no body');
+        const ms = new MediaSource();
+        const url = URL.createObjectURL(ms);
+        slots.current[idx] = { kind: 'url', url, cleanup: () => URL.revokeObjectURL(url) };
+        pipeToMediaSource(ms, res.body, ctrl.signal);
+        handoverFromFiller(idx);
+        tryPlayOrdered();
+      };
+
       void (async () => {
         try {
+          if (streaming) {
+            try {
+              const res = await aiApi.ttsStream(text, params, ctrl.signal);
+              if (resetRequestedRef.current) return;
+              if ((res.headers.get('content-type') ?? '').startsWith('audio/pcm')) {
+                await playPcmResponse(res, idx);
+              } else if (canStream) {
+                // Whole-clip fallback reply (noHdVoice persona, engine fallback, flag off
+                // server-side) — plays progressively, latency-identical to the /ai/tts path.
+                finishAsMediaSourceSlot(res);
+              } else {
+                finishAsBlobSlot(await res.blob());
+              }
+              return;
+            } catch (err) {
+              if (err instanceof DOMException && err.name === 'AbortError') return;
+              // One retry on the stable whole-clip route before giving the slot up.
+              finishAsBlobSlot(await aiApi.tts(text, params, ctrl.signal));
+              return;
+            }
+          }
           if (canStream) {
-            const res = await aiApi.ttsFetch(text, { language, gender, personality, difficulty }, ctrl.signal);
+            const res = await aiApi.ttsFetch(text, params, ctrl.signal);
             if (resetRequestedRef.current) return;
-            if (!res.body) throw new Error('no body');
-
-            const ms = new MediaSource();
-            const url = URL.createObjectURL(ms);
-            const cleanup = () => URL.revokeObjectURL(url);
-
-            // Slot ready immediately — sourceopen fires when audio.src is set in tryPlayOrdered
-            slots.current[idx] = { url, cleanup };
-            pipeToMediaSource(ms, res.body, ctrl.signal);
-            handoverFromFiller(idx);
-            tryPlayOrdered();
+            finishAsMediaSourceSlot(res);
           } else {
-            const blob = await aiApi.tts(text, { language, gender, personality, difficulty }, ctrl.signal);
+            const blob = await aiApi.tts(text, params, ctrl.signal);
             if (resetRequestedRef.current) return;
-            const url = URL.createObjectURL(blob);
-            slots.current[idx] = { url, cleanup: () => URL.revokeObjectURL(url) };
-            handoverFromFiller(idx);
-            tryPlayOrdered();
+            finishAsBlobSlot(blob);
           }
         } catch (err) {
           if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -243,8 +337,8 @@ export function useTtsQueue(
         }
       })();
     },
-    // language/gender/personality/difficulty are read live from voiceParamsRef, not closed over here.
-    [tryPlayOrdered, handoverFromFiller],
+    // language/gender/personality/difficulty/streaming are read live from voiceParamsRef, not closed over here.
+    [tryPlayOrdered, handoverFromFiller, playPcmResponse],
   );
 
   const reset = useCallback(() => {
@@ -281,7 +375,7 @@ export function useTtsQueue(
     (url: string, cleanup: () => void = () => URL.revokeObjectURL(url)) => {
       if (resetRequestedRef.current) return;
       const idx = nextEnqueueIndex.current++;
-      slots.current[idx] = { url, cleanup };
+      slots.current[idx] = { kind: 'url', url, cleanup };
       tryPlayOrdered();
     },
     [tryPlayOrdered],

@@ -288,7 +288,27 @@ add a prospect-gender field, and rebuild the filler bank to match. Final picks a
   `marin`/`cedar` clearly beat `nova`; the gender selector yields the right-gender voice on **both** engines; fillers
   match the HD voice; no mid-reply timbre jump.
 
-### Phase C — WebSocket streaming + Web-Audio playback  ☐  *(the latency win — Task F2)*
+### Phase C — WebSocket streaming + Web-Audio playback  ◑  *(the latency win — Task F2 · code done 2026-07-31 · live measurement + cross-browser smoke pending)*
+
+> **Progress 2026-07-31 (branch `research/cartesia-tts-migration`):** all code shipped — see
+> [handoff](cartesia-phase-c-handoff-2026-07-31.md) for exact files, env vars, and the live gate.
+> Implementation choices vs the sketch below: the browser leg is **chunked HTTP** (`POST /ai/tts/stream`, new route; per-sentence
+> fetch + AbortController maps 1:1 onto the existing slot queue and barge-in), not a browser WS; the
+> gateway↔Cartesia leg is a **persistent WS per API key** with one `context_id` per sentence
+> (`continue:false` — per-sentence prosody, same as REST), **hand-rolled on Bun's native WebSocket**
+> (`adapters/cartesia-ws.ts`, ~200 lines, injectable socket factory) instead of `@cartesia/cartesia-js`;
+> abort sends a `cancel` frame so barge-in frees the US-side concurrency slot. The route replies
+> `audio/pcm;rate=…;encoding=pcm_s16le` on success and **falls back to `audio/mpeg`** (whole-clip, Standard
+> engine) for noHdVoice personas, pre-audio failures, non-streaming engines, or flags off — the client
+> branches on Content-Type, so the frontend stays engine-agnostic. `synthesizeSpeechStream` resolves after
+> the **first audio chunk** (ttsTtfbMs semantics preserved — no `latency_stats` change); PCM cached under a
+> `pcm:<rate>:<lang>` key, never on error/abort. Frontend: `useTtsQueue` slot union (`url` slots — filler/
+> opener/MP3 fallback — stay on the `<audio>` element; `pcm` slots play via the Web-Audio scheduler in
+> `pcmAudio.ts` with cross-chunk byte carry + gapless scheduling); zero-audio stream failure retries once via
+> `/ai/tts`. Flags: env `AI_TTS_STREAMING_ENABLED` + tenant `settings.features.streamingTts` (+ client
+> AudioContext support). Gateway 87 + frontend 48 tests green; lint/typecheck/build green. **Still live
+> (separate session):** staging TTFB probe vs the 313 ms REST result, Chrome+Safari (incl. iOS) smoke,
+> barge-in-under-streaming, WS-drop fault injection against real Cartesia.
 
 - Gateway: `CartesiaAdapter` WS mode using `@cartesia/cartesia-js` managed contexts; stream LLM sentences in with
   `continue`, low `max_buffer_delay_ms`; relay PCM chunks to the browser (gateway WS or chunked binary).
@@ -415,7 +435,7 @@ first-2-sentences per reply + 5×4 controlled series) and appends a `test-report
 - [x] B+. Widen voice enum (`marin`/`cedar`) + `voiceId`; best-voice defaults (HD Cartesia + Standard `marin`/`cedar`). *(2026-07-28)*
 - [x] B+. `persona.gender` field + setup UI + dual-engine gender voice map. *(2026-07-28)*
 - [◑] B+. Filler-bank rebuild per HD voice (`generate-fillers.ts`, `useFillerAudio.ts`, `<lang>/<gender>/` paths). *(2026-07-28 code; audio regen is a live step)*
-- [ ] C. WS streaming adapter + Web-Audio playback (F2) + measured TTFB + cross-browser.
+- [◑] C. WS streaming adapter + Web-Audio playback (F2) + measured TTFB + cross-browser. *(2026-07-31 code done — `/ai/tts/stream` chunked-HTTP browser leg + hand-rolled per-key Cartesia WS (`cartesia-ws.ts`) + `pcmAudio.ts` scheduler + Content-Type fallback branching; live TTFB probe + Chrome/Safari smoke pending)*
 - [ ] D. (Optional) browser-direct `access_token` route.
 - [ ] E. `call_sessions.tts_engine` + `last_seen_at` migration; per-tenant `hdAudio.concurrency` setting + admin UI.
 - [ ] E. `POST /ai/call-session/start` admission (advisory-lock reserve) + server-authoritative engine pinning on `/ai/tts`.

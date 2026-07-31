@@ -119,6 +119,11 @@ export interface UsageEventMetadata {
   // The HD engine has no voice for this persona at all (AI_CARTESIA_UNSUPPORTED_PERSONAS), so Standard
   // served it by design. Deliberately distinct from `fellBack` so outage rates stay meaningful.
   noHdVoice?: boolean;
+  // ─── Streaming TTS (Phase C) ───
+  // 'ws' = PCM streamed from the Cartesia WebSocket; 'rest' = whole-clip MP3 (any engine).
+  transport?: 'ws' | 'rest';
+  // The browser dropped the /ai/tts/stream request mid-stream (barge-in or navigation).
+  clientAborted?: boolean;
 }
 
 export type EventType =

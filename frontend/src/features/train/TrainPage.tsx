@@ -92,6 +92,10 @@ export function TrainPage() {
     && typeof RTCPeerConnection !== 'undefined'
     && typeof navigator !== 'undefined'
     && !!navigator.mediaDevices?.getUserMedia;
+  // Streaming TTS (Phase C): raw PCM over /ai/tts/stream, played via Web Audio. The gateway has its
+  // own kill switch and falls back to whole-clip MP3 per response, so this only gates the client path.
+  const streamingTtsEnabled = tenant?.settings.features?.streamingTts === true
+    && typeof AudioContext !== 'undefined';
 
   // Input mode: 'auto' = hands-free (barge-in + silence auto-stop, button disabled),
   // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
@@ -127,6 +131,7 @@ export function TrainPage() {
     gender: session.persona?.gender,
     personality: session.persona?.personality,
     difficulty: session.difficulty,
+    streaming: streamingTtsEnabled,
   });
 
   const realtime = useRealtimeCall({

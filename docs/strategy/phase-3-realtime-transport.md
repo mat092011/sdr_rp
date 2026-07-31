@@ -63,11 +63,12 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 - **Acceptance:** end-of-turn detected server-side; partials available; fallback/non-Chrome path no longer pays record+upload latency.
 - **Tests:** latency benchmark (record-end → endpoint) vs Phase-0 baseline; cross-browser; de/pl/uk accuracy.
 
-### Task F2 — Streaming TTS over WebSocket  ☐
+### Task F2 — Streaming TTS over WebSocket  ◑  *(code done 2026-07-31 · live TTFB probe + cross-browser smoke pending — [handoff](cartesia-phase-c-handoff-2026-07-31.md))*
 - **Files:** Cartesia/ElevenLabs WS in the `TtsProvider`; `useTtsQueue.ts` playback via WebAudio chunks (the **sentence-queue logic stays — only the transport changes**).
 - **Design:** sentences leave as the LLM generates them; audio chunks play as they arrive. This is the unambiguous half of the latency win.
 - **Acceptance:** `ttsTtfbMs` drops to provider-streaming levels (~40–150 ms target); sentence ordering + barge-in preserved.
 - **Tests:** `ttsTtfbMs` before/after; manual call (ordering, interrupt); cross-browser WebAudio smoke.
+- **As built (Cartesia migration plan §5 Phase C):** `POST /ai/tts/stream` (chunked-HTTP browser leg — per-sentence fetch keeps the slot queue + barge-in abort semantics) relaying raw `pcm_s16le` from a persistent per-API-key Cartesia WS (`adapters/cartesia-ws.ts`, hand-rolled, cancel-frame on abort); Content-Type-branched `audio/mpeg` fallback (Standard engine / noHdVoice / flags off) plays progressively via MediaSource — no fallback latency regression. Flags: `AI_TTS_STREAMING_ENABLED` × tenant `features.streamingTts`. Per-sentence contexts (`continue:false`); cross-sentence input streaming deliberately deferred.
 
 ### Task F3 — True barge-in on STT partials  ☐
 - **Files:** `useBargeIn.ts` (keep RMS as the cheap first filter) + the streaming-STT partials; `abortCurrentTurn` already aborts TTS+LLM.
@@ -121,6 +122,7 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 |---|---|---|---|
 | 2026-07-11 | Codex | AI provider foundation | Added capability registry, OpenAI and OpenAI-compatible adapters, normalized credentials/errors, and migrated every gateway AI route. Focused tests 4/4 and full lint/typecheck/build pass. |
 | 2026-07-12 | Codex | F4 Realtime continuous-call upgrade | Implemented conditional VAD/noise/reasoning options, out-of-band coach hints, continuous captions/speaking UI, and fallback telemetry. Gateway tests 5/5, gateway/frontend typecheck and lint pass, gateway build passes; frontend Vite bundle blocked by sandbox `spawn EPERM`, live Realtime test not run. |
+| 2026-07-31 | Claude | F2 Streaming TTS over WS (code) | Cartesia migration plan §5 Phase C shipped on `research/cartesia-tts-migration`: `POST /ai/tts/stream` (chunked-HTTP browser leg, raw `audio/pcm` s16le, Content-Type fallback to `audio/mpeg`), persistent per-API-key Cartesia WS client (hand-rolled, cancel-frame on barge-in), `synthesizeSpeechStream` facade (first-chunk resolution, Standard-engine fallback, `pcm:` cache key), Web-Audio scheduler + `url\|pcm` slot union in `useTtsQueue` (fillers/openers unchanged). Flags: `AI_TTS_STREAMING_ENABLED` + tenant `features.streamingTts`. Gateway 87 + frontend 48 tests, lint/typecheck/build green. Live TTFB measurement + Chrome/Safari smoke deferred to a separate session. |
 | | | | |
 
 ## Open questions / backlog

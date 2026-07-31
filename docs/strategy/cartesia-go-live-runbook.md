@@ -105,5 +105,11 @@ toggle — same as OpenAI.
 ---
 
 ## Deferred (not part of go-live)
-Telephony 8 kHz μ-law profile, Polish, realtime gender voice, and Phase C (WS streaming) / D / E — see the
+Telephony 8 kHz μ-law profile, Polish, realtime gender voice, and Phase D / E — see the
 handoff's "Intentionally NOT in Phase B/B+" section.
+
+**Phase C (WS streaming) is code-complete as of 2026-07-31** on the same branch but ships **dark** — it
+only activates when `AI_TTS_STREAMING_ENABLED` (default on) meets a tenant's
+`settings.features.streamingTts` flag, so this runbook's B/B+ go-live is unaffected. Its own live gate
+(staging TTFB probe, cross-browser smoke) is listed in
+[cartesia-phase-c-handoff-2026-07-31.md](cartesia-phase-c-handoff-2026-07-31.md).

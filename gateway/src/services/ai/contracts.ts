@@ -102,6 +102,12 @@ export interface AiSpeechResult {
   cacheHit?: boolean;
 }
 
+// Phase C — incremental speech synthesis (Cartesia WS raw PCM). Chunks are raw audio bytes in the
+// format the adapter negotiated (pcm_s16le at AI_CARTESIA_SAMPLE_RATE); `done` closes the utterance.
+export type AiSpeechStreamEvent =
+  | { type: 'chunk'; audio: Buffer }
+  | { type: 'done' };
+
 export interface AiRealtimeOptions {
   model: string;
   instructions: string;
@@ -136,6 +142,9 @@ export interface AiProviderAdapter {
   research?(credentials: AiProviderCredentials, systemPrompt: string, userPrompt: string, options: AiResearchOptions): Promise<AiResearchResult>;
   transcribe?(credentials: AiProviderCredentials, audio: Buffer, filename: string, options: AiTranscriptionOptions): Promise<AiTranscriptionResult>;
   synthesizeSpeech?(credentials: AiProviderCredentials, text: string, options: AiSpeechOptions): Promise<AiSpeechResult>;
+  // Optional streaming variant (Phase C). Not a separate AiCapability: the facade feature-detects the
+  // method and degrades to whole-clip `synthesizeSpeech` when absent, so `speech` stays one capability.
+  streamSpeech?(credentials: AiProviderCredentials, text: string, options: AiSpeechOptions): AsyncGenerator<AiSpeechStreamEvent>;
   createRealtimeSession?(credentials: AiProviderCredentials, options: AiRealtimeOptions): Promise<AiRealtimeResult>;
   invalidate?(credentials: AiProviderCredentials): void;
 }

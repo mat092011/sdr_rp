@@ -4,7 +4,8 @@ import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 
-const schema = z.object({
+// Shared with /ai/tts/stream (tts-stream.ts) — the two routes accept the identical request shape.
+export const ttsRequestSchema = z.object({
   text: z.string().min(1).max(4096),
   // Optional named-voice override (OpenAI only). The concrete voice is otherwise resolved server-side
   // from { gender, language } — Cartesia UUID or OpenAI marin/cedar (Phase B/B+).
@@ -21,7 +22,7 @@ const schema = z.object({
 
 export async function ttsRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/tts', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
-    const body = schema.parse(request.body);
+    const body = ttsRequestSchema.parse(request.body);
     const { tenant, user } = request;
 
     const t0 = Date.now();

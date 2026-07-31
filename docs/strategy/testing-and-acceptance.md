@@ -121,7 +121,7 @@
 | P3-A3a | de/pl/uk | i18n + manual | Call in German, Polish, Ukrainian | selectable + intelligible | ⬜ | | | |
 | P3-A3b | Telephony profile | Manual A/B | Toggle telephony vs HD | audibly phone-like vs HD; both stream | ⬜ | | | |
 | P3-F1 | Streaming STT | Latency benchmark | record-end → server endpoint | fallback/non-Chrome no longer pays upload latency | ⬜ | | | |
-| P3-F2 | Streaming TTS | Latency benchmark | `ttsTtfbMs` over WS | provider-streaming levels (~40–150 ms) | ⬜ | | | |
+| P3-F2 | Streaming TTS | Latency benchmark | `ttsTtfbMs` over WS | provider-streaming levels (~40–150 ms) | ⚠️ | Claude | 2026-07-31 | Code done (`/ai/tts/stream` PCM + Web-Audio path, flags `AI_TTS_STREAMING_ENABLED` × `features.streamingTts`); unit/integration: gateway 87 + frontend 48 pass (WS demux, cancel-frame, capture-cache, decoder byte-carry, slot ordering, fallback/retry). Live TTFB probe + Chrome/Safari smoke pending — separate session. |
 | P3-F3 | True barge-in | Manual | Interrupt vs cough/noise | real interrupts abort; noise doesn't | ⬜ | | | |
 | P3-F4a | Realtime option mapping | Unit | Run gateway adapter tests with omitted and configured options | VAD options, noise reduction, and reasoning map conditionally | ✅ | Codex | 2026-07-12 | Gateway tests 5/5 pass, including conditional Realtime client-secret body assertions. |
 | P3-F4b | Realtime live UX | Integration + i18n | Run en/ru/uk calls; inspect hint throttle/defer/transcript isolation; force reconnect and HTTP fallback; disable feature | Continuous captions/speaking UI; no hint transcript leaks; fallback and 403 telemetry paths work | ⬜ | | | Live Realtime environment not exercised in this implementation session. |

@@ -1,6 +1,7 @@
 import { describe, expect, setSystemTime, test } from 'bun:test';
 import { Readable } from 'node:stream';
-import { createTtsCache, captureForCache, ttsCacheKey } from '../src/services/ai/tts-cache.js';
+import { createTtsCache, captureForCache, captureGeneratorForCache, ttsCacheKey } from '../src/services/ai/tts-cache.js';
+import type { AiSpeechStreamEvent } from '../src/services/ai/contracts.js';
 
 describe('ttsCacheKey', () => {
   test('varies on each component and distinguishes undefined instructions', () => {
@@ -143,5 +144,76 @@ describe('captureForCache', () => {
     const received = await drain(out);
     expect(received.toString()).toBe('node-bytes');
     expect(captured?.toString()).toBe('node-bytes');
+  });
+});
+
+describe('captureGeneratorForCache', () => {
+  async function* events(...chunks: string[]): AsyncGenerator<AiSpeechStreamEvent> {
+    for (const c of chunks) yield { type: 'chunk', audio: Buffer.from(c) };
+    yield { type: 'done' };
+  }
+
+  test('re-yields every event and caches the concatenated audio on clean completion', async () => {
+    let captured: Buffer | undefined;
+    const wrapped = captureGeneratorForCache(events('AB', 'CD'), 1024, (body) => {
+      captured = body;
+    });
+    const seen: AiSpeechStreamEvent[] = [];
+    for await (const event of wrapped) seen.push(event);
+    expect(seen).toEqual([
+      { type: 'chunk', audio: Buffer.from('AB') },
+      { type: 'chunk', audio: Buffer.from('CD') },
+      { type: 'done' },
+    ]);
+    expect(captured?.toString()).toBe('ABCD');
+  });
+
+  test('a source error never caches', async () => {
+    async function* failing(): AsyncGenerator<AiSpeechStreamEvent> {
+      yield { type: 'chunk', audio: Buffer.from('AB') };
+      throw new Error('stream lost');
+    }
+    let captured: Buffer | undefined;
+    const wrapped = captureGeneratorForCache(failing(), 1024, (body) => {
+      captured = body;
+    });
+    await expect(
+      (async () => {
+        for await (const _ of wrapped) void _;
+      })(),
+    ).rejects.toThrow('stream lost');
+    expect(captured).toBeUndefined();
+  });
+
+  test('an early consumer return() never caches and closes the source', async () => {
+    let sourceClosed = false;
+    async function* source(): AsyncGenerator<AiSpeechStreamEvent> {
+      try {
+        yield { type: 'chunk', audio: Buffer.from('AB') };
+        yield { type: 'chunk', audio: Buffer.from('CD') };
+        yield { type: 'done' };
+      } finally {
+        sourceClosed = true;
+      }
+    }
+    let captured: Buffer | undefined;
+    const wrapped = captureGeneratorForCache(source(), 1024, (body) => {
+      captured = body;
+    });
+    await wrapped.next();
+    await wrapped.return(undefined as never);
+    expect(captured).toBeUndefined();
+    expect(sourceClosed).toBe(true);
+  });
+
+  test('a body over maxCaptureBytes streams through uncaptured', async () => {
+    let captured: Buffer | undefined;
+    const wrapped = captureGeneratorForCache(events('AB', 'CD'), 3, (body) => {
+      captured = body;
+    });
+    const seen: AiSpeechStreamEvent[] = [];
+    for await (const event of wrapped) seen.push(event);
+    expect(seen).toHaveLength(3);
+    expect(captured).toBeUndefined();
   });
 });

@@ -483,6 +483,22 @@ export const aiApi = {
     return res;
   },
 
+  // Streaming TTS (Phase C). Same request contract as /ai/tts; the reply is either raw PCM chunks
+  // (`audio/pcm;rate=…`) when the HD engine streams, or a whole `audio/mpeg` clip on any fallback —
+  // the caller branches on the response Content-Type.
+  ttsStream: async (text: string, params: TtsParams, signal?: AbortSignal): Promise<Response> => {
+    const res = await fetch(`${GATEWAY_URL}/ai/tts/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(ttsBody(text, params)),
+      signal,
+      credentials: 'include',
+    });
+
+    if (!res.ok) throw new GatewayError(res.status, 'TTS_ERROR', 'Text-to-speech failed');
+    return res;
+  },
+
   // Pre-recorded Train assets — the gateway picks the engine folder server-side (see train-assets.ts).
   // A missing clip returns 404 → resolve to null so the caller degrades gracefully (opener → live path,
   // filler → skip) instead of throwing.

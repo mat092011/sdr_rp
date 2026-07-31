@@ -147,6 +147,44 @@ export function captureForCache(
   return out;
 }
 
+/**
+ * Generator sibling of `captureForCache` for the Phase C PCM stream: re-yields every chunk while
+ * accumulating it. `onComplete` fires only when the source generator finishes cleanly — an error or
+ * an early `return()` (client abort / barge-in) never caches a truncated utterance, and a body that
+ * outgrows `maxCaptureBytes` streams through uncaptured.
+ */
+export async function* captureGeneratorForCache<T extends { type: string }>(
+  source: AsyncGenerator<T>,
+  maxCaptureBytes: number,
+  onComplete: (body: Buffer) => void,
+): AsyncGenerator<T> {
+  let chunks: Buffer[] = [];
+  let captured = 0;
+  let overflow = false;
+  let completed = false;
+
+  try {
+    for await (const event of source) {
+      if (event.type === 'chunk' && !overflow) {
+        const audio = (event as unknown as { audio: Buffer }).audio;
+        captured += audio.byteLength;
+        if (captured > maxCaptureBytes) {
+          overflow = true;
+          chunks = [];
+        } else {
+          chunks.push(audio);
+        }
+      }
+      yield event;
+    }
+    completed = true;
+  } finally {
+    if (completed && !overflow && chunks.length > 0) onComplete(Buffer.concat(chunks));
+    // Propagate an early consumer return() so the source's own finally (WS cancel frame) runs.
+    if (!completed) await source.return(undefined as never).catch(() => {});
+  }
+}
+
 export const ttsCache = createTtsCache({
   ttlMs: config.AI_TTS_CACHE_TTL_MS,
   maxBytes: config.AI_TTS_CACHE_MAX_BYTES,
