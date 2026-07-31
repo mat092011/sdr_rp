@@ -12,6 +12,8 @@ import { useStreamingTurn } from './useStreamingTurn';
 import { useOpenerLoading } from './useOpenerLoading';
 import { useBargeInController } from './useBargeInController';
 import { useRecordButtonHandlers } from './useRecordButtonHandlers';
+import { useCallHeartbeat } from './useCallHeartbeat';
+import { useIdleCallLifecycle, type IdleLifecycleConfig } from './useIdleCallLifecycle';
 import { useRealtimeCall } from './realtime/useRealtimeCall';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -47,6 +49,9 @@ export function TrainPage() {
   const { isDemo, tenant } = useTenant();
   const [realtimeFallbackNotice, setRealtimeFallbackNotice] = useState<string | null>(null);
   const fallbackReasonRef = useRef<string | null>(null);
+  // Idle thresholds + the prospect's check-in / sign-off lines, granted by the call reservation
+  // (Phase E). Null until a call has started, or when the reservation failed.
+  const [idleConfig, setIdleConfig] = useState<IdleLifecycleConfig | null>(null);
 
   const { data: campaign } = useQuery({
     queryKey: qk.campaign(campaignId!),
@@ -77,6 +82,7 @@ export function TrainPage() {
     sessionRef,
     error: sessionError,
     configureSession,
+    applyReservation,
     resumeSession,
     endCall,
     reset,
@@ -132,6 +138,7 @@ export function TrainPage() {
     personality: session.persona?.personality,
     difficulty: session.difficulty,
     streaming: streamingTtsEnabled,
+    callSessionId: session.callSessionId,
   });
 
   const realtime = useRealtimeCall({
@@ -153,6 +160,7 @@ export function TrainPage() {
       (session.state === 'active' || session.state === 'processing') && !realtime.isRealtimeActive,
     language: session.language,
     gender: session.persona?.gender,
+    callSessionId: session.callSessionId,
   });
 
   const mutations = { appendUserTurn, appendProspectTurn, setProcessing, setActive, setSessionError };
@@ -270,6 +278,9 @@ export function TrainPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.transcript]);
 
+  // Keep the reserved HD-audio channel alive while the call runs (Phase E).
+  useCallHeartbeat(session.callSessionId, session.state);
+
   // Arm/disarm hands-free barge-in based on the current call/recording state.
   useBargeInController({
     inputMode: realtime.isRealtimeActive ? 'hold' : inputMode,
@@ -288,30 +299,94 @@ export function TrainPage() {
     stopRecording,
   });
 
-  const handleEndCall = () => {
-    // Tear down all live audio so the user can't be pulled back into the call.
-    bargeIn.stopMonitoring();
-    abortCurrentTurn();
-    if (isRecording) stopRecording();
-    ttsQueue.reset();
-    const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
-    const bargeInCount = bargeInCountRef.current;
-    const completionUsage = realtimeUsage
-      ? { ...realtimeUsage, ...(bargeInCount > 0 ? { bargeInCount } : {}) }
-      : fallbackReasonRef.current || bargeInCount > 0
-        ? {
-            mode: 'http' as const,
-            ...(fallbackReasonRef.current ? { fallbackReason: fallbackReasonRef.current } : {}),
-            ...(bargeInCount > 0 ? { bargeInCount } : {}),
+  const finishCall = useCallback(
+    (options?: { abandoned?: boolean }) => {
+      // Tear down all live audio so the user can't be pulled back into the call.
+      bargeIn.stopMonitoring();
+      abortCurrentTurn();
+      if (isRecording) stopRecording();
+      ttsQueue.reset();
+      const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
+      const bargeInCount = bargeInCountRef.current;
+      const abandoned = options?.abandoned ? { abandoned: true } : {};
+      const completionUsage = realtimeUsage
+        ? { ...realtimeUsage, ...(bargeInCount > 0 ? { bargeInCount } : {}), ...abandoned }
+        : fallbackReasonRef.current || bargeInCount > 0 || options?.abandoned
+          ? {
+              mode: 'http' as const,
+              ...(fallbackReasonRef.current ? { fallbackReason: fallbackReasonRef.current } : {}),
+              ...(bargeInCount > 0 ? { bargeInCount } : {}),
+              ...abandoned,
+            }
+          : undefined;
+      stopOpenerLoading();
+      setIdleConfig(null);
+      endCall();
+      // Finalize the persisted draft so it no longer surfaces as resumable — and, since Phase E, so the
+      // reserved HD-audio channel is released immediately instead of waiting out its TTL.
+      void trainSessionApi.completeSession(completionUsage).catch(() => {});
+      void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+      void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
+    },
+    [bargeIn, abortCurrentTurn, isRecording, stopRecording, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
+  );
+
+  const handleEndCall = () => finishCall();
+
+  // ── Idle lifecycle (Phase E) ──────────────────────────────────────────────────────────────────
+  // The sign-off has to be *heard* before the call ends, so the hangup waits for the queue to drain
+  // rather than tearing the audio down in the same tick that enqueued it.
+  const hangupPendingRef = useRef(false);
+  const signOffPlayedRef = useRef(false);
+
+  const speakAsProspect = useCallback(
+    (text: string) => {
+      appendProspectTurn(text, 0);
+      ttsQueue.enqueue(text);
+    },
+    [appendProspectTurn, ttsQueue],
+  );
+
+  const { noteRepActivity } = useIdleCallLifecycle({
+    config: idleConfig,
+    // Realtime runs its own silence handling inside the model's instructions, and holds no HD channel.
+    active: (session.state === 'active' || session.state === 'processing') && !realtime.isRealtimeActive,
+    onNudge: speakAsProspect,
+    onHangup: useCallback(
+      (text: string) => {
+        hangupPendingRef.current = true;
+        signOffPlayedRef.current = false;
+        speakAsProspect(text);
+        // Safety net: if the sign-off never produces audio (TTS error), end the call anyway rather than
+        // leaving an abandoned call — and its channel — open forever.
+        setTimeout(() => {
+          if (hangupPendingRef.current) {
+            hangupPendingRef.current = false;
+            finishCall({ abandoned: true });
           }
-        : undefined;
-    stopOpenerLoading();
-    endCall();
-    // Finalize the persisted draft so it no longer surfaces as resumable.
-    void trainSessionApi.completeSession(completionUsage).catch(() => {});
-    void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
-    void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
-  };
+        }, 15_000);
+      },
+      [speakAsProspect, finishCall],
+    ),
+  });
+
+  useEffect(() => {
+    if (!hangupPendingRef.current) return;
+    if (ttsQueue.isPlaying) {
+      signOffPlayedRef.current = true;
+      return;
+    }
+    if (!signOffPlayedRef.current) return;
+    hangupPendingRef.current = false;
+    finishCall({ abandoned: true });
+  }, [ttsQueue.isPlaying, finishCall]);
+
+  // The rep speaking is the only thing that resets the silence clock — a prospect turn must not, or a
+  // talkative prospect would keep a dead call alive. Recording covers hands-free/PTT alike; the barge-in
+  // path starts recording too, so it is covered by the same signal.
+  useEffect(() => {
+    if (isRecording) noteRepActivity();
+  }, [isRecording, noteRepActivity]);
 
   const hasRepTurns = session.transcript.some(
     (turn) => turn.role === 'rep' && turn.content.trim().length > 0,
@@ -338,6 +413,39 @@ export function TrainPage() {
     });
   };
 
+  // Reserve an HD-audio channel and pin the call's TTS engine (Phase E). Runs before any audio is
+  // produced — the opener already consumes the channel. A failed reservation is not fatal: the call falls
+  // back to the pre-Phase-E behaviour (globally configured engine, no idle lifecycle) rather than refusing
+  // to start.
+  const reserveCall = useCallback(
+    async (
+      config: Pick<CallConfig, 'callType' | 'persona' | 'language' | 'difficulty' | 'campaignId'>,
+      mode: 'http' | 'realtime',
+    ) => {
+      try {
+        const reservation = await trainSessionApi.startSession({
+          callType: config.callType,
+          persona: config.persona,
+          language: config.language,
+          difficulty: config.difficulty,
+          campaignId: config.campaignId,
+          mode,
+        });
+        applyReservation({
+          callSessionId: reservation.callSessionId,
+          audioTier: reservation.audioTier,
+        });
+        // Realtime handles its own silence in-model, so the idle lifecycle stays off there.
+        if (mode === 'http') setIdleConfig(reservation.idle);
+        return reservation;
+      } catch (error) {
+        console.warn('[train] call-session reservation failed:', error);
+        return null;
+      }
+    },
+    [applyReservation],
+  );
+
   const handleStart = async (config: CallConfig) => {
     setIsProcessing(true);
     setRealtimeFallbackNotice(null);
@@ -350,6 +458,7 @@ export function TrainPage() {
         try {
           await realtime.start(config);
           usedRealtime = true;
+          await reserveCall(config, 'realtime');
           return;
         } catch (error) {
           const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
@@ -359,8 +468,9 @@ export function TrainPage() {
           setRealtimeFallbackNotice(t('session.realtimeFallback'));
         }
       }
+      const reservation = await reserveCall(config, 'http');
       startOpenerLoading();
-      await playPrerecordedOpener(config);
+      await playPrerecordedOpener(config, reservation?.callSessionId);
     } catch {
       // error shown via sessionError
       stopOpenerLoading();
@@ -378,6 +488,9 @@ export function TrainPage() {
     if (!resumePayload || session.state !== 'idle') return;
     if (resumePayload.campaignId && !campaign) return;
     resumeSession(resumePayload, campaignContext);
+    // A resumed call is a new call as far as the channel registry is concerned — it speaks, so it needs
+    // its own reservation and engine pin.
+    void reserveCall(resumePayload, 'http');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumePayload, session.state, campaign]);
 

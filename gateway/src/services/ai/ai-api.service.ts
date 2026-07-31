@@ -74,6 +74,10 @@ export interface TtsSynthesisOptions {
   warmth?: number;
   // Optional named-voice override (OpenAI only; Cartesia resolves a UUID from gender/language).
   voice?: TtsVoice;
+  // Phase E — the engine pinned on this call by admission control, overriding the globally configured
+  // AI_TTS_PROVIDER for this request. Resolved server-side from the call session; it is never readable
+  // from a request body, so a client cannot promote itself onto the HD engine past the cap.
+  engine?: AiProviderId;
 }
 
 export type WarmthBucket = 'cold' | 'neutral' | 'warm';
@@ -281,7 +285,10 @@ export class AiApi {
     text: string,
     options: TtsSynthesisOptions = {},
   ) {
-    const primary = capabilityProviders.speech;
+    // A call pinned to the Standard engine by admission control (Phase E) passes `engine: 'openai'`; then
+    // primary === the fallback, standardSpeechProvider() returns undefined, and both the noHdVoice branch
+    // and the fallback branch correctly become no-ops.
+    const primary = options.engine ?? capabilityProviders.speech;
 
     // Deliberate capability gap, checked before the attempt: some personas have no HD voice at all
     // (AI_CARTESIA_UNSUPPORTED_PERSONAS — Cartesia ships no female ru/uk). Route them to the Standard
@@ -386,7 +393,7 @@ export class AiApi {
     text: string,
     options: TtsSynthesisOptions = {},
   ): Promise<SpeechStreamResult> {
-    const primary = capabilityProviders.speech;
+    const primary = options.engine ?? capabilityProviders.speech;
     const adapter = adapterFor('speech', primary);
 
     // A non-streaming engine (OpenAI) serves the route as a whole clip — synthesizeSpeech keeps its

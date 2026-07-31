@@ -51,6 +51,12 @@ export interface CallSession {
   startedAt: number | null;
   campaignContext?: CampaignContext;
   campaignId?: string;
+  // Phase E — the reserved call session. Every TTS/asset request quotes the id so the gateway can resolve
+  // the engine pinned for this call; `audioTier` is the tier the rep actually got (HD vs Standard) once
+  // admission control ran. Both stay undefined if the reservation failed — the call then behaves exactly
+  // as it did before Phase E, on the globally configured engine.
+  callSessionId?: string;
+  audioTier?: 'hd' | 'standard';
 }
 
 const INITIAL_SESSION: CallSession = {
@@ -64,6 +70,8 @@ const INITIAL_SESSION: CallSession = {
   state: 'idle',
   startedAt: null,
   campaignContext: undefined,
+  callSessionId: undefined,
+  audioTier: undefined,
 };
 
 export function useCallSession() {
@@ -88,7 +96,19 @@ export function useCallSession() {
       startedAt: Date.now(),
       campaignContext: config.campaignContext,
       campaignId: config.campaignId,
+      callSessionId: undefined,
+      audioTier: undefined,
     });
+  }, []);
+
+  // Record the channel reservation returned by POST /ai/call-session/start. Kept separate from
+  // configureSession so the engine pin can be attached to a resumed call too, which never configures.
+  const applyReservation = useCallback((reservation: { callSessionId: string; audioTier: 'hd' | 'standard' }) => {
+    setSession((prev) => ({
+      ...prev,
+      callSessionId: reservation.callSessionId,
+      audioTier: reservation.audioTier,
+    }));
   }, []);
 
   // Seed the session from a prior call's transcript and jump straight into an active call.
@@ -159,6 +179,7 @@ export function useCallSession() {
     sessionRef,
     error,
     configureSession,
+    applyReservation,
     resumeSession,
     endCall,
     reset,

@@ -85,7 +85,15 @@ export function useTtsQueue(
   audioRef: RefObject<HTMLAudioElement | null>,
   // Voice is resolved server-side from { gender, language }; the client just forwards the persona.
   // `streaming` opts into the /ai/tts/stream PCM path (tenant feature flag + AudioContext support).
-  opts: { language: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty; streaming?: boolean },
+  // `callSessionId` lets the gateway resolve the engine pinned on this call (Phase E).
+  opts: {
+    language: string;
+    gender?: Gender;
+    personality?: Personality;
+    difficulty?: Difficulty;
+    streaming?: boolean;
+    callSessionId?: string;
+  },
 ) {
   // Voice params are read at enqueue time from a ref, not the render closure: the opener enqueues in the
   // same tick handleStart populates the persona, before React commits it, so a closure value would still be
@@ -270,8 +278,8 @@ export function useTtsQueue(
   const enqueue = useCallback(
     (text: string) => {
       if (resetRequestedRef.current) return;
-      const { language, gender, personality, difficulty, streaming } = voiceParamsRef.current;
-      const params = { language, gender, personality, difficulty };
+      const { language, gender, personality, difficulty, streaming, callSessionId } = voiceParamsRef.current;
+      const params = { language, gender, personality, difficulty, callSessionId };
       const idx = nextEnqueueIndex.current++;
       slots.current[idx] = undefined;
       const ctrl = new AbortController();
@@ -384,7 +392,13 @@ export function useTtsQueue(
   // Push the live persona voice context in synchronously — used by the opener, which enqueues before the
   // session persona is committed to render state (see voiceParamsRef).
   const primeVoice = useCallback(
-    (params: { language?: string; gender?: Gender; personality?: Personality; difficulty?: Difficulty }) => {
+    (params: {
+      language?: string;
+      gender?: Gender;
+      personality?: Personality;
+      difficulty?: Difficulty;
+      callSessionId?: string;
+    }) => {
       voiceParamsRef.current = { ...voiceParamsRef.current, ...params };
     },
     [],

@@ -6,6 +6,7 @@ import { logger } from '../../lib/logger.js';
 import { aiApi, type SpeechStreamResult } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
+import { resolveSessionEngine } from '../../services/train/hd-channels.service.js';
 import { ttsRequestSchema } from './tts.js';
 
 // Phase C — streaming TTS. Same request contract as /ai/tts, but when the streaming pipeline is on
@@ -54,7 +55,7 @@ async function trackTts(
 export async function ttsStreamRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/tts/stream', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
     const body = ttsRequestSchema.parse(request.body);
-    const { tenant } = request;
+    const { tenant, user } = request;
 
     let clientGone = false;
     request.raw.on('close', () => {
@@ -63,6 +64,11 @@ export async function ttsStreamRoutes(fastify: FastifyInstance) {
     // First-audio latency is the whole point of this route — small PCM chunks must leave immediately.
     request.raw.socket?.setNoDelay?.(true);
 
+    // Phase E — the engine pinned on this call, resolved server-side (memoised, so it costs no DB round
+    // trip per sentence). A Standard-pinned call streams nothing: synthesizeSpeechStream sees an engine
+    // with no streamSpeech and delegates to the whole-clip path, which the client already handles.
+    const engine = await resolveSessionEngine(tenant.id, user.id, body.callSessionId);
+
     const synthOptions = {
       personality: body.personality,
       difficulty: body.difficulty,
@@ -70,6 +76,7 @@ export async function ttsStreamRoutes(fastify: FastifyInstance) {
       gender: body.gender,
       language: body.language,
       voice: body.voice,
+      engine,
     };
 
     const streamingOn = config.AI_TTS_STREAMING_ENABLED && tenant.settings.features?.streamingTts === true;

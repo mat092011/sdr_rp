@@ -289,6 +289,9 @@ export interface TtsParams {
   personality?: Personality;
   difficulty?: Difficulty;
   voice?: TtsVoice;
+  // The call this utterance belongs to (Phase E). The gateway resolves the pinned engine from it; the
+  // client never names an engine. Omitted outside a live call → the globally configured engine.
+  callSessionId?: string;
 }
 
 function ttsBody(text: string, params: TtsParams) {
@@ -299,6 +302,7 @@ function ttsBody(text: string, params: TtsParams) {
     ...(params.personality ? { personality: params.personality } : {}),
     ...(params.difficulty ? { difficulty: params.difficulty } : {}),
     ...(params.voice ? { voice: params.voice } : {}),
+    ...(params.callSessionId ? { callSessionId: params.callSessionId } : {}),
   };
 }
 
@@ -502,8 +506,14 @@ export const aiApi = {
   // Pre-recorded Train assets — the gateway picks the engine folder server-side (see train-assets.ts).
   // A missing clip returns 404 → resolve to null so the caller degrades gracefully (opener → live path,
   // filler → skip) instead of throwing.
-  opener: async (params: { language: string; gender: Gender }): Promise<Blob | null> => {
-    const qs = new URLSearchParams({ language: params.language, gender: params.gender });
+  // callSessionId makes the pack follow the engine pinned on the call (Phase E), so a Standard-tier call
+  // never plays an HD-voiced clip against a Standard live voice.
+  opener: async (params: { language: string; gender: Gender; callSessionId?: string }): Promise<Blob | null> => {
+    const qs = new URLSearchParams({
+      language: params.language,
+      gender: params.gender,
+      ...(params.callSessionId ? { callSessionId: params.callSessionId } : {}),
+    });
     const res = await fetch(`${GATEWAY_URL}/ai/opener?${qs}`, {
       credentials: 'include',
     });
@@ -517,12 +527,14 @@ export const aiApi = {
     gender: Gender;
     bucket: 'cold' | 'neutral' | 'warm';
     variant: number;
+    callSessionId?: string;
   }): Promise<Blob | null> => {
     const qs = new URLSearchParams({
       language: params.language,
       gender: params.gender,
       bucket: params.bucket,
       variant: String(params.variant),
+      ...(params.callSessionId ? { callSessionId: params.callSessionId } : {}),
     });
     const res = await fetch(`${GATEWAY_URL}/ai/filler?${qs}`, {
       credentials: 'include',
@@ -688,7 +700,9 @@ export const reportsApi = {
 // A draft is upserted after every phrase so an interrupted call can be resumed.
 export interface CallSessionSnapshot {
   callType: CallType;
-  persona: { name: string; title: string; company: string; personality?: Personality };
+  // gender is persisted so a resumed draft keeps the prospect's voice (it drives server-side voice
+  // resolution); without it a resumed call silently switches to the female voice.
+  persona: { name: string; title: string; company: string; personality?: Personality; gender?: Gender };
   language: string;
   difficulty: Difficulty;
   transcript: TranscriptTurn[];
@@ -703,7 +717,41 @@ export interface ActiveCallSession extends CallSessionSnapshot {
   updatedAt: string;
 }
 
+// Phase E — what the gateway grants at call start: the id every later TTS request quotes, the audio tier
+// the rep actually got (HD = Cartesia, Standard = OpenAI), and the designed-silence configuration.
+export interface CallSessionStart {
+  callSessionId: string;
+  ttsEngine: 'cartesia' | 'openai';
+  audioTier: 'hd' | 'standard';
+  idle: {
+    nudgeMs: number;
+    hangupMs: number;
+    nudgeText: string;
+    signOffText: string;
+  };
+}
+
 export const trainSessionApi = {
+  // Reserve an HD-audio channel and pin the engine for the call. Must complete before the opener plays.
+  startSession: (data: {
+    callType: CallType;
+    persona: CallSessionSnapshot['persona'];
+    language: string;
+    difficulty: Difficulty;
+    campaignId?: string;
+    mode?: 'http' | 'realtime';
+  }) =>
+    gatewayFetch<CallSessionStart>('/ai/call-session/start', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  heartbeat: (callSessionId: string) =>
+    gatewayFetch<{ alive: boolean }>('/ai/call-session/heartbeat', {
+      method: 'POST',
+      body: JSON.stringify({ callSessionId }),
+    }),
+
   saveSession: (data: CallSessionSnapshot) =>
     gatewayFetch<{ id: string }>('/ai/call-session', {
       method: 'PUT',
@@ -722,6 +770,7 @@ export const trainSessionApi = {
     fallbackReason?: string;
     hintCount?: number;
     bargeInCount?: number;
+    abandoned?: boolean;
   }) =>
     gatewayFetch<{ success: boolean }>('/ai/call-session/complete', {
       method: 'POST',

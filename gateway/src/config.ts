@@ -82,6 +82,20 @@ const configSchema = z.object({
   AI_CARTESIA_WS_IDLE_CLOSE_MS: z.coerce.number().int().min(1000).default(60000),
   // Inert while contexts are sent whole (`continue: false`); reserved for cross-sentence streaming.
   AI_CARTESIA_MAX_BUFFER_DELAY_MS: z.coerce.number().int().min(0).max(5000).optional(),
+  // Phase E — HD-audio channel admission control. The HD engine (Cartesia) has a hard concurrent-stream
+  // cap per account; a call over the cap is served by the Standard engine instead of failing. The cap is
+  // per tenant (`settings.hdAudio.concurrency`); this is the default when a tenant has no override.
+  // 15 = the Cartesia Scale tier. 0 pins every call to Standard, which is also how the overflow path is
+  // exercised deterministically in tests.
+  AI_HD_AUDIO_DEFAULT_CONCURRENCY: z.coerce.number().int().min(0).default(15),
+  // A reserved channel whose client has not been heard from for this long is counted free again, so a
+  // crashed/closed tab cannot hold a channel forever. 90 s = 3 missed 30 s heartbeats.
+  AI_HD_CHANNEL_TTL_MS: z.coerce.number().int().min(1000).default(90000),
+  // Designed-silence UX: the prospect checks in after this much rep silence, then hangs up. The hangup
+  // deadline equals the channel TTL by design — the client releases the channel just as the server would
+  // have reclaimed it.
+  AI_IDLE_NUDGE_MS: z.coerce.number().int().min(0).default(45000),
+  AI_IDLE_HANGUP_MS: z.coerce.number().int().min(0).default(90000),
   AI_TTS_CACHE_TTL_MS: z.coerce.number().int().min(0).default(6 * 60 * 60 * 1000),
   AI_TTS_CACHE_MAX_BYTES: z.coerce.number().int().min(0).default(50 * 1024 * 1024),
   AI_CHAT_TTFB_BUDGET_MS: z.coerce.number().int().min(1000).default(5000),

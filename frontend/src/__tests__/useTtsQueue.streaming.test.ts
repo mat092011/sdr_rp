@@ -133,10 +133,51 @@ describe('useTtsQueue streaming path', () => {
     vi.unstubAllGlobals();
   });
 
-  function renderQueue() {
+  function renderQueue(opts?: { callSessionId?: string }) {
     const audioRef = { current: audio };
-    return renderHook(() => useTtsQueue(audioRef, { language: 'en', streaming: true }));
+    return renderHook(() => useTtsQueue(audioRef, { language: 'en', streaming: true, ...opts }));
   }
+
+  // Phase E — the engine is pinned per call, and the session id is how the gateway finds the pin. If the
+  // client stopped sending it, every utterance would silently revert to the globally configured engine.
+  it('forwards the call session id so the gateway can resolve the pinned engine', async () => {
+    const stream = pcmStreamingResponse();
+    mockedTtsStream.mockResolvedValue(stream.response);
+    const { result } = renderQueue({ callSessionId: 'session-abc' });
+
+    act(() => result.current.enqueue('First sentence.'));
+    await flush();
+
+    expect(mockedTtsStream).toHaveBeenCalledWith(
+      'First sentence.',
+      expect.objectContaining({ callSessionId: 'session-abc' }),
+      expect.anything(),
+    );
+
+    act(() => stream.end());
+    await flush();
+  });
+
+  it('primeVoice can push the session id in before render state catches up (opener path)', async () => {
+    const stream = pcmStreamingResponse();
+    mockedTtsStream.mockResolvedValue(stream.response);
+    const { result } = renderQueue();
+
+    act(() => {
+      result.current.primeVoice({ callSessionId: 'session-primed' });
+      result.current.enqueue('Opener follow-up.');
+    });
+    await flush();
+
+    expect(mockedTtsStream).toHaveBeenCalledWith(
+      'Opener follow-up.',
+      expect.objectContaining({ callSessionId: 'session-primed' }),
+      expect.anything(),
+    );
+
+    act(() => stream.end());
+    await flush();
+  });
 
   it('plays a PCM response via Web Audio, turning ready on the first chunk (filler handover)', async () => {
     const stream = pcmStreamingResponse();

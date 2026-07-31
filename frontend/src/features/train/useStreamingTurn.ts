@@ -182,15 +182,17 @@ export function useStreamingTurn(
   // Streams the AI prospect's opener line (first turn) — mirrors submitStreamingTurn but
   // without a user message / transcription step (warmth 5, turnIndex 0, empty history).
   const streamOpener = useCallback(
-    (config: CallConfig) => {
+    (config: CallConfig, callSessionId?: string) => {
       // Prime the TTS voice from config before the opener enqueues: handleStart sets the persona and calls
       // this in the same tick, so the queue's render-derived gender is still the pre-call default (female).
-      // Without this the first line of every male persona speaks in the female voice (B1).
+      // Without this the first line of every male persona speaks in the female voice (B1). The freshly
+      // reserved callSessionId rides along for the same reason — it is not in render state yet either.
       ttsQueue.primeVoice({
         language: config.language,
         gender: config.persona.gender,
         personality: config.persona.personality,
         difficulty: config.difficulty,
+        callSessionId,
       });
       return runStream((signal) =>
         Promise.resolve(
@@ -219,16 +221,19 @@ export function useStreamingTurn(
   // and the voice matches the active engine (the gateway serves the right pack). Falls back to the live
   // streamOpener when no clip exists (not generated yet) or the fetch fails — that path keeps the B1 fix.
   const playPrerecordedOpener = useCallback(
-    async (config: CallConfig) => {
+    async (config: CallConfig, callSessionId?: string) => {
       const gender = config.persona.gender ?? 'female';
       let blob: Blob | null = null;
       try {
-        blob = await aiApi.opener({ language: config.language, gender });
+        // callSessionId makes the gateway serve the pack for the engine pinned on this call, so a
+        // Standard-tier call never opens with an HD-voiced clip.
+        blob = await aiApi.opener({ language: config.language, gender, callSessionId });
       } catch {
         blob = null;
       }
-      if (!blob) return streamOpener(config);
+      if (!blob) return streamOpener(config, callSessionId);
 
+      ttsQueue.primeVoice({ callSessionId });
       ttsQueue.reset();
       mutations.setSessionError(null);
       // Seed the opener line into the transcript so the LLM's first real turn has consistent history
