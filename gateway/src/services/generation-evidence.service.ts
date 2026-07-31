@@ -39,6 +39,25 @@ export interface EvidenceRequest {
   senderTitle?: string;
 }
 
+/**
+ * Advisory notices about the evidence behind a generation.
+ *
+ * Deliberately not blocking. A mediocre capability match or missing proof makes
+ * for a weaker email, not an unsafe one, so the seller gets the copy and is told
+ * what it rests on. Only the admission verdict blocks, and only behind a flag.
+ */
+export type EvidenceNotice =
+  /** Reviewed capabilities exist, but nothing identified which one applies. */
+  | 'capability_unmatched'
+  /** A capability was chosen, but the signal did not confirm it covers this work. */
+  | 'capability_adjacent'
+  /** Nothing in the proof library to cite. */
+  | 'proof_none'
+  /** Proof cited, but comparability to this prospect is unproven. */
+  | 'proof_adjacent'
+  /** Proof exists, but none of it fits the selected capability, so none was used. */
+  | 'proof_omitted';
+
 export interface GenerationEvidence {
   signalCtx: ResolvedSignalContext;
   capability: CapabilitySelection;
@@ -50,6 +69,10 @@ export interface GenerationEvidence {
   proofLines: string[];
   /** How many touches the evidence can carry. */
   allowedSequenceLength: number;
+  /** Advisory notices for the seller. Never a reason to withhold copy. */
+  notices: EvidenceNotice[];
+  /** Capability actually referenced, so the UI can name it. */
+  capabilityName: string | null;
   /** True when the tenant opted into suppression. */
   gateEnabled: boolean;
   /** True when the verdict is blocking AND the gate is on. */
@@ -106,7 +129,19 @@ export async function resolveGenerationEvidence(
 
   const gateEnabled = tenant.settings?.features?.admissionGate === true;
 
+  const notices: EvidenceNotice[] = [];
+  if (capability.evaluated && !capability.capability) notices.push('capability_unmatched');
+  else if (capability.capability && capability.fit === 'adjacent') notices.push('capability_adjacent');
+  // A hand-typed social proof is the seller's own call; do not second-guess it.
+  if (!body.socialProof) {
+    if (proof.fit === 'none') notices.push('proof_none');
+    else if (proof.fit === 'adjacent') notices.push('proof_adjacent');
+    else if (proof.fit === 'weak' || proof.fit === 'mismatched') notices.push('proof_omitted');
+  }
+
   return {
+    notices,
+    capabilityName: capability.capability?.name ?? null,
     signalCtx,
     capability,
     proof,
@@ -137,11 +172,16 @@ export function buildContextLines(
   campaignCtx?: CampaignContext | null,
   options: { signalFallback?: string; proofFallback?: string; aboutSender?: string } = {},
 ): string {
+  // With no signal at all, say so explicitly and forbid the substitute. Leaving
+  // the section out entirely read to the model as "nothing to mention here", and
+  // it supplied its own premise — a blank-signal request produced "when finance
+  // is pulled into a strategic account conversation", an event nobody reported.
   const signalLines = evidence.signalCtx.lines.length
     ? evidence.signalCtx.lines
-    : options.signalFallback
-      ? [options.signalFallback]
-      : [];
+    : [
+        options.signalFallback ?? 'Trigger/Signal: none supplied.',
+        'NO EVENT WAS SUPPLIED. Do not state or imply that anything happened at their company, do not describe a situation they are in, and do not give a reason this moment is timely. Write role-level relevance only, from the recipient\'s title.',
+      ];
 
   const noProofAtAll = evidence.proofLines.length === 0 && !body.socialProof;
 

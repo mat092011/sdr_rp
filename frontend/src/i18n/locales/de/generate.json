@@ -164,5 +164,14 @@
     "label": "Version:",
     "primary": "Version 1",
     "option": "Version {{n}}"
+  },
+  "notices": {
+    "title": "Vor dem Senden prüfen",
+    "capability_unmatched": "Es war nicht erkennbar, welche Ihrer geprüften Fähigkeiten hier zutrifft. Der Text beschreibt Ihr Unternehmen daher allgemein. Wählen Sie ein recherchiertes Signal oder präzisieren Sie die Position des Kontakts.",
+    "capability_adjacent": "Die unten genannte Fähigkeit war plausibel, aber nicht bestätigt — das Signal belegt nicht, dass dieser Kontakt für diese Arbeit zuständig ist.",
+    "proof_none": "Es lag kein geprüfter Kundenbeleg vor, daher enthält die E-Mail keine Ergebnisaussage. Das ist beabsichtigt, kein Fehler.",
+    "proof_adjacent": "Der zitierte Beleg ist nur teilweise vergleichbar. Er schafft Glaubwürdigkeit, verspricht aber nicht dasselbe Ergebnis.",
+    "proof_omitted": "In Ihrer Belegsammlung passte nichts zu dieser Fähigkeit. Es wurde keiner zitiert, statt ein unpassendes Ergebnis zu dehnen.",
+    "capabilityUsed": "Verwendete Fähigkeit: {{name}}"
   }
 }

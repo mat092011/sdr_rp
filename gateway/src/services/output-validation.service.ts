@@ -29,7 +29,22 @@ export interface ValidationTarget {
   body: string;
 }
 
+/**
+ * First token of a supplied name.
+ *
+ * The single place this rule lives. Callers used to pass the whole
+ * `prospectName`, so "Hi Jordan," failed `missing_recipient_name` and the repair
+ * attempt taught the model to write "Hi Jordan Blake," — every email went out
+ * reading like a mail merge, and the prompts were then edited to demand the full
+ * name to stop the rejections. The validator was wrong, not the greeting.
+ */
+export function firstNameOf(name: string | undefined): string | undefined {
+  const first = name?.trim().split(/\s+/)[0];
+  return first || undefined;
+}
+
 export interface ValidationContext {
+  /** First name only — pass `firstNameOf(prospectName)`, never the full name. */
   recipientFirstName?: string;
   senderName?: string;
   /** Every fact the model was given, used to test whether a number was invented. */

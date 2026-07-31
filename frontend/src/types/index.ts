@@ -119,7 +119,7 @@ export interface PreflightResult {
   capability: { name: string; fit: 'exact' | 'adjacent' | 'none' } | null;
   /** Workflows the signal implied that no reviewed capability covers. */
   uncoveredWorkflows: string[];
-  proofFit: 'exact' | 'adjacent' | 'weak' | 'mismatched';
+  proofFit: 'exact' | 'adjacent' | 'weak' | 'mismatched' | 'none';
   hasProof: boolean;
   signalResolved: boolean;
   allowedSequenceLength: number;
@@ -194,6 +194,17 @@ export type RemediationType =
   | 'review_capabilities';
 
 /** Gateway's evidence-admission verdict for a generation request. */
+/**
+ * Advisory notes about the evidence a generation rested on. Never blocking: the
+ * copy is returned regardless, and these tell the seller what to check.
+ */
+export type EvidenceNotice =
+  | 'capability_unmatched'
+  | 'capability_adjacent'
+  | 'proof_none'
+  | 'proof_adjacent'
+  | 'proof_omitted';
+
 export interface AdmissionDecision {
   status: Sendability;
   evidenceLevel: EvidenceLevel;

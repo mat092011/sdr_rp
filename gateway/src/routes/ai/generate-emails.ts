@@ -19,7 +19,7 @@ import {
   evidenceTelemetry,
   persistBrief,
 } from '../../services/generation-evidence.service.js';
-import { validateSingle, violationsToRepairHint } from '../../services/output-validation.service.js';
+import { validateSingle, violationsToRepairHint, firstNameOf } from '../../services/output-validation.service.js';
 import { variantCountFor, selectVariants } from '../../services/candidate-selection.service.js';
 import { emailLanguageInstruction } from '../../services/ai/language-instruction.js';
 
@@ -126,7 +126,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     // This route returns prose rather than JSON, so validation is the only
     // structural check it has. One repair attempt, told exactly what broke.
     const validationCtx = {
-      recipientFirstName: body.prospectName,
+      recipientFirstName: firstNameOf(body.prospectName),
       senderName: body.senderName,
       contextText: contextLines,
       proofMetric:
@@ -267,6 +267,11 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       model: aiResponse.model,
       briefId,
       admission,
+      // Advisory only. The seller gets the copy either way; these say what it
+      // rests on, so a thin capability match or missing proof is visible instead
+      // of being silently baked into confident-sounding text.
+      notices: evidence.notices,
+      capabilityName: evidence.capabilityName,
     });
   });
 }

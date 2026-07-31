@@ -5,6 +5,7 @@ import {
   validateSequence,
   violationsToRepairHint,
   NOVELTY_OVERLAP_THRESHOLD,
+  firstNameOf,
   type ValidationContext,
 } from '../src/services/output-validation.service.js';
 
@@ -218,5 +219,42 @@ describe('validateSingle / repair hint', () => {
 
   it('returns an empty hint when nothing is hard', () => {
     expect(violationsToRepairHint([{ code: 'x', severity: 'soft' }])).toBe('');
+  });
+});
+
+
+describe('firstNameOf', () => {
+  // The greeting contract. Callers passed the whole prospectName, so "Hi Jordan,"
+  // was rejected as a missing name and the repair attempt taught the model to
+  // write "Hi Jordan Blake," — every email read like a mail merge, and the
+  // prompts were then edited to demand the full name so the rejections stopped.
+  it('takes the first token of a full name', () => {
+    expect(firstNameOf('Jordan Blake')).toBe('Jordan');
+    expect(firstNameOf('  Marta   Novak ')).toBe('Marta');
+  });
+
+  it('returns undefined for nothing usable', () => {
+    expect(firstNameOf(undefined)).toBeUndefined();
+    expect(firstNameOf('   ')).toBeUndefined();
+  });
+
+  it('accepts a first-name greeting when the form held a full name', () => {
+    const ctx = { recipientFirstName: firstNameOf('Jordan Blake'), senderName: 'Alex Rivera' };
+    const result = validateSingle(
+      { body: 'Hi Jordan,\n\nOne short thing about ramp.\n\nBest,\nAlex Rivera' },
+      ctx,
+    );
+    expect(result.violations.filter((v) => v.code === 'missing_recipient_name')).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
+  it('still rejects a greeting that names someone else', () => {
+    const ctx = { recipientFirstName: firstNameOf('Jordan Blake'), senderName: 'Alex Rivera' };
+    const result = validateSingle(
+      { body: 'Hi Morgan,\n\nOne short thing about ramp.\n\nBest,\nAlex Rivera' },
+      ctx,
+    );
+    expect(result.violations.some((v) => v.code === 'missing_recipient_name')).toBe(true);
+    expect(result.valid).toBe(false);
   });
 });

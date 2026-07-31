@@ -24,7 +24,7 @@ import {
   evidenceTelemetry,
   persistBrief,
 } from '../../services/generation-evidence.service.js';
-import { validateSequence, violationsToRepairHint } from '../../services/output-validation.service.js';
+import { validateSequence, violationsToRepairHint, firstNameOf } from '../../services/output-validation.service.js';
 import { sequenceLanguageInstruction } from '../../services/ai/language-instruction.js';
 
 const schema = z.object({
@@ -185,7 +185,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     // parses but breaks a mechanical rule. The second attempt is told exactly
     // what was wrong, since "try again" alone reproduces the same mistake.
     const validationCtx = {
-      recipientFirstName: body.prospectName,
+      recipientFirstName: firstNameOf(body.prospectName),
       senderName: body.senderName,
       contextText: contextLines,
       proofMetric:
@@ -280,10 +280,21 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     });
 
     if (!sequence) {
+      // Say which rule broke. "Try again" gave whoever hit this nothing to act
+      // on and nothing to report, so two identical failures looked like one
+      // flaky model rather than a reproducible contract mismatch.
+      const brokenRules = validation?.violations.filter((v) => v.severity === 'hard').map((v) => v.code) ?? [];
+      const reason = brokenRules.length ? `failed_validation: ${brokenRules.join(', ')}` : 'unparseable_output';
+      request.log.warn(
+        { reason, expectedEmails, brokenRules, prospectCompany: body.prospectCompany },
+        'sequence generation failed after repair attempt',
+      );
       return reply.status(502).send({
         error: {
           code: 'SEQUENCE_GENERATION_FAILED',
           message: 'The model did not return a usable sequence. Please try again.',
+          reason,
+          expectedEmails,
         },
       });
     }
@@ -303,6 +314,8 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       model: aiResponse.model,
       admission,
       briefId,
+      notices: evidence.notices,
+      capabilityName: evidence.capabilityName,
     });
   });
 }

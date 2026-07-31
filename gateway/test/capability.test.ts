@@ -93,6 +93,44 @@ describe('selectCapability', () => {
     expect(sel.capability?.id).toBe('cap-roleplay');
   });
 
+  // The registry's whole point is that the buyer hears about the one capability
+  // that serves their work. With several reviewed rows and nothing to match on,
+  // returning the first was arbitrary — and being arbitrary with confidence is
+  // what pitched whichever capability happened to be created first to everyone.
+  it('names no capability when several are reviewed and nothing disambiguates', () => {
+    const sel = selectCapability([cap(), cap({ id: 'cap-research', name: 'Prospect research' })], []);
+    expect(sel.capability).toBeNull();
+    expect(sel.fit).toBe('adjacent');
+    // Still evaluated, and still non-blocking: the caller falls back to general
+    // company context rather than refusing to write.
+    expect(sel.evaluated).toBe(true);
+  });
+
+  it('uses the recipient title to disambiguate when no workflow was named', () => {
+    const sel = selectCapability(
+      [
+        cap({ supportedUsers: ['Sales Manager'] }),
+        cap({ id: 'cap-research', name: 'Prospect research', supportedUsers: ['SDR'] }),
+      ],
+      [],
+      'Sales Manager',
+    );
+    expect(sel.capability?.id).toBe('cap-roleplay');
+    expect(sel.fit).toBe('adjacent');
+  });
+
+  it('still names none when the title matches more than one', () => {
+    const sel = selectCapability(
+      [
+        cap({ supportedUsers: ['Sales Manager'] }),
+        cap({ id: 'cap-research', name: 'Prospect research', supportedUsers: ['Sales Manager'] }),
+      ],
+      [],
+      'Sales Manager',
+    );
+    expect(sel.capability).toBeNull();
+  });
+
   it('prefers a capability whose supported users match the recipient', () => {
     const other = cap({ id: 'cap-b', supportedUsers: ['VP Sales'], supportedWorkflows: ['new-rep ramp'] });
     const sel = selectCapability([cap({ supportedUsers: ['Enablement'] }), other], ['new-rep ramp'], 'VP Sales');
@@ -126,20 +164,31 @@ describe('selectProof', () => {
     expect(sel.reason).toBe('no_proof_for_capability');
   });
 
-  it('omits proof when no capability was selected', () => {
+  // 'none' is absence, distinct from proof that exists and graded badly. The
+  // dashboard reported every tenant with an empty library as having weak proof,
+  // which reads as a quality problem rather than an unfilled library.
+  it('reports no capability to scope to as absence, not a mismatch', () => {
     const sel = selectProof([proof()], null);
-    expect(sel.fit).toBe('mismatched');
+    expect(sel.fit).toBe('none');
     expect(sel.reason).toBe('no_capability_selected');
   });
 
-  it('reports an empty proof library as weak, not mismatched', () => {
+  it('reports an empty proof library as absence', () => {
     const sel = selectProof([], 'cap-roleplay');
-    expect(sel.fit).toBe('weak');
+    expect(sel.fit).toBe('none');
     expect(sel.reason).toBe('no_reviewed_proof');
   });
 
   it('ignores unreviewed proof', () => {
-    expect(selectProof([proof({ status: 'draft' })], 'cap-roleplay').fit).toBe('weak');
+    expect(selectProof([proof({ status: 'draft' })], 'cap-roleplay').fit).toBe('none');
+  });
+
+  // Proof that exists but does not fit the capability stays 'mismatched': there
+  // was something to grade and it failed, which is a different message.
+  it('still reports scoped-out proof as mismatched', () => {
+    const sel = selectProof([proof({ allowedCapabilityIds: ['cap-other'] })], 'cap-roleplay');
+    expect(sel.fit).toBe('mismatched');
+    expect(sel.reason).toBe('no_proof_for_capability');
   });
 });
 

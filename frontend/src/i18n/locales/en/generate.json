@@ -164,5 +164,14 @@
     "label": "Version:",
     "primary": "Version 1",
     "option": "Version {{n}}"
+  },
+  "notices": {
+    "title": "Worth checking before you send",
+    "capability_unmatched": "Nothing identified which of your reviewed capabilities applies here, so the copy describes your company in general terms. Pick a researched signal, or narrow the prospect title, to get a specific one.",
+    "capability_adjacent": "The capability below was a plausible fit, not a confirmed one — the signal did not say this prospect owns that work.",
+    "proof_none": "No reviewed customer proof was available, so the email makes no results claim. That is intended, not a failure.",
+    "proof_adjacent": "The proof cited is only partly comparable to this prospect. It carries credibility, not a promise of the same result.",
+    "proof_omitted": "Your proof library had nothing matching this capability, so none was cited rather than stretching a result that does not apply.",
+    "capabilityUsed": "Capability referenced: {{name}}"
   }
 }

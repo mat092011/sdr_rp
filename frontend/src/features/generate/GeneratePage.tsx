@@ -6,6 +6,7 @@ import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
 import { SequencePreview } from './SequencePreview';
 import { AdmissionPanel } from './AdmissionPanel';
+import { EvidenceNotices } from './EvidenceNotices';
 import { FeedbackBar } from './FeedbackBar';
 import { VariantPicker } from './VariantPicker';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
@@ -13,7 +14,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass } from '../../lib/styles';
 import { DemoUsagePill } from '../../components/ui';
-import type { AdmissionDecision, SequenceEmail, Signal } from '../../types';
+import type { AdmissionDecision, SequenceEmail, Signal, EvidenceNotice } from '../../types';
 import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
 interface LocationState {
@@ -40,6 +41,8 @@ type GenerateResult =
       };
       admission?: AdmissionDecision;
       briefId?: string | null;
+      notices?: EvidenceNotice[];
+      capabilityName?: string | null;
     }
   | {
       kind: 'single';
@@ -48,6 +51,8 @@ type GenerateResult =
       alternatives?: string[];
       admission?: AdmissionDecision;
       briefId?: string | null;
+      notices?: EvidenceNotice[];
+      capabilityName?: string | null;
     }
   /** Generation was declined; the admission verdict replaces the output. */
   | { kind: 'suppressed'; admission?: AdmissionDecision };
@@ -158,6 +163,8 @@ export function GeneratePage() {
               },
               admission: res.admission,
               briefId: res.briefId,
+              notices: res.notices,
+              capabilityName: res.capabilityName,
             }
           : { kind: 'suppressed', admission: res.admission };
       }
@@ -170,6 +177,8 @@ export function GeneratePage() {
             alternatives: res.alternatives,
             admission: res.admission,
             briefId: res.briefId,
+            notices: res.notices,
+            capabilityName: res.capabilityName,
           }
         : { kind: 'suppressed', admission: res.admission };
     },
@@ -277,6 +286,9 @@ export function GeneratePage() {
 
           {result && !generateMutation.isPending && (
             <>
+              {result.kind !== 'suppressed' && (
+                <EvidenceNotices notices={result.notices} capabilityName={result.capabilityName} />
+              )}
               {result.admission && (
                 <AdmissionPanel admission={result.admission} suppressed={result.kind === 'suppressed'} />
               )}

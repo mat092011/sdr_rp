@@ -21,7 +21,13 @@ import type {
 
 export type RegistryStatus = DbRegistryStatus;
 export type CapabilityFit = 'exact' | 'adjacent' | 'none';
-export type ProofFit = 'exact' | 'adjacent' | 'weak' | 'mismatched';
+/**
+ * `none` is absence — nothing reviewed to draw on, or no capability to scope to.
+ * `weak`/`mismatched` are judgements about proof that exists. Collapsing the two
+ * made the dashboard report every tenant with an empty proof library as having
+ * weak proof, which reads as a quality problem rather than an empty library.
+ */
+export type ProofFit = 'exact' | 'adjacent' | 'weak' | 'mismatched' | 'none';
 
 export interface Capability {
   id: string;
@@ -371,7 +377,24 @@ export function selectCapability(
   }
 
   if (signalWorkflows.length === 0) {
-    return { capability: reviewed[0] ?? null, fit: 'adjacent', uncoveredWorkflows: [], evaluated: true };
+    // One reviewed capability is unambiguous — it is the only thing the tenant
+    // says it does, so naming it is not a guess.
+    if (reviewed.length === 1) {
+      return { capability: reviewed[0] ?? null, fit: 'adjacent', uncoveredWorkflows: [], evaluated: true };
+    }
+    // Otherwise the recipient's title is the only other typed evidence there is.
+    const byTitle = recipientTitle
+      ? reviewed.filter((c) => overlaps(c.supportedUsers, [recipientTitle]))
+      : [];
+    if (byTitle.length === 1) {
+      return { capability: byTitle[0] ?? null, fit: 'adjacent', uncoveredWorkflows: [], evaluated: true };
+    }
+    // Ambiguous. Returning the first reviewed row was arbitrary, and being
+    // arbitrary with confidence is what put an unrelated product in front of the
+    // buyer: whichever capability happened to be created first was pitched for
+    // every unmatched signal. Naming none is honest, and the caller falls back
+    // to general company context rather than refusing to write.
+    return { capability: null, fit: 'adjacent', uncoveredWorkflows: [], evaluated: true };
   }
 
   // Exact: the capability covers a workflow the signal named, and — when both
@@ -418,8 +441,10 @@ export function selectProof(
   recipient: { industry?: string; companySize?: string } = {},
 ): ProofSelection {
   const reviewed = proofUnits.filter((p) => p.status === 'reviewed');
-  if (reviewed.length === 0) return { proof: null, fit: 'weak', reason: 'no_reviewed_proof' };
-  if (!capabilityId) return { proof: null, fit: 'mismatched', reason: 'no_capability_selected' };
+  // Absence, not weakness: an empty library and an un-scoped request have no
+  // proof to grade, so they must not be reported as proof that graded badly.
+  if (reviewed.length === 0) return { proof: null, fit: 'none', reason: 'no_reviewed_proof' };
+  if (!capabilityId) return { proof: null, fit: 'none', reason: 'no_capability_selected' };
 
   const scoped = reviewed.filter((p) => p.allowedCapabilityIds.includes(capabilityId));
   if (scoped.length === 0) {

@@ -25,6 +25,7 @@ import type {
   CampaignQuestion,
   SequenceEmail,
   AdmissionDecision,
+  EvidenceNotice,
   PreflightResult,
   CampaignReadiness,
   Capability,
@@ -375,6 +376,8 @@ export const aiApi = {
       model: string | null;
       admission?: AdmissionDecision;
       briefId?: string | null;
+      notices?: EvidenceNotice[];
+      capabilityName?: string | null;
     }>(
       '/ai/generate-emails',
       {
@@ -403,6 +406,8 @@ export const aiApi = {
       model: string | null;
       admission?: AdmissionDecision;
       briefId?: string | null;
+      notices?: EvidenceNotice[];
+      capabilityName?: string | null;
     }>('/ai/sequences', {
       method: 'POST',
       body: JSON.stringify(data),
