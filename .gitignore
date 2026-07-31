@@ -43,3 +43,6 @@ docs/database-operations.ru.md
 .agents/skills/train-eval/config.local.json
 .agents/skills/train-eval/runs/*
 !.agents/skills/train-eval/runs/.gitkeep
+.agents/skills/generate-eval/runs/*
+!.agents/skills/generate-eval/runs/.gitkeep
+.agents/skills/generate-eval/config.local.json

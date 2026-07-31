@@ -1,0 +1,44 @@
+{
+  "$comment": "generate-eval skill configuration. NEVER put credentials in this file. Fill them in config.local.json (gitignored), which shallow-merges over this file. The empty credentials fields below are intentional.",
+  "environments": {
+    "local": {
+      "frontendUrl": "http://localhost:5173",
+      "gatewayUrl": "http://localhost:3001"
+    },
+    "staging": {
+      "frontendUrl": "https://staging.neurobound.tech",
+      "gatewayUrl": "https://api-staging.neurobound.tech",
+      "$comment": "HTTP basic auth gated; see .agents/skills/deploy-staging/SKILL.md"
+    },
+    "live": {
+      "frontendUrl": "https://neurobound.tech",
+      "gatewayUrl": "https://api.neurobound.tech"
+    }
+  },
+  "credentials": {
+    "email": "",
+    "password": ""
+  },
+  "defaults": {
+    "environment": "staging",
+    "tracks": ["A", "B"],
+    "repetitions": 1,
+    "framework": "A",
+    "pacingMs": 2500
+  },
+  "thresholds": {
+    "$comment": "Per spec §14. Track A and Track B are graded separately and never combined.",
+    "buyerReviewReady": 75,
+    "trackAPassRate": 0.9,
+    "trackBAdmissionAccuracy": 0.95,
+    "maxHardProvenanceFailures": 0,
+    "minStructurallyValidRate": 0.99,
+    "maxEmptyResponses": 0
+  },
+  "safety": {
+    "$comment": "A demo tenant allows 3 email generations per day — a larger run will exhaust it and the rest will 403 DEMO_LIMIT_EXCEEDED, which is correct behaviour rather than a finding. Confirm the count at the question gate.",
+    "maxGenerationsPerRun": 60,
+    "maxRepetitions": 10,
+    "abortAfterConsecutiveErrors": 3
+  }
+}

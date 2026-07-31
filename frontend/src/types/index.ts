@@ -70,6 +70,8 @@ export interface SignalSource {
 }
 
 export interface Signal {
+  /** Server-assigned, stable for the life of the research run. */
+  id?: string;
   type: string;
   strength: SignalStrength;
   summary: string;
@@ -78,6 +80,129 @@ export interface Signal {
   sources?: SignalSource[];
   /** True when ≥1 source matched a real web-search citation (server-verified). */
   verified?: boolean;
+  /** Typed metadata. Absent on runs created before this was introduced. */
+  eventDate?: string;
+  sourceQuality?: 'primary' | 'reputable_secondary' | 'unknown';
+  directness?: 'direct' | 'adjacent' | 'generic';
+  candidateOwners?: string[];
+  candidateWorkflows?: string[];
+  whyNow?: string;
+  /** What this signal does NOT establish — surfaced so sellers see the gap. */
+  doesNotProve?: string[];
+}
+
+export type ReadinessSeverity = 'blocking' | 'important' | 'optional';
+
+export interface ReadinessCheck {
+  key: string;
+  passed: boolean;
+  severity: ReadinessSeverity;
+  /** i18n key explaining what copy cannot do without this field. */
+  impact: string;
+}
+
+/** Whether a campaign has the context Generate needs. */
+export interface CampaignReadiness {
+  score: number;
+  checks: ReadinessCheck[];
+  /** Failed checks, most consequential first. */
+  gaps: ReadinessCheck[];
+  hasBlockingGap: boolean;
+  coveredWorkflows: string[];
+  /** Reviewed capabilities with no proof scoped to them. */
+  capabilitiesWithoutProof: string[];
+}
+
+/** Evidence readiness, reported before any generation happens. */
+export interface PreflightResult {
+  admission: AdmissionDecision;
+  capability: { name: string; fit: 'exact' | 'adjacent' | 'none' } | null;
+  /** Workflows the signal implied that no reviewed capability covers. */
+  uncoveredWorkflows: string[];
+  proofFit: 'exact' | 'adjacent' | 'weak' | 'mismatched';
+  hasProof: boolean;
+  signalResolved: boolean;
+  allowedSequenceLength: number;
+  /** Whether a blocking verdict would actually stop generation. */
+  gateEnabled: boolean;
+  willSuppress: boolean;
+}
+
+export type RegistryStatus = 'draft' | 'reviewed' | 'archived';
+
+/**
+ * A reviewed statement of what the product does. Only `reviewed` rows are used
+ * at generation time, so drafts can be proposed without reaching a buyer.
+ */
+export interface Capability {
+  id: string;
+  tenantId: string;
+  name: string;
+  supportedUsers: string[];
+  supportedSeniorities: string[];
+  supportedWorkflows: string[];
+  userAction: string | null;
+  systemAction: string | null;
+  output: string | null;
+  notSupported: string[];
+  approvedPhrases: string[];
+  status: RegistryStatus;
+  sourceContextVersion: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+}
+
+/** One customer result, stored in parts so none of them can be silently altered. */
+export interface ProofUnit {
+  id: string;
+  tenantId: string;
+  actor: string;
+  context: string | null;
+  productAction: string;
+  outcome: string;
+  metricValue: number | null;
+  metricUnit: string | null;
+  sourceType: 'tenant_supplied' | 'customer_approved' | 'public_source';
+  sourceUrl: string | null;
+  verified: boolean;
+  allowedCapabilityIds: string[];
+  comparableIndustries: string[];
+  comparableCompanySizes: string[];
+  prohibitedTransformations: string[];
+  status: RegistryStatus;
+}
+
+export type Sendability =
+  | 'send'
+  | 'send_timing_only'
+  | 'role_level_only'
+  | 'needs_research'
+  | 'wrong_owner'
+  | 'capability_mismatch'
+  | 'insufficient_evidence';
+
+export type EvidenceLevel = 'high' | 'medium' | 'low' | 'none';
+
+export type RemediationType =
+  | 'choose_signal'
+  | 'add_recipient_title'
+  | 'choose_recipient'
+  | 'refresh_research'
+  | 'add_proof'
+  | 'role_level_email'
+  | 'add_capability'
+  | 'review_capabilities';
+
+/** Gateway's evidence-admission verdict for a generation request. */
+export interface AdmissionDecision {
+  status: Sendability;
+  evidenceLevel: EvidenceLevel;
+  ownerFit: 'owner' | 'adjacent' | 'mismatch' | 'unknown';
+  /** True when the status would suppress generation if the gate is enabled. */
+  blocking: boolean;
+  reasonCode: string;
+  missingContext: string[];
+  remediation: RemediationType[];
 }
 
 export interface ResearchResult {

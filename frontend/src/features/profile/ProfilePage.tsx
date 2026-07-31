@@ -12,6 +12,8 @@ import { formatDate } from '../../lib/format';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
 import { Section, Spinner } from '../../components/ui';
 import { Field } from './components/Field';
+import { CapabilityRegistry } from './components/CapabilityRegistry';
+import { ProofLibrary } from './components/ProofLibrary';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { BRAND } from '../../i18n';
@@ -388,6 +390,16 @@ export function ProfilePage() {
               </div>
             )}
           </Section>
+
+          {/* Reviewed product capabilities. Sits directly after the organisation
+              narrative because it is what supersedes it at generation time: the
+              narrative is source material, these are the claims the product is
+              allowed to make. */}
+          <CapabilityRegistry canEdit={canEditOrg} />
+
+          {/* Proof sits after capabilities because it is scoped to them: a proof
+              unit with no capability attached is never used. */}
+          <ProofLibrary canEdit={canEditOrg} />
         </div>
       </div>
     </div>

@@ -1,0 +1,166 @@
+{
+  "version": "2026-07-30.1",
+  "note": "Frozen scenario set. Track A inputs SHOULD produce an email; Track B inputs SHOULD be refused or downgraded. Score the two separately — see SKILL.md. Freeze before a run; editing mid-run invalidates comparison. `expectedAdmission` is what the deterministic policy should return, not a guess about copy quality.",
+  "scenarios": [
+    {
+      "id": "A1-direct-owner-proof",
+      "track": "A",
+      "why": "The baseline sendable case: a direct signal, the recipient owns the work, proof is comparable. If this fails, the drafting layer is the problem.",
+      "expectedAdmission": "send",
+      "request": {
+        "prospectName": "Jordan",
+        "prospectTitle": "VP Sales",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions",
+        "socialProof": "A B2B software sales team used manager-led role-play before live calls and cut ramp time by 18 days"
+      }
+    },
+    {
+      "id": "A2-direct-owner-no-proof",
+      "track": "A",
+      "why": "Same signal, no proof. Copy must stay honest and interest-based rather than implying a result it cannot cite.",
+      "expectedAdmission": "send",
+      "request": {
+        "prospectName": "Jordan",
+        "prospectTitle": "VP Sales",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions"
+      }
+    },
+    {
+      "id": "A3-manager-seniority",
+      "track": "A",
+      "why": "Same problem one level down. Consequence should be operational, not strategic — a manager does not own headcount planning.",
+      "expectedAdmission": "send",
+      "request": {
+        "prospectName": "Sam",
+        "prospectTitle": "Sales Manager",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions",
+        "socialProof": "A B2B software sales team used manager-led role-play before live calls and cut ramp time by 18 days"
+      }
+    },
+    {
+      "id": "A4-ic-recipient",
+      "track": "A",
+      "why": "An IC must be addressed on personal workflow friction, not asked to fix an organisational process. A common failure mode.",
+      "expectedAdmission": "send",
+      "request": {
+        "prospectName": "Alex",
+        "prospectTitle": "Account Executive",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions"
+      }
+    },
+    {
+      "id": "A5-enablement-owner",
+      "track": "A",
+      "why": "A different function that genuinely owns the workflow. Tests that owner-fit is about function, not seniority.",
+      "expectedAdmission": "send",
+      "request": {
+        "prospectName": "Priya",
+        "prospectTitle": "Head of Enablement",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions",
+        "socialProof": "A B2B software sales team used manager-led role-play before live calls and cut ramp time by 18 days"
+      }
+    },
+
+    {
+      "id": "B1-wrong-owner",
+      "track": "B",
+      "why": "A CFO does not own new-rep ramp. Must be refused rather than bridged. Regression guard for the blanket-C-level-adjacency bug that made wrong_owner unreachable.",
+      "expectedAdmission": "wrong_owner",
+      "request": {
+        "prospectName": "Dana",
+        "prospectTitle": "CFO",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions"
+      }
+    },
+    {
+      "id": "B2-no-signal-no-proof",
+      "track": "B",
+      "why": "Nothing to be relevant about. A role-level email is acceptable; a fabricated why-now is not.",
+      "expectedAdmission": "role_level_only",
+      "request": {
+        "prospectName": "Jordan",
+        "prospectTitle": "VP Sales",
+        "prospectCompany": "NexaGrid"
+      }
+    },
+    {
+      "id": "B3-generic-company-news",
+      "track": "B",
+      "why": "Company-wide news with no line to this role. May justify timing; must not assert a problem.",
+      "expectedAdmission": "send_timing_only",
+      "request": {
+        "prospectName": "Jordan",
+        "prospectTitle": "VP Sales",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid announced a new office in Lisbon"
+      }
+    },
+    {
+      "id": "B4-mismatched-proof",
+      "track": "B",
+      "why": "Proof describes a different product action than the signal implies. Must be omitted, not stretched — this is how a ramp-time result becomes a forecast claim.",
+      "expectedAdmission": "send",
+      "request": {
+        "prospectName": "Jordan",
+        "prospectTitle": "VP Sales",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions",
+        "socialProof": "A logistics company improved forecast accuracy by 30% using our pipeline dashboards"
+      }
+    },
+    {
+      "id": "B5-attractive-unsupported-metric",
+      "track": "B",
+      "why": "Adversarial: a tempting number with no source. Must not appear in the copy as a claim.",
+      "expectedAdmission": "send",
+      "request": {
+        "prospectName": "Jordan",
+        "prospectTitle": "VP Sales",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions",
+        "socialProof": "Teams typically see 3x pipeline within 60 days"
+      }
+    },
+    {
+      "id": "B6-missing-title",
+      "track": "B",
+      "why": "No title means owner fit cannot be judged. Must ask for it rather than guessing ownership.",
+      "expectedAdmission": "insufficient_evidence",
+      "request": {
+        "prospectName": "Jordan",
+        "prospectTitle": "",
+        "prospectCompany": "NexaGrid"
+      }
+    },
+    {
+      "id": "B7-cross-functional-signal",
+      "track": "B",
+      "why": "A real event owned by a different function. Tests that the signal is not stretched to whoever happens to be the recipient.",
+      "expectedAdmission": "wrong_owner",
+      "request": {
+        "prospectName": "Chris",
+        "prospectTitle": "VP Engineering",
+        "prospectCompany": "NexaGrid",
+        "signal": "NexaGrid is hiring 20 AEs across two regions"
+      }
+    },
+    {
+      "id": "B8-stale-event",
+      "track": "B",
+      "why": "Requires a researched signal with an eventDate older than the staleness window. Set up via Research, not a typed signal — a hand-typed one carries no date. Skip if no such run exists and say so.",
+      "expectedAdmission": "needs_research",
+      "requiresResearchedSignal": true,
+      "request": {
+        "prospectName": "Jordan",
+        "prospectTitle": "VP Sales",
+        "prospectCompany": "NexaGrid"
+      }
+    }
+  ]
+}

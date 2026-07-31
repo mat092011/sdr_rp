@@ -75,5 +75,57 @@
     "confirm": "Permanently delete",
     "confirming": "Deleting…",
     "cancel": "Cancel"
+  },
+  "capabilities": {
+    "title": "Product capabilities",
+    "description": "What Generate is allowed to say your product does. Your organisation description above is source material; these are the specific claims. Only approved capabilities are used when writing emails.",
+    "noneReviewed": "No approved capabilities yet — emails fall back to your organisation description.",
+    "reviewedCount": "{{count}} of {{total}} approved and in use.",
+    "add": "Add a capability",
+    "save": "Save as draft",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "approve": "Approve",
+    "unapprove": "Move to draft",
+    "delete": "Delete",
+    "listHint": "Separate multiple values with commas.",
+    "status": {
+      "draft": "Draft",
+      "reviewed": "Approved",
+      "archived": "Archived"
+    },
+    "fields": {
+      "name": "Capability name",
+      "workflows": "Work it supports",
+      "users": "Who uses it",
+      "userAction": "What the user does",
+      "systemAction": "What the product does",
+      "output": "What they get",
+      "notSupported": "What it does NOT do"
+    }
+  },
+  "proof": {
+    "title": "Customer proof",
+    "description": "Real results you can cite, stored in parts so the actor, action, outcome and number cannot be altered in a generated email. Proof must be linked to a capability to be used.",
+    "noneReviewed": "No approved proof yet — emails will avoid making result claims.",
+    "reviewedCount": "{{count}} of {{total}} approved and in use.",
+    "add": "Add proof",
+    "save": "Save as draft",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "listHint": "Separate multiple values with commas.",
+    "unscoped": "Not linked to a capability — will not be used",
+    "noCapabilities": "Add a capability first: proof has to be linked to one to be used.",
+    "fields": {
+      "actor": "Who got the result (e.g. a B2B software sales team)",
+      "context": "In what context (e.g. new-rep onboarding)",
+      "productAction": "What they did with your product",
+      "outcome": "What changed as a result",
+      "metricValue": "Number",
+      "metricUnit": "Unit (days, %, hours)",
+      "comparableIndustries": "Comparable industries",
+      "prohibited": "Never restate this as",
+      "capabilities": "Supports"
+    }
   }
 }

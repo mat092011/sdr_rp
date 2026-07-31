@@ -5,16 +5,21 @@ import { useTranslation } from 'react-i18next';
 import { ProspectForm } from './ProspectForm';
 import { EmailDraftPreview } from './EmailDraftPreview';
 import { SequencePreview } from './SequencePreview';
+import { AdmissionPanel } from './AdmissionPanel';
+import { FeedbackBar } from './FeedbackBar';
+import { VariantPicker } from './VariantPicker';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass } from '../../lib/styles';
 import { DemoUsagePill } from '../../components/ui';
-import type { SequenceEmail, Signal } from '../../types';
+import type { AdmissionDecision, SequenceEmail, Signal } from '../../types';
 import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
 interface LocationState {
   signal?: Signal;
+  /** Run the signal came from; paired with signal.id to reference it server-side. */
+  researchRunId?: string;
   campaignId?: string;
   company?: string;
   assistantPrefill?: Partial<ProspectFormData> & { campaignId?: string };
@@ -25,6 +30,7 @@ type GenerateResult =
   | {
       kind: 'sequence';
       sequence: SequenceEmail[];
+      /** Identifies this draft to the Outreach import handoff. */
       importId: string;
       prospect: {
         name: string;
@@ -32,8 +38,19 @@ type GenerateResult =
         title: string;
         company: string;
       };
+      admission?: AdmissionDecision;
+      briefId?: string | null;
     }
-  | { kind: 'single'; content: string };
+  | {
+      kind: 'single';
+      content: string;
+      /** Extra variants, when the evidence justified offering a choice. */
+      alternatives?: string[];
+      admission?: AdmissionDecision;
+      briefId?: string | null;
+    }
+  /** Generation was declined; the admission verdict replaces the output. */
+  | { kind: 'suppressed'; admission?: AdmissionDecision };
 
 export function GeneratePage() {
   const { t } = useTranslation('generate');
@@ -47,6 +64,18 @@ export function GeneratePage() {
   const autoRunRef = useRef(locationState?.autoRun === true);
   const consumedRef = useRef(false);
   const campaignId = assistantPrefillRef.current?.campaignId ?? locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
+
+  // Captured once on arrival: navigation state is cleared after the first
+  // render, but the reference must survive until the user submits.
+  const researchRef = useRef(
+    locationState?.researchRunId && locationState.signal?.id
+      ? {
+          runId: locationState.researchRunId,
+          signalId: locationState.signal.id,
+          summary: locationState.signal.summary,
+        }
+      : null,
+  );
 
   const { data: campaign } = useQuery({
     queryKey: qk.campaign(campaignId!),
@@ -84,14 +113,28 @@ export function GeneratePage() {
     navigate(location.pathname, { replace: true });
   }, [location.pathname, navigate]);
 
+  // Which framework produced the current result, so feedback can be segmented by
+  // it. Held in a ref rather than state: it must not trigger a re-render.
+  const lastFrameworkRef = useRef<string | undefined>(undefined);
+
   const generateMutation = useMutation({
     mutationFn: async (data: ProspectFormData): Promise<GenerateResult> => {
+      lastFrameworkRef.current = data.option === 'sequence' ? undefined : data.option;
+      // Reference the researched signal only while the user has left it as-is.
+      // The gateway prefers the reference over the free text, so sending it
+      // after an edit would silently discard what they typed.
+      const signalUnedited =
+        !!researchRef.current && (data.signal ?? '').trim() === researchRef.current.summary.trim();
+
       const shared = {
         prospectName: data.prospectName,
         prospectTitle: data.prospectTitle,
         prospectCompany: data.prospectCompany,
         prospectEmail: data.prospectEmail || undefined,
         signal: data.signal || undefined,
+        ...(signalUnedited
+          ? { researchRunId: researchRef.current!.runId, signalId: researchRef.current!.signalId }
+          : {}),
         socialProof: data.socialProof || undefined,
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
@@ -99,22 +142,36 @@ export function GeneratePage() {
       };
 
       if (data.option === 'sequence') {
-        const res = await aiApi.sequences(shared);
-        return {
-          kind: 'sequence',
-          sequence: res.sequence,
-          importId: crypto.randomUUID(),
-          prospect: {
-            name: data.prospectName,
-            email: data.prospectEmail?.trim() ?? '',
-            title: data.prospectTitle,
-            company: data.prospectCompany,
-          },
-        };
+        const res = await aiApi.sequences({ ...shared, campaignId });
+        // A suppressed request returns 200 with a null body and an admission
+        // verdict — surfaced as guidance, not as an error.
+        return res.sequence
+          ? {
+              kind: 'sequence',
+              sequence: res.sequence,
+              importId: crypto.randomUUID(),
+              prospect: {
+                name: data.prospectName,
+                email: data.prospectEmail?.trim() ?? '',
+                title: data.prospectTitle,
+                company: data.prospectCompany,
+              },
+              admission: res.admission,
+              briefId: res.briefId,
+            }
+          : { kind: 'suppressed', admission: res.admission };
       }
 
       const res = await aiApi.generateEmails({ ...shared, framework: data.option, campaignId });
-      return { kind: 'single', content: res.content };
+      return res.content
+        ? {
+            kind: 'single',
+            content: res.content,
+            alternatives: res.alternatives,
+            admission: res.admission,
+            briefId: res.briefId,
+          }
+        : { kind: 'suppressed', admission: res.admission };
     },
     onSuccess: (data) => {
       setResult(data);
@@ -198,6 +255,11 @@ export function GeneratePage() {
           isLoading={generateMutation.isPending}
           defaultValues={defaultValues}
           autoSubmit={autoRunRef.current}
+          researchRef={
+            researchRef.current
+              ? { runId: researchRef.current.runId, signalId: researchRef.current.signalId }
+              : null
+          }
         />
       </div>
 
@@ -214,15 +276,45 @@ export function GeneratePage() {
           )}
 
           {result && !generateMutation.isPending && (
-            result.kind === 'sequence' ? (
-              <SequencePreview
-                sequence={result.sequence}
-                importId={result.importId}
-                prospect={result.prospect}
-              />
-            ) : (
-              <EmailDraftPreview content={result.content} />
-            )
+            <>
+              {result.admission && (
+                <AdmissionPanel admission={result.admission} suppressed={result.kind === 'suppressed'} />
+              )}
+              {result.kind === 'sequence' && (
+                <SequencePreview
+                  sequence={result.sequence}
+                  importId={result.importId}
+                  prospect={result.prospect}
+                />
+              )}
+              {result.kind === 'single' &&
+                (result.alternatives && result.alternatives.length > 0 ? (
+                  <VariantPicker
+                    primary={result.content}
+                    alternatives={result.alternatives}
+                    briefId={result.briefId ?? undefined}
+                    campaignId={campaignId}
+                    framework={lastFrameworkRef.current}
+                    admission={result.admission}
+                  />
+                ) : (
+                  <EmailDraftPreview content={result.content} />
+                ))}
+
+              {/* Only ask about output that exists — a suppressed request has
+                  nothing to accept or discard. */}
+              {result.kind !== 'suppressed' && (
+                <FeedbackBar
+                  feature={result.kind === 'sequence' ? 'sequences' : 'generate'}
+                  campaignId={campaignId}
+                  researchRunId={researchRef.current?.runId}
+                  signalId={researchRef.current?.signalId}
+                  framework={result.kind === 'single' ? lastFrameworkRef.current : undefined}
+                  admission={result.admission}
+                  briefId={result.briefId ?? undefined}
+                />
+              )}
+            </>
           )}
         </div>
       )}

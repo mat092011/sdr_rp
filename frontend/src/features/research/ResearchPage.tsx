@@ -183,7 +183,12 @@ export function ResearchPage() {
   };
 
   const handleUseSignal = (signal: Signal) => {
-    navigate('/generate', { state: { signal, campaignId, company: result?.company } });
+    // Carry the run id alongside the signal: Generate references the persisted
+    // signal by (researchRunId, signalId) so the gateway can ground the copy in
+    // what Research actually found rather than a copied summary sentence.
+    navigate('/generate', {
+      state: { signal, campaignId, company: result?.company, researchRunId: focusedRun?.id },
+    });
   };
 
   const campaignProductLabel = campaign?.context.productName

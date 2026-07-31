@@ -172,5 +172,36 @@
       "empty": "Noch keine E-Mails gespeichert.",
       "framework": "Framework"
     }
+  },
+  "readiness": {
+    "title": "Bereit zum Generieren?",
+    "score": "{{score}}% vollständig",
+    "complete": "Alles, was Generate braucht, ist vorhanden.",
+    "blockedIntro": "E-Mails bleiben schwach, solange dies fehlt:",
+    "improveIntro": "E-Mails würden hiermit besser:",
+    "coveredWorkflows": "Ihre Fähigkeiten decken ab:",
+    "noProofFor": "Noch keine Kundenbelege für: {{names}} — E-Mails können diese beschreiben, aber kein Ergebnis nennen.",
+    "checks": {
+      "goal": "Kampagnenziel",
+      "capabilities": "Freigegebene Produktfähigkeiten",
+      "workflows": "Unterstützte Arbeit",
+      "icpTitles": "Ziel-Jobtitel",
+      "proof": "Freigegebene Kundenbelege",
+      "painPoints": "Schmerzpunkte",
+      "productDescription": "Was das Produkt tut",
+      "objections": "Häufige Einwände",
+      "tone": "Bevorzugter Ton"
+    },
+    "impact": {
+      "without_goal": "ohne Ziel fehlt der Bezug, wozu die Ansprache dient",
+      "without_capabilities": "ohne sie errät das Modell Ihr Produkt aus Ihrem Marketingtext",
+      "without_workflows": "ohne sie lässt sich kein Signal auf etwas beziehen, das Sie tatsächlich tun",
+      "without_icp_titles": "dient der Prüfung, ob der Empfänger zuständig ist",
+      "without_proof": "ohne Belege können E-Mails kein Ergebnis nennen",
+      "without_pain_points": "hilft, ein Signal mit etwas Spürbarem zu verbinden",
+      "without_product_description": "Hintergrundkontext für den Text",
+      "without_objections": "lässt E-Mails typische Einwände vorwegnehmen",
+      "without_tone": "andernfalls wird ein neutraler Standard verwendet"
+    }
   }
 }

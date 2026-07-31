@@ -85,6 +85,25 @@
       "B": "Problem-Agitate-Solve",
       "C": "Social Proof",
       "D": "5-Touch-Sequenz"
+    },
+    "likelyOwners": "Wahrscheinlich zuständig:",
+    "touchesWork": "Betrifft:",
+    "whyNow": "Warum jetzt:",
+    "doesNotProve": "Was dieses Signal NICHT belegt",
+    "directness": {
+      "direct": "Direkt",
+      "adjacent": "Angrenzend",
+      "generic": "Unternehmensweit"
+    },
+    "directnessHint": {
+      "direct": "Das Ereignis nennt dieses Team oder seine Arbeit",
+      "adjacent": "Das Ereignis betrifft sie indirekt",
+      "generic": "Unternehmensweite Nachricht ohne klaren Bezug zu einer Rolle"
+    },
+    "sourceQuality": {
+      "primary": "Primärquelle",
+      "reputable_secondary": "Renommierte Presse",
+      "unknown": "Unklare Quelle"
     }
   }
 }

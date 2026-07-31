@@ -20,6 +20,7 @@ Reusable agent skills live in **`.agents/skills/<name>/SKILL.md`**.
 | Skill | Purpose |
 |---|---|
 | `.agents/skills/train-eval/SKILL.md` | Evaluate the Train feature (call-simulator prompt quality + TTS regressions) via the agent-browser CLI. Asks the user for calls-per-persona and rounds-per-call, role-plays bad/good/very-good seller personas, writes reports to `docs/strategy/test-reports/`. |
+| `.agents/skills/generate-eval/SKILL.md` | Evaluate the Generate feature (cold email + sequence quality) via the agent-browser CLI. Scores eligible and ineligible inputs **separately** — combining them produced a misleading 37.5% and weeks of misdirected prompt work. Uses `/ai/generate-preflight` to classify scenarios without spending generations. |
 
 `train-eval` depends on the **agent-browser** CLI (vercel-labs/agent-browser):
 `bun add -g agent-browser && agent-browser install`, then load its live usage guide with

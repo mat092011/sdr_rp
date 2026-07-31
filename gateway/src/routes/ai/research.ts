@@ -44,6 +44,9 @@ const researchResultSchema = z.object({
   signals: z
     .array(
       z.object({
+        // Server-assigned (see assignSignalIds). Optional here because the model
+        // never supplies it and persisted pre-Phase-2 runs predate it.
+        id: z.string().optional(),
         type: z.enum([
           'hiring',
           'funding',
@@ -60,6 +63,16 @@ const researchResultSchema = z.object({
         relevance: z.string().default(''),
         sources: z.array(sourceSchema).optional(),
         verified: z.boolean().optional(),
+        // ── Typed signal metadata (Phase 2) ──
+        // Every field is lenient: a model that omits or malforms one should cost
+        // that single field, never the whole research run.
+        eventDate: isoDate.optional().catch(undefined),
+        sourceQuality: z.enum(['primary', 'reputable_secondary', 'unknown']).catch('unknown'),
+        directness: z.enum(['direct', 'adjacent', 'generic']).catch('generic'),
+        candidateOwners: z.array(z.string()).default([]).catch([]),
+        candidateWorkflows: z.array(z.string()).default([]).catch([]),
+        whyNow: z.string().default('').catch(''),
+        doesNotProve: z.array(z.string()).default([]).catch([]),
       }),
     )
     .default([]),
@@ -252,13 +265,35 @@ async function verifySignals(result: ResearchResult, citations: { url: string }[
   };
 }
 
-/** Shape a persisted run into the result envelope the frontend expects. */
+/**
+ * Give every signal a stable id before it is persisted, so Generate can later
+ * reference the exact researched signal instead of a copied summary string.
+ *
+ * Assigned here rather than asked of the model: ids must be unique and stable,
+ * and a model will happily repeat or invent them.
+ */
+function assignSignalIds(result: ResearchResult): ResearchResult {
+  return {
+    ...result,
+    signals: result.signals.map((sig) => (sig.id ? sig : { ...sig, id: crypto.randomUUID() })),
+  };
+}
+
+/**
+ * Shape a persisted run into the result envelope the frontend expects.
+ *
+ * Runs created before Phase 2 have no signal ids. Backfill them positionally so
+ * an old run opened from history is still selectable in Generate — the index is
+ * stable for a given stored run because the array is never mutated.
+ */
 function runToResult(run: ResearchRun) {
   return {
     company: run.targetCompany,
     companyOverview: run.overview ?? '',
     outreachAngle: run.outreachAngle ?? '',
-    signals: run.signals,
+    signals: run.signals.map((sig, i) =>
+      (sig as { id?: string }).id ? sig : { ...sig, id: `legacy-${i}` },
+    ),
     asOf: run.asOf ?? undefined,
   };
 }
@@ -358,8 +393,10 @@ export async function researchRoutes(fastify: FastifyInstance) {
       throw createAppError('AI_BAD_OUTPUT', 'The AI returned an unexpected response. Please try again.', 502);
     }
 
-    // Mark signals backed by a real (live or cited) source as verified.
+    // Mark signals backed by a real (live or cited) source as verified, then
+    // stamp ids so the run can be referenced signal-by-signal downstream.
     parsed = await verifySignals(parsed, aiResponse.sources);
+    parsed = assignSignalIds(parsed);
     request.log.info(
       {
         company: body.company,

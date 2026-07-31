@@ -149,6 +149,71 @@ importing a module in a script doesn't open a connection.
 ### Usage Tracking
 Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws.
 
+### Generate Quality Pipeline
+
+Generate and Research are wrapped in a deterministic evidence pipeline. Full context in
+`docs/generate-quality/CONTEXT.md` — read it before changing any of this.
+
+Request path (both `/ai/generate-emails` and `/ai/sequences`):
+
+```
+resolveGenerationEvidence()   ← generation-evidence.service.ts, shared by both routes
+                                 + /ai/generate-preflight, so they cannot disagree
+  ├─ resolveSignalContext()   ← resolves (researchRunId, signalId) from the persisted
+  │                             research run, NOT from the request body
+  ├─ selectCapability()       ← set intersection of the signal's candidateWorkflows
+  │                             with a reviewed capability's supported_workflows
+  ├─ selectProof()            ← at most one proof unit, scoped + graded
+  └─ evaluateAdmission()      ← deterministic sendability policy
+  ↓
+variantCountFor()             ← candidate-selection.service.ts: how many variants to ask
+                                for (medium evidence gets 2, in ONE call — the context
+                                dwarfs the email, so it is paid for once)
+  ↓
+one model call
+  ↓
+validateSingle/validateSequence()  ← hard violations reject after ONE repair attempt
+  ↓
+selectVariants()              ← drops near-duplicates; two variants restating one thesis
+                                are a false choice
+  ↓
+persistBrief()                ← writes the approved brief to `message_briefs`, including
+                                the exact contextText, so a generation is reproducible
+```
+
+Everything except the model call is deterministic and unit-tested. **This was a deliberate
+decision** — the spec proposed twelve agents, but once signals and capabilities carry typed
+arrays, capability fit is set intersection rather than judgement.
+
+**The load-bearing invariant: absent data never blocks.** Signals from research runs predating
+the typed fields, and tenants with an empty capability registry, must behave exactly as before.
+`matchOwner()` returns `'unknown'` not `'mismatch'` when there is nothing to compare;
+`selectCapability()` returns `evaluated: false` for an empty registry. Several tests exist only to
+pin this — do not "fix" one by relaxing the assertion.
+
+Key services: `admission.service.ts`, `capability.service.ts`, `signal-context.service.ts`,
+`output-validation.service.ts`, `generation-evidence.service.ts`, `campaign-readiness.service.ts`,
+`quality-metrics.service.ts`, `feedback.service.ts`, `candidate-selection.service.ts`,
+`prompt-registry.ts`.
+
+Additional routes: `capabilities/` (registry + proof CRUD, admin-gated writes),
+`ai/generate-preflight.ts` (verdict with no AI call and no demo-limit spend),
+`ai/generation-feedback.ts`, plus `GET /admin/generate-quality` and `GET /campaigns/:id/readiness`.
+
+None of the four new tables carry RLS (see "Tenant Isolation — no RLS"), so every read of
+`tenant_capabilities`, `proof_units`, `generation_feedback` and `message_briefs` must supply its
+own `tenant_id` predicate.
+
+**Prompt registry.** `services/prompt-registry.ts` declares which routes read which prompt key,
+surfaced as badges in the (read-only) super-admin prompt viewer. It exists because `/ai/sequences`
+once built its prompts in TypeScript while its keys sat editable — someone mirrored a known-good
+prompt in, saw no change, and blamed the model. It owns only the route mapping: the placeholder
+list is read from `PROMPT_CONTRACT`, because two hand-maintained copies of the same list drift.
+A test asserts every key in `AI_PROMPT_KEYS` has an entry, so
+adding a prompt without declaring its consumer fails the build. Note that
+`generate_framework_${framework}` and `coach_pillars_${callType}` are composed at runtime and are
+therefore invisible to grep.
+
 ### AI Abstraction
 `services/ai/ai-api.service.ts` is the provider-neutral gateway facade. Routes call its text, streaming,
 research, transcription, speech, and Realtime operations; provider SDKs stay inside adapters under
@@ -219,8 +284,8 @@ HTTP status codes: 400 validation, 401 unauthenticated, 403 forbidden/demo limit
 ## Frontend Conventions
 
 ### Internationalisation (i18n)
-- Supported languages: `en` (default), `ru`, `uk` — single source of truth in `src/i18n/index.ts` (`SUPPORTED_LANGUAGES`)
-- 12 namespaces per language: `common, auth, landing, generate, research, train, report, admin, profile, campaigns, dashboard, problemReports` — authoritative list is `NAMESPACES` in `src/i18n/index.ts`
+- Supported languages: `en` (default), `de`, `ru`, `uk` — single source of truth in `src/i18n/index.ts` (`SUPPORTED_LANGUAGES`)
+- 13 namespaces per language: `common, auth, landing, generate, research, train, report, admin, profile, campaigns, dashboard, problemReports, assistant` — authoritative list is `NAMESPACES` in `src/i18n/index.ts`
 - Locale files: `src/i18n/locales/<lang>/<namespace>.json`
 - `LocaleContext` (`src/contexts/LocaleContext.tsx`) manages language state + DB sync; `LanguageSwitcher` component reads `useLocale().supported`
 - Reconciliation rule on login: local language wins unless local=`'en'` (device default), in which case DB value is applied. On first login with a non-English local pref, it syncs local → DB silently.
@@ -247,6 +312,22 @@ Two conventions, both enforced by tests in `src/__tests__/`:
 
 ### Feature Flags
 Read from `tenant.settings.features` object. Check with `useTenantFeatures()` hook before rendering premium UI.
+
+Three Generate-quality flags are **off by default**, and behaviour-changing when on:
+
+| Flag | Off (default) | On |
+|---|---|---|
+| `admissionGate` | The admission verdict is computed, returned and logged, but never suppresses generation | Blocking verdicts return HTTP 200 with a null body and the UI renders remediation |
+| `variableSequences` | Sequences are always 5 touches | Length follows the evidence (1–5) |
+| `multiCandidate` | One email per request | Medium-evidence cases get 2 variants in **one** call; the seller picks |
+
+`admissionGate` is off deliberately: the policy's accuracy has to be observed on real traffic
+before it is trusted to refuse work. `GET /admin/generate-quality` reports
+`keptDespiteBlockingStatus` — output the policy would have blocked that sellers kept anyway —
+which is the number that should decide whether to enable it.
+
+The **output validators are always on**: a missing greeting name or a leaked `{{placeholder}}` has
+no legitimate version. They reject only after one repair attempt that names the broken rules.
 
 ### Admin Routes
 - `/admin` — Tenant admin (user management, usage for own tenant)
@@ -305,6 +386,11 @@ There is no root `test` script — each workspace runs its own runner.
 
 ```bash
 # Gateway — bun:test, files in gateway/test/*.test.ts
+# config.ts is Zod-validated at import time and exits on a missing var, so the suite needs env
+# present even though no test touches a DB or the network. Dummy values are fine:
+#   ENCRYPTION_KEY=$(printf '0%.0s' {1..64}) BETTER_AUTH_SECRET=$(printf 'x%.0s' {1..40}) \
+#   BETTER_AUTH_URL=http://localhost:3001 DATABASE_URL=postgres://u@localhost:5432/d \
+#   CORS_ORIGIN=http://localhost:5173 FRONTEND_URL=http://localhost:5173 bun test test/
 cd gateway && bun test test/                        # all
 cd gateway && bun test test/coach-report.test.ts    # single file
 cd gateway && bun test test/ --test-name-pattern "coach"   # single test by name

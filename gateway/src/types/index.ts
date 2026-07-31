@@ -116,6 +116,47 @@ export interface UsageEventMetadata {
   retryCount?: number;
   turnFailed?: boolean;
   bargeInCount?: number;
+  // ─── Generate quality telemetry ───
+  // Which prompt actually governed the request, whether the context the copy
+  // depends on was present, and whether the output survived validation. Without
+  // these, a quality regression can't be attributed to prompt vs data vs model.
+  promptKey?: string;
+  hasCampaignContext?: boolean;
+  retried?: boolean;
+  valid?: boolean;
+  /** True when the signal came from a persisted research run, not typed prose. */
+  signalResolved?: boolean;
+  signalId?: string;
+  researchRunId?: string;
+  // ─── Evidence admission ───
+  // Logged on every generation, including when the gate is advisory, so the
+  // policy's accuracy can be measured before it is trusted to suppress.
+  admissionStatus?: string;
+  admissionReason?: string;
+  evidenceLevel?: string;
+  ownerFit?: string;
+  allowedSequenceLength?: number;
+  gateEnabled?: boolean;
+  /** True when generation was declined rather than attempted. */
+  suppressed?: boolean;
+  // ─── Capability registry ───
+  // Which reviewed capability and proof unit the copy was grounded in, so
+  // quality can be segmented by them rather than only by prompt and model.
+  capabilityId?: string;
+  capabilityFit?: string;
+  proofId?: string;
+  proofFit?: string;
+  // ─── Deterministic output validation ───
+  // Hard violations reject the copy; soft ones are heuristics kept for
+  // measurement. A rising rate here is how a prompt regression shows up.
+  hardViolations?: string[];
+  softViolations?: string[];
+  // ─── Multi-candidate ───
+  // requested vs offered: the gap is how often the model returns a false choice,
+  // which decides whether variants are worth their output tokens.
+  variantsRequested?: number;
+  variantsOffered?: number;
+  variantsDroppedDuplicate?: number;
   // ─── Cartesia TTS (Phase B/B+) ───
   gender?: string;
   // The HD engine failed and the Standard engine served the request instead.

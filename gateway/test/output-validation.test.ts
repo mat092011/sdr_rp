@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'bun:test';
+import {
+  validateEmail,
+  validateSingle,
+  validateSequence,
+  violationsToRepairHint,
+  NOVELTY_OVERLAP_THRESHOLD,
+  type ValidationContext,
+} from '../src/services/output-validation.service.js';
+
+const CTX: ValidationContext = {
+  recipientFirstName: 'Jordan',
+  senderName: 'Alex Rivera',
+};
+
+function codes(violations: { code: string }[]): string[] {
+  return violations.map((v) => v.code);
+}
+
+const CLEAN_BODY = 'Jordan — saw the two new regions. Worth a look? Alex';
+
+describe('validateEmail — identity', () => {
+  it('passes clean copy', () => {
+    expect(validateEmail({ body: CLEAN_BODY }, CTX)).toEqual([]);
+  });
+
+  it('flags a missing recipient name as hard', () => {
+    const v = validateEmail({ body: 'Hi there — worth a look? Alex' }, CTX);
+    expect(codes(v)).toContain('missing_recipient_name');
+    expect(v.find((x) => x.code === 'missing_recipient_name')?.severity).toBe('hard');
+  });
+
+  it('flags a missing sender sign-off', () => {
+    expect(codes(validateEmail({ body: 'Jordan — worth a look?' }, CTX))).toContain('missing_sender_signoff');
+  });
+
+  // Sign-offs legitimately shorten a full name; only the first token is required.
+  it('accepts a first-name-only sign-off', () => {
+    expect(codes(validateEmail({ body: 'Jordan — worth a look? Alex' }, CTX))).not.toContain(
+      'missing_sender_signoff',
+    );
+  });
+
+  it('matches names case-insensitively', () => {
+    expect(codes(validateEmail({ body: 'JORDAN — worth a look? ALEX' }, CTX))).toEqual([]);
+  });
+
+  it('skips identity checks when no name was supplied', () => {
+    expect(validateEmail({ body: 'Worth a look?' }, {})).toEqual([]);
+  });
+
+  it('reports an empty body and stops', () => {
+    const v = validateEmail({ body: '   ' }, CTX);
+    expect(codes(v)).toEqual(['empty_body']);
+  });
+
+  it('reports an empty subject when one was expected', () => {
+    expect(codes(validateEmail({ subject: '', body: CLEAN_BODY }, CTX))).toContain('empty_subject');
+  });
+});
+
+describe('validateEmail — template leakage', () => {
+  it.each([
+    ['braces', 'Jordan {{company}} worth a look? Alex', 'placeholder_braces'],
+    ['brackets', 'Jordan [Company Name] worth a look? Alex', 'placeholder_brackets'],
+    ['angle', 'Jordan <first_name> worth a look? Alex', 'placeholder_angle'],
+  ])('flags unrendered %s', (_label, body, code) => {
+    expect(codes(validateEmail({ body }, CTX))).toContain(code);
+  });
+
+  // Ordinary prose in brackets should not trip the bracket rule.
+  it('does not flag a lowercase parenthetical aside', () => {
+    expect(codes(validateEmail({ body: 'Jordan [see below] worth a look? Alex' }, CTX))).not.toContain(
+      'placeholder_brackets',
+    );
+  });
+});
+
+describe('validateEmail — stock patterns', () => {
+  // Every one of these appeared in live output despite the prompt forbidding it.
+  it.each([
+    ['Any thoughts?', 'stock_any_thoughts'],
+    ['Closing the loop here.', 'stock_closing_the_loop'],
+    ['Just a last note.', 'stock_last_note'],
+    ['Just checking in.', 'stock_checking_in'],
+    ['Bumping this up.', 'stock_bumping'],
+    ['Thumbs up or thumbs down?', 'stock_thumbs'],
+    ['Ill check back in 30 days.', 'stock_check_back_days'],
+    ['I tried calling yesterday.', 'stock_other_channel'],
+    ['I reached out on LinkedIn too.', 'stock_other_channel'],
+  ])('flags %s', (phrase, code) => {
+    expect(codes(validateEmail({ body: `Jordan — ${phrase} Alex` }, CTX))).toContain(code);
+  });
+
+  it('checks the subject as well as the body', () => {
+    expect(codes(validateEmail({ subject: 'closing the loop', body: CLEAN_BODY }, CTX))).toContain(
+      'stock_closing_the_loop',
+    );
+  });
+});
+
+describe('validateEmail — proof and numbers', () => {
+  it('flags a dropped proof metric as soft', () => {
+    const v = validateEmail({ body: CLEAN_BODY }, { ...CTX, proofMetric: { value: 18, unit: 'days' } });
+    const found = v.find((x) => x.code === 'proof_metric_altered');
+    expect(found?.severity).toBe('soft');
+  });
+
+  it('passes when the metric is present', () => {
+    const v = validateEmail(
+      { body: 'Jordan — cut ramp by 18 days. Worth a look? Alex' },
+      { ...CTX, proofMetric: { value: 18, unit: 'days' } },
+    );
+    expect(codes(v)).not.toContain('proof_metric_altered');
+  });
+
+  it('flags a number absent from the supplied context', () => {
+    const v = validateEmail(
+      { body: 'Jordan — teams see 40% faster ramp. Worth a look? Alex' },
+      { ...CTX, contextText: 'Hiring 20 AEs across two regions' },
+    );
+    expect(codes(v)).toContain('unsupported_number');
+  });
+
+  it('allows a number that came from the context', () => {
+    const v = validateEmail(
+      { body: 'Jordan — 20 new AEs is a lot to ramp. Worth a look? Alex' },
+      { ...CTX, contextText: 'Hiring 20 AEs across two regions' },
+    );
+    expect(codes(v)).not.toContain('unsupported_number');
+  });
+
+  // Years read as context rather than as a performance claim.
+  it('ignores four-digit years', () => {
+    const v = validateEmail({ body: 'Jordan — since 2024. Worth a look? Alex' }, { ...CTX, contextText: 'no digits' });
+    expect(codes(v)).not.toContain('unsupported_number');
+  });
+
+  it('flags an over-long body as soft only', () => {
+    const v = validateEmail({ body: `Jordan ${'x'.repeat(2000)} Alex` }, CTX);
+    expect(v.find((x) => x.code === 'body_too_long')?.severity).toBe('soft');
+  });
+});
+
+describe('validateSequence', () => {
+  function email(position: number, body: string, subject = `subject ${position}`) {
+    return { position, subject, body };
+  }
+
+  it('accepts a varied sequence', () => {
+    const result = validateSequence(
+      [
+        email(1, 'Jordan — two new regions means more ramping at once. Worth a look? Alex'),
+        email(2, 'Jordan — managers absorb that coaching load personally. Relevant? Alex'),
+        email(3, 'Jordan — one team cut onboarding drag with structured practice. Alex'),
+      ],
+      CTX,
+    );
+    expect(result.valid).toBe(true);
+    expect(codes(result.violations)).not.toContain('touch_not_novel');
+  });
+
+  it('flags a restated touch as not novel', () => {
+    const repeated = 'Jordan — two new regions means more ramping at once right now. Worth a look? Alex';
+    const result = validateSequence([email(1, repeated), email(2, repeated)], CTX);
+    expect(codes(result.violations)).toContain('touch_not_novel');
+  });
+
+  it('keeps novelty violations soft so copy is not rejected for them', () => {
+    const repeated = 'Jordan — two new regions means more ramping at once right now. Worth a look? Alex';
+    const result = validateSequence([email(1, repeated), email(2, repeated)], CTX);
+    expect(result.valid).toBe(true);
+    expect(result.violations.find((v) => v.code === 'touch_not_novel')?.severity).toBe('soft');
+  });
+
+  it('flags a duplicate subject, ignoring the Re: prefix', () => {
+    const result = validateSequence(
+      [
+        email(1, 'Jordan — first angle here entirely. Alex', 'q3 ramp'),
+        email(2, 'Jordan — a different second angle. Alex', 'Re: q3 ramp'),
+      ],
+      CTX,
+    );
+    expect(codes(result.violations)).toContain('duplicate_subject');
+  });
+
+  it('flags an unexpected email count as hard', () => {
+    const result = validateSequence([email(1, CLEAN_BODY)], CTX, 5);
+    expect(result.valid).toBe(false);
+    expect(codes(result.violations)).toContain('unexpected_email_count');
+  });
+
+  it('reports the offending position for a per-email violation', () => {
+    const result = validateSequence([email(1, CLEAN_BODY), email(2, 'No name here at all.')], CTX);
+    const found = result.violations.find((v) => v.code === 'missing_recipient_name');
+    expect(found?.position).toBe(2);
+  });
+
+  it('exposes a sane novelty threshold', () => {
+    expect(NOVELTY_OVERLAP_THRESHOLD).toBeGreaterThan(0);
+    expect(NOVELTY_OVERLAP_THRESHOLD).toBeLessThan(1);
+  });
+});
+
+describe('validateSingle / repair hint', () => {
+  it('marks copy invalid only on hard violations', () => {
+    expect(validateSingle({ body: 'No name. Any thoughts?' }, CTX).valid).toBe(false);
+    expect(validateSingle({ body: `Jordan ${'x'.repeat(2000)} Alex` }, CTX).valid).toBe(true);
+  });
+
+  it('summarises only hard violations for the repair prompt', () => {
+    const { violations } = validateSingle({ body: 'Any thoughts?' }, { ...CTX, proofMetric: { value: 18 } });
+    const hint = violationsToRepairHint(violations);
+    expect(hint).toContain('missing_recipient_name');
+    expect(hint).toContain('stock_any_thoughts');
+    expect(hint).not.toContain('proof_metric_altered');
+  });
+
+  it('returns an empty hint when nothing is hard', () => {
+    expect(violationsToRepairHint([{ code: 'x', severity: 'soft' }])).toBe('');
+  });
+});

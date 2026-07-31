@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
 import type { Campaign, CampaignContext, CampaignOutcome } from '../../types';
 import { ContextField } from './components/ContextField';
+import { ReadinessPanel } from './components/ReadinessPanel';
 import { TagsField } from './components/TagsField';
 import { StatusBadge } from './components/StatusBadge';
 import { OutcomeBadge } from './components/OutcomeBadge';
@@ -420,6 +421,10 @@ export function CampaignDetailPage() {
             </div>
           )}
         </div>
+
+        {/* Whether this context is enough for Generate, and which gap first.
+            Sits above the fields so it is read before they are edited. */}
+        {!editMode && <ReadinessPanel campaignId={campaign.id} />}
 
         {editMode ? (
           <div className="space-y-4">

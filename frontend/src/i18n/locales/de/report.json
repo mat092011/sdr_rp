@@ -7,6 +7,8 @@
   "loading": "Ihre Anruf-Performance wird analysiert...",
   "loadingHint": "Dies dauert normalerweise 10–20 Sekunden",
   "backToTraining": "Zurück zum Training",
+  "reportUnavailable": "Dieser Bericht konnte nicht korrekt erstellt werden. Bitte versuchen Sie es erneut.",
+  "notEnoughConversation": "Sie haben während dieses Anrufs nicht gesprochen, daher gibt es noch nichts zu bewerten. Starten Sie einen neuen Anruf und sprechen Sie mit dem Interessenten, um Feedback zu erhalten.",
   "performanceByPillar": "Performance nach Säule",
   "pillarBreakdown": "Säulen-Aufschlüsselung",
   "scoreTooltip": "Score",

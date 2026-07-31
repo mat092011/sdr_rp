@@ -4,6 +4,12 @@ import { getDb } from '../../lib/db.js';
 import { createAppError } from '../../types/index.js';
 import { ROLES } from '../../lib/roles.js';
 import { requireRole } from '../../plugins/guards.js';
+import {
+  summarizeQuality,
+  compareQuality,
+  type QualityEventRow,
+} from '../../services/quality-metrics.service.js';
+import { summarizeFeedback, type FeedbackRow } from '../../services/feedback.service.js';
 
 // usage_daily.tokens_in / tokens_out are bigint, which pg returns as strings.
 // These rows are sent straight to the frontend, which expects numbers.
@@ -166,6 +172,75 @@ export async function usageRoutes(fastify: FastifyInstance) {
     );
 
     return reply.send(data);
+  });
+
+  /**
+   * GET /admin/generate-quality — super-admin: segmented generation quality.
+   *
+   * Reports admission, evidence, capability/proof fit and validator violations
+   * separately rather than as one pass rate: an aggregate mixing sendable cases
+   * with deliberately-suppressed ones hides both how good the copy is and
+   * whether suppression is working.
+   */
+  fastify.get('/admin/generate-quality', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const query = request.query as { days?: string; tenantId?: string };
+    const parsed = parseInt(query.days ?? '7', 10);
+    const days = Number.isNaN(parsed) ? 7 : Math.min(90, Math.max(1, parsed));
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    let builder = getDb()
+      .selectFrom('usage_events')
+      .select(['feature', 'created_at', 'metadata'])
+      .where('feature', 'in', ['generate', 'sequences'] as const)
+      .where('created_at', '>=', since)
+      .orderBy('created_at', 'desc')
+      // Bounded so one busy tenant cannot make this query unbounded; the cap is
+      // reported so a truncated window is never mistaken for a quiet one.
+      .limit(5000);
+
+    if (query.tenantId) builder = builder.where('tenant_id', '=', query.tenantId);
+
+    let rows: QualityEventRow[];
+    try {
+      const records = await builder.execute();
+      // created_at comes back as a Date; compareQuality splits the window by
+      // sorting these lexicographically, which only works on ISO strings.
+      rows = records.map((row) => ({
+        feature: row.feature,
+        created_at: row.created_at.toISOString(),
+        // The quality metrics read free-form keys the typed metadata does not
+        // declare (admissionStatus, hardViolations, …).
+        metadata: row.metadata as Record<string, unknown>,
+      }));
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
+
+    // Seller feedback is the only human judgement in the set; everything else
+    // above is the system assessing itself.
+    let feedbackRows: FeedbackRow[] = [];
+    try {
+      let feedbackBuilder = getDb()
+        .selectFrom('generation_feedback')
+        .select(['action', 'edit_ratio', 'admission_status', 'evidence_level'])
+        .where('created_at', '>=', since)
+        .limit(5000);
+      if (query.tenantId) feedbackBuilder = feedbackBuilder.where('tenant_id', '=', query.tenantId);
+      feedbackRows = await feedbackBuilder.execute();
+    } catch (feedbackError) {
+      // A missing feedback table (migration not yet applied) must not take the
+      // whole dashboard down — the pre-production metrics are still useful.
+      request.log.warn({ err: feedbackError }, 'generate-quality: feedback query failed');
+    }
+
+    return reply.send({
+      days,
+      rowCount: rows.length,
+      truncated: rows.length >= 5000,
+      summary: summarizeQuality(rows),
+      trend: compareQuality(rows),
+      feedback: summarizeFeedback(feedbackRows),
+    });
   });
 
   // GET /admin/latency — super-admin: p50/p95 of AI-stage timings (Phase 0 metrics)
