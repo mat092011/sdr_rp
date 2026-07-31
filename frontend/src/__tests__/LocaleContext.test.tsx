@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 const { getMeMock, updateMeMock, useAuthMock } = vi.hoisted(() => ({
@@ -39,10 +40,30 @@ function makeClient() {
   });
 }
 
-function Wrapper({ children, client }: { children: ReactNode; client: QueryClient }) {
+function LocationProbe() {
+  const location = useLocation();
+  return <span data-testid="path">{location.pathname}</span>;
+}
+
+// Marketing paths derive the language from the URL, so the preference-reconciliation
+// cases run on an app route where the stored value is still what decides.
+function Wrapper({
+  children,
+  client,
+  path = '/dashboard',
+}: {
+  children: ReactNode;
+  client: QueryClient;
+  path?: string;
+}) {
   return (
     <QueryClientProvider client={client}>
-      <LocaleProvider>{children}</LocaleProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <LocaleProvider>
+          {children}
+          <LocationProbe />
+        </LocaleProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }
@@ -147,5 +168,52 @@ describe('LocaleContext', () => {
     await waitFor(() => expect(screen.getByTestId('lang').textContent).toBe('uk'));
     expect(window.localStorage.getItem(LOCAL_STORAGE_KEY)).toBe('uk');
     expect(updateMeMock).not.toHaveBeenCalled();
+  });
+
+  it('takes the language from a locale-prefixed marketing URL, over the stored one', async () => {
+    window.localStorage.setItem(LOCAL_STORAGE_KEY, 'ru');
+    useAuthMock.mockReturnValue({ session: null });
+    const client = makeClient();
+    render(
+      <Wrapper client={client} path="/de/pricing">
+        <Consumer />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('lang').textContent).toBe('de'));
+    expect(screen.getByTestId('path').textContent).toBe('/de/pricing');
+  });
+
+  it('redirects an unprefixed marketing URL to the preferred locale', async () => {
+    window.localStorage.setItem(LOCAL_STORAGE_KEY, 'ru');
+    useAuthMock.mockReturnValue({ session: null });
+    const client = makeClient();
+    render(
+      <Wrapper client={client} path="/pricing">
+        <Consumer />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/ru/pricing'));
+    expect(screen.getByTestId('lang').textContent).toBe('ru');
+  });
+
+  it('setLanguage navigates to the target locale URL on a marketing page', async () => {
+    useAuthMock.mockReturnValue({ session: null });
+    const client = makeClient();
+    render(
+      <Wrapper client={client} path="/pricing">
+        <Consumer />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('lang').textContent).toBe('en'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('set-uk'));
+    });
+
+    await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/uk/pricing'));
+    expect(screen.getByTestId('lang').textContent).toBe('uk');
   });
 });

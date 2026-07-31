@@ -163,18 +163,26 @@ export function isSupportedLanguage(lang: string | null | undefined): lang is Su
   return !!lang && (SUPPORTED_LANGUAGES as readonly string[]).includes(lang);
 }
 
-i18n
-  .use(LanguageDetector)
+// The detector reads `window.location` / `localStorage`; during the prerender build
+// there is no browser, and the locale is set explicitly per page instead.
+const instance = import.meta.env.SSR ? i18n : i18n.use(LanguageDetector);
+
+instance
   .use(initReactI18next)
   .init({
     resources,
+    lng: import.meta.env.SSR ? 'en' : undefined,
     fallbackLng: 'en',
     supportedLngs: SUPPORTED_LANGUAGES as unknown as string[],
     defaultNS: 'common',
     ns: NAMESPACES as unknown as string[],
     interpolation: { escapeValue: false },
     detection: {
-      order: ['localStorage', 'navigator'],
+      // `path` first: the marketing pages are prerendered per locale under a path
+      // prefix (/de/pricing), so the URL must win over the stored preference or the
+      // first client render would not match the server HTML.
+      order: ['path', 'localStorage', 'navigator'],
+      lookupFromPathIndex: 0,
       lookupLocalStorage: LOCAL_STORAGE_KEY,
       caches: ['localStorage'],
     },

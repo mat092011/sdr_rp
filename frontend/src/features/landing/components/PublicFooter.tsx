@@ -1,6 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BRAND } from '../../../i18n';
+import { useLocale } from '../../../contexts/LocaleContext';
+import { localePath } from '../../../i18n/routing';
 
 const LogoMark = (
   <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--brand-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -15,11 +17,13 @@ const LogoMark = (
 
 export function PublicFooter() {
   const { t } = useTranslation('landing');
-  const navigate = useNavigate();
+  const { language } = useLocale();
 
+  // Real anchors, in the current locale: the footer is how crawlers discover the
+  // other marketing pages, and a button carries no href to follow.
   const links = [
-    { label: t('platform.label'), href: '/platform' },
-    { label: t('pricing.label'), href: '/pricing' },
+    { label: t('platform.label'), href: localePath(language, '/platform') },
+    { label: t('pricing.label'), href: localePath(language, '/pricing') },
   ];
 
   return (
@@ -27,12 +31,15 @@ export function PublicFooter() {
       <div className="lp-footer">
         {/* Brand zone */}
         <div style={{ maxWidth: 320 }}>
-          <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginBottom: '0.85rem' }}>
+          <Link
+            to={localePath(language, '/')}
+            style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.85rem', textDecoration: 'none' }}
+          >
             {LogoMark}
             <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', color: 'rgb(var(--text-primary))' }}>
               neurobound
             </span>
-          </div>
+          </Link>
           <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.875rem', color: 'rgb(var(--text-muted))', lineHeight: 1.6, margin: 0 }}>
             {t('footer.tagline', { brand: BRAND })}
           </p>
@@ -44,15 +51,15 @@ export function PublicFooter() {
             {t('footer.product')}
           </div>
           {links.map(({ label, href }) => (
-            <button
+            <Link
               key={href}
-              onClick={() => navigate(href)}
-              style={{ textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'var(--font-display)', fontSize: '0.9rem', color: 'rgb(var(--text-muted))', transition: 'color 0.2s' }}
+              to={href}
+              style={{ textAlign: 'left', padding: 0, fontFamily: 'var(--font-display)', fontSize: '0.9rem', color: 'rgb(var(--text-muted))', textDecoration: 'none', transition: 'color 0.2s' }}
               onMouseEnter={e => (e.currentTarget.style.color = 'rgb(var(--text-primary))')}
               onMouseLeave={e => (e.currentTarget.style.color = 'rgb(var(--text-muted))')}
             >
               {label}
-            </button>
+            </Link>
           ))}
         </div>
       </div>

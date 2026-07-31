@@ -6,6 +6,7 @@ import { Reveal } from './components/Reveal';
 import { LandingCTA } from './components/LandingCTA';
 import { PricingCard } from './components/PricingCard';
 import { FAQItem } from './components/FAQItem';
+import { Seo } from '../../seo/Seo';
 import type { Plan } from './components/PricingCard';
 
 // Re-export PublicFooter for any existing imports
@@ -91,6 +92,7 @@ export function PricingPage() {
 
   return (
     <div style={{ background: DARK_BG, minHeight: '100vh' }}>
+      <Seo route="/pricing" />
 
       {/* ── Hero ── */}
       <section style={{ paddingTop: 130, paddingBottom: '4rem', textAlign: 'center', padding: '130px 2rem 4rem' }}>

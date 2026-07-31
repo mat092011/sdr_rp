@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { authClient, useSession } from '../lib/authClient';
+import { authClient, useSessionSafe } from '../lib/authClient';
 import { AuthContext } from './AuthContext';
 import type { AuthSession } from './AuthContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { data, isPending } = useSession();
+  const { data, isPending } = useSessionSafe();
   const queryClient = useQueryClient();
   const wasSignedIn = useRef(false);
 

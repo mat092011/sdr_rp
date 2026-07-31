@@ -55,6 +55,9 @@ export function Reveal({
     <Tag
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ref={ref as any}
+      // Hook for the no-JS stylesheet the prerender injects: without JS the
+      // IntersectionObserver never fires and this content would stay at opacity 0.
+      data-reveal=""
       className={className}
       style={{
         opacity: shown ? 1 : 0,

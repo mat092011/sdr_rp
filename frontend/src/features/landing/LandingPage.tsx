@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './landing.css';
+import { Seo } from '../../seo/Seo';
 import { PublicFooter } from './components/PublicFooter';
 import { HeroSection } from './components/HeroSection';
 import { TrustedBySection } from './components/TrustedBySection';
@@ -21,6 +22,8 @@ export function LandingPage() {
 
   return (
     <div style={{ background: DARK_BG, minHeight: '100vh', overflowX: 'hidden' }}>
+      <Seo route="/" />
+
       <HeroSection
         onStartClick={() => navigate('/login')}
         onSeeHowClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}

@@ -63,6 +63,40 @@ bun run local:admin        # create/reset the local super-admin from .env.local
 `db:reset` refuses to run against anything but `localhost`/`127.0.0.1`, and against
 `NODE_ENV=production`, so it cannot be pointed at a deployed database by accident.
 
+### Marketing pages are prerendered (SEO / GEO)
+
+`bun run build` in `frontend/` runs four steps, not one:
+
+```
+tsc && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && bun scripts/prerender.ts
+```
+
+The last step renders the landing, platform and pricing pages to static HTML for all four
+languages — 12 files — so crawlers that do not run JavaScript (GPTBot, ClaudeBot, PerplexityBot,
+and Google on its first pass) get the real copy instead of an empty `<div id="root">`.
+
+- **URLs.** English is unprefixed (`/pricing`); the other languages live under a path prefix
+  (`/de/pricing`). `src/i18n/routing.ts` is the single source of truth and is used by the router,
+  the landing links, the sitemap and the prerender script alike. A translation with no URL of its
+  own cannot be indexed, which is why the language is in the path rather than only in `localStorage`.
+- **Metadata and JSON-LD** are generated from the landing translations by `src/seo/meta.ts`, so
+  prices, features and FAQs in the markup cannot drift from the visible page. `<Seo>` reapplies the
+  same output after a client-side navigation.
+- **Outputs.** `dist/app.html` (the SPA shell, `noindex`, Caddy's fallback for app routes),
+  `dist/sitemap.xml` and `dist/llms.txt`. `robots.txt` is static in `public/`.
+- **Open Graph images** are committed under `public/og/` and are not part of the build. Regenerate
+  them after a headline change:
+  ```bash
+  bun scripts/build-og.ts                       # writes og-src/*.html (1200x630)
+  agent-browser set viewport 1200 630
+  agent-browser open "file:///$(pwd -W)/og-src/home-en.html"
+  agent-browser screenshot "$(pwd -W)/public/og/home-en.png"   # repeat per card
+  ```
+  A headless browser is used deliberately: it keeps an image-rasterising dependency out of
+  `package.json` for 13 files that change a couple of times a year.
+
+After changing the marketing URLs or copy, resubmit `sitemap.xml` in Google Search Console.
+
 ### Local quirks
 
 - **AI env-key fallback needs an opt-in per tenant.** The gateway resolves tenant-stored AI keys
@@ -118,7 +152,7 @@ ssh-keygen -t ed25519 -C "your-email"
 
 ```
 /home/deploy/sdr_rp/             # cloned repo
-├── frontend/dist/               # built static assets (Caddy serves)
+├── frontend/dist/               # built static assets + prerendered pages (Caddy serves)
 ├── gateway/dist/server.js       # built gateway (PM2 runs)
 ├── gateway/.env                 # production secrets (chmod 600)
 └── frontend/.env                # frontend public vars
@@ -151,10 +185,19 @@ neurobound.tech {
         file_server
     }
 
+    # The marketing pages are prerendered to directory indexes (dist/pricing/index.html,
+    # dist/de/pricing/index.html, …). `app.html` — not `index.html` — is the SPA
+    # fallback, so /dashboard is never served the landing page's markup.
     handle {
-        try_files {path} /index.html
+        try_files {path} {path}/index.html /app.html
         file_server
     }
+
+    # Prerendered HTML must revalidate or a deploy's new copy stays invisible;
+    # hashed assets never change under the same name.
+    @html path / *.html */
+    header @html Cache-Control "public, max-age=0, must-revalidate"
+    header /assets/* Cache-Control "public, max-age=31536000, immutable"
 }
 
 www.neurobound.tech {
@@ -295,7 +338,7 @@ staging.neurobound.tech {
 		user <bcrypt-hash-of-neurobound123>
 	}
 	handle {
-		try_files {path} /index.html
+		try_files {path} {path}/index.html /app.html
 		file_server
 	}
 }

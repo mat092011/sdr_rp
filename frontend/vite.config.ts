@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
   resolve: {
     alias: {
@@ -10,17 +10,25 @@ export default defineConfig({
     },
   },
   build: {
+    // The prerender script reads the manifest to inject each route's CSS and JS
+    // chunks; the landing pages are lazy-loaded, so their stylesheet is not in the
+    // template and the page would otherwise paint unstyled.
+    manifest: !isSsrBuild,
     rollupOptions: {
-      output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'auth': ['better-auth/react', 'better-auth/client/plugins'],
-          'i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
-          'query': ['@tanstack/react-query'],
-          'charts': ['recharts'],
-          'forms': ['react-hook-form', 'zod'],
-        },
-      },
+      // Vendor splitting is a browser concern; in the SSR bundle those packages are
+      // external, and naming them here is a build error.
+      output: isSsrBuild
+        ? {}
+        : {
+            manualChunks: {
+              'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+              'auth': ['better-auth/react', 'better-auth/client/plugins'],
+              'i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
+              'query': ['@tanstack/react-query'],
+              'charts': ['recharts'],
+              'forms': ['react-hook-form', 'zod'],
+            },
+          },
     },
   },
   server: {
@@ -33,4 +41,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

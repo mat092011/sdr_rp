@@ -1,5 +1,9 @@
 node_modules/
 dist/
+# SSR bundle + Open Graph card sources: build artifacts. The rasterised PNGs under
+# frontend/public/og/ are committed; the HTML they come from is not.
+frontend/dist-ssr/
+frontend/og-src/
 .env
 .env.local
 .env.*.local

@@ -11,12 +11,16 @@ import { ResearchMock } from './components/ResearchMock';
 import { TrainMock } from './components/TrainMock';
 import { AdminMock } from './components/AdminMock';
 import { SecuritySection } from './components/SecuritySection';
+import { Seo } from '../../seo/Seo';
 import { BRAND } from '../../i18n';
+import { localePath } from '../../i18n/routing';
+import { useLocale } from '../../contexts/LocaleContext';
 
 const DARK_BG = 'rgb(var(--surface-page))';
 
 export function PlatformPage() {
   const { t } = useTranslation('landing');
+  const { language } = useLocale();
   const navigate = useNavigate();
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -34,6 +38,7 @@ export function PlatformPage() {
 
   return (
     <div style={{ background: DARK_BG, minHeight: '100vh' }}>
+      <Seo route="/platform" />
 
       {/* ── Hero ── */}
       <section style={{ padding: '130px 2rem 5rem', textAlign: 'center' }}>
@@ -144,7 +149,7 @@ export function PlatformPage() {
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <LandingCTA onClick={() => navigate('/login')}>{t('platform.ctaStart')}</LandingCTA>
-            <LandingCTA variant="secondary" onClick={() => navigate('/pricing')}>{t('platform.ctaPricing')}</LandingCTA>
+            <LandingCTA variant="secondary" to={localePath(language, '/pricing')}>{t('platform.ctaPricing')}</LandingCTA>
           </div>
         </Reveal>
       </section>

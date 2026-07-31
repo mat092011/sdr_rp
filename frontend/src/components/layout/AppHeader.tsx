@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
+import { useLocale } from '../../contexts/LocaleContext';
+import { isMarketingPath, localePath } from '../../i18n/routing';
 import { useTenant } from '../../contexts/TenantContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import { LanguageSwitcher } from '../LanguageSwitcher';
@@ -11,10 +13,6 @@ import { dropdownItemStyle } from '../../lib/styles';
 import { AssistantLauncher } from '../../features/assistant/AssistantLauncher';
 
 const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
-
-const HIDE_CHROME_PATHS = ['/', '/landing', '/platform', '/pricing', '/login', '/reset-password', '/accept-invite'];
-
-const PUBLIC_PATHS = ['/', '/landing', '/platform', '/pricing'];
 
 const LOGO_SVG = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -29,6 +27,7 @@ const LOGO_SVG = (
 export function AppHeader() {
   const { t } = useTranslation('common');
   const { user, signOut } = useAuth();
+  const { language } = useLocale();
   const { isDemo } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,14 +37,17 @@ export function AppHeader() {
   const [publicMenuOpen, setPublicMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const isPublicPage = PUBLIC_PATHS.includes(location.pathname);
+  const isPublicPage = isMarketingPath(location.pathname);
   const isAuthenticated = !!user;
-  const hasSidebar = isAuthenticated && !HIDE_CHROME_PATHS.includes(location.pathname);
+  const hasSidebar =
+    isAuthenticated && !isPublicPage && !HIDE_HEADER_PATHS.includes(location.pathname);
   const showPublicMenu = isPublicPage && !isAuthenticated;
 
+  // Public links stay inside the visitor's locale so a crawler on /de/pricing keeps
+  // following German URLs instead of leaking back into the English tree.
   const navLinks = [
-    { label: t('header.navPlatform'), href: '/platform' },
-    { label: t('header.navPricing'), href: '/pricing' },
+    { label: t('header.navPlatform'), href: localePath(language, '/platform') },
+    { label: t('header.navPricing'), href: localePath(language, '/pricing') },
   ];
 
   useEffect(() => {
@@ -141,9 +143,9 @@ export function AppHeader() {
           </button>
         )}
 
-        <div
-          onClick={() => navigate(isAuthenticated ? '/landing' : '/')}
-          style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', minWidth: 0 }}
+        <Link
+          to={isAuthenticated ? '/landing' : localePath(language, '/')}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textDecoration: 'none' }}
         >
           <div style={{
             width: 34, height: 34, borderRadius: 10,
@@ -162,7 +164,7 @@ export function AppHeader() {
           }}>
             neurobound
           </span>
-        </div>
+        </Link>
       </div>
 
       {/* Right side */}
@@ -171,10 +173,9 @@ export function AppHeader() {
         {showNavLinks && navLinks.map(({ label, href }) => {
           const active = location.pathname === href;
           return (
-            <a
+            <Link
               key={href}
-              onClick={e => { e.preventDefault(); navigate(href); }}
-              href={href}
+              to={href}
               className="hidden sm:inline"
               style={{
                 fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
@@ -187,7 +188,7 @@ export function AppHeader() {
               onMouseLeave={e => (e.currentTarget.style.color = active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))')}
             >
               {label}
-            </a>
+            </Link>
           );
         })}
 
@@ -400,20 +401,21 @@ export function AppHeader() {
             {navLinks.map(({ label, href }) => {
               const active = location.pathname === href;
               return (
-                <button
+                <Link
                   key={href}
-                  onClick={() => { setPublicMenuOpen(false); navigate(href); }}
+                  to={href}
+                  onClick={() => setPublicMenuOpen(false)}
                   style={{
                     textAlign: 'left',
                     fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1.5rem',
                     color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-                    background: 'transparent', border: 'none', cursor: 'pointer',
+                    textDecoration: 'none',
                     padding: '0.85rem 0.25rem',
                     borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
                   }}
                 >
                   {label}
-                </button>
+                </Link>
               );
             })}
 

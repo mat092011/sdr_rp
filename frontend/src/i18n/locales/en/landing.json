@@ -264,5 +264,19 @@
     "ctaTitle": "Start your free trial today",
     "ctaSubtitle": "14 days. No card needed. Cancel whenever.",
     "ctaButton": "Get started free"
+  },
+  "seo": {
+    "home": {
+      "title": "{{brand}} — AI Sales Intelligence for Outbound Teams",
+      "description": "Generate personalized cold emails, research prospects in seconds, and rehearse calls against an AI buyer. One neural stack for outbound sales teams."
+    },
+    "platform": {
+      "title": "Platform — Research, Generate, Train | {{brand}}",
+      "description": "See how {{brand}} connects AI to every stage of outbound: prospect research, cold email generation, and AI-simulated call practice with instant coaching."
+    },
+    "pricing": {
+      "title": "Pricing — Plans from $79/month | {{brand}}",
+      "description": "Simple plans for AI outbound: Starter at $79/mo, Pro at $249/mo, and custom Enterprise. All plans include a 14-day free trial, no credit card required."
+    }
   }
 }

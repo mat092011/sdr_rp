@@ -264,5 +264,19 @@
     "ctaTitle": "Starten Sie noch heute Ihre kostenlose Testversion",
     "ctaSubtitle": "14 Tage. Keine Karte nötig. Jederzeit kündbar.",
     "ctaButton": "Kostenlos loslegen"
+  },
+  "seo": {
+    "home": {
+      "title": "{{brand}} — KI-Vertriebsintelligenz für Outbound-Teams",
+      "description": "Personalisierte Cold E-Mails generieren, Prospects in Sekunden recherchieren und Anrufe mit einem KI-Käufer üben. Ein neuronaler Stack für den Vertrieb."
+    },
+    "platform": {
+      "title": "Plattform — Recherche, Generierung, Training | {{brand}}",
+      "description": "So verbindet {{brand}} KI mit jeder Outbound-Phase: Prospect-Recherche, Cold-E-Mail-Generierung und KI-simulierte Anrufübungen mit sofortigem Coaching."
+    },
+    "pricing": {
+      "title": "Preise — Pläne ab 79 $/Monat | {{brand}}",
+      "description": "Klare Pläne für KI-Outbound: Starter für 79 $/Monat, Pro für 249 $/Monat, Enterprise individuell. Alle mit 14 Tagen kostenlos, ohne Kreditkarte."
+    }
   }
 }

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 
 export function Counter({ target, suffix = '', prefix = '' }: { target: number; suffix?: string; prefix?: string }) {
-  const [val, setVal] = useState(0);
+  // Starts at the real figure so the prerendered HTML shows the number rather than a
+  // zero — a crawler that never runs the animation still reads the actual stat.
+  const [val, setVal] = useState(target);
   const ref = useRef<HTMLSpanElement>(null);
   const started = useRef(false);
   const reduced = usePrefersReducedMotion();
@@ -10,10 +12,11 @@ export function Counter({ target, suffix = '', prefix = '' }: { target: number; 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (reduced) return;
+    setVal(0);
     const obs = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting || started.current) return;
       started.current = true;
-      if (reduced) { setVal(target); obs.disconnect(); return; }
       const duration = 1800;
       const start = performance.now();
       const tick = (now: number) => {

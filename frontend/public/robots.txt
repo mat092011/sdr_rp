@@ -1,0 +1,57 @@
+# Neurobound — https://neurobound.tech
+# Only the prerendered marketing pages are indexable. Everything behind the session
+# cookie renders as an empty SPA shell to a crawler, so listing it wastes crawl budget
+# and risks thin-content pages in the index.
+
+User-agent: *
+Allow: /$
+Allow: /platform
+Allow: /pricing
+Allow: /de
+Allow: /ru
+Allow: /uk
+Disallow: /login
+Disallow: /reset-password
+Disallow: /accept-invite
+Disallow: /dashboard
+Disallow: /campaigns
+Disallow: /generate
+Disallow: /sequences
+Disallow: /research
+Disallow: /train
+Disallow: /report
+Disallow: /reports
+Disallow: /profile
+Disallow: /admin
+Disallow: /superadmin
+
+# Generative engines: the marketing pages are prerendered, so these crawlers get real
+# content without running JavaScript. /llms.txt is the condensed product brief.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://neurobound.tech/sitemap.xml

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Fragment, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from './contexts/AuthContext';
@@ -13,6 +13,7 @@ import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner, DEMO_BANNER_HEIGHT } from './components/DemoBanner';
 import { useTenant } from './contexts/TenantContext';
 import { ROLES } from './lib/roles';
+import { NON_DEFAULT_LOCALES, isMarketingPath } from './i18n/routing';
 import type { UserRole } from './types';
 import { UpgradeModal } from './components/UpgradeModal';
 import { TenantInactiveScreen } from './components/TenantInactiveScreen';
@@ -82,7 +83,11 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/superadmin', element: <SuperAdminPage />, minRole: ROLES.SUPERADMIN },
 ];
 
-const HIDE_CHROME_PATHS = ['/', '/landing', '/platform', '/pricing', '/login', '/reset-password', '/accept-invite'];
+const AUTH_PATHS = ['/login', '/reset-password', '/accept-invite'];
+
+/** Marketing pages exist under a locale prefix too (/de/pricing), so this is a test, not a list. */
+const hidesChrome = (pathname: string) =>
+  isMarketingPath(pathname) || AUTH_PATHS.includes(pathname);
 
 function AppShellInner() {
   const { session } = useAuth();
@@ -90,9 +95,9 @@ function AppShellInner() {
   const { isDemo } = useTenant();
   const location = useLocation();
   const { collapsed } = useSidebar();
-  const hasSidebar = !!user && !HIDE_CHROME_PATHS.includes(location.pathname);
+  const hasSidebar = !!user && !hidesChrome(location.pathname);
   const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : '0px';
-  const hideHeader = ['/login', '/reset-password', '/accept-invite'].includes(location.pathname);
+  const hideHeader = AUTH_PATHS.includes(location.pathname);
   const topChrome = isDemo ? 64 + DEMO_BANNER_HEIGHT : 64;
 
   const mainStyle = {
@@ -119,6 +124,17 @@ function AppShellInner() {
             <Route path="/platform" element={<PlatformPage />} />
             <Route path="/pricing" element={<PricingPage />} />
 
+            {/* Non-English marketing pages live under a path prefix so each translation
+                has its own indexable URL. Segments are explicit rather than `/:locale`
+                so an unknown path still falls through to the catch-all below. */}
+            {NON_DEFAULT_LOCALES.map((locale) => (
+              <Fragment key={locale}>
+                <Route path={`/${locale}`} element={<LandingPage />} />
+                <Route path={`/${locale}/platform`} element={<PlatformPage />} />
+                <Route path={`/${locale}/pricing`} element={<PricingPage />} />
+              </Fragment>
+            ))}
+
             {PROTECTED_ROUTES.map(({ path, element, minRole }) => (
               <Route
                 key={path}
@@ -139,7 +155,7 @@ function AppShellInner() {
       <UpgradeModal />
       {session && <AssistantOverlay />}
       <TenantInactiveScreen />
-      {user && !HIDE_CHROME_PATHS.includes(location.pathname) && <ProblemReportButton />}
+      {user && !hidesChrome(location.pathname) && <ProblemReportButton />}
     </div>
   );
 }

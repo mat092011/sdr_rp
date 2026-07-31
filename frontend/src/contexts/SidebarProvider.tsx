@@ -4,7 +4,11 @@ import { SidebarContext } from './SidebarContext';
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(() =>
-    localStorage.getItem('sidebar_collapsed') === 'true'
+    // No storage during the landing-page prerender; the sidebar is hidden on those
+    // pages anyway, so the default never reaches the markup.
+    typeof localStorage === 'undefined'
+      ? false
+      : localStorage.getItem('sidebar_collapsed') === 'true'
   );
   const [mobileOpen, setMobileOpen] = useState(false);
 

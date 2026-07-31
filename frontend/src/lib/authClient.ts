@@ -13,3 +13,14 @@ export const authClient = createAuthClient({
 });
 
 export const { signIn, signOut, signUp, useSession } = authClient;
+
+/**
+ * `useSession` subscribes to a browser store with no server snapshot, which throws
+ * during the landing-page prerender. The branch is a build-time constant, so each
+ * bundle keeps exactly one implementation — the hook itself is never conditional.
+ * Prerendered pages are always the signed-out tree, which is also what the client
+ * renders on its first pass, so hydration matches.
+ */
+export const useSessionSafe: typeof useSession = import.meta.env.SSR
+  ? ((() => ({ data: null, isPending: true, error: null, refetch: () => {} })) as unknown as typeof useSession)
+  : useSession;
