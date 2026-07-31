@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   AI_PROMPT_KEYS,
   PROMPT_KEYS,
@@ -203,6 +204,33 @@ void _contractKeysAreKnown;
 
 export function getContractEntry(key: string): PromptContractEntry | undefined {
   return (PROMPT_CONTRACT as Record<string, PromptContractEntry>)[key];
+}
+
+/**
+ * Fingerprint of the contract this binary was compiled with.
+ *
+ * Prompts and code deploy on separate cadences, so an artifact can be validated in CI against a
+ * newer contract than the target environment actually runs. The gateway would reject it on load and
+ * the deploy would auto-revert — safe, but the failure lands *after* the swap and reads as "the
+ * deploy did nothing". Shipping this hash inside the artifact lets the deploy compare it against
+ * the live gateway and refuse before touching anything.
+ *
+ * Keys are sorted so the hash depends on contract content, not declaration order.
+ */
+function canonicalise(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalise);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => [k, canonicalise(v)]),
+    );
+  }
+  return value;
+}
+
+export function promptContractHash(): string {
+  return createHash('sha256').update(JSON.stringify(canonicalise(PROMPT_CONTRACT))).digest('hex').slice(0, 16);
 }
 
 /** Every key the contract covers, train first, in the order the two key arrays declare them. */

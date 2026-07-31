@@ -11,7 +11,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { PROMPT_CONTRACT } from '../src/lib/prompt-contract.js';
+import { PROMPT_CONTRACT, promptContractHash } from '../src/lib/prompt-contract.js';
 import {
   INVALID_PROMPT_CHARS,
   MAX_AI_PROMPT,
@@ -32,6 +32,8 @@ const CONTRACT_VERSION = 1;
 
 const payload = {
   contractVersion: CONTRACT_VERSION,
+  // Travels into the artifact via build.ts and is checked against the live gateway at deploy time.
+  contractHash: promptContractHash(),
   generatedAt: new Date().toISOString(),
   promptKeys: PROMPT_KEYS,
   aiPromptKeys: AI_PROMPT_KEYS,
@@ -46,5 +48,5 @@ writeFileSync(outFile, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
 
 const keyCount = PROMPT_KEYS.length + AI_PROMPT_KEYS.length;
 console.log(
-  `✓ contract v${CONTRACT_VERSION} — ${keyCount} keys (${PROMPT_KEYS.length} train, ${AI_PROMPT_KEYS.length} ai) -> ${outFile}`,
+  `✓ contract v${CONTRACT_VERSION} (${promptContractHash()}) — ${keyCount} keys (${PROMPT_KEYS.length} train, ${AI_PROMPT_KEYS.length} ai) -> ${outFile}`,
 );

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import { getDb } from '../lib/db.js';
 import { getLastLoad, getPromptsSource, getPromptsVersion } from '../services/global-prompts.js';
+import { promptContractHash } from '../lib/prompt-contract.js';
 
 export async function healthRoutes(fastify: FastifyInstance) {
   fastify.get('/health', async (_request, reply) => {
@@ -28,6 +29,10 @@ export async function healthRoutes(fastify: FastifyInstance) {
       db: 'connected',
       promptsVersion: getPromptsVersion(),
       promptsSource: getPromptsSource(),
+      // Fingerprint of the contract THIS binary compiled. The prompt-deploy pipeline compares it
+      // against the artifact's before swapping, so an artifact validated against a different
+      // contract is refused up front instead of being rejected after the swap.
+      promptContractHash: promptContractHash(),
       lastPromptLoad: {
         ok: lastLoad.ok,
         at: lastLoad.at,
