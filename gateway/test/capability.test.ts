@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  relates,
   selectCapability,
   selectProof,
   capabilityToLines,
@@ -190,6 +191,70 @@ describe('selectProof', () => {
     const sel = selectProof([proof({ allowedCapabilityIds: ['cap-other'] })], 'cap-roleplay');
     expect(sel.fit).toBe('mismatched');
     expect(sel.reason).toBe('no_proof_for_capability');
+  });
+});
+
+describe('relates', () => {
+  // Exact equality after canonicalisation is why capability selection failed in
+  // every measured run: the two sides are authored by people who never see each
+  // other's wording, so a match was a coincidence.
+  it('matches the cases exact equality missed', () => {
+    expect(relates('SDR Manager', 'SDR/BDR managers')).toBe(true);
+    expect(relates('rep ramp', 'new rep ramp')).toBe(true);
+    expect(relates('new-rep ramp', 'new rep ramp')).toBe(true);
+    expect(relates('call review', 'call reviews')).toBe(true);
+  });
+
+  it('still refuses things that merely share a word', () => {
+    expect(relates('outbound email writing', 'inbound lead routing')).toBe(false);
+    expect(relates('quota planning', 'territory coverage')).toBe(false);
+    expect(relates('sales', 'engineering')).toBe(false);
+  });
+
+  it('is not fooled by filler words alone', () => {
+    expect(relates('the team process', 'the work process')).toBe(false);
+  });
+
+  it('handles empty and junk input', () => {
+    expect(relates('', 'ramp')).toBe(false);
+    expect(relates('---', 'ramp')).toBe(false);
+  });
+});
+
+describe('selectCapability with a segment link', () => {
+  // The link is an editor ticking a box. Routing it through the workflow matcher
+  // meant a capability with no supported_workflows silently dropped out, so the
+  // admin UI's checkboxes did nothing at all.
+  it('uses a linked capability even when it declares no workflows', () => {
+    const linked = cap({ id: 'cap-linked', name: 'Role-play', supportedWorkflows: [] });
+    const other = cap({ id: 'cap-other', name: 'Research' });
+    const sel = selectCapability([linked, other], [], 'SDR Manager', ['cap-linked']);
+    expect(sel.capability?.id).toBe('cap-linked');
+    expect(sel.mode).toBe('segment_link');
+    expect(sel.fit).toBe('exact');
+  });
+
+  it('prefers a signal workflow match over the link', () => {
+    const linked = cap({ id: 'cap-linked', supportedWorkflows: [] });
+    const byFlow = cap({ id: 'cap-flow', supportedWorkflows: ['new rep ramp'] });
+    const sel = selectCapability([linked, byFlow], ['new-rep ramp'], 'SDR Manager', ['cap-linked']);
+    expect(sel.capability?.id).toBe('cap-flow');
+    expect(sel.mode).toBe('signal_workflow');
+  });
+
+  // Better than refusing: the seller said this capability serves this buyer.
+  it('falls back to the link when the named workflow is uncovered', () => {
+    const linked = cap({ id: 'cap-linked', supportedWorkflows: ['role play'] });
+    const sel = selectCapability([linked], ['payroll consolidation'], 'SDR Manager', ['cap-linked']);
+    expect(sel.capability?.id).toBe('cap-linked');
+    expect(sel.mode).toBe('segment_link');
+    expect(sel.fit).toBe('adjacent');
+  });
+
+  it('reports the mode when nothing could be chosen', () => {
+    const sel = selectCapability([cap({ id: 'a' }), cap({ id: 'b' })], [], undefined, []);
+    expect(sel.capability).toBeNull();
+    expect(sel.mode).toBe('none');
   });
 });
 

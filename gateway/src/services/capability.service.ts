@@ -340,14 +340,88 @@ function canon(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-function overlaps(a: string[], b: string[]): boolean {
-  const setB = new Set(b.map(canon));
-  return a.some((item) => setB.has(canon(item)));
+/**
+ * Words that carry no distinguishing meaning in a workflow or job title. Left in,
+ * they let "the team" match "the process" on a shared token.
+ */
+const STOPWORDS = new Set([
+  'a', 'an', 'the', 'of', 'for', 'and', 'or', 'to', 'in', 'on', 'at', 'by', 'with',
+  'team', 'teams', 'process', 'processes', 'work', 'management', 'operations',
+]);
+
+/**
+ * Crude singularisation: "managers" and "manager" are the same role.
+ *
+ * The `es` rule only fires after a sibilant. Applying it blindly turned
+ * "process" into "proc", which escaped the stopword list and let two
+ * filler-only phrases match on a fragment.
+ */
+function stem(token: string): string {
+  if (token.length > 4 && token.endsWith('ies')) return `${token.slice(0, -3)}y`;
+  if (token.length > 4 && /(?:ss|x|z|ch|sh)es$/.test(token)) return token.slice(0, -2);
+  if (token.length > 2 && token.endsWith('s') && !token.endsWith('ss')) return token.slice(0, -1);
+  return token;
 }
+
+function tokens(value: string): Set<string> {
+  const out = new Set<string>();
+  for (const raw of canon(value).split(' ')) {
+    if (!raw || STOPWORDS.has(raw)) continue;
+    const stemmed = stem(raw);
+    if (!STOPWORDS.has(stemmed)) out.add(stemmed);
+  }
+  return out;
+}
+
+/**
+ * Do two free-text labels describe the same thing?
+ *
+ * This used to be exact equality after canonicalisation, and that is why
+ * capability selection failed in every measured run since it shipped. The two
+ * sides are written by parties who never see each other's wording: a tenant
+ * admin types `supported_workflows` and `supported_users`, while a research
+ * model invents `candidateWorkflows` and a seller types a job title. Requiring
+ * them to land on the same string made a match a coincidence —
+ * "SDR Manager" missed "SDR/BDR managers", and "rep ramp" missed "new rep ramp".
+ *
+ * Containment is the useful relation: a broader label covers a narrower one.
+ * Partial overlap needs to be substantial, because one shared word is how a
+ * matcher starts finding things that are merely adjacent.
+ */
+export function relates(left: string, right: string): boolean {
+  if (canon(left) === canon(right)) return true;
+
+  const a = tokens(left);
+  const b = tokens(right);
+  if (a.size === 0 || b.size === 0) return false;
+
+  const shared = [...a].filter((t) => b.has(t)).length;
+  if (shared === 0) return false;
+
+  // One label contains the other: "sdr manager" within "sdr bdr manager".
+  if (shared === Math.min(a.size, b.size)) return true;
+
+  // Otherwise most of the smaller label has to be present, not just a word of it.
+  return shared / Math.min(a.size, b.size) >= 0.6;
+}
+
+function overlaps(a: string[], b: string[]): boolean {
+  return a.some((left) => b.some((right) => relates(left, right)));
+}
+
+/** How the capability was arrived at, so the UI can stop contradicting the writer. */
+export type SelectionMode =
+  | 'signal_workflow'
+  | 'segment_link'
+  | 'single_reviewed'
+  | 'title_match'
+  | 'none';
 
 export interface CapabilitySelection {
   capability: Capability | null;
   fit: CapabilityFit;
+  /** Which rule produced this answer. */
+  mode: SelectionMode;
   /** Workflows the signal implied that no reviewed capability covers. */
   uncoveredWorkflows: string[];
   /**
@@ -374,32 +448,54 @@ export function selectCapability(
   capabilities: Capability[],
   signalWorkflows: string[],
   recipientTitle?: string,
+  /**
+   * Capabilities the matched buyer segment explicitly names. An editor ticked
+   * these boxes, so they are stronger evidence than any string comparison — and
+   * routing them through the workflow matcher, as this used to, threw that away
+   * whenever the linked capability had no `supported_workflows`.
+   */
+  linkedCapabilityIds: string[] = [],
 ): CapabilitySelection {
   const reviewed = capabilities.filter((c) => c.status === 'reviewed');
   // Registry not populated: report it as unevaluated rather than as a mismatch.
   if (reviewed.length === 0) {
-    return { capability: null, fit: 'none', uncoveredWorkflows: signalWorkflows, evaluated: false };
+    return { capability: null, fit: 'none', mode: 'none', uncoveredWorkflows: signalWorkflows, evaluated: false };
   }
 
+  const linked = reviewed.filter((c) => linkedCapabilityIds.includes(c.id));
+
   if (signalWorkflows.length === 0) {
+    // An explicit link beats every heuristic below it.
+    if (linked.length > 0) {
+      const titleMatch = recipientTitle
+        ? linked.find((c) => c.supportedUsers.length === 0 || overlaps(c.supportedUsers, [recipientTitle]))
+        : undefined;
+      return {
+        capability: titleMatch ?? linked[0] ?? null,
+        fit: linked.length === 1 ? 'exact' : 'adjacent',
+        mode: 'segment_link',
+        uncoveredWorkflows: [],
+        evaluated: true,
+      };
+    }
     // One reviewed capability is unambiguous — it is the only thing the tenant
     // says it does, so naming it is not a guess.
     if (reviewed.length === 1) {
-      return { capability: reviewed[0] ?? null, fit: 'adjacent', uncoveredWorkflows: [], evaluated: true };
+      return { capability: reviewed[0] ?? null, fit: 'adjacent', mode: 'single_reviewed', uncoveredWorkflows: [], evaluated: true };
     }
     // Otherwise the recipient's title is the only other typed evidence there is.
     const byTitle = recipientTitle
       ? reviewed.filter((c) => overlaps(c.supportedUsers, [recipientTitle]))
       : [];
     if (byTitle.length === 1) {
-      return { capability: byTitle[0] ?? null, fit: 'adjacent', uncoveredWorkflows: [], evaluated: true };
+      return { capability: byTitle[0] ?? null, fit: 'adjacent', mode: 'title_match', uncoveredWorkflows: [], evaluated: true };
     }
     // Ambiguous. Returning the first reviewed row was arbitrary, and being
     // arbitrary with confidence is what put an unrelated product in front of the
     // buyer: whichever capability happened to be created first was pitched for
     // every unmatched signal. Naming none is honest, and the caller falls back
     // to general company context rather than refusing to write.
-    return { capability: null, fit: 'adjacent', uncoveredWorkflows: [], evaluated: true };
+    return { capability: null, fit: 'adjacent', mode: 'none', uncoveredWorkflows: [], evaluated: true };
   }
 
   // Exact: the capability covers a workflow the signal named, and — when both
@@ -414,14 +510,28 @@ export function selectCapability(
     return {
       capability: titleMatch ?? byWorkflow[0] ?? null,
       fit: 'exact',
+      mode: 'signal_workflow',
       uncoveredWorkflows: [],
       evaluated: true,
     };
   }
 
-  // A workflow was named and nothing covers it. Explicitly refuse rather than
+  // A workflow was named and nothing covers it. An explicit segment link is
+  // still better evidence than refusing outright — the seller told us this
+  // capability serves this buyer, the signal simply pointed elsewhere.
+  if (linked.length > 0) {
+    return {
+      capability: linked[0] ?? null,
+      fit: 'adjacent',
+      mode: 'segment_link',
+      uncoveredWorkflows: signalWorkflows,
+      evaluated: true,
+    };
+  }
+
+  // Nothing covers it and nothing was linked. Explicitly refuse rather than
   // substituting a capability the buyer did not ask about.
-  return { capability: null, fit: 'none', uncoveredWorkflows: signalWorkflows, evaluated: true };
+  return { capability: null, fit: 'none', mode: 'none', uncoveredWorkflows: signalWorkflows, evaluated: true };
 }
 
 export interface ProofSelection {

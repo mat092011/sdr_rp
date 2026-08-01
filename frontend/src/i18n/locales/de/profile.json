@@ -126,6 +126,14 @@
       "comparableIndustries": "Vergleichbare Branchen",
       "prohibited": "Niemals umformulieren als",
       "capabilities": "Unterstützt"
+    },
+    "comparator": {
+      "exact": "Genau",
+      "approximately": "Ungefähr",
+      "almost": "Fast",
+      "at_least": "Mindestens",
+      "up_to": "Bis zu",
+      "more_than": "Mehr als"
     }
   },
   "buyerSegments": {
@@ -179,6 +187,8 @@
       "capabilities": "Welche freigegebenen Fähigkeiten diesen Käufer bedienen"
     },
     "noCapabilities": "Noch keine freigegebenen Fähigkeiten — geben Sie zuerst eine frei, sonst kann dieses Segment der Generierung kein Angebot nennen.",
-    "noCapabilityLinked": "Keine Fähigkeit verknüpft — Texte für dieses Segment beschreiben den Käufer, ohne Ihr Angebot zu nennen."
+    "noCapabilityLinked": "Keine Fähigkeit verknüpft — Texte für dieses Segment beschreiben den Käufer, ohne Ihr Angebot zu nennen.",
+    "edit": "Bearbeiten",
+    "editReturnsToDraft": "Beim Speichern wird dieses Segment zum Entwurf — geben Sie es erneut frei, damit es wieder verwendet wird."
   }
 }

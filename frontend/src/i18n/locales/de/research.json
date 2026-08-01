@@ -18,7 +18,10 @@
     "required": "*",
     "submit": "Unternehmen recherchieren",
     "submitting": "Recherche läuft...",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "targetRole": "Zielrolle",
+    "targetRolePlaceholder": "z. B. SDR Manager, VP Sales",
+    "targetRoleHint": "Signale werden danach gewichtet, ob diese Person handeln könnte — nicht nur, ob etwas passiert ist."
   },
   "stage": {
     "searching": "Web wird durchsucht...",

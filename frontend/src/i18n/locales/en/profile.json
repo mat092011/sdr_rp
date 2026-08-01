@@ -126,6 +126,14 @@
       "comparableIndustries": "Comparable industries",
       "prohibited": "Never restate this as",
       "capabilities": "Supports"
+    },
+    "comparator": {
+      "exact": "Exactly",
+      "approximately": "Approximately",
+      "almost": "Almost",
+      "at_least": "At least",
+      "up_to": "Up to",
+      "more_than": "More than"
     }
   },
   "buyerSegments": {
@@ -179,6 +187,8 @@
       "capabilities": "Which approved capabilities serve this buyer"
     },
     "noCapabilities": "No approved capabilities yet — approve one first, or this segment cannot tell generation what to offer.",
-    "noCapabilityLinked": "No capability linked — copy for this segment will describe the buyer without naming what you offer."
+    "noCapabilityLinked": "No capability linked — copy for this segment will describe the buyer without naming what you offer.",
+    "edit": "Edit",
+    "editReturnsToDraft": "Saving returns this segment to draft — approve it again to put it back in use."
   }
 }

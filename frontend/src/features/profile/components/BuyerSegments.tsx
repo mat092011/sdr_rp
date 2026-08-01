@@ -66,6 +66,10 @@ export function BuyerSegments({ canEdit }: Props) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [adding, setAdding] = useState(false);
+  // Editing an existing row rather than recreating it: the six legacy segments
+  // hold approval history and stable IDs that generation telemetry references,
+  // and delete-and-recreate would discard both.
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const { data: segments, isLoading } = useQuery({
     queryKey: qk.buyerSegments,
@@ -107,6 +111,52 @@ export function BuyerSegments({ canEdit }: Props) {
     },
   });
 
+  const updateMutation = useMutation({
+    mutationFn: (id: string) =>
+      buyerSegmentApi.update(id, {
+        name: draft.name.trim(),
+        buyerFunction: draft.buyerFunction.trim(),
+        seniority: draft.seniority,
+        experience: draft.experience,
+        provenance: draft.provenance,
+        moment: draft.moment.trim() || null,
+        consequence: draft.consequence.trim() || null,
+        ownedMetric: draft.ownedMetric.trim() || null,
+        currentWorkaround: draft.currentWorkaround.trim() || null,
+        theirWords: toList(draft.theirWords),
+        neverCallIt: toList(draft.neverCallIt),
+        urgentWhen: draft.urgentWhen.trim() || null,
+        notAFitWhen: toList(draft.notAFitWhen),
+        capabilityIds: draft.capabilityIds,
+      }),
+    onSuccess: () => {
+      setDraft(EMPTY_DRAFT);
+      setEditingId(null);
+      invalidate();
+    },
+  });
+
+  const beginEdit = (segment: BuyerSegment) => {
+    setAdding(false);
+    setEditingId(segment.id);
+    setDraft({
+      name: segment.name,
+      buyerFunction: segment.buyerFunction,
+      seniority: segment.seniority,
+      experience: segment.experience,
+      provenance: segment.provenance,
+      moment: segment.moment ?? '',
+      consequence: segment.consequence ?? '',
+      ownedMetric: segment.ownedMetric ?? '',
+      currentWorkaround: segment.currentWorkaround ?? '',
+      theirWords: segment.theirWords.join(', '),
+      neverCallIt: segment.neverCallIt.join(', '),
+      urgentWhen: segment.urgentWhen ?? '',
+      notAFitWhen: segment.notAFitWhen.join(', '),
+      capabilityIds: segment.capabilityIds,
+    });
+  };
+
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: RegistryStatus }) => buyerSegmentApi.setStatus(id, status),
     onSuccess: invalidate,
@@ -142,6 +192,7 @@ export function BuyerSegments({ canEdit }: Props) {
                 segment={segment}
                 canEdit={canEdit}
                 onSetStatus={(status) => statusMutation.mutate({ id: segment.id, status })}
+                onEdit={() => beginEdit(segment)}
                 onDelete={() => deleteMutation.mutate(segment.id)}
                 busy={statusMutation.isPending || deleteMutation.isPending}
               />
@@ -154,7 +205,7 @@ export function BuyerSegments({ canEdit }: Props) {
             </button>
           )}
 
-          {canEdit && adding && (
+          {canEdit && (adding || editingId) && (
             <div className="mt-4 space-y-2">
               <input
                 className={inputClass}
@@ -295,20 +346,33 @@ export function BuyerSegments({ canEdit }: Props) {
                 ))}
               </select>
               <p className="text-xs text-content-faint -mt-1">{t('buyerSegments.provenanceHint')}</p>
+              {editingId && (
+                <p className="text-xs" style={{ color: 'rgb(var(--warn-text))' }}>
+                  {t('buyerSegments.editReturnsToDraft')}
+                </p>
+              )}
 
               <div className="flex gap-2">
                 <button
                   className={btnXsPrimary}
-                  disabled={!draft.name.trim() || !draft.buyerFunction.trim() || createMutation.isPending}
-                  onClick={() => createMutation.mutate()}
+                  disabled={
+                    !draft.name.trim() ||
+                    !draft.buyerFunction.trim() ||
+                    createMutation.isPending ||
+                    updateMutation.isPending
+                  }
+                  onClick={() => (editingId ? updateMutation.mutate(editingId) : createMutation.mutate())}
                 >
-                  {createMutation.isPending ? t('buyerSegments.saving') : t('buyerSegments.save')}
+                  {createMutation.isPending || updateMutation.isPending
+                    ? t('buyerSegments.saving')
+                    : t('buyerSegments.save')}
                 </button>
                 <button
                   className={btnXsSecondary}
                   onClick={() => {
                     setDraft(EMPTY_DRAFT);
                     setAdding(false);
+                    setEditingId(null);
                   }}
                 >
                   {t('buyerSegments.cancel')}
@@ -326,12 +390,14 @@ function SegmentCard({
   segment,
   canEdit,
   onSetStatus,
+  onEdit,
   onDelete,
   busy,
 }: {
   segment: BuyerSegment;
   canEdit: boolean;
   onSetStatus: (status: RegistryStatus) => void;
+  onEdit: () => void;
   onDelete: () => void;
   busy: boolean;
 }) {
@@ -372,6 +438,9 @@ function SegmentCard({
 
       {canEdit && (
         <div className="flex gap-2 pt-1">
+          <button className={btnXsSecondary} disabled={busy} onClick={onEdit}>
+            {t('buyerSegments.edit')}
+          </button>
           {segment.status !== 'reviewed' && (
             <button className={btnXsPrimary} disabled={busy} onClick={() => onSetStatus('reviewed')}>
               {t('buyerSegments.approve')}

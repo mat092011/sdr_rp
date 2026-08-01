@@ -316,6 +316,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       briefId,
       notices: evidence.notices,
       capabilityName: evidence.capabilityName,
+      selection: evidence.selection,
     });
   });
 }

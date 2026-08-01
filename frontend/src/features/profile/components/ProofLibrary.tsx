@@ -30,6 +30,9 @@ const EMPTY_DRAFT = {
   productAction: '',
   outcome: '',
   metricValue: '',
+  // A typed operator, so 'almost 2x' stops being smuggled into the unit where
+  // copy either drops the hedge or renders it twice.
+  metricComparator: '',
   metricUnit: '',
   comparableIndustries: '',
   prohibitedTransformations: '',
@@ -74,6 +77,7 @@ export function ProofLibrary({ canEdit }: Props) {
         productAction: draft.productAction.trim(),
         outcome: draft.outcome.trim(),
         metricValue: draft.metricValue.trim() ? Number(draft.metricValue) : null,
+        metricComparator: (draft.metricComparator || null) as ProofUnit['metricComparator'],
         metricUnit: draft.metricUnit.trim() || null,
         comparableIndustries: toList(draft.comparableIndustries),
         prohibitedTransformations: toList(draft.prohibitedTransformations),
@@ -170,6 +174,18 @@ export function ProofLibrary({ canEdit }: Props) {
               {/* Value and unit stay separate so the number can be checked
                   against generated copy without parsing prose. */}
               <div className="flex gap-2">
+                <select
+                  className={inputClass}
+                  value={draft.metricComparator}
+                  onChange={(e) => setDraft({ ...draft, metricComparator: e.target.value })}
+                >
+                  <option value="">{t('proof.comparator.exact')}</option>
+                  {(['approximately', 'almost', 'at_least', 'up_to', 'more_than'] as const).map((c) => (
+                    <option key={c} value={c}>
+                      {t(`proof.comparator.${c}`)}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="number"
                   className={inputClass}

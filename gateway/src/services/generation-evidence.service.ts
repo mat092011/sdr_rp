@@ -85,6 +85,20 @@ export interface GenerationEvidence {
   capabilityName: string | null;
   /** Where the proof in this email came from — registry, the form, or nowhere. */
   proofSource: 'registry' | 'manual' | 'none';
+  /**
+   * What the pipeline actually chose, for the seller-visible diagnostic. The UI
+   * previously reported "no reviewed capability identified" on emails that
+   * plainly described one, because it had no way to see the fallback path.
+   */
+  selection: {
+    capabilityId: string | null;
+    capabilityName: string | null;
+    capabilityMode: string;
+    segmentId: string | null;
+    segmentName: string | null;
+    proofId: string | null;
+    proofSource: 'registry' | 'manual' | 'none';
+  };
   /** True when the tenant opted into suppression. */
   gateEnabled: boolean;
   /** True when the verdict is blocking AND the gate is on. */
@@ -122,17 +136,16 @@ export async function resolveGenerationEvidence(
     signalCtx.signal?.type ? [signalCtx.signal.type] : [],
   );
 
-  // Workflows from the signal are the strongest key. Failing that, the matched
-  // segment names the capabilities that serve this buyer — that is the path that
-  // works with no signal at all, and it is what replaced falling back to the
-  // tenant's marketing narrative and letting the model pick from it.
-  const segmentWorkflows = segment.segment
-    ? capabilities.filter((c) => segment.segment?.capabilityIds.includes(c.id)).flatMap((c) => c.supportedWorkflows)
-    : [];
+  // The segment's capability links go in as links, not as workflow strings. The
+  // previous version looked the linked capabilities up, extracted their
+  // `supported_workflows`, and intersected that back against the same rows — so
+  // a link to a capability with no workflows resolved to nothing, and ticking
+  // the boxes in the admin UI had no effect at all.
   const capability = selectCapability(
     capabilities,
-    signalCtx.signal?.candidateWorkflows?.length ? signalCtx.signal.candidateWorkflows : segmentWorkflows,
+    signalCtx.signal?.candidateWorkflows ?? [],
     body.prospectTitle,
+    segment.segment?.capabilityIds ?? [],
   );
   const proof = selectProof(proofUnits, capability.capability?.id ?? null);
 
@@ -197,6 +210,15 @@ export async function resolveGenerationEvidence(
   return {
     notices,
     proofSource,
+    selection: {
+      capabilityId: capability.capability?.id ?? null,
+      capabilityName: capability.capability?.name ?? null,
+      capabilityMode: capability.mode,
+      segmentId: segment.segment?.id ?? null,
+      segmentName: segment.segment?.name ?? null,
+      proofId: proof.proof?.id ?? null,
+      proofSource,
+    },
     capabilityName: capability.capability?.name ?? null,
     segment,
     segmentLines,
@@ -362,6 +384,11 @@ export function evidenceTelemetry(evidence: GenerationEvidence): Record<string, 
     ownerFit: evidence.admission.ownerFit,
     capabilityId: evidence.capability.capability?.id,
     capabilityFit: evidence.capability.evaluated ? evidence.capability.fit : undefined,
+    // Which rule chose it. Without this the seller-visible diagnosis could say
+    // "no reviewed capability identified" while the copy plainly described one.
+    capabilitySelectionMode: evidence.capability.mode,
+    segmentId: evidence.segment.segment?.id,
+    segmentFit: evidence.segment.evaluated ? evidence.segment.fit : undefined,
     proofId: evidence.proof.proof?.id,
     proofFit: evidence.proof.fit,
     // proofFit grades the registry only, so a request that pasted exact proof

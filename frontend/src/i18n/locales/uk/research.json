@@ -18,7 +18,10 @@
     "required": "*",
     "submit": "Досліджувати компанію",
     "submitting": "Досліджую...",
-    "refresh": "Оновити"
+    "refresh": "Оновити",
+    "targetRole": "Цільова роль",
+    "targetRolePlaceholder": "напр., SDR Manager, VP Sales",
+    "targetRoleHint": "Сигнали ранжуються за тим, чи може ця людина на них відреагувати, а не лише за фактом події."
   },
   "stage": {
     "searching": "Пошук в інтернеті...",

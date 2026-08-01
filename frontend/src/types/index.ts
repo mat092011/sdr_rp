@@ -161,6 +161,8 @@ export interface ProofUnit {
   productAction: string;
   outcome: string;
   metricValue: number | null;
+  /** Hedge from the source: 'almost 2x' is not 2x, and dropping it invents precision. */
+  metricComparator: 'approximately' | 'almost' | 'at_least' | 'up_to' | 'more_than' | null;
   metricUnit: string | null;
   sourceType: 'tenant_supplied' | 'customer_approved' | 'public_source';
   sourceUrl: string | null;

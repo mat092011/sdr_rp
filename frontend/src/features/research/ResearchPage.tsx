@@ -58,6 +58,9 @@ export function ResearchPage() {
   const [company, setCompany] = useState(assistantPrefillRef.current?.company ?? '');
   const [prospectName, setProspectName] = useState(assistantPrefillRef.current?.prospectName ?? '');
   const [prospectUrl, setProspectUrl] = useState('');
+  // Whose desk the signal has to land on. Without it research returns
+  // company-level news nobody in particular can act on.
+  const [targetRole, setTargetRole] = useState('');
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [stageIdx, setStageIdx] = useState(0);
   // The run currently shown in the detail view (id + campaign link), so we can
@@ -109,6 +112,7 @@ export function ResearchPage() {
         company,
         prospectName: prospectName || undefined,
         prospectUrl: prospectUrl || undefined,
+        targetRole: targetRole || undefined,
         campaignId,
         language: i18n.language,
         forceRefresh: opts.forceRefresh,
@@ -259,6 +263,20 @@ export function ResearchPage() {
                 className={`w-full ${inputClass} py-2.5`}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-content-muted mb-1">
+              {t('form.targetRole')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
+            </label>
+            <input
+              type="text"
+              value={targetRole}
+              onChange={(e) => setTargetRole(e.target.value)}
+              placeholder={t('form.targetRolePlaceholder')}
+              className={`w-full ${inputClass} py-2.5`}
+            />
+            <p className="text-xs text-content-faint mt-1">{t('form.targetRoleHint')}</p>
           </div>
 
           <div>

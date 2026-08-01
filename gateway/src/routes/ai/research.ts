@@ -8,6 +8,8 @@ import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignResearch } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
+import { listCapabilities } from '../../services/capability.service.js';
+import { listBuyerSegments } from '../../services/buyer-segment.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 import {
   saveResearchRun,
@@ -25,6 +27,12 @@ const schema = z.object({
   prospectName: z.string().optional(),
   prospectUrl: z.string().url().optional(),
   campaignId: z.string().uuid().optional(),
+  /**
+   * The role being sold to. Research previously hunted company-level events with
+   * no idea whose desk they land on, which is why it kept returning impeccably
+   * sourced funding rounds nobody could act on.
+   */
+  targetRole: z.string().max(200).optional(),
   language: z.string().default('en'),
   forceRefresh: z.boolean().optional(),
 });
@@ -340,25 +348,47 @@ export async function researchRoutes(fastify: FastifyInstance) {
     await enforceTokenBudget(request, reply);
     if (reply.sent) return;
 
+    // What this tenant can actually serve, in their own words. Research invents
+    // `candidateWorkflows` from the event alone and Generate then matches them
+    // against `supported_workflows`; two vocabularies authored by parties that
+    // never see each other only line up by luck. Supplying the real one turns
+    // that lottery into a lookup.
+    const [reviewedCapabilities, reviewedSegments] = await Promise.all([
+      listCapabilities(tenant.id, { status: 'reviewed' }),
+      listBuyerSegments(tenant.id, { status: 'reviewed' }),
+    ]);
+    const workflowVocabulary = [...new Set(reviewedCapabilities.flatMap((c) => c.supportedWorkflows))];
+    const triggerTypes = [...new Set(reviewedSegments.flatMap((sg) => sg.triggerSignalTypes))];
+    const segmentRoles = [...new Set(reviewedSegments.map((sg) => sg.name))];
+
     const contextLines = [
       `Company: ${body.company}`,
       body.prospectName ? `Prospect: ${body.prospectName}` : '',
+      body.targetRole ? `Target role — find signals that land on this person's desk: ${body.targetRole}` : '',
       body.prospectUrl ? `Profile URL: ${body.prospectUrl}` : '',
       campaignCtx?.productName ? `\nProduct being sold: ${campaignCtx.productName}` : '',
       campaignCtx?.productDescription ? `Product description: ${campaignCtx.productDescription}` : '',
       campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join(', ')}` : '',
       campaignCtx?.icp?.industries?.length ? `Target industries: ${campaignCtx.icp.industries.join(', ')}` : '',
       campaignCtx ? '\nFocus signals that are most relevant to selling this specific product to this type of buyer.' : '',
+      workflowVocabulary.length
+        ? `\nWork this seller can actually support: ${workflowVocabulary.join('; ')}\nWhen a signal touches one of these, use that exact wording in candidateWorkflows so it can be matched. Add your own wording only for work not on the list.`
+        : '',
+      triggerTypes.length
+        ? `Event types this seller's buyers respond to: ${triggerTypes.join(', ')}. Prefer these when they are genuinely present; do not manufacture them.`
+        : '',
+      segmentRoles.length ? `Buyer segments this seller sells to: ${segmentRoles.join('; ')}` : '',
     ].filter(Boolean).join('\n');
 
     const prompts = getAiPrompts();
     const today = new Date().toISOString().slice(0, 10);
-    // tenantContext mirrors the same fix already applied to generate_user_template: the DB prompt
-    // has always used {{tenantContext}}, but the var was never supplied, so the sentence "The
-    // company doing the research is {{tenantContext}}." rendered as a dangling "is ." on every call.
+    // The seller's own account of itself, from the reviewed registry rather than
+    // the marketing blurb — same reason generation stopped reading tenants.about.
     const systemPrompt = interpolate(prompts.research_system ?? '', {
       today,
-      tenantContext: tenant.about ?? '',
+      tenantContext: reviewedCapabilities.length
+        ? reviewedCapabilities.map((c) => c.name).join('; ')
+        : tenant.about ?? '',
     }, 'research_system');
     const languageName = languageDisplay.of(body.language) ?? 'English';
     const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys, source URLs, and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs) in English.`;

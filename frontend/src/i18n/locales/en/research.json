@@ -18,7 +18,10 @@
     "required": "*",
     "submit": "Research Company",
     "submitting": "Researching...",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "targetRole": "Target role",
+    "targetRolePlaceholder": "e.g. SDR Manager, VP Sales",
+    "targetRoleHint": "Signals are ranked by whether this person could act on them, not just whether they happened."
   },
   "stage": {
     "searching": "Searching the web...",

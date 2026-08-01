@@ -269,6 +269,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       // of being silently baked into confident-sounding text.
       notices: evidence.notices,
       capabilityName: evidence.capabilityName,
+      selection: evidence.selection,
     });
   });
 }
