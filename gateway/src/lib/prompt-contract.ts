@@ -156,12 +156,17 @@ export const PROMPT_CONTRACT = {
   // routes/ai/research.ts:324
   research_user_template: { kind: 'ai', vars: ['context', 'today'], requiredVars: ['context'] },
 
-  // Dead keys. routes/ai/sequences.ts builds its system prompt in code (buildSystemPrompt(tenant),
-  // line 206) and never calls getAiPrompts(), so nothing reads these. In prod they are byte-identical
-  // copies of generate_system and generate_framework_d. Migrated as-is to preserve current
-  // behaviour; drop them from AI_PROMPT_KEYS when the admin UI can lose the two entries.
-  sequences_system: { ...PLAIN_AI, deprecated: true },
-  sequences_user_template: { ...PLAIN_AI, deprecated: true },
+  // routes/ai/sequences.ts still builds its system prompt in code (buildSystemPrompt(tenant),
+  // line 206) and does not read these two yet, so their text is inert here. The vars are declared
+  // ahead of that route change on purpose — this is the "app ships the var first, the prompt PR
+  // follows" half of the vars/requiredVars split. Without them the prompts repo cannot release at
+  // all: its prompts already reference these placeholders, and every artifact from v2026.07.31-7
+  // onward is refused by the deploy pre-flight against a contract that omits them.
+  //
+  // requiredVars stays empty until sequences.ts actually supplies the values; promoting `context`
+  // before then would demand evidence nothing sends.
+  sequences_system: { kind: 'ai', vars: ['tenantContext'], requiredVars: [] },
+  sequences_user_template: { kind: 'ai', vars: ['context', 'sequenceLength'], requiredVars: [] },
 
   // routes/ai/coach.ts:139
   coach_user_template: {
