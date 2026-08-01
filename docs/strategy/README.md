@@ -1,0 +1,107 @@
+# Service Quality Strategy — Train (Call Simulator) & AI Core
+
+**Scope:** the voice loop — STT, chat, TTS, transport, audio quality, prospect realism, resilience.
+**Last consolidated:** 2026-08-01.
+
+> **Where work stopped:** Phase D Wave 1 (the three call-breaking defects) is merged to `main`.
+> **Wave 2 — the latency and dead-air work — is scoped but not started.** Its first task is `M2`,
+> the kill-switch measurement for `B8`. See [roadmap.md](roadmap.md#wave-2--the-latency-and-the-dead-air).
+
+---
+
+## 0. Where the service stands
+
+Written so this folder can be read cold.
+
+**Audio transport is solved and is no longer the bottleneck.** Cartesia HD serves a sentence in
+**~155 ms** measured from a real browser in production — four to eight times faster than the OpenAI
+engine it replaced. Streaming and whole-clip REST are indistinguishable at per-sentence granularity.
+
+**The bottleneck is the language model and speech-to-text.** Chat time-to-first-token is
+**1.6–2.2 s**, roughly an order of magnitude above TTS TTFB, and STT costs a further **810 ms fixed
++ 26.6 ms per second of audio**, all of it dead time because nothing overlaps it. End to end, from
+the rep falling silent to the prospect being audible: **≈ 2.7 s** on a 5 s utterance, **≈ 4.9 s** on
+a 45 s one. Everything a user calls "slow" lives there. Numbers and provenance:
+[measurements.md](measurements.md).
+
+**Three ways a call could break outright were fixed on 2026-08-01** (Wave 1: `E8` credential
+hygiene, `E6` streaming fallback, `E7` idle clock) and verified live on staging. **Two audible
+defects remain**: the filler covers roughly a fifth to a third of the silence it exists to mask
+(`C1c`), and prospect text appears on screen 0.4–1.5 s before the voice says it (`D3`). Both are
+Wave 2.
+
+**Two things are unmeasurable today.** Call completions almost never land, so abandoned rate, call
+duration, mode split and barge-in rate cannot be counted (`E10`). And the HD concurrency cap is set
+to 15 — the Cartesia Scale figure — while the production key is free-tier (`E11`).
+
+---
+
+## 1. The folder
+
+Six documents and a folder of evidence. Nothing else belongs here.
+
+| File | What it is | Read it when |
+|---|---|---|
+| **README.md** | You are here — current state, the map, the delivery log | Orienting |
+| [AGENTS.md](AGENTS.md) | Mandatory workflow, guardrails, Definition of Done, numbering | **Before touching code or tests for this initiative** |
+| [roadmap.md](roadmap.md) | Decisions already made, and every open item with evidence, size and sequence | Picking up work |
+| [measurements.md](measurements.md) | Every recorded number, with `n` and date — the "before" for any comparison | Making or checking a latency/quality claim |
+| [operations.md](operations.md) | Live/operator procedures: engine config, assets, caps, direct SQL | Running something against staging or prod |
+| [testing-and-acceptance.md](testing-and-acceptance.md) | Test register: one row per test ID, filled in place; phase sign-off | Recording a test result |
+| [test-reports/](test-reports/README.md) | One file per run/benchmark — the raw evidence behind every number | Reproducing or auditing a figure |
+
+**The split that matters:** `roadmap.md` says *what to do and why*, `measurements.md` says *what is
+true*, `testing-and-acceptance.md` says *what was verified*, `test-reports/` holds *the raw run*.
+A number lives in exactly one place and is linked from the others.
+
+---
+
+## 2. What shipped, and when
+
+The factual delivery record. Every row is backed by a merged commit, a test report, or both.
+
+| Date | What shipped | Evidence |
+|---|---|---|
+| 2026-06-?? | **Phase 0 — latency instrumentation.** Per-stage timings in `usage_events.metadata`, `latency_stats(days)` SQL function, superadmin Latency tab | commit `8294e9c` |
+| 2026-06-01 | **Behaviour baseline, 90 calls.** 8 cooperative/host breaks + 3 fake-call breaks; 74/90 warmth-flat (later root-caused to a parser bug, not the prompt) | [report](test-reports/2026-06-01-phase1.5-behavior-stress-test-report.md) |
+| 2026-06-17 | **Phase 1 — quick wins (code).** `gpt-4o-mini-tts` + tone instructions, `gpt-4o-mini-transcribe`, hot-path caches (user/tenant/prompts/keys), warmth note moved out of the byte-stable system prompt, `warmthParsed` telemetry, explicit mic constraints in both `getUserMedia` sites | Phase-1 rows in [testing-and-acceptance.md](testing-and-acceptance.md#phase-1) |
+| 2026-07-16 | **First measured TTS baseline** (74 probes, live). Killed the ≤ 300 ms TTFB target as physically unreachable on request/response HTTP; promoted filler masking to the primary latency lever | [report](test-reports/2026-07-16-phase1.5-stress-test-report.md) |
+| 2026-07-16 | **Phase 1 closed.** The "~2 s voice-to-voice" goal was **not** met — measured ≈ 3.8 s, both remaining segments provider-side floors | close-out notes in [testing-and-acceptance.md](testing-and-acceptance.md#phase-1) |
+| 2026-07-18 | **Phase 2 — perceived latency + resilience.** Filler as slot 0 (turn-submit → first sound ≈ 17 ms), A4 gateway TTS cache (LRU 50 MB / 6 h), chat retry-once + TTFB/total budgets, `bargeInCount` instrumentation | [report](test-reports/2026-07-18-phase2-resilience-report.md) |
+| 2026-07-19 | **Two long-standing defects root-caused.** Warmth-flat was a gateway regex dropping `+N` (fixed `8ffdaca`); the chat "502s" were a legacy user-owned key returning 401, now typed `AI_PROVIDER_AUTH_FAILED` | [report §Resolution](test-reports/2026-07-19-phase2-stress-test-report.md) |
+| 2026-07-19 | **Phase-0 baselines locked** (7 d prod) and the `train-eval` skill adopted as the official eval harness; `B1b` model A/B closed as superseded | [measurements.md](measurements.md#1-locked-baselines-2026-07-19) |
+| 2026-07-27 | **Cartesia Phase A — REST(MP3) drop-in.** Latency gate **PASS**: staging client p50 313 ms vs 1246 baseline (~4×), 24/24 clean | [report](test-reports/2026-07-27-phase3-latency-benchmark-report.md) |
+| 2026-07-28 | **Phase B + B+.** Per-tenant Cartesia credentials (migration `0004`), OpenAI fallback, persona→voiceId map by gender × language, `marin`/`cedar` Standard voices, `persona.gender` + setup UI | merged in PR #48 |
+| 2026-07-29/30 | **Opener identity.** Pre-recorded openers per (language × gender) with fixed native names, warmth-keyed filler bank; both asset packs generated and committed for cartesia + openai | `openers.ts`, `gateway/assets/` |
+| 2026-07-31 | **Phase C — WebSocket streaming TTS.** `POST /ai/tts/stream` relaying raw PCM from a persistent per-key Cartesia WS; Web-Audio scheduler on the client. Ships **dark** behind two flags | PR #48 |
+| 2026-07-31 | **Phase E — HD-channel admission control + idle lifecycle.** Advisory-locked reservation, engine pinned per call and resolved server-side, 30 s heartbeat + 90 s TTL reclaim, idle nudge/sign-off in en/de/ru/uk (migration `0005`) | PR #48 |
+| 2026-07-31 | **Cartesia live in production**, prod and staging both on `AI_TTS_PROVIDER=cartesia` | PR #48 merged |
+| 2026-07-31 | **Phase D go/no-go run.** Verdict **NO-GO** on browser-direct streaming; seven defects found | [report](test-reports/2026-07-31-phase1.5-stress-test-report.md) |
+| 2026-08-01 | **Wave 1 — the three call-breaking defects.** `E8` (trim + verify + redact + fallback alert), `E6` (socket-constructor throw wrapped as `AiProviderError`), `E7` (idle clock held while the rep speaks). 126 gateway + 68 frontend tests; all three verified live on staging | PR #64, rows `P3-E6`/`P3-E7`/`P3-E8` |
+| 2026-08-01 | **Measurement probes promoted into the harness.** `tts-matrix.js`, `pipeline-probe.js` (+ mid-call mode), new `stt-sweep.js` in `.agents/skills/train-eval/scripts/` | `B5c` items 1–3 |
+| 2026-08-01 | **M1, M5, M6 answered.** STT cost model, call-completion counts, and the exact blast radius of the `E8` outage | [measurements.md](measurements.md) |
+
+### Explicitly not met, and closed as such
+
+- **"Voice-to-voice ~2 s" (Phase 1).** Measured ≈ 3.8 s at the time; the remaining segments were
+  provider floors, not gateway overhead. Superseded by the perceived-latency program and the engine swap.
+- **"ttsTtfbMs ≤ 300 ms" on the OpenAI engine.** Physically unreachable on request/response HTTP with
+  that engine. Replaced by an SLO on the incumbent and then made moot by Cartesia (~155 ms measured).
+- **`B1b` model A/B.** Closed without running it: the 06-01 collapse modes do not reproduce on
+  `gpt-5.6-luna`, and warmth-flat was a parser bug. Both triggers for the comparison were gone.
+
+---
+
+## 3. History of this folder
+
+Consolidated on **2026-08-01** from 18 documents into the six above. The phase files
+(`phase-0` … `phase-3`), the five Cartesia handoff/plan documents, the two runbooks, the TTS
+strategy rework and the old strategy overview were **distilled, not discarded**: their decisions are
+in [roadmap.md](roadmap.md), their numbers in [measurements.md](measurements.md), their live
+procedures in [operations.md](operations.md), and their delivery record in the table above. The
+originals remain in git history (`git log -- docs/strategy/`) if a deliberation needs re-reading.
+
+**Test IDs, task IDs and phase numbers were not renumbered.** `P3-E8`, `C1c`, `B8` and the rest keep
+the identifiers used in the committed reports and commit messages. "Phase 1.5 / 2 / 3" survives as a
+grouping in [testing-and-acceptance.md](testing-and-acceptance.md) for exactly that reason; the
+sequencing that matters now is the wave order in [roadmap.md](roadmap.md).

@@ -1,12 +1,13 @@
 # Test reports
 
-Drop one Markdown file here per **test run / evaluation / benchmark** produced while working the
-[Service Quality Strategy](../service-quality-strategy.md). This is the durable evidence behind the
-result tables in [../testing-and-acceptance.md](../testing-and-acceptance.md) — that file holds the
-**summary rows**; the full write-up lives here.
+One Markdown file per **test run / evaluation / benchmark** produced while working the
+[Service Quality Strategy](../README.md). This folder is the durable evidence behind every figure in
+[../measurements.md](../measurements.md) and every result row in
+[../testing-and-acceptance.md](../testing-and-acceptance.md).
 
-The existing root-level [../../../live_behavior_stress_test_report.md](../../../live_behavior_stress_test_report.md)
-is the reference example of a good report. New reports go **here**, not in the repo root.
+**Run artifacts are not durable.** `.agents/skills/train-eval/runs/` is gitignored, so raw NDJSON,
+audio and probe output are machine-local and impermanent. **Anything needed for a future comparison
+must be inlined in the report and in `../measurements.md`.**
 
 ## Naming convention
 
@@ -15,32 +16,40 @@ YYYY-MM-DD-<phase>-<type>-report.md
 ```
 
 - `YYYY-MM-DD` — run date (ISO).
-- `<phase>` — `phase0` … `phase3` (use `phase1.5` for the realism/harness phase).
-- `<type>` — `stress-test` · `model-ab` · `tts-audition` · `latency-benchmark` · `resilience` · `manual-qa`.
-
-Examples: `2026-06-20-phase1.5-stress-test-report.md`, `2026-06-22-phase1.5-model-ab-report.md`,
-`2026-07-01-phase3-latency-benchmark-report.md`.
+- `<phase>` — `phase0` … `phase3` (use `phase1.5` for realism/harness runs). These are the historical
+  phase groupings, kept because the IDs are cited in commits and reports.
+- `<type>` — `stress-test` · `behavior-stress-test` · `model-ab` · `tts-audition` ·
+  `latency-benchmark` · `resilience` · `manual-qa`.
 
 ## What a report must contain
 
-1. **Header:** date, author, phase + task IDs covered (e.g. `P15-B1b`), environment (local/prod, models, prompt git ref / dump date).
+1. **Header:** date, author, task/test IDs covered (e.g. `P3-E8`), environment — local/staging/prod,
+   models, app git SHA **and `promptsVersion` from `GET /health`** (the SHA alone no longer pins prompt
+   behaviour).
 2. **Method:** exactly what was run, with the command and any config, so it is reproducible.
-3. **Results:** the numbers, ideally as the relevant scorecard from [../testing-and-acceptance.md](../testing-and-acceptance.md) (eval-harness / model-A/B / TTS-audition).
-4. **Comparison:** vs the baseline (Phase-0 metrics) or the previous run; call out regressions explicitly.
-5. **Verdict + follow-ups:** pass/fail against the phase's success criteria; list concrete next actions.
+3. **Results:** the numbers, with **`n` per figure**.
+4. **Comparison:** against the relevant table in [../measurements.md](../measurements.md) or the
+   previous run; call out regressions explicitly.
+5. **Verdict + follow-ups:** pass/fail against the item's acceptance criteria; concrete next actions.
 
-After writing a report: copy the headline numbers into the matching result row in
-[../testing-and-acceptance.md](../testing-and-acceptance.md) and link back to the report file.
+After writing a report: copy the headline numbers into [../measurements.md](../measurements.md), fill
+the matching row in [../testing-and-acceptance.md](../testing-and-acceptance.md), and link back here.
+
+The [2026-06-01 behaviour report](2026-06-01-phase1.5-behavior-stress-test-report.md) is the reference
+example of a thorough write-up.
 
 ## Index
 
-| Date | Report | Phase | Type | Author |
-|---|---|---|---|---|
-| 2026-07-16 | [2026-07-16-phase1.5-stress-test-report.md](2026-07-16-phase1.5-stress-test-report.md) | 1.5 | stress-test (TTS-focused, live) | agent (train-eval, 3× Haiku personas) |
-| 2026-07-18 | [2026-07-18-phase1.5-stress-test-report.md](2026-07-18-phase1.5-stress-test-report.md) | 1.5 | stress-test (DRAFT — setup/UI smoke + 2 turns only; matrix never completed, superseded by the 07-19 run) | agent (auto-mode) |
-| 2026-07-18 | [2026-07-18-phase2-resilience-report.md](2026-07-18-phase2-resilience-report.md) | 2 | resilience (C1/A4/E2/D2, local fault-injection + instrumented UI) | agent (+ Haiku UI driver) |
-| 2026-07-19 | [2026-07-19-phase2-stress-test-report.md](2026-07-19-phase2-stress-test-report.md) | 2 | stress-test (latency + warmth-delta + fillers, live; "502s" root-caused to legacy-key upstream 401s + warmth `+N` parser bug — both fixed same day, see Resolution) | agent (train-eval, 3× Haiku personas) |
-| 2026-07-19 | [2026-07-19-phase1.5-stress-test-report.md](2026-07-19-phase1.5-stress-test-report.md) | 1.5 | stress-test (live, cold_call × realistic, 3 personas inline; all PASS — 0 breaks, 0 warmth-flat, TTS TTFB p50 ~1.1s warn) | agent (train-eval, inline) |
-| 2026-07-20 | [2026-07-20-phase1.5-stress-test-report.md](2026-07-20-phase1.5-stress-test-report.md) | 1.5 | stress-test (live, 5 call types × realistic, 3 personas, 6 turns, 26/30 calls; PASS w/ warnings — 0 breaks, 0/26 warmth-flat, warmth scalar now over-generous on upside, 1 empty reply, TTS 429 ~12% under concurrent load) | agent (train-eval, 3× Haiku personas) |
-| 2026-07-27 | [2026-07-27-phase3-latency-benchmark-report.md](2026-07-27-phase3-latency-benchmark-report.md) | 3 | latency-benchmark (Cartesia Phase A REST-MP3, staging/EU, EN n=24; **latency gate PASS** — client ttsTtfb p50 313 ms vs baseline 1246, ~75% faster, 0 errors; naturalness audition + de/ru/uk still open) | agent (train-eval, tts-probe sweep) |
-| 2026-07-31 | [2026-07-31-phase1.5-stress-test-report.md](2026-07-31-phase1.5-stress-test-report.md) | Cartesia D | go/no-go + stress-test (prod, cold_call × realistic, 2 personas; **Phase D NO-GO** — warm streaming TTFB p50 164 ms vs REST 155 ms, gateway hop costs nothing. Found prod Cartesia key stored with a trailing space → engine had never run in prod (fixed mid-run); WS constructor `TypeError` escapes the Standard fallback → 500; idle nudge fires mid-utterance; ~8 dB filler/reply loudness gap; text renders 0.4–1.5 s before audio. Chat quality 2/2 PASS, 0 warmth-flat) | agent (train-eval, inline) |
+| Date | Report | Type | What it established |
+|---|---|---|---|
+| 2026-06-01 | [behaviour stress test](2026-06-01-phase1.5-behavior-stress-test-report.md) | behavior-stress-test, 90 calls | **The quality baseline.** 8 cooperative/host breaks + 4 fake-call breaks; 74/90 warmth-flat (later shown to be a parser artifact). Still the comparison target for any prompt change |
+| 2026-07-16 | [phase1.5 stress test](2026-07-16-phase1.5-stress-test-report.md) | stress-test, TTS-focused, live | **The first measured TTS baseline** (74 probes): client p50 1246 / p95 1948 ms. Killed the ≤ 300 ms target; showed tone `instructions` are latency-free; found chat, not TTS, to be the fragile piece |
+| 2026-07-18 | [phase2 resilience](2026-07-18-phase2-resilience-report.md) | resilience, local fault-injection | Filler → first sound ≈ 17 ms; A4 cache miss 821 ms → hit 7–12 ms; 10/10 fault-injection checks; `bargeInCount` instrumentation |
+| 2026-07-19 | [phase2 stress test](2026-07-19-phase2-stress-test-report.md) | stress-test, live | Root-caused **both** long-standing defects: the warmth `+N` parser bug and the "502s" that were really upstream 401s from a legacy user-owned key. See its §Resolution |
+| 2026-07-19 | [phase1.5 stress test](2026-07-19-phase1.5-stress-test-report.md) | stress-test, live, post-fix | First clean post-fix run: 0 breaks, **0/3 warmth-flat**, bidirectional warmth confirmed at conversation scale (elite track 5.0 → 10.0) |
+| 2026-07-20 | [phase1.5 stress test](2026-07-20-phase1.5-stress-test-report.md) | stress-test, live, 5 call types | 26/30 calls, 0 breaks, 0/26 warmth-flat. Flagged warmth as now over-generous on the upside, and a ~12 % TTS 429 rate under concurrent load (our own rate limiter) |
+| 2026-07-27 | [phase3 latency benchmark](2026-07-27-phase3-latency-benchmark-report.md) | latency-benchmark, staging | **Cartesia Phase A gate PASS.** Client p50 313 / p95 527 ms vs 1246/1948 (~4×), server p50 95 ms, 24/24 clean — decisive even before WebSocket streaming |
+| 2026-07-31 | [phase1.5 stress test / Phase D go-no-go](2026-07-31-phase1.5-stress-test-report.md) | stress-test + go/no-go, prod | **Phase D NO-GO.** TTS TTFB ~155 ms from a browser, so the gateway hop costs nothing. Found the prod Cartesia key stored with a trailing space (the engine had never run in prod), the WS constructor `TypeError` escaping the fallback, the idle nudge firing mid-utterance, the ~8 dB loudness gap and the text-before-audio lead. Chat quality 2/2 PASS |
+
+> A 2026-07-18 phase1.5 draft was removed during the 2026-08-01 consolidation: its matrix was never
+> completed and it was superseded the next day by the 07-19 runs. It remains in git history.
