@@ -19,6 +19,10 @@ export const userCache = createTtlCache<string, CachedUser>(45_000);
 export const authPlugin = fp(async (fastify: FastifyInstance) => {
   fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.url === '/health') return;
+    // The prompts repo's CI gate reads this to validate against the contract the target
+    // environment actually runs. A GitHub runner has no session cookie, and the payload is
+    // variable names and size limits — no prompt text, no credentials.
+    if (request.url === '/prompt-contract') return;
     // Better Auth's own endpoints (sign-in, sign-out, reset, magic link) must stay open,
     // otherwise logging in would require being logged in.
     if (request.url.startsWith('/api/auth')) return;

@@ -13,6 +13,7 @@ import { errorHandler } from './plugins/error-handler.js';
 import { authPlugin } from './plugins/auth.plugin.js';
 import { tenantPlugin } from './plugins/tenant.plugin.js';
 import { healthRoutes } from './routes/health.js';
+import { promptContractRoutes } from './routes/prompt-contract.js';
 import { tenantRoutes, tenantUserRoutes, aiKeyRoutes, adminUserRoutes, userSelfRoutes } from './routes/tenants/index.js';
 import { generateEmailsRoutes } from './routes/ai/generate-emails.js';
 import { sequencesRoutes } from './routes/ai/sequences.js';
@@ -114,6 +115,7 @@ async function buildApp() {
 
   // Routes
   await fastify.register(healthRoutes);
+  await fastify.register(promptContractRoutes);
   await fastify.register(tenantRoutes);
   await fastify.register(tenantUserRoutes);
   await fastify.register(aiKeyRoutes);
