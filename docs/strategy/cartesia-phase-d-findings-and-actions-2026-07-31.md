@@ -237,9 +237,12 @@ Severity is operational impact, not effort. Size is t-shirt: **S** ≈ hours, **
 multi-day or needs a decision first.
 
 > **Status, 2026-08-01.** Wave 1 (**E8, E6, E7**) and the Wave 0 probe promotion (**B5c** items 1–3)
-> are **code-complete on branch `fix/phase-d-wave1-p0`** — 126 gateway + 68 frontend tests,
-> lint/typecheck/build green. Their live acceptance checks, the **Cartesia key rotation + `pm2 flush`**,
-> and the M1/M2/M5 measurements are **still outstanding**. Every other item below remains `proposed`.
+> are **done on branch `fix/phase-d-wave1-p0`** — 126 gateway + 68 frontend tests, lint/typecheck/build
+> green, and all three defects **verified live on staging** (`P3-E6` / `P3-E7` / `P3-E8` in
+> [testing-and-acceptance.md](testing-and-acceptance.md)). **`F2·hold` is unblocked.** Outstanding: the
+> merge to `main`, and the **M1 / M2** measurements. **Key rotation was declined by the owner** — the
+> exposed credential is a free-tier test key; the redaction closes the leak path for any future one.
+> Every other item below remains `proposed`.
 
 | ID | Finding | Severity | Size | Lands in | Test ID | Depends on |
 |---|---|---|---|---|---|---|
@@ -304,6 +307,10 @@ The fallback is what made this silent: it converted a total outage into "sounds 
 - Unit: a credential saved as `"key "` is stored and read as `"key"`.
 - Manual: paste a key with a trailing space → the modal rejects it with the provider's error.
 - Log check: `pm2 logs gateway | grep -c "sk_car_"` returns **0** after a forced provider failure.
+  ✅ Verified on staging 2026-08-01: the forced failure logged
+  `Header 'X-API-Key' has invalid value: '[REDACTED]'` and the grep returned 0 in both log files.
+  **Rotation was declined** (free-tier test key) — so the historical prod log lines still hold that
+  value. That is an accepted exposure, not an open task; the fix prevents recurrence.
 - Regression for the silent-outage class: force a bad key, confirm the fallback still serves audio **and**
   that the condition is visible somewhere an operator will see it.
 - **Key rotation is part of done**, not a follow-up — the current key is in the logs.
@@ -716,6 +723,15 @@ tracked on `body.usage` being present ([call-sessions.ts:281](../../gateway/src/
 and in practice that payload almost never arrives. Until that is understood, E7 has to be validated
 by ear and by the unit tests, and any claim about abandoned calls is unmeasurable. Worth its own
 E-workstream task.
+
+**New, found while closing M6 — the HD concurrency cap is calibrated to a tier the account may not
+be on.** No prod tenant carries an `settings.hdAudio.concurrency` override and
+`AI_HD_AUDIO_DEFAULT_CONCURRENCY` is unset, so admission control admits **15 concurrent HD streams per
+tenant** — the Cartesia Scale figure Phase E was designed against. The credential in use is a
+**free-tier key**, whose real concurrent limit is lower; past it Cartesia rejects streams. Before E6
+that surfaced as an HTTP 500 on the streaming path; now it degrades and, thanks to E8's alert, is
+finally visible. The plan already names this as the main scale risk (2 → 15 → custom). Fix is one
+variable: set `AI_HD_AUDIO_DEFAULT_CONCURRENCY` to the tier's actual limit. Not filed as a task yet.
 
 **M1, M2 — not run.** M1 (STT sweep) needs an authenticated browser session and spends real TTS+STT
 budget; `stt-sweep.js` is written and ready. M2 (does the provider report cached tokens?) cannot be
