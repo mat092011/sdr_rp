@@ -172,6 +172,10 @@
     "proof_none": "Es lag kein geprüfter Kundenbeleg vor, daher enthält die E-Mail keine Ergebnisaussage. Das ist beabsichtigt, kein Fehler.",
     "proof_adjacent": "Der zitierte Beleg ist nur teilweise vergleichbar. Er schafft Glaubwürdigkeit, verspricht aber nicht dasselbe Ergebnis.",
     "proof_omitted": "In Ihrer Belegsammlung passte nichts zu dieser Fähigkeit. Es wurde keiner zitiert, statt ein unpassendes Ergebnis zu dehnen.",
-    "capabilityUsed": "Verwendete Fähigkeit: {{name}}"
+    "capabilityUsed": "Verwendete Fähigkeit: {{name}}",
+    "signal_unverified": "Dieses Signal wurde nie gegen eine Live-Quelle bestätigt. Behandeln Sie es als Hinweis, nicht als Tatsache, und prüfen Sie es vor dem Senden.",
+    "signal_generic": "Das ist unternehmensweite Nachricht ohne klaren Bezug zur Arbeit dieser Person. Sie trägt Timing, aber keinen Grund zu handeln.",
+    "signal_manual": "Sie haben dieses Signal selbst eingegeben, es wurde also nicht verifiziert. Der Text behandelt es als unbestätigt.",
+    "signal_no_consequence": "Das Signal ist eine Tatsache ohne genannte Konsequenz für diese Rolle, daher hat die E-Mail weniger Substanz. Eine erneute Recherche mit Zielrolle behebt das meist."
   }
 }

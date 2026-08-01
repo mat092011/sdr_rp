@@ -337,6 +337,19 @@ export interface TenantCapabilityTable {
   updated_at: GeneratedTimestamp;
 }
 
+export type AccountNoteKind = 'fact' | 'reply' | 'case';
+
+export interface AccountNoteTable {
+  id: Generated<string>;
+  tenant_id: string;
+  company: string;
+  company_key: string;
+  kind: Generated<AccountNoteKind>;
+  note: string;
+  created_by: NullableColumn<string>;
+  created_at: GeneratedTimestamp;
+}
+
 export interface BuyerSegmentTable {
   id: Generated<string>;
   tenant_id: string;
@@ -380,6 +393,8 @@ export interface ProofUnitTable {
   comparable_industries: GeneratedTextArray;
   comparable_company_sizes: GeneratedTextArray;
   prohibited_transformations: GeneratedTextArray;
+  best_fit: NullableColumn<string>;
+  never_use_for: GeneratedTextArray;
   status: Generated<RegistryStatus>;
   created_at: GeneratedTimestamp;
   updated_at: GeneratedTimestamp;
@@ -440,6 +455,7 @@ export interface DB {
   campaign_emails: CampaignEmailTable;
   campaign_leads: CampaignLeadTable;
   campaign_research: CampaignResearchTable;
+  account_notes: AccountNoteTable;
   buyer_segments: BuyerSegmentTable;
   campaigns: CampaignTable;
   generation_feedback: GenerationFeedbackTable;

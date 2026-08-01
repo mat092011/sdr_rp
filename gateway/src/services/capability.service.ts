@@ -65,6 +65,10 @@ export interface ProofUnit {
   comparableIndustries: string[];
   comparableCompanySizes: string[];
   prohibitedTransformations: string[];
+  /** When a reviewer says this proof applies. Judgement the matcher cannot infer. */
+  bestFit: string | null;
+  /** Buyers this proof must never be shown to, however well the numbers match. */
+  neverUseFor: string[];
   status: RegistryStatus;
 }
 
@@ -107,6 +111,8 @@ function mapProof(row: Selectable<ProofUnitTable>): ProofUnit {
     comparableIndustries: row.comparable_industries ?? [],
     comparableCompanySizes: row.comparable_company_sizes ?? [],
     prohibitedTransformations: row.prohibited_transformations ?? [],
+    bestFit: row.best_fit ?? null,
+    neverUseFor: row.never_use_for ?? [],
     status: row.status,
   };
 }
@@ -253,6 +259,8 @@ export type ProofInput = Partial<
     | 'comparableIndustries'
     | 'comparableCompanySizes'
     | 'prohibitedTransformations'
+    | 'bestFit'
+    | 'neverUseFor'
   >
 >;
 
@@ -276,6 +284,8 @@ function proofPatch(input: ProofInput): Updateable<ProofUnitTable> {
   if (input.prohibitedTransformations !== undefined) {
     patch.prohibited_transformations = input.prohibitedTransformations;
   }
+  if (input.bestFit !== undefined) patch.best_fit = input.bestFit;
+  if (input.neverUseFor !== undefined) patch.never_use_for = input.neverUseFor;
   return patch;
 }
 
@@ -630,6 +640,7 @@ export function proofToLines(proof: ProofUnit, fit: ProofFit): string[] {
       'This proof is only partly comparable to this prospect. Use it as credibility, and do not promise the same result.',
     );
   }
+  if (proof.bestFit) lines.push(`This proof applies when: ${proof.bestFit}`);
   if (proof.prohibitedTransformations.length) {
     lines.push(
       `Never restate this proof as any of the following: ${proof.prohibitedTransformations.join('; ')}`,

@@ -48,6 +48,8 @@ export interface StoredSignal {
   candidateOwners?: string[];
   candidateWorkflows?: string[];
   whyNow?: string;
+  /** What the event makes true for this buyer — the usable half of a signal. */
+  secondOrderConsequence?: string;
   doesNotProve?: string[];
 }
 
@@ -84,6 +86,13 @@ export function signalToLines(sig: StoredSignal): string[] {
     lines.push(`Work this touches: ${sig.candidateWorkflows.join('; ')}`);
   }
   if (sig.whyNow) lines.push(`Why now: ${sig.whyNow}`);
+  // The bridge between an event and a reason to reply. A dated fact on its own
+  // is trivia; what it makes true for this role is the personalisation.
+  if (sig.secondOrderConsequence) {
+    lines.push(
+      `What this event makes true for them: ${sig.secondOrderConsequence}. Lead with this rather than the bare fact — but state it as what the event sets in motion, not as a problem you know they have.`,
+    );
+  }
   if (sig.relevance) lines.push(`Why it matters for outreach: ${sig.relevance}`);
 
   if (sig.doesNotProve?.length) {

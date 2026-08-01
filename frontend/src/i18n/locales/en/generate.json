@@ -172,6 +172,10 @@
     "proof_none": "No reviewed customer proof was available, so the email makes no results claim. That is intended, not a failure.",
     "proof_adjacent": "The proof cited is only partly comparable to this prospect. It carries credibility, not a promise of the same result.",
     "proof_omitted": "Your proof library had nothing matching this capability, so none was cited rather than stretching a result that does not apply.",
-    "capabilityUsed": "Capability referenced: {{name}}"
+    "capabilityUsed": "Capability referenced: {{name}}",
+    "signal_unverified": "This signal was never confirmed against a live source. Treat it as a lead, not a fact, and check it before sending.",
+    "signal_generic": "This is company-wide news with no clear line to this person’s work. It can carry timing, not a reason they should care.",
+    "signal_manual": "You typed this signal yourself, so nothing verified it. The copy treats it as unconfirmed.",
+    "signal_no_consequence": "The signal is a fact with no stated consequence for this role, so the email has less to work with. Re-running research with a target role usually fixes this."
   }
 }

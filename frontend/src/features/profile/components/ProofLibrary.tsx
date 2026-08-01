@@ -33,6 +33,8 @@ const EMPTY_DRAFT = {
   // A typed operator, so 'almost 2x' stops being smuggled into the unit where
   // copy either drops the hedge or renders it twice.
   metricComparator: '',
+  bestFit: '',
+  neverUseFor: '',
   metricUnit: '',
   comparableIndustries: '',
   prohibitedTransformations: '',
@@ -78,6 +80,8 @@ export function ProofLibrary({ canEdit }: Props) {
         outcome: draft.outcome.trim(),
         metricValue: draft.metricValue.trim() ? Number(draft.metricValue) : null,
         metricComparator: (draft.metricComparator || null) as ProofUnit['metricComparator'],
+        bestFit: draft.bestFit.trim() || null,
+        neverUseFor: toList(draft.neverUseFor),
         metricUnit: draft.metricUnit.trim() || null,
         comparableIndustries: toList(draft.comparableIndustries),
         prohibitedTransformations: toList(draft.prohibitedTransformations),
@@ -200,6 +204,20 @@ export function ProofLibrary({ canEdit }: Props) {
                   onChange={(e) => setDraft({ ...draft, metricUnit: e.target.value })}
                 />
               </div>
+              {/* Judgement the comparability arrays cannot express: when a
+                  reviewer says this proof applies, and who it must never reach. */}
+              <input
+                className={inputClass}
+                placeholder={t('proof.fields.bestFit')}
+                value={draft.bestFit}
+                onChange={(e) => setDraft({ ...draft, bestFit: e.target.value })}
+              />
+              <input
+                className={inputClass}
+                placeholder={t('proof.fields.neverUseFor')}
+                value={draft.neverUseFor}
+                onChange={(e) => setDraft({ ...draft, neverUseFor: e.target.value })}
+              />
               <input
                 className={inputClass}
                 placeholder={t('proof.fields.comparableIndustries')}

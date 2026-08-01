@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { accountNotesToLines, companyKey } from '../src/services/account-notes.service.js';
 import {
   selectSegment,
   segmentToLines,
@@ -146,5 +147,41 @@ describe('segmentToLines', () => {
   it('acknowledges the incumbent workaround', () => {
     const text = segmentToLines(seg(), 'exact').join('\n');
     expect(text).toContain('do not disparage it');
+  });
+});
+
+
+describe('account notes', () => {
+  // Not a CRM. The only identifier available without an integration is a company
+  // name someone typed, so matching has to survive how people actually type them.
+  it('finds the same company however it was typed', () => {
+    expect(companyKey('Acme, Inc.')).toBe(companyKey('acme inc'));
+    expect(companyKey('ScaleForge GmbH')).toBe(companyKey('scaleforge'));
+    expect(companyKey('  Foo   Bar Ltd  ')).toBe(companyKey('Foo Bar'));
+  });
+
+  it('keeps genuinely different companies apart', () => {
+    expect(companyKey('Acme')).not.toBe(companyKey('Acme Health'));
+  });
+
+  it('renders nothing when there is no history', () => {
+    expect(accountNotesToLines([])).toEqual([]);
+  });
+
+  // A recorded reply is the buyer's own words, which outranks anything inferred
+  // about them — so it is labelled rather than flattened into a list.
+  it('marks a recorded reply as the buyer\'s own words', () => {
+    const text = accountNotesToLines([
+      { id: '1', company: 'Acme', kind: 'reply', note: 'said budget reopens in Q3', createdAt: 'x' },
+    ]).join('\n');
+    expect(text).toContain('their words');
+    expect(text).toContain('budget reopens');
+  });
+
+  it('forbids quoting internal notes back at the buyer', () => {
+    const text = accountNotesToLines([
+      { id: '1', company: 'Acme', kind: 'fact', note: 'runs on HubSpot', createdAt: 'x' },
+    ]).join('\n');
+    expect(text).toContain('Do not quote them back');
   });
 });

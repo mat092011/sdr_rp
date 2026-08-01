@@ -125,7 +125,9 @@
       "metricUnit": "Unit (days, %, hours)",
       "comparableIndustries": "Comparable industries",
       "prohibited": "Never restate this as",
-      "capabilities": "Supports"
+      "capabilities": "Supports",
+      "bestFit": "This proof applies when\\u2026",
+      "neverUseFor": "Never use for\\u2026 comma separated"
     },
     "comparator": {
       "exact": "Exactly",
@@ -190,5 +192,22 @@
     "noCapabilityLinked": "No capability linked — copy for this segment will describe the buyer without naming what you offer.",
     "edit": "Edit",
     "editReturnsToDraft": "Saving returns this segment to draft — approve it again to put it back in use."
+  },
+  "accountHistory": {
+    "title": "Account history",
+    "description": "What your team already knows about a company. Not a CRM — the things that only exist in someone\\u2019s head after a conversation. Reused the next time that company comes up.",
+    "add": "Add note",
+    "saving": "Saving\\u2026",
+    "delete": "Delete",
+    "empty": "Nothing recorded yet.",
+    "kind": {
+      "fact": "Known fact",
+      "reply": "Their reply",
+      "case": "Fitting case"
+    },
+    "fields": {
+      "company": "Company",
+      "note": "What you know"
+    }
   }
 }

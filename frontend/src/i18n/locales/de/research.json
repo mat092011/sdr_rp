@@ -21,7 +21,10 @@
     "refresh": "Aktualisieren",
     "targetRole": "Zielrolle",
     "targetRolePlaceholder": "z. B. SDR Manager, VP Sales",
-    "targetRoleHint": "Signale werden danach gewichtet, ob diese Person handeln könnte — nicht nur, ob etwas passiert ist."
+    "targetRoleHint": "Signale werden danach gewichtet, ob diese Person handeln könnte — nicht nur, ob etwas passiert ist.",
+    "targetIndustry": "Branche",
+    "targetIndustryPlaceholder": "z. B. B2B-SaaS, Logistik, Gesundheitswesen",
+    "targetIndustryHint": "Ermöglicht es der Recherche, Branchenentwicklungen als Kontext dafür zu nutzen, warum ein Unternehmensereignis gerade jetzt zählt."
   },
   "stage": {
     "searching": "Web wird durchsucht...",

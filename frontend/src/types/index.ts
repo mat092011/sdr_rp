@@ -87,6 +87,8 @@ export interface Signal {
   candidateOwners?: string[];
   candidateWorkflows?: string[];
   whyNow?: string;
+  /** What the event makes true for the buyer — the usable half of a signal. */
+  secondOrderConsequence?: string;
   /** What this signal does NOT establish — surfaced so sellers see the gap. */
   doesNotProve?: string[];
 }
@@ -171,6 +173,8 @@ export interface ProofUnit {
   comparableIndustries: string[];
   comparableCompanySizes: string[];
   prohibitedTransformations: string[];
+  bestFit: string | null;
+  neverUseFor: string[];
   status: RegistryStatus;
 }
 
@@ -205,6 +209,18 @@ export type RemediationType =
  * week. `provenance` governs how strongly copy may state it — see
  * gateway/src/services/buyer-segment.service.ts.
  */
+/**
+ * A note a seller appended about an account. Not CRM data — the things that only
+ * exist in someone's head after a conversation.
+ */
+export interface AccountNote {
+  id: string;
+  company: string;
+  kind: 'fact' | 'reply' | 'case';
+  note: string;
+  createdAt: string;
+}
+
 export interface BuyerSegment {
   id: string;
   name: string;
@@ -231,7 +247,11 @@ export type EvidenceNotice =
   | 'capability_adjacent'
   | 'proof_none'
   | 'proof_adjacent'
-  | 'proof_omitted';
+  | 'proof_omitted'
+  | 'signal_unverified'
+  | 'signal_generic'
+  | 'signal_manual'
+  | 'signal_no_consequence';
 
 export interface AdmissionDecision {
   status: Sendability;

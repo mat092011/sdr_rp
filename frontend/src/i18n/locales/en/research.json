@@ -21,7 +21,10 @@
     "refresh": "Refresh",
     "targetRole": "Target role",
     "targetRolePlaceholder": "e.g. SDR Manager, VP Sales",
-    "targetRoleHint": "Signals are ranked by whether this person could act on them, not just whether they happened."
+    "targetRoleHint": "Signals are ranked by whether this person could act on them, not just whether they happened.",
+    "targetIndustry": "Industry",
+    "targetIndustryPlaceholder": "e.g. B2B SaaS, logistics, healthcare",
+    "targetIndustryHint": "Lets research use industry shifts as context for why a company event matters now."
   },
   "stage": {
     "searching": "Searching the web...",

@@ -125,7 +125,9 @@
       "metricUnit": "Einheit (Tage, %, Stunden)",
       "comparableIndustries": "Vergleichbare Branchen",
       "prohibited": "Niemals umformulieren als",
-      "capabilities": "Unterstützt"
+      "capabilities": "Unterstützt",
+      "bestFit": "Dieser Beleg gilt, wenn\\u2026",
+      "neverUseFor": "Niemals verwenden f\\u00fcr\\u2026 kommagetrennt"
     },
     "comparator": {
       "exact": "Genau",
@@ -190,5 +192,22 @@
     "noCapabilityLinked": "Keine Fähigkeit verknüpft — Texte für dieses Segment beschreiben den Käufer, ohne Ihr Angebot zu nennen.",
     "edit": "Bearbeiten",
     "editReturnsToDraft": "Beim Speichern wird dieses Segment zum Entwurf — geben Sie es erneut frei, damit es wieder verwendet wird."
+  },
+  "accountHistory": {
+    "title": "Account-Historie",
+    "description": "Was Ihr Team \\u00fcber ein Unternehmen bereits wei\\u00df. Kein CRM \\u2014 die Dinge, die nach einem Gespr\\u00e4ch nur im Kopf existieren. Wird wiederverwendet, wenn das Unternehmen erneut auftaucht.",
+    "add": "Notiz hinzuf\\u00fcgen",
+    "saving": "Speichern\\u2026",
+    "delete": "L\\u00f6schen",
+    "empty": "Noch nichts erfasst.",
+    "kind": {
+      "fact": "Bekannte Tatsache",
+      "reply": "Ihre Antwort",
+      "case": "Passender Fall"
+    },
+    "fields": {
+      "company": "Unternehmen",
+      "note": "Was Sie wissen"
+    }
   }
 }

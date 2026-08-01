@@ -54,6 +54,8 @@ const proofBody = z.object({
   comparableIndustries: stringList.optional(),
   comparableCompanySizes: stringList.optional(),
   prohibitedTransformations: stringList.optional(),
+  bestFit: z.string().max(1000).nullable().optional(),
+  neverUseFor: stringList.optional(),
 });
 
 const statusBody = z.object({ status: z.enum(['draft', 'reviewed', 'archived']) });

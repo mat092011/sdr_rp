@@ -33,6 +33,13 @@ const schema = z.object({
    * sourced funding rounds nobody could act on.
    */
   targetRole: z.string().max(200).optional(),
+  /**
+   * The prospect's industry. Sibling contacts, live deals and account threads are
+   * not reachable without a CRM, but the industry is — and an industry pattern
+   * applied to a dated company fact is the one honest way to be relevant about a
+   * buyer nobody has met.
+   */
+  targetIndustry: z.string().max(200).optional(),
   language: z.string().default('en'),
   forceRefresh: z.boolean().optional(),
 });
@@ -80,6 +87,10 @@ const researchResultSchema = z.object({
         candidateOwners: z.array(z.string()).default([]).catch([]),
         candidateWorkflows: z.array(z.string()).default([]).catch([]),
         whyNow: z.string().default('').catch(''),
+        // What the event makes true for the buyer, which is the part that makes a
+        // signal usable. "You were acquired" is a fact; "you completed an
+        // acquisition, so onboarding new sites is live now" is personalisation.
+        secondOrderConsequence: z.string().default('').catch(''),
         doesNotProve: z.array(z.string()).default([]).catch([]),
       }),
     )
@@ -365,6 +376,9 @@ export async function researchRoutes(fastify: FastifyInstance) {
       `Company: ${body.company}`,
       body.prospectName ? `Prospect: ${body.prospectName}` : '',
       body.targetRole ? `Target role — find signals that land on this person's desk: ${body.targetRole}` : '',
+      body.targetIndustry
+        ? `Industry: ${body.targetIndustry}. Alongside company events, look for shifts in this industry that change how this role works — regulation, buyer behaviour, hiring patterns, tooling norms, cost pressure. An industry pattern is not a company fact and must never be reported as one, but it is legitimate background for why a dated company event matters now.`
+        : '',
       body.prospectUrl ? `Profile URL: ${body.prospectUrl}` : '',
       campaignCtx?.productName ? `\nProduct being sold: ${campaignCtx.productName}` : '',
       campaignCtx?.productDescription ? `Product description: ${campaignCtx.productDescription}` : '',

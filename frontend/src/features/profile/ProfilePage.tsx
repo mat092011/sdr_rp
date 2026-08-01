@@ -12,6 +12,7 @@ import { formatDate } from '../../lib/format';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
 import { Section, Spinner } from '../../components/ui';
 import { Field } from './components/Field';
+import { AccountHistory } from './components/AccountHistory';
 import { BuyerSegments } from './components/BuyerSegments';
 import { CapabilityRegistry } from './components/CapabilityRegistry';
 import { ProofLibrary } from './components/ProofLibrary';
@@ -398,6 +399,7 @@ export function ProfilePage() {
               allowed to make. */}
           <CapabilityRegistry canEdit={canEditOrg} />
           <BuyerSegments canEdit={canEditOrg} />
+          <AccountHistory />
 
           {/* Proof sits after capabilities because it is scoped to them: a proof
               unit with no capability attached is never used. */}

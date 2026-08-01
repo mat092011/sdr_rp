@@ -24,6 +24,7 @@ import type {
   CampaignEmail,
   CampaignQuestion,
   SequenceEmail,
+  AccountNote,
   AdmissionDecision,
   BuyerSegment,
   EvidenceNotice,
@@ -134,6 +135,16 @@ export const userApi = {
 };
 
 // --- Capability registry / proof library ---
+export const accountNoteApi = {
+  list: (company?: string) =>
+    gatewayFetch<AccountNote[]>(`/account-notes${company ? `?company=${encodeURIComponent(company)}` : ''}`),
+
+  create: (data: { company: string; kind: AccountNote['kind']; note: string }) =>
+    gatewayFetch<AccountNote>('/account-notes', { method: 'POST', body: JSON.stringify(data) }),
+
+  remove: (id: string) => gatewayFetch<void>(`/account-notes/${id}`, { method: 'DELETE' }),
+};
+
 export const buyerSegmentApi = {
   list: () => gatewayFetch<BuyerSegment[]>('/buyer-segments'),
 
@@ -484,7 +495,7 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  research: (data: { company: string; prospectName?: string; prospectUrl?: string; targetRole?: string; campaignId?: string; language?: string; forceRefresh?: boolean }) =>
+  research: (data: { company: string; prospectName?: string; prospectUrl?: string; targetRole?: string; targetIndustry?: string; campaignId?: string; language?: string; forceRefresh?: boolean }) =>
     gatewayFetch<{ data: ResearchResult; model: string | null; sources?: SignalSource[]; cached?: boolean; runId?: string }>('/ai/research', {
       method: 'POST',
       body: JSON.stringify(data),

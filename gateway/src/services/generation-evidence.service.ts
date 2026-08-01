@@ -11,6 +11,7 @@
  * spending a generation or a demo-limit slot.
  */
 import { getDb } from '../lib/db.js';
+import { listAccountNotes, accountNotesToLines } from './account-notes.service.js';
 import { logger } from '../lib/logger.js';
 import type { TenantContext } from '../types/index.js';
 import type { CampaignContext } from './campaign.service.js';
@@ -62,7 +63,15 @@ export type EvidenceNotice =
   /** Proof cited, but comparability to this prospect is unproven. */
   | 'proof_adjacent'
   /** Proof exists, but none of it fits the selected capability, so none was used. */
-  | 'proof_omitted';
+  | 'proof_omitted'
+  /** The signal was never confirmed against a live source. */
+  | 'signal_unverified'
+  /** Company-wide news with no line to this recipient's work. */
+  | 'signal_generic'
+  /** Typed only as free text the seller entered, so nothing verified it. */
+  | 'signal_manual'
+  /** No second-order consequence, so the event is a fact rather than a reason. */
+  | 'signal_no_consequence';
 
 export interface GenerationEvidence {
   signalCtx: ResolvedSignalContext;
@@ -79,6 +88,8 @@ export interface GenerationEvidence {
   segment: SegmentSelection;
   /** Prompt lines describing the buyer; empty when no segment matched. */
   segmentLines: string[];
+  /** What the team already knows about this account; empty when nothing recorded. */
+  accountLines: string[];
   /** Advisory notices for the seller. Never a reason to withhold copy. */
   notices: EvidenceNotice[];
   /** Capability actually referenced, so the UI can name it. */
@@ -122,10 +133,11 @@ export async function resolveGenerationEvidence(
     userId,
   );
 
-  const [capabilities, proofUnits, segments] = await Promise.all([
+  const [capabilities, proofUnits, segments, accountNotes] = await Promise.all([
     listCapabilities(tenant.id, { status: 'reviewed' }),
     listProofUnits(tenant.id, { status: 'reviewed' }),
     listBuyerSegments(tenant.id, { status: 'reviewed' }),
+    listAccountNotes(tenant.id, body.prospectCompany),
   ]);
 
   // Who we are writing to. Resolved from the recipient's title alone, which
@@ -194,6 +206,18 @@ export async function resolveGenerationEvidence(
   const notices: EvidenceNotice[] = [];
   if (capability.evaluated && !capability.capability) notices.push('capability_unmatched');
   else if (capability.capability && capability.fit === 'adjacent') notices.push('capability_adjacent');
+  // Signal quality is reported, never enforced. A thin signal makes a weaker
+  // email, not an unsafe one, and the seller is the one who decides whether to
+  // send it — so these say what is missing and get out of the way.
+  const sig = signalCtx.signal;
+  if (sig) {
+    if (sig.verified === false) notices.push('signal_unverified');
+    if (sig.directness === 'generic') notices.push('signal_generic');
+    if (!sig.secondOrderConsequence) notices.push('signal_no_consequence');
+  } else if (body.signal) {
+    notices.push('signal_manual');
+  }
+
   // A hand-typed social proof is the seller's own call; do not second-guess it.
   if (!body.socialProof) {
     if (proof.fit === 'none') notices.push('proof_none');
@@ -203,6 +227,7 @@ export async function resolveGenerationEvidence(
 
   const segmentLines =
     segment.segment && segment.fit !== 'none' ? segmentToLines(segment.segment, segment.fit) : [];
+  const accountLines = accountNotesToLines(accountNotes);
 
   const proofSource: 'registry' | 'manual' | 'none' =
     proofLines.length > 0 ? 'registry' : body.socialProof ? 'manual' : 'none';
@@ -222,6 +247,7 @@ export async function resolveGenerationEvidence(
     capabilityName: capability.capability?.name ?? null,
     segment,
     segmentLines,
+    accountLines,
     signalCtx,
     capability,
     proof,
@@ -280,6 +306,7 @@ export function buildContextLines(
     // what is known about them, and carries the same "what this does not
     // establish" discipline.
     ...evidence.segmentLines,
+    ...evidence.accountLines,
     ...signalLines,
     ...evidence.capabilityLines,
     ...evidence.proofLines,

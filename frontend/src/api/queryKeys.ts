@@ -16,6 +16,7 @@ export const qk = {
   campaigns: ['campaigns'] as const,
   campaign: (id: string) => ['campaign', id] as const,
   campaignReadiness: (id: string) => ['campaign-readiness', id] as const,
+  accountNotes: ['account-notes'] as const,
   buyerSegments: ['buyer-segments'] as const,
   capabilities: ['capabilities'] as const,
   proofUnits: ['proofUnits'] as const,
