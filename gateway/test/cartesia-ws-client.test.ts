@@ -216,3 +216,35 @@ test('frames for unknown contexts and non-JSON frames are ignored', async () => 
   sockets[0].message({ context_id: 'ctx-1', data: b64('A'), done: true });
   expect(await pump.done).toEqual([{ type: 'chunk', audio: Buffer.from('A') }, { type: 'done' }]);
 });
+
+// E6: the WebSocket constructor throws synchronously on a malformed key, and `acquire` runs before
+// streamContext's try block — so the raw TypeError used to escape the facade's fallback guard and turn
+// an HD outage into an HTTP 500, while the REST path degraded to Standard on the identical fault.
+test('a synchronously throwing socket constructor becomes AiProviderError, not a raw TypeError', async () => {
+  const key = 'sk_car_1a2b3c4d5e6f7g8h9i0j';
+  const client = new CartesiaWsClient(() => {
+    throw new TypeError(`Header 'X-API-Key' has invalid value: '${key} '`);
+  });
+
+  const error = await startCollect(client.streamContext(`${key} `, { context_id: 'ctx-1' })).done
+    .then(() => null, (e: unknown) => e as { code?: string; provider?: string; cause?: unknown });
+
+  expect(error?.code).toBe('AI_PROVIDER_REQUEST_FAILED');
+  expect(error?.provider).toBe('cartesia');
+  expect(error).not.toBeInstanceOf(TypeError);
+  // E8 rides along: the constructor quotes the key back, and this cause is what pino would serialize.
+  expect(JSON.stringify(error?.cause)).not.toContain('sk_car_');
+});
+
+test('a construction failure caches nothing — the next call retries a fresh socket', async () => {
+  let attempts = 0;
+  const client = new CartesiaWsClient(() => {
+    attempts += 1;
+    throw new TypeError('Header \'X-API-Key\' has invalid value');
+  });
+
+  for (const contextId of ['ctx-1', 'ctx-2']) {
+    await startCollect(client.streamContext('key-1', { context_id: contextId })).done.catch(() => {});
+  }
+  expect(attempts).toBe(2);
+});

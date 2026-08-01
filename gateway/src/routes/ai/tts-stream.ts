@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { config } from '../../config.js';
 import { logger } from '../../lib/logger.js';
+import { redactSecrets } from '../../lib/redact.js';
 import { aiApi, type SpeechStreamResult } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -117,7 +118,10 @@ export async function ttsStreamRoutes(fastify: FastifyInstance) {
       }
     } catch (error) {
       failed = true;
-      logger.error({ tenantId: tenant.id, message: (error as Error)?.message }, 'tts-stream: PCM relay failed mid-stream');
+      logger.error(
+        { tenantId: tenant.id, message: redactSecrets((error as Error)?.message ?? '') },
+        'tts-stream: PCM relay failed mid-stream',
+      );
       // Raw PCM has no end-of-stream marker: a clean end() after a failure would be indistinguishable
       // from a successful short utterance. Destroying the response socket makes the browser's reader
       // reject, which is the client's signal to apply its retry policy.

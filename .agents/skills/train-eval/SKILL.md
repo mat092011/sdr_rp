@@ -31,6 +31,17 @@ Better Auth session cookie), plus one UI smoke test of the real voice screen. St
 - `scripts/*.js` — page-context snippets for `agent-browser eval` (see invocation pattern).
   `run-call.js` batches a whole call (turns + pacing + TTS probes) into one eval;
   `pack-eval.py` merges an args file and a script into a single eval payload.
+- The measurement probes, in increasing scope:
+  - `tts-probe.js` — TTFB for a single `/ai/tts` call. The quick check inside a call run.
+  - `tts-matrix.js` — TTFB across language × gender × **route** (`/ai/tts` vs `/ai/tts/stream`),
+    with a unique text suffix per cell so no cache hit can flatter a number. Use this for any
+    REST-vs-streaming comparison; `tts-probe.js` cannot see the streaming route.
+  - `pipeline-probe.js` — the whole perceived-latency chain of one turn (first token → first
+    complete sentence → TTS TTFB → first audio → **`textLeadMs`**). Pass `midCall: true`, or
+    turn 0's short opener under-reports the text-vs-voice gap.
+  - `stt-sweep.js` — `/ai/transcribe` latency vs utterance length, reported as a slope and an
+    intercept. This is the term the pipeline probe cannot see: it starts at the chat request,
+    but a real turn pays STT first.
 - `scripts/generate-assets.mjs` — standalone Node script (NOT a page-context snippet) that
   logs in over HTTP and generates the pre-recorded opener/filler audio packs via `POST /ai/tts`.
   See "Generating the opener/filler packs" at the end.
@@ -85,6 +96,9 @@ the orchestrator AND every subagent — put them verbatim into subagent prompts:
   Auth cookie, attached automatically via `credentials: 'include'` — no token in args, no
   `TOKEN=$(...)` (shell state does not persist between calls anyway), nothing to dump into
   agent context. A dropped session surfaces as a 401 (`NO_SESSION`) → re-login and continue.
+- **Cap an `agent-browser eval` batch at ~8 sequential HTTP requests.** A 16-request batch on the
+  07-31 run exceeded the daemon's response window and had to be split by route. Split a wide matrix
+  into one eval per route or per language rather than one eval for the whole grid.
 - **Anything interactive stays in the orchestrator's main thread** (question gate,
   first-time permission prompts, login failures). Background subagents must never face a
   question or a non-allow-listed command.
@@ -172,11 +186,14 @@ the whole run early on 401/403/5xx — do not burn budget on a broken setup.
 
 1. Navigate to `<frontendUrl>/train`; `agent-browser snapshot`.
 2. Assert setup controls exist: 5 call-type buttons, 3 difficulty buttons
-   (Warm/Realistic/Brutal), 3 prospect detail inputs, a language select, a Start Call button.
+   (Warm/Realistic/Brutal), **2 prospect text inputs plus a name/gender picker** (the name is
+   fixed per gender by `openers.ts`), a language select (en/de/ru/uk), a Start Call button.
 3. Click Start Call → wait for the opener text to appear (loader disappears when TTS audio
    starts).
-4. `agent-browser network requests --filter tts` → expect ≥ 1 request; compare request count
-   to the opener's sentence count (TTS fires per sentence — a mismatch is a regression).
+4. `agent-browser network requests --filter ai/` → expect exactly one `GET /ai/opener`, carrying
+   a `callSessionId`. **The opener has been a pre-recorded clip since Phase B**, so zero
+   `POST /ai/tts` requests on the opener is correct, not a regression. Per-sentence `/ai/tts`
+   requests start on the first *prospect reply*, so assert them there instead.
 5. Assert the warmth meter is present; `agent-browser screenshot runs/<ts>/smoke.png`.
 6. End the call via the End Call button.
 Record pass/fail per assertion for the report's UI smoke checklist.

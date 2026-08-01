@@ -222,6 +222,9 @@ export const tenantApi = {
         source: 'tenant' | 'platform' | 'missing';
       }>;
       apollo: { keySet: boolean };
+      // Consecutive TTS turns served by the fallback engine. Non-zero means the primary engine is
+      // failing while calls still produce audio — the fault that E8 made inaudible.
+      ttsFallbackRun: number;
     }>(
       `/tenants/${tenantId}/ai-keys`,
     ),

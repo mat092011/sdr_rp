@@ -473,6 +473,32 @@ export class AiApi {
   invalidateTenant(tenantId: string): void {
     invalidateProviderCredentials(tenantId);
   }
+
+  /**
+   * E8: checks a candidate key against the provider before it is stored, so a key that cannot work is
+   * rejected in the admin UI instead of becoming a silent outage the fallback disguises as slowness.
+   *
+   * Returns `'rejected'` only when the provider definitively refuses the key. Anything else —
+   * an adapter with no probe, a network blip, an endpoint that does not implement the probe — is
+   * `'unverified'`, and the caller must still save: never block an admin on an unverifiable key.
+   */
+  async verifyCredentials(provider: AiProviderId, apiKey: string, baseUrl?: string): Promise<{
+    outcome: 'ok' | 'rejected' | 'unverified';
+    message?: string;
+  }> {
+    const adapter = adapters.get(provider);
+    if (!adapter?.verifyCredentials) return { outcome: 'unverified' };
+    try {
+      await adapter.verifyCredentials({ apiKey, ...(baseUrl ? { baseUrl } : {}) });
+      return { outcome: 'ok' };
+    } catch (error) {
+      if (error instanceof AiProviderError && error.code === 'AI_PROVIDER_AUTH_FAILED') {
+        return { outcome: 'rejected', message: error.message };
+      }
+      logger.warn({ provider, code: (error as AiProviderError)?.code }, 'could not verify provider credential — saving anyway');
+      return { outcome: 'unverified' };
+    }
+  }
 }
 
 export const aiApi = new AiApi();

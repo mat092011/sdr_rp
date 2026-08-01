@@ -12,6 +12,7 @@ import { PLATFORM_TENANT_ID } from '../lib/constants.js';
 import { config } from '../config.js';
 import { validateProviderBaseUrl } from './ai/endpoint-security.js';
 import { platformKeyAvailable } from './ai/credentials.js';
+import { countConsecutiveTtsFallbacks, tenantsWithRecentTtsFallback } from './usage.service.js';
 import type { AiProviderId } from './ai/contracts.js';
 import type { Selectable, Updateable } from 'kysely';
 import type { TenantTable, UserTable } from '../types/db.js';
@@ -141,8 +142,14 @@ export async function listTenants() {
     throw createAppError('DB_ERROR', (error as Error).message, 500);
   }
 
-  return rows.map(({ user_count, ...tenant }) =>
-    mapTenant({ ...tenant, users: [{ count: Number(user_count) }] }));
+  // E8: one extra query for the whole list, not one per tenant. A read-only diagnostic must never be
+  // able to break the admin screen it annotates.
+  const fallingBack = await tenantsWithRecentTtsFallback().catch(() => new Set<string>());
+
+  return rows.map(({ user_count, ...tenant }) => ({
+    ...mapTenant({ ...tenant, users: [{ count: Number(user_count) }] }),
+    ttsFallingBack: fallingBack.has(tenant.id),
+  }));
 }
 
 export async function updateTenant(
@@ -352,6 +359,9 @@ export async function getTenantAiKeyStatus(tenantId: string) {
     throw createAppError('DB_ERROR', (error as Error).message, 500);
   }
 
+  // Read-only diagnostic: a failure here must not break the Keys screen.
+  const ttsFallbackRun = await countConsecutiveTtsFallbacks(tenantId).catch(() => 0);
+
   const byProvider = new Map(rows.map((row) => [row.provider, row]));
   // The platform key is only a real fallback for a tenant the super-admin has opted in,
   // and only when a shared key actually exists (stored on the `platform` tenant, or env).
@@ -379,6 +389,10 @@ export async function getTenantAiKeyStatus(tenantId: string) {
       };
     }),
     apollo: { keySet: !!apolloData?.apollo_key_enc },
+    // E8: how many TTS turns in a row the fallback engine has served. Non-zero means the tenant's
+    // primary engine is failing while calls still produce audio — the exact fault that went unnoticed
+    // for a day because the fallback made it inaudible.
+    ttsFallbackRun,
   };
 }
 

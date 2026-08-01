@@ -237,4 +237,14 @@ export class OpenAiAdapter implements AiProviderAdapter {
   invalidate(credentials: AiProviderCredentials): void {
     clients.delete(credentials.apiKey);
   }
+
+  // E8: `models.list()` costs no tokens and still exercises authentication, which is the only thing
+  // a stored key can get wrong.
+  async verifyCredentials(credentials: AiProviderCredentials): Promise<void> {
+    try {
+      await clientFor(credentials, this.fetchImpl).models.list();
+    } catch (error) {
+      throw providerFailure(error);
+    }
+  }
 }
