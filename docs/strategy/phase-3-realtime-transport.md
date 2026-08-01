@@ -131,6 +131,14 @@ the existing [../tts-research-and-plan.md](../tts-research-and-plan.md).
 
 ## Open questions / backlog
 
+- **E11 — the cap is currently 15 while the key is free-tier.** Measured 2026-08-01: no tenant carries a
+  `settings.hdAudio.concurrency` override and `AI_HD_AUDIO_DEFAULT_CONCURRENCY` is unset, so admission
+  control hands out HD to calls the provider will refuse. One env variable once the tier is confirmed —
+  see [Phase D findings](cartesia-phase-d-findings-and-actions-2026-07-31.md) §3 E11.
+- **E10 — call-completion events almost never land.** Measured 2026-08-01: 1146 `call_turn` rows over 30
+  days but only **4** completions, none carrying `abandoned` or `durationMs`. Abandoned rate, call
+  duration, mode split and barge-in rate are therefore all unmeasurable, and E7's regression watch had
+  to be struck. Trace the client path before fixing — §3 E10.
 - **Cartesia concurrency caps (2→15→custom)** are the main scale risk — size the tier to peak simultaneous calls; the `TtsProvider` abstraction enables overflow/fallback to OpenAI/Azure.
 - Streaming STT vendor (Deepgram vs OpenAI Realtime transcription) — decide during F1 on cost + de/pl/uk accuracy.
 - The old Realtime comparison-only decision is superseded by the 2026-07-11 decision note above.

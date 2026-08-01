@@ -259,6 +259,11 @@ multi-day or needs a decision first.
 | C1d | Filler bank prefetched twice per call (18 requests) | low | S | [phase-2](phase-2-perceived-latency-and-resilience.md) | `P2-C1d` | — |
 | E9 | `audioTier` captured but rendered nowhere | low | S | [phase-3](phase-3-realtime-transport.md) | `P3-E9` | i18n en+ru+uk |
 | B5c | Harness lacks streaming-route and text-vs-voice coverage; UI checklist stale | low | S | [phase-1.5](phase-1.5-realism-and-harness.md) | `P15-B5c` | items 1–3 done |
+| E10 | Call-completion events almost never land, so `abandoned` is unmeasurable | medium | M | [phase-3](phase-3-realtime-transport.md) | `P3-E10` | — |
+| E11 | HD concurrency cap is set to 15 regardless of the account's real Cartesia tier | medium | S | [phase-3](phase-3-realtime-transport.md) | `P3-E11` | confirm the tier |
+
+**E10 and E11 were found on 2026-08-01 while implementing Wave 1**, not during the Phase D run. Their
+evidence is in §4.1.
 
 **Filing rule used for "Lands in"**: each item goes where its parent task already lives — the Cartesia
 migration (A/E workstreams) is logged in phase-3, the filler and perceived-latency work (C/D) in phase-2,
@@ -648,6 +653,50 @@ exists when it does not.
 **Validation.** Force overflow by setting `settings.hdAudio.concurrency: 0` on a test tenant → the call starts,
 pins Standard, and the UI says so. If the "drop it" branch is chosen instead, `typecheck` green after removing
 the field from `useCallSession`, `gateway.ts` and `TrainPage` is the whole validation.
+
+---
+
+### E10 — Call completions almost never land, so `abandoned` cannot be measured
+
+**Evidence.** §4.1 M5: over 30 days production recorded **1146 `call_turn` events, of which 1142 are
+per-turn rows and only 4 are call completions**, and **zero** carry `abandoned` or `durationMs`.
+
+**Root cause hypothesis (unverified).** The completion event is written only when the client sends a
+`usage` payload ([call-sessions.ts:281](../../gateway/src/routes/ai/call-sessions.ts#L281)); in practice
+that payload almost never arrives. Whether the client omits it, fails to reach the route, or the call is
+usually ended by closing the tab has not been traced.
+
+**Why it matters beyond E7.** `abandoned`, `durationMs`, `mode`, `hintCount` and `bargeInCount` are the
+only per-call telemetry the platform has. With completions missing, call duration, mode split and
+barge-in rate are all unmeasurable — and E7's proposed regression watch had to be struck from its
+validation because there is nothing to count.
+
+**Proposed fix.** Trace the client path first; the fix is worthless before the cause is known. If it is
+a lost beacon on tab close, `navigator.sendBeacon` is the standard answer.
+
+**Validation.** Completion count over a week ≈ number of calls started (`call_sessions` rows), and a
+deliberate mid-call tab close still produces a completion.
+
+---
+
+### E11 — The HD concurrency cap is 15 regardless of the account's real Cartesia tier
+
+**Evidence.** §4.1: no production tenant carries a `settings.hdAudio.concurrency` override and
+`AI_HD_AUDIO_DEFAULT_CONCURRENCY` is unset, so the default of 15 applies — the Cartesia **Scale** tier
+figure Phase E was designed against. The credential in production is a **free-tier key**, whose real
+concurrent-stream limit is lower.
+
+**Consequence.** Admission control believes it has 15 channels and hands out HD to calls the provider
+will refuse. Past the real cap Cartesia rejects the stream: before E6 that was an HTTP 500 on the
+streaming path; it now degrades to Standard and, thanks to E8's alert, is finally visible. Phase E's cap
+is a *quality* boundary, so an over-large cap does not overspend — it just silently downgrades the reps
+who happen to be past it, which is exactly the class of fault E8 was about.
+
+**Proposed fix.** Confirm the account's tier and set `AI_HD_AUDIO_DEFAULT_CONCURRENCY` to its real
+limit. One env variable. The migration plan already names this as the main scale risk (2 → 15 → custom).
+
+**Validation.** `P3-E1` (force-overflow) re-run against the corrected cap: the call past the cap pins
+Standard rather than failing, and no `fellBack` events appear at the boundary.
 
 ---
 
