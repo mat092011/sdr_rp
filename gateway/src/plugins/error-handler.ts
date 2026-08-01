@@ -13,7 +13,15 @@ function safeServerMessage(message: string): string {
 
 export const errorHandler = fp(async (fastify: FastifyInstance) => {
   fastify.setErrorHandler((error, _request, reply) => {
-    fastify.log.error(error);
+    if (error instanceof AiProviderError) {
+      // E8: pino's error serializer walks `cause` chains, and an SDK's cause can be the runtime error
+      // that quotes a malformed API key. An AiProviderError's own message is a constant at every
+      // construction site and the adapter already logged the scrubbed detail one frame earlier, so
+      // dropping the cause here costs no diagnostic.
+      fastify.log.error({ code: error.code, provider: error.provider, message: error.message }, 'AI provider error');
+    } else {
+      fastify.log.error(error);
+    }
 
     if (error instanceof ZodError) {
       const first = error.issues[0];

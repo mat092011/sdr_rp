@@ -2,8 +2,8 @@
 
 **Date:** 2026-07-27 · **Author:** agent (train-eval, tts-probe sweep, inline) · **Phase/Task:** Phase 3
 Task **A1** / Cartesia migration **Phase A** (go/no-go gate, latency half) ·
-**Plan:** [../cartesia-migration-plan-2026-07-24.md](../cartesia-migration-plan-2026-07-24.md) ·
-**Handoff:** [../cartesia-phase-a-handoff-2026-07-27.md](../cartesia-phase-a-handoff-2026-07-27.md)
+**Plan:** [../roadmap.md](../roadmap.md) *(the migration plan was folded into it on 2026-08-01)* ·
+**Handoff:** [../README.md](../README.md#2-what-shipped-and-when) *(Phase A handoff folded into the delivery log on 2026-08-01)*
 
 ## Environment
 

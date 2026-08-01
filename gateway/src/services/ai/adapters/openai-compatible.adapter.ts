@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { createTtlCache } from '../../../lib/cache.js';
 import { logger } from '../../../lib/logger.js';
+import { redactSecrets } from '../../../lib/redact.js';
 import type { AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderCredentials, AiTextOptions } from '../contracts.js';
 import { AiProviderError } from '../contracts.js';
 import { validateProviderBaseUrl } from '../endpoint-security.js';
@@ -42,7 +43,10 @@ function failure(error: unknown, context: { method: string; model: string }) {
       code: e?.code,
       type: e?.type,
       name: e?.name,
-      message: e?.message,
+      // E8: the SDK folds the upstream response body into `message`, and a malformed key makes the
+      // runtime quote the key itself. `cause` deliberately keeps the raw error — ai-api.service.ts
+      // reads `cause.status` to bust the credential cache on 401/403.
+      message: redactSecrets(e?.message ?? ''),
     },
     'openai-compatible request failed',
   );
@@ -145,6 +149,16 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       yield { type: 'done' as const, tokensIn, tokensOut, model, provider: this.id };
     } catch (error) {
       throw failure(error, { method: 'streamText', model: options.model });
+    }
+  }
+
+  // E8: token-free auth check. A compatible endpoint need not implement /models — the caller treats
+  // anything other than a definitive rejection as "could not verify" and saves anyway.
+  async verifyCredentials(credentials: AiProviderCredentials): Promise<void> {
+    try {
+      await (await clientFor(credentials)).models.list();
+    } catch (error) {
+      throw failure(error, { method: 'verifyCredentials', model: '-' });
     }
   }
 }

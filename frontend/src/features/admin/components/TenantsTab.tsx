@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantApi, userApi } from '../../../api/gateway';
 import type { Tenant } from '../../../types';
@@ -17,6 +18,7 @@ import { DeleteTenantModal } from './DeleteTenantModal';
 const PLATFORM_SLUG = 'platform';
 
 export function TenantsTab() {
+  const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
   const { tenant: activeTenant, refresh } = useTenant();
   const [showNewModal, setShowNewModal] = useState(false);
@@ -158,7 +160,14 @@ export function TenantsTab() {
                         <button onClick={() => switchMutation.mutate(tenant.id)} disabled={switchMutation.isPending} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10 disabled:opacity-50">Switch</button>
                       )}
                       <button onClick={() => setUsersTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Users</button>
-                      <button onClick={() => setKeysTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Keys</button>
+                      <button
+                        onClick={() => setKeysTenant(tenant)}
+                        title={tenant.ttsFallingBack ? t('superAdmin.keys.fallbackBadge.hint') : undefined}
+                        className={`text-xs font-medium px-2.5 py-1 rounded-lg border ${tenant.ttsFallingBack ? 'border-amber-400/60 text-amber-600 bg-amber-400/10 hover:bg-amber-400/20' : 'border-brand/20 text-content-secondary hover:bg-brand/10'}`}
+                      >
+                        {/* E8: without this the only symptom of a dead primary engine is "the old voice, and slow". */}
+                        {tenant.ttsFallingBack ? `⚠ ${t('superAdmin.keys.fallbackBadge.label')}` : 'Keys'}
+                      </button>
                       <button onClick={() => setEditingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Edit</button>
                       {tenant.slug !== PLATFORM_SLUG && (
                         <button onClick={() => setDeletingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-red-400/40 text-red-400 hover:bg-red-900/30">Delete</button>

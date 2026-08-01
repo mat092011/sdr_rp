@@ -1,5 +1,6 @@
 import { config } from '../../../config.js';
 import { logger } from '../../../lib/logger.js';
+import { redactSecrets } from '../../../lib/redact.js';
 import type { AiSpeechStreamEvent } from '../contracts.js';
 import { AiProviderError } from '../contracts.js';
 
@@ -24,6 +25,15 @@ export type CartesiaSocketFactory = (url: string, headers: Record<string, string
 // of the URL. If a runtime ever drops it, the documented fallback is the `api_key` query parameter.
 const defaultSocketFactory: CartesiaSocketFactory = (url, headers) =>
   new WebSocket(url, { headers } as unknown as string[]) as unknown as CartesiaSocket;
+
+// Socket errors arrive as raw runtime objects (E8: a malformed key makes the constructor quote the key
+// back). Nothing on the WS path reads a structured cause, so flatten to a scrubbed string — unlike the
+// OpenAI adapters, where `cause.status` drives the credential-cache bust and must survive.
+function redactCause(cause: unknown, apiKey: string): unknown {
+  if (cause === undefined || cause === null) return cause;
+  const text = cause instanceof Error ? cause.message : String(cause);
+  return redactSecrets(text, apiKey);
+}
 
 // Bridges the socket's push events into the pull-based AsyncGenerator the adapter exposes.
 class EventQueue<T> {
@@ -118,7 +128,12 @@ export class CartesiaWsClient {
       try {
         await conn.ready;
       } catch (error) {
-        throw new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The Cartesia WebSocket connection failed.', 'cartesia', error);
+        throw new AiProviderError(
+          'AI_PROVIDER_REQUEST_FAILED',
+          'The Cartesia WebSocket connection failed.',
+          'cartesia',
+          redactCause(error, apiKey),
+        );
       }
       conn.socket.send(JSON.stringify(frame));
       state.ttfbTimer = setTimeout(() => {
@@ -142,7 +157,20 @@ export class CartesiaWsClient {
 
     const base = config.AI_CARTESIA_WS_URL ?? `${config.AI_CARTESIA_BASE_URL.replace(/^http/, 'ws')}/tts/websocket`;
     const url = `${base}?cartesia_version=${encodeURIComponent(config.AI_CARTESIA_VERSION)}`;
-    const socket = this.socketFactory(url, { 'X-API-Key': apiKey });
+    // E6: the WebSocket constructor throws *synchronously* on a bad header value, and `acquire` runs
+    // before streamContext's try block, so the raw TypeError escaped the facade's
+    // `instanceof AiProviderError` fallback guard and became an HTTP 500 — while the REST path on the
+    // same fault degraded to the Standard engine correctly. Caught here rather than by moving the
+    // acquire() call inside that try: streamContext's finally dereferences `conn`, which would be
+    // undefined, throwing a second error over the first.
+    let socket: CartesiaSocket;
+    try {
+      socket = this.socketFactory(url, { 'X-API-Key': apiKey });
+    } catch (error) {
+      const message = redactSecrets((error as Error)?.message ?? '', apiKey);
+      logger.error({ provider: 'cartesia', message }, 'cartesia-ws socket construction failed');
+      throw new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The Cartesia WebSocket connection failed.', 'cartesia', message);
+    }
     const conn: Connection = {
       key: apiKey,
       socket,
@@ -184,8 +212,10 @@ export class CartesiaWsClient {
       state.finished = true;
       clearTimeout(state.ttfbTimer);
       const status = typeof frame.status_code === 'number' ? frame.status_code : undefined;
-      logger.error({ provider: 'cartesia', status, error: frame.error }, 'cartesia-ws stream error');
-      state.queue.fail(wsFailure(status, frame.error));
+      // E8: the provider-supplied error field is free-form and can quote the credential back.
+      const detail = redactSecrets(String(frame.error ?? ''), conn.key);
+      logger.error({ provider: 'cartesia', status, error: detail }, 'cartesia-ws stream error');
+      state.queue.fail(wsFailure(status, detail));
       return;
     }
     if (typeof frame.data === 'string' && frame.data.length > 0) {
@@ -208,7 +238,7 @@ export class CartesiaWsClient {
       try {
         conn.socket.send(JSON.stringify({ context_id: contextId, cancel: true }));
       } catch (error) {
-        logger.warn({ message: (error as Error)?.message }, 'cartesia-ws: cancel frame failed');
+        logger.warn({ message: redactSecrets((error as Error)?.message ?? '', conn.key) }, 'cartesia-ws: cancel frame failed');
       }
     }
     if (conn.contexts.size === 0 && !conn.closed) {
@@ -220,10 +250,12 @@ export class CartesiaWsClient {
     if (conn.closed) return;
     conn.closed = true;
     if (conn.idleTimer) clearTimeout(conn.idleTimer);
+    // One scrub covers every caller: the close/error listeners hand us raw socket events.
+    const safeCause = redactCause(cause, conn.key);
     for (const state of conn.contexts.values()) {
       clearTimeout(state.ttfbTimer);
       state.finished = true;
-      state.queue.fail(new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The Cartesia WebSocket connection was lost.', 'cartesia', cause));
+      state.queue.fail(new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The Cartesia WebSocket connection was lost.', 'cartesia', safeCause));
     }
     conn.contexts.clear();
     if (this.connections.get(conn.key) === conn) this.connections.delete(conn.key);

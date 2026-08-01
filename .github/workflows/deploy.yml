@@ -53,7 +53,12 @@ jobs:
           pm2 save
           echo "=== health check ==="
           sleep 3
-          curl -fsS http://localhost:3001/health
-          echo ""
+          HEALTH=$(curl -fsS http://localhost:3001/health)
+          echo "$HEALTH"
+          # An app release can widen the prompt contract safely, but narrowing it orphans the
+          # artifact in PROMPTS_DIR: the loader refuses it and silently serves the compiled-in
+          # baseline instead. That is invisible in a plain health check, so assert it here — the
+          # release that broke the prompts is the one that should go red.
+          echo "$HEALTH" | python3 -c 'import json,sys; h=json.load(sys.stdin); lp=h.get("lastPromptLoad",{}); ok=lp.get("ok"); print("prompts:", h.get("promptsVersion"), "(%s)" % h.get("promptsSource"), "ok" if ok else "REJECTED %s" % lp.get("errors")); sys.exit(0 if ok else 1)'
           echo "=== deploy ok ==="
           REMOTE

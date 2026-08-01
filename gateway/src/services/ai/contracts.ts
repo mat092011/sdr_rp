@@ -147,6 +147,10 @@ export interface AiProviderAdapter {
   streamSpeech?(credentials: AiProviderCredentials, text: string, options: AiSpeechOptions): AsyncGenerator<AiSpeechStreamEvent>;
   createRealtimeSession?(credentials: AiProviderCredentials, options: AiRealtimeOptions): Promise<AiRealtimeResult>;
   invalidate?(credentials: AiProviderCredentials): void;
+  // E8: proves a candidate credential works *before* it is stored. Resolves when the provider accepts
+  // the key; rejects with AI_PROVIDER_AUTH_FAILED when it definitively rejects it. Any other failure
+  // means "could not verify" and must not block a save — see the admin Keys route.
+  verifyCredentials?(credentials: AiProviderCredentials): Promise<void>;
 }
 
 export class AiProviderError extends Error {

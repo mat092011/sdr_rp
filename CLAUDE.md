@@ -242,36 +242,53 @@ restart, ~15 s. Every tenant gets identical text.
 - **Loading them**: `services/global-prompts.ts`. `src/prompts/baseline.json` compiled into the build
   is the floor; `PROMPTS_DIR` overlays it when set. Reload is **SIGHUP**
   (`pm2 sendSignal SIGHUP gateway`) — a signal, not a route, so nothing is exposed through Caddy.
-  `baseline.json` is **generated** — it is a copy of the prompts repo's `generated/prompts.json`,
-  refreshed by the `sync-prompts` workflow on every prompt release. Never hand-edit it. There is no
-  npm dependency on the prompts repo: it is private, and the server's GitHub key is scoped to
-  `sdr_rp` alone, so a git dependency could not install there.
+  `baseline.json` is **generated** — a copy of a prompts-repo release, refreshed **deliberately** by
+  `bun gateway/scripts/refresh-baseline.ts <tag>`. Never hand-edit it. It is a floor for a fresh
+  server or a rejected artifact, not the delivery path, so it does not need to be current; the
+  workflow that used to open a PR per release produced nine unmerged PRs and a stale baseline
+  anyway. There is no npm dependency on the prompts repo: it is private, and the server's GitHub
+  key is scoped to `sdr_rp` alone, so a git dependency could not install there.
 - **The contract** (`lib/prompt-contract.ts`) is what keeps prompts and code honest. Per key it
   declares `vars` (everything the call site supplies — an allowed superset) and `requiredVars`
   (what a prompt must still reference). The split is deliberate: prompts and code ship
   independently, so an exact match would deadlock every change in one repo or the other.
 - **Four enforcement points, all from that one table**: `interpolate(template, vars, promptKey)`
-  throws outside production if a call site drifts from the contract; `scripts/export-prompt-contract.ts`
-  serialises it for the prompts repo's CI gate; the deploy script pre-flights `promptContractHash`
-  (below); and `loadPrompts()` re-validates every artifact against the *compiled* contract before
-  swapping it in — **a rejected artifact leaves the previous prompts serving**, which is what makes
-  independent deploys safe. Covered by `test/global-prompts.test.ts`.
+  throws outside production if a call site drifts from the contract; `GET /prompt-contract`
+  (`routes/prompt-contract.ts`, public like `/health`) serves it to the prompts repo's gate; the
+  deploy script pre-flights `promptContractHash` (below); and `loadPrompts()` re-validates every
+  artifact against the *compiled* contract before swapping it in — **a rejected artifact leaves the
+  previous prompts serving**, which is what makes independent deploys safe. Covered by
+  `test/global-prompts.test.ts`.
+- **The contract is served, not mirrored.** It used to cross the repo boundary as a committed
+  `contract.json` synced by a workflow that opened PRs; that is exactly how the repos drifted —
+  prompt releases `v2026.07.31-7`…`v2026.08.01-1` passed a gate built on a contract no deployed
+  gateway ran, and staging silently fell back to its baseline. The gate now fetches from the
+  environment it is about to deploy to, so there is no copy to go stale.
 - **`promptContractHash()`** fingerprints the compiled contract (sha256, keys sorted, so it tracks
-  content not declaration order). It is exposed on `/health` and written into `contract.json`, from
-  where the prompts repo carries it into the artifact. The deploy compares the two **before** the
-  symlink swap and refuses on mismatch, so an artifact validated against a contract this environment
-  doesn't run fails up front instead of being rejected after the swap. It only blocks when *both*
-  sides report a hash — otherwise whichever repo ships a contract change second could not deploy.
+  content not declaration order). It is exposed on `/health` and `/prompt-contract`; the prompt
+  deploy stamps the hash it validated against into the artifact. The deploy script compares the two
+  **before** the symlink swap and refuses on mismatch — which now also catches an app release that
+  landed *between* the gate and the swap. It only blocks when *both* sides report a hash.
+- **Both app deploys assert `lastPromptLoad.ok`** after restart. Widening `vars` is always safe;
+  narrowing them orphans the deployed artifact, and the fallback to the bundled baseline is
+  otherwise invisible. The release that breaks the prompts is the one that goes red.
 - **`chat_matrix_*` / `chat_personality_*` must contain no placeholders.** They are substituted as
   *values* into `chat_system`, and `String.replace` does not rescan inserted text, so a `{{x}}` in
   one of them reaches the model literally. The contract marks them `rule: 'noPlaceholders'`.
 - Coach pillar lists stay newline-separated `key|label|description`, parsed by `parsePillarLines()`.
-- `sequences_system` / `sequences_user_template` are **dead** — `routes/ai/sequences.ts` builds its
-  prompt in code and never reads them. Kept only to preserve current behaviour.
+- `sequences_system` / `sequences_user_template` are still **unread here** — `routes/ai/sequences.ts`
+  builds its prompt in code. Their `vars` are declared ahead of that route change, which is the
+  vars-before-prompt half of the split in action.
 
-Changing what a prompt may use: edit `lib/prompt-contract.ts`, run
-`bun gateway/scripts/export-prompt-contract.ts` (rewrites `contract/contract.json` in the prompts
-repo), then open the prompt PR. Add to `vars` first, use it in a prompt second.
+Changing what a prompt may use: edit `lib/prompt-contract.ts` and ship it. **Add to `vars` first,
+use it in a prompt second** — the prompts repo's gate reads the contract live, so it sees the new
+var as soon as the environment runs it. Nothing to export, nothing to sync. To gate prompts against
+a contract that only exists on your working tree, export it locally and point the gate at the file:
+
+```bash
+bun gateway/scripts/export-prompt-contract.ts /tmp/contract.json
+cd ../sdr_rp_prompts && CONTRACT_FILE=/tmp/contract.json bun run check
+```
 
 ### Error Handling
 All errors follow:
@@ -420,8 +437,12 @@ views are read-only). See that repo's `CLAUDE.md` for the 7 gate rules and the r
 PROMPTS_DIR=../sdr_rp_prompts/generated bun run dev:gateway
 # after each edit: (cd ../sdr_rp_prompts && bun run build) && kill -HUP <gateway pid>
 
-# Regenerate the contract after editing lib/prompt-contract.ts
-cd gateway && bun scripts/export-prompt-contract.ts
+# Gate prompts against an unreleased contract from your working tree (offline)
+bun gateway/scripts/export-prompt-contract.ts /tmp/contract.json
+cd ../sdr_rp_prompts && CONTRACT_FILE=/tmp/contract.json bun run check
+
+# Refresh the compiled-in fallback after a prompt release (deliberate, not automatic)
+bun gateway/scripts/refresh-baseline.ts v2026.08.01-1
 
 # One-time export of prompts out of a database (already done for prod)
 cd gateway && bun --env-file=.env scripts/export-prompts.ts
@@ -462,8 +483,10 @@ This file is the root ruleset and **wins over every other doc** despite the Clau
 it is vendor-neutral, and `AGENTS.md` exists only to route other agents (Codex, Cursor) here.
 
 - **`docs/strategy/AGENTS.md`** — mandatory workflow for anything in the Service Quality Strategy
-  (phase files, testing, reports, definition of done). Read it before touching Train latency, TTS,
-  resilience, or Realtime work.
+  (guardrails, testing, reports, definition of done). Read it before touching Train latency, TTS,
+  resilience, or Realtime work. The folder is six files: `README.md` (state + delivery log),
+  `roadmap.md` (decisions + open work), `measurements.md` (every recorded number),
+  `operations.md` (live procedures), `testing-and-acceptance.md` (test register), `test-reports/`.
 - **`.agents/skills/<name>/SKILL.md`** — reusable procedures (`train-eval`, `deploy-staging`,
   `agent-browser`). `.claude/skills/` symlinks to them, so a fix belongs in `.agents/`, not the symlink.
 - **`CLAUDE.local.md`** — machine-local, git-excluded; never assume other collaborators have it.

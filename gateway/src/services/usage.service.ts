@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import { getDb, json } from '../lib/db.js';
 import type { EventType, FeatureType, UsageEventMetadata } from '../types/index.js';
 
@@ -60,6 +61,58 @@ export async function countEventsToday(
     .executeTakeFirstOrThrow();
 
   return Number(result.count);
+}
+
+// How far back to look for an unbroken run of TTS fallbacks. Long enough to be confident the primary
+// engine is down rather than flaky, short enough that one query stays trivial.
+const FALLBACK_SCAN_LIMIT = 20;
+
+/**
+ * E8: length of the current unbroken run of TTS turns served by the *fallback* engine.
+ *
+ * A trailing space in a stored key took the primary engine down for a day and nobody noticed, because
+ * the fallback turned a total outage into "the old voice, and slow". This is the signal that makes that
+ * class of fault visible; it was already being written and nothing read it.
+ *
+ * Counts `fellBack` only. `noHdVoice` (female ru/uk, which Cartesia does not ship) is deliberately a
+ * separate flag — counting it would make a permanent capability gap look like a live outage.
+ */
+export async function countConsecutiveTtsFallbacks(tenantId: string): Promise<number> {
+  const rows = await getDb()
+    .selectFrom('usage_events')
+    .select('metadata')
+    .where('tenant_id', '=', tenantId)
+    .where('event_type', '=', 'tts_generated')
+    .orderBy('created_at', 'desc')
+    .limit(FALLBACK_SCAN_LIMIT)
+    .execute();
+
+  let run = 0;
+  for (const row of rows) {
+    if (row.metadata?.fellBack !== true) break;
+    run += 1;
+  }
+  return run;
+}
+
+/**
+ * E8: tenant ids whose TTS fell back to the Standard engine within the last hour.
+ *
+ * Deliberately coarser than countConsecutiveTtsFallbacks(): this one covers every tenant in a single
+ * query so the admin list can flag them without an N+1, so it answers "worth a look?" rather than
+ * "how bad?". The Keys modal shows the exact run.
+ */
+export async function tenantsWithRecentTtsFallback(): Promise<Set<string>> {
+  const rows = await getDb()
+    .selectFrom('usage_events')
+    .select('tenant_id')
+    .distinct()
+    .where('event_type', '=', 'tts_generated')
+    .where('created_at', '>=', new Date(Date.now() - 60 * 60_000))
+    .where(sql<boolean>`metadata->>'fellBack' = 'true'`)
+    .execute();
+
+  return new Set(rows.map((row) => row.tenant_id));
 }
 
 /** Sum of tokens_in + tokens_out a tenant has spent since the start of the UTC day. */

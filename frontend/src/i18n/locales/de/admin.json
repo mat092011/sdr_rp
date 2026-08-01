@@ -96,6 +96,16 @@
     },
     "aiPrompts": {
       "empty": "Keine Prompts für diese Kategorie definiert."
+    },
+    "keys": {
+      "fallbackAlert": {
+        "title": "HD-Sprach-Engine fällt aus",
+        "body": "Die letzten {{count}} gesprochenen Antworten kamen von der Ersatz-Engine, nicht von der primären. Anrufe erzeugen weiterhin Audio, für Reps ist das also nicht hörbar — prüfen Sie den Schlüssel unten. Ein mit überflüssigen Leerzeichen gespeicherter Schlüssel ist die übliche Ursache."
+      },
+      "fallbackBadge": {
+        "label": "Schlüssel",
+        "hint": "Die HD-Sprach-Engine ist in der letzten Stunde auf Standard zurückgefallen — öffnen Sie Schlüssel, um die Zugangsdaten zu prüfen."
+      }
     }
   },
   "generateQuality": {

@@ -156,15 +156,18 @@ export const PROMPT_CONTRACT = {
   // routes/ai/research.ts:324
   research_user_template: { kind: 'ai', vars: ['context', 'today'], requiredVars: ['context'] },
 
-  // routes/ai/sequences.ts. No longer dead: the route stopped building its prompts in TypeScript
-  // and reads these two at request time, so their text finally governs runtime. `context` carries
-  // the whole resolved evidence block (prospect, signal, capability, proof) and `sequenceLength`
-  // the number of touches the evidence can carry — a prompt that hard-codes five fights the
-  // route's own expected-count check once `variableSequences` is on.
+  // routes/ai/sequences.ts. No longer dead on this branch: the route stopped building its prompts
+  // in TypeScript and reads these two at request time, so their text governs runtime. `context`
+  // carries the whole resolved evidence block (prospect, signal, capability, proof, buyer segment)
+  // and `sequenceLength` the number of touches the evidence can carry — a prompt hard-coding five
+  // fights the route's own expected-count check once `variableSequences` is on.
   //
-  // `context` is not in requiredVars yet: the app ships the var first and the prompt PR follows
-  // (see the header). Promote it once the released artifact references {{context}} — a sequence
-  // prompt without it silently gets no evidence at all, which is exactly what requiredVars is for.
+  // These were declared on main ahead of that route change for a reason worth keeping: the prompts
+  // repo already referenced the placeholders, so every artifact from v2026.07.31-7 onward was
+  // refused by the deploy pre-flight against a contract that omitted them.
+  //
+  // requiredVars stays empty until a released artifact references {{context}}. Promoting it earlier
+  // would fail the bundled baseline, which is still the pre-change text.
   sequences_system: { kind: 'ai', vars: ['tenantContext'], requiredVars: [] },
   sequences_user_template: { kind: 'ai', vars: ['context', 'sequenceLength'], requiredVars: [] },
 

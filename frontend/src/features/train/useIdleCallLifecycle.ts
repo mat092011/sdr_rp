@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 // Phase E — designed silence.
 //
@@ -10,6 +10,15 @@ import { useCallback, useEffect, useRef } from 'react';
 // The clock measures **rep** silence: only the rep speaking resets it. A prospect turn deliberately does
 // not, or a talkative prospect could keep a dead call alive indefinitely. The nudge does not reset it
 // either, so the hangup deadline is measured from the same moment throughout.
+//
+// Two live signals feed in, and they are deliberately *not* the same thing (E7):
+//
+//   repSpeaking      — the mic is open. That is rep activity: it resets the clock every tick, so a rep
+//                      who talks for one continuous minute is never interrupted. The original bug was
+//                      sampling this on its edge, which recorded activity once, when recording started.
+//   prospectSpeaking — the prospect's audio is playing. That only *suppresses* a nudge; it must never
+//                      reset the clock. Treating it as activity would loop forever: the nudge plays its
+//                      own audio, which would re-arm the nudge, and the hangup would never fire.
 
 export interface IdleLifecycleConfig {
   nudgeMs: number;
@@ -24,24 +33,28 @@ export function useIdleCallLifecycle(args: {
   // null until the call has a reservation, or when the lane opts out (Realtime handles its own silence).
   config: IdleLifecycleConfig | null;
   active: boolean;
+  // Both are required rather than optional: a call site that forgets one would silently reintroduce
+  // the edge-sampling bug this replaced.
+  repSpeaking: boolean;
+  prospectSpeaking: boolean;
   onNudge: (text: string) => void;
   onHangup: (text: string) => void;
-}): { noteRepActivity: () => void } {
-  const { config, active, onNudge, onHangup } = args;
+}): void {
+  const { config, active, repSpeaking, prospectSpeaking, onNudge, onHangup } = args;
 
   const lastRepActivityRef = useRef(Date.now());
   const nudgedRef = useRef(false);
   const hungUpRef = useRef(false);
-  // Callbacks are read through refs so a re-render never restarts the clock mid-silence.
+  // Callbacks and live signals are read through refs so a re-render never restarts the clock
+  // mid-silence — the effect below re-seeds it whenever its deps change.
   const onNudgeRef = useRef(onNudge);
   const onHangupRef = useRef(onHangup);
+  const repSpeakingRef = useRef(repSpeaking);
+  const prospectSpeakingRef = useRef(prospectSpeaking);
   onNudgeRef.current = onNudge;
   onHangupRef.current = onHangup;
-
-  const noteRepActivity = useCallback(() => {
-    lastRepActivityRef.current = Date.now();
-    nudgedRef.current = false;
-  }, []);
+  repSpeakingRef.current = repSpeaking;
+  prospectSpeakingRef.current = prospectSpeaking;
 
   useEffect(() => {
     if (!config || !active) return;
@@ -53,6 +66,15 @@ export function useIdleCallLifecycle(args: {
 
     const timer = setInterval(() => {
       if (hungUpRef.current) return;
+      // An open mic is rep activity, sampled every tick rather than on its edge.
+      if (repSpeakingRef.current) {
+        lastRepActivityRef.current = Date.now();
+        nudgedRef.current = false;
+        return;
+      }
+      // Prospect audio only defers: the deadline keeps running underneath, so a pending nudge or
+      // hangup fires on the first tick after playback ends.
+      if (prospectSpeakingRef.current) return;
       const silentMs = Date.now() - lastRepActivityRef.current;
 
       if (config.hangupMs > 0 && silentMs >= config.hangupMs) {
@@ -68,6 +90,4 @@ export function useIdleCallLifecycle(args: {
 
     return () => clearInterval(timer);
   }, [config, active]);
-
-  return { noteRepActivity };
 }

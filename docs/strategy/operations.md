@@ -1,0 +1,223 @@
+# Operations — live procedures for the voice stack
+
+> Part of the [Service Quality Strategy](README.md). Everything here touches a **running
+> environment**. Architecture and env-var semantics are owned by the root `CLAUDE.md` and
+> `gateway/src/config.ts`; this file holds only the procedures.
+
+---
+
+## 1. Environments and access
+
+| | Production | Staging |
+|---|---|---|
+| App | https://neurobound.tech | https://staging.neurobound.tech (HTTP basic auth) |
+| API | https://api.neurobound.tech | port 3002 on the same host |
+| Gateway process | `pm2` `gateway` | `pm2` `gateway-staging` |
+| Deploy | automatic on merge to `main` (`deploy.yml`) | manual `workflow_dispatch` on `deploy-staging.yml` (inputs: `branch`, `reset`) |
+| TTS engine | `AI_TTS_PROVIDER=cartesia` | `AI_TTS_PROVIDER=cartesia` |
+
+**Deploys apply migrations.** `bun scripts/migrate.ts` runs on the server *before* the build, so a
+failing migration aborts the deploy with the previous release still serving. Never edit an applied
+migration — the runner checksums them and refuses.
+
+**Direct SQL.** There is no hosted SQL editor; both databases are localhost-only on the app server.
+
+```bash
+ssh deploy@135.181.207.204
+set -a; source ~/.pg-prod.env; set +a; psql "$PROD_DATABASE_URL"
+# staging:  source ~/.seed-staging.env  →  psql "$STAGING_DATABASE_URL"
+```
+
+### Staging is single-tenant for branches
+
+One branch at a time. **Switching between branches with divergent migrations needs `-f reset=true`**,
+which drops the staging schema and reseeds from prod, wiping whatever the previous branch's data was.
+`migrate.ts` refuses otherwise: it finds applied migrations whose files are absent from the new
+checkout. **Coordinate before taking staging.**
+
+### Verify what an environment is actually running
+
+```bash
+curl -fsS https://api.neurobound.tech/health
+```
+
+Read `promptsVersion`, `promptsSource` and `lastPromptLoad`. **`promptsSource: "bundled"` means the
+environment is not running the prompts you think it is** — the deployed artifact was rejected and the
+gateway fell back to the `baseline.json` compiled into the build; `lastPromptLoad.errors` says why.
+See the [`R8` risk](roadmap.md#r8-in-detail), which is the reason this is currently the case on staging.
+
+Reload prompts after an artifact lands: `pm2 sendSignal SIGHUP gateway` — a signal, not a route.
+
+---
+
+## 2. TTS engine configuration
+
+The engine is **config, not code**: it turns on when the gateway `.env` sets `AI_TTS_PROVIDER=cartesia`
+plus a key and voice UUIDs.
+
+```
+AI_TTS_PROVIDER=cartesia
+AI_CARTESIA_API_KEY=<key>
+AI_CARTESIA_VOICE_ID=<default UUID>
+AI_CARTESIA_VOICE_ID_FEMALE=<female UUID>
+AI_CARTESIA_VOICE_ID_MALE=<male UUID>
+# optional per-language overrides: _FEMALE_EN/_DE/_RU/_UK, _MALE_EN/_DE/_RU/_UK
+AI_CARTESIA_UNSUPPORTED_PERSONAS=female:ru,female:uk
+# fallback: AI_TTS_FALLBACK_PROVIDER=openai — an OpenAI key must be resolvable
+```
+
+Reload with `pm2 reload gateway --update-env` (or `gateway-staging`).
+
+**Voice resolution order:** `AI_CARTESIA_VOICE_ID_<GENDER>_<LANG>` → `AI_CARTESIA_VOICE_ID_<GENDER>` →
+`AI_CARTESIA_VOICE_ID`. Consulted **only** for personas *not* listed in
+`AI_CARTESIA_UNSUPPORTED_PERSONAS`.
+
+> ⚠️ **`AI_CARTESIA_UNSUPPORTED_PERSONAS` is required, not optional.** Cartesia ships no female Russian
+> or Ukrainian voice. Without the declaration, the global `AI_CARTESIA_VOICE_ID` silently substitutes a
+> wrong-language, wrong-gender HD voice for those personas. Declared, they route to the Standard engine
+> *before* the HD attempt and are tagged `noHdVoice` rather than `fellBack`, so a permanent capability
+> gap never looks like an outage. Drop a pair from the list once its voice exists (see
+> [`A6`](roadmap.md#a6--nohdvoice-personas-pay-6951008-ms)).
+
+> ⚠️ **Never paste a credential with surrounding whitespace.** A trailing space makes the HTTP header
+> value illegal and used to take the engine down silently for 51 minutes
+> ([the `E8` outage](measurements.md#91-the-e8-outage-bounded-exactly-m6-2026-08-01)). The admin Keys
+> path now trims and verifies keys before storing them, and provider error bodies are redacted before
+> logging — but paste carefully anyway.
+
+**Per-tenant keys** are set by a super-admin in the admin **AI Configuration** modal ("Cartesia (HD
+audio)" row). Tenants without their own key use the platform key via the `usePlatformAiKey` toggle.
+
+### Health check after any engine change
+
+`usage_events` rows of type `tts_generated` carry the engine actually used plus `fellBack` /
+`noHdVoice` flags. A tenant showing sustained `fellBack` raises an amber badge on the tenants row and a
+warning in the Keys modal at ≥ 5 consecutive fallbacks — that is a real signal, not noise.
+
+---
+
+## 3. Regenerating the opener and filler asset packs
+
+Both packs are static audio the gateway serves (`GET /ai/opener`, `GET /ai/filler`), generated once per
+engine and committed. **Regenerate whenever a voice UUID changes**, or the fillers and the live reply
+will not match in timbre.
+
+```bash
+# ENGINE labels the output folder and MUST match the target gateway's AI_TTS_PROVIDER.
+# FORCE=1 overwrites existing clips.
+ENGINE=cartesia FORCE=1 node .agents/skills/train-eval/scripts/generate-assets.mjs
+# The OpenAI pack needs an AI_TTS_PROVIDER=openai gateway (flip staging temporarily, or target prod).
+ENGINE=openai node .agents/skills/train-eval/scripts/generate-assets.mjs
+```
+
+Writes `gateway/assets/{openers,fillers}/<engine>/<lang>/<gender>/…`. The script logs in as the test
+user with cookie auth and POSTs `/ai/tts`, so it routes through whatever engine the target gateway runs.
+
+- Run **once per engine** so both `cartesia/` and `openai/` folders exist, then **commit the mp3s**.
+- Unsupported personas render on the Standard engine but land in the `cartesia/` folder anyway — correct
+  for the engine-folder scheme, since the route picks the folder by *active* engine, not by who
+  synthesized the clip.
+- Opener lines live in `frontend/src/features/train/openers.ts` (source of truth) and are duplicated in
+  the generator — **keep them identical** or the spoken opener will not match the on-screen bubble.
+- Spot-check for clipped clips (any `.mp3` under ~6 KB / ~0.4 s). Re-generation is cache-identical, so
+  fix by using a fuller phrase, not by re-running.
+- After committing: redeploy, then listen to one call per (language × gender) cell for a natural first
+  line, warmth-reactive fillers (cold vs warm should audibly differ), and **no timbre jump** between
+  filler and reply.
+
+---
+
+## 4. HD audio channel caps
+
+Since Phase E the engine is chosen once at call start and pinned; calls past the cap run on the Standard
+engine instead of failing. **Sizing is about peak simultaneous calls, not monthly minutes.**
+
+- Platform default: `AI_HD_AUDIO_DEFAULT_CONCURRENCY` in the gateway env.
+- Per tenant: super-admin → Tenants → **Edit** → **HD audio channels**. Empty = platform default. Set it
+  *below* the account's real limit when several tenants share one Cartesia account.
+- Related, all defaulted: `AI_HD_CHANNEL_TTL_MS` (90 000), `AI_IDLE_NUDGE_MS` (45 000),
+  `AI_IDLE_HANGUP_MS` (90 000). The hangup deadline equals the channel TTL by design — the client
+  releases the channel just as the server would have reclaimed it. `0` disables the nudge or the hangup.
+
+> ⚠️ **The cap in production is currently wrong.** It resolves to 15 — the Cartesia *Scale* tier figure —
+> while the key in use is free-tier. Admission control therefore hands HD to calls the provider will
+> refuse. See [`E11`](roadmap.md#e11--the-hd-concurrency-cap-is-15-regardless-of-tier); the fix is this
+> one variable, once the account tier is confirmed.
+
+**Sanity check after a smoke call:** `usage_events` rows of type `call_started` carry
+`metadata.audioTier` (`hd`/`standard`) and `metadata.hdChannelsInUse`. A tenant whose calls drift to
+`standard` needs a bigger cap or a bigger account — not a bug report.
+
+**To exercise overflow deliberately:** set a tenant's cap to `2` and run three simultaneous calls. The
+third must speak in the Standard voice while the first two stay HD and **neither switches mid-call**.
+Setting the cap to `0` pins every call to Standard, which is the deterministic way to test the branch.
+
+---
+
+## 5. Per-language latency pull
+
+`language` has been tagged on both `transcription` and `call_turn` usage rows since 2026-07-29. **This
+query has never been run on production** — see the backlog entry in
+[roadmap.md](roadmap.md#longer-horizon-backlog).
+
+**Step 1 — generate data.** In Train, run ~3 rep turns in each of `en`, `de`, `ru`, `uk` (any
+persona/gender; a normal-length sentence per turn).
+
+**Step 2 — query** (prod psql over SSH, §1):
+
+```sql
+select
+  metadata->>'language'                                                              as lang,
+  event_type,
+  count(*)                                                                           as n,
+  round(avg((metadata->>'sttMs')::numeric))                                          as avg_stt_ms,
+  round(percentile_cont(0.5) within group (order by (metadata->>'sttMs')::numeric))  as p50_stt_ms,
+  round(avg((metadata->>'llmTtfbMs')::numeric))                                      as avg_ttfb_ms,
+  round(avg((metadata->>'llmTotalMs')::numeric))                                     as avg_llm_ms
+from usage_events
+where feature = 'train'
+  and event_type in ('transcription','call_turn')
+  and created_at > now() - interval '1 hour'   -- widen if the test run was earlier
+group by 1, 2
+order by 2, 1;
+```
+
+**Step 3 — read it.** Compare `en` against `de`/`ru`/`uk`. The 2026-07-29 staging impression was that
+the gap sits in **STT**, with the LLM a smaller secondary term; the
+[STT cost model](measurements.md#31-cost-model--measured-2026-08-01-m1) now supplies the mechanism. If
+confirmed, the fix is [`C6`](roadmap.md#c6--stt-costs-08-s-flat-plus-27-ms-per-second-of-audio) — cap
+chat `maxTokens` only if `avg_llm_ms` turns out to be the driver.
+
+---
+
+## 6. Live acceptance still owed
+
+Code that is merged and running but whose live verification was deferred. Each needs a real
+environment, and several need a human with ears.
+
+| What | Steps | Test ID |
+|---|---|---|
+| **Phase C streaming TTS** (currently dark by decision — see [`F2·hold`](roadmap.md#decisions-already-made)) | Set `settings.features.streamingTts: true` on a test tenant. TTFB probe en/de/ru/uk; check `transport: 'ws'` in usage. Cross-browser: Chrome + Safari incl. iOS — PCM playback, no gaps/clicks at chunk boundaries, opener → filler → reply handover, `isPlaying`-gated barge-in arming. Barge-in mid-reply → audio stops instantly, gateway logs the Cartesia `cancel` frame, usage carries `clientAborted`. Fault injection: bad key → Standard fallback (`fellBack`, `audio/mpeg`); kill the WS mid-utterance → the next sentence reconnects | `P3-F2` |
+| **HD channel overflow** | Cap `= 2`, drive 3 concurrent calls: call 3 Standard, calls 1–2 stay HD, none switches mid-call. Check `audioTier` + `hdChannelsInUse` in `call_started` usage | `P3-E1` |
+| **Engine pin is server-authoritative** | `/ai/tts` with a forged `engine: 'cartesia'` on a Standard-pinned session → usage must still show the pinned provider | `P3-E2` |
+| **Channel leak / TTL reclaim** | Kill a tab mid-call → the channel is counted free within ~90 s **and the draft is still resumable** (status is deliberately never rewritten) | `P3-E3` |
+| **Idle lifecycle by ear, en/de/ru/uk** | Stop speaking → check-in at ~45 s in the prospect's voice on the pinned engine → sign-off + `completed` + channel released at ~90 s. Confirm the ru/uk lines sound right for **both** prospect genders | `P3-E4` |
+| **Standard-pinned asset packs** | A Standard-pinned call must play Standard-voiced opener *and* fillers — no timbre jump into the live reply | `P3-E1` |
+| **TTS naturalness audition** | Blind, ≥ 2 raters, per language × difficulty, target ≥ 4/5 with no language regression. **Never run** — the engine shipped on latency evidence alone | `P15-TTS` |
+| **Cross-browser audio smoke** | Safari and speakers-not-headphones for echo/barge-in; only Chrome headless has been exercised | `P1-A0c`, `P2-C1b` |
+
+> **Known limitation, accepted:** in `walkie` mode `isRecording` stays true until a second tap, so an
+> abandoned walkie tab never nudges or hangs up and holds its HD channel. The default mode is `auto`;
+> this is pinned by a test rather than fixed.
+
+---
+
+## 7. Deploy-side notes
+
+- If the Caddy config ever gains a custom `encode` matcher, it **must exclude `audio/*`** (the defaults
+  are safe).
+- `/fillers/*` and other static asset paths must be served by a scoped `file_server` block, not the SPA
+  `try_files` fallback — otherwise an unknown asset path returns `index.html` with a 200 instead of a
+  404, which is how a missing filler once looked like a working one.
+- `AUTH_COOKIE_PREFIX` **must differ per environment** (`nb` / `nb-staging`); both are scoped to
+  `.neurobound.tech`, so a shared prefix means a staging login overwrites the prod session.

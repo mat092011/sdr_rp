@@ -76,7 +76,7 @@ length/format violations (>3 sentences): {{n}}
 
 ## Comparison
 
-Reference baseline — 2026-06-01 live stress test (`live_behavior_stress_test_report.md`, 90 conversations, 4 seller turns):
+Reference baseline — 2026-06-01 live stress test (`2026-06-01-phase1.5-behavior-stress-test-report.md`, 90 conversations, 4 seller turns):
 cooperative breaks 8/90 · fake-call breaks 4/90 · warmth-flat 74/90 (warm 29/30, realistic 28/30, brutal 17/30) · closing_warm next-step accepted 6/6.
 
 | Signal | Baseline (06-01) | Previous run ({{DATE}}) | This run | Regression? |
