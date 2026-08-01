@@ -1,52 +1,37 @@
 /**
- * Serialise the gateway's prompt contract for the sdr_rp_prompts repo's CI gate.
- *
- * The prompts live in a different repo and cannot import TypeScript from here, so the contract
- * crosses the boundary as JSON. Run this whenever prompt-contract.ts changes; the committed
- * contract.json is what the gate validates against.
+ * Write the gateway's prompt contract to a file, for running the prompts repo's gate offline.
  *
  *   bun scripts/export-prompt-contract.ts [outFile]
  *
- * Default output: ../sdr_rp_prompts/contract/contract.json (sibling checkout).
+ * This is a **local convenience only**. Nothing commits its output and no workflow runs it: CI
+ * and the deploy pipeline read the contract live from `GET /prompt-contract` on the environment
+ * being deployed to, which is what removed the cross-repo drift this file used to cause.
+ *
+ * Use it when you want to gate prompts against a contract that only exists on your working tree
+ * and you would rather not run a gateway:
+ *
+ *   cd sdr_rp         && bun gateway/scripts/export-prompt-contract.ts /tmp/contract.json
+ *   cd sdr_rp_prompts && CONTRACT_FILE=/tmp/contract.json bun run check
+ *
+ * Default output is the sibling checkout's gitignored contract/contract.json.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { PROMPT_CONTRACT, promptContractHash } from '../src/lib/prompt-contract.js';
-import {
-  INVALID_PROMPT_CHARS,
-  MAX_AI_PROMPT,
-  MAX_TRAIN_PROMPT,
-} from '../src/lib/prompt-validation.js';
-// Imported from the leaf key module, not the services: those pull in global-prompts -> logger ->
-// config, whose env validation exits the process. This script must run in CI with no .env at all.
-import { AI_PROMPT_CATEGORIES, AI_PROMPT_KEYS, PROMPT_KEYS } from '../src/lib/prompt-keys.js';
+// The payload is built by the route module so the served contract and the exported one cannot
+// diverge. It imports only leaf lib modules — no config.ts, whose env validation would exit.
+import { buildContractPayload } from '../src/routes/prompt-contract.js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
 const DEFAULT_OUT = resolve(REPO_ROOT, '..', 'sdr_rp_prompts', 'contract', 'contract.json');
 
 const outFile = process.argv[2] ? resolve(process.argv[2]) : DEFAULT_OUT;
-
-// Bumped by hand when the *shape* of this file changes, so the prompts repo can fail loudly on a
-// format it does not understand rather than silently validating nothing.
-const CONTRACT_VERSION = 1;
-
-const payload = {
-  contractVersion: CONTRACT_VERSION,
-  // Travels into the artifact via build.ts and is checked against the live gateway at deploy time.
-  contractHash: promptContractHash(),
-  generatedAt: new Date().toISOString(),
-  promptKeys: PROMPT_KEYS,
-  aiPromptKeys: AI_PROMPT_KEYS,
-  aiPromptCategories: AI_PROMPT_CATEGORIES,
-  limits: { MAX_TRAIN_PROMPT, MAX_AI_PROMPT },
-  invalidCharsRegex: INVALID_PROMPT_CHARS.source,
-  contract: PROMPT_CONTRACT,
-};
+const payload = buildContractPayload();
 
 mkdirSync(dirname(outFile), { recursive: true });
 writeFileSync(outFile, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
 
-const keyCount = PROMPT_KEYS.length + AI_PROMPT_KEYS.length;
+const keyCount = payload.promptKeys.length + payload.aiPromptKeys.length;
 console.log(
-  `✓ contract v${CONTRACT_VERSION} (${promptContractHash()}) — ${keyCount} keys (${PROMPT_KEYS.length} train, ${AI_PROMPT_KEYS.length} ai) -> ${outFile}`,
+  `✓ contract v${payload.contractVersion} (${payload.contractHash}) — ${keyCount} keys ` +
+    `(${payload.promptKeys.length} train, ${payload.aiPromptKeys.length} ai) -> ${outFile}`,
 );

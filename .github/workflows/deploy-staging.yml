@@ -76,7 +76,10 @@ jobs:
           pm2 save
           echo "=== health check ==="
           sleep 3
-          curl -fsS http://localhost:3002/health
-          echo ""
+          HEALTH=$(curl -fsS http://localhost:3002/health)
+          echo "$HEALTH"
+          # See deploy.yml: a contract change that narrows `vars` orphans the deployed prompt
+          # artifact, and the fallback to the bundled baseline is otherwise invisible.
+          echo "$HEALTH" | python3 -c 'import json,sys; h=json.load(sys.stdin); lp=h.get("lastPromptLoad",{}); ok=lp.get("ok"); print("prompts:", h.get("promptsVersion"), "(%s)" % h.get("promptsSource"), "ok" if ok else "REJECTED %s" % lp.get("errors")); sys.exit(0 if ok else 1)'
           echo "=== staging deploy ok ==="
           REMOTE

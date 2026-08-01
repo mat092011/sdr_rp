@@ -27,7 +27,12 @@ export interface PromptMeta {
 export interface PromptBundle {
   /** Release tag of the prompts repo this bundle was built from. */
   version: string;
-  contractVersion: number;
+  /**
+   * Contract fingerprint the prompts repo's gate validated this artifact against. Stamped at
+   * deploy time and read by the server's pre-flight before the symlink swap; the loader does not
+   * trust it — it re-validates the content against the contract this binary compiled.
+   */
+  contractHash?: string;
   generatedAt: string;
   train: Record<string, string>;
   ai: Record<string, string>;

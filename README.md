@@ -516,14 +516,22 @@ restart, ~15 s. There are no per-tenant overrides; every tenant gets the same te
 
 ```bash
 # what is live right now
-curl -fsS https://api.neurobound.tech/health   # promptsVersion, promptsSource, lastPromptLoad
+curl -fsS https://api.neurobound.tech/health           # promptsVersion, promptsSource, lastPromptLoad
+curl -fsS https://api.neurobound.tech/prompt-contract  # the contract prompts are gated against
 
-# deploy / roll back (from the prompts repo)
-gh workflow run deploy-prompts.yml --repo mat092011/sdr_rp_prompts -f tag=v2026.07.31-1 -f env=prod
+# release to staging (from the prompts repo): tag it
+git tag v2026.08.02-1 && git push origin v2026.08.02-1
+
+# promote to prod, or roll back to any older tag
+gh workflow run prompts.yml --repo mat092011/sdr_rp_prompts -f tag=v2026.08.01-1 -f env=prod
 
 # history
 ssh deploy@135.181.207.204 'ls -l /srv/prompts/current; tail /srv/prompts/deploy.log'
 ```
+
+Never overlap an app deploy with a prompt deploy: the pre-flight compares the contract the gate
+validated against with the one running at swap time, and an app restart landing in between is
+exactly how staging broke on 2026-08-01 with both runs reporting success.
 
 The gateway validates every artifact against the contract it was compiled with and **refuses one
 that does not fit, continuing to serve the previous prompts**. So a "deploy that did nothing" is
