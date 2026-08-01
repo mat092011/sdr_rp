@@ -126,8 +126,8 @@
       "comparableIndustries": "Vergleichbare Branchen",
       "prohibited": "Niemals umformulieren als",
       "capabilities": "Unterstützt",
-      "bestFit": "Dieser Beleg gilt, wenn\\u2026",
-      "neverUseFor": "Niemals verwenden f\\u00fcr\\u2026 kommagetrennt"
+      "bestFit": "Dieser Beleg gilt, wenn…",
+      "neverUseFor": "Niemals verwenden für… kommagetrennt"
     },
     "comparator": {
       "exact": "Genau",
@@ -195,10 +195,10 @@
   },
   "accountHistory": {
     "title": "Account-Historie",
-    "description": "Was Ihr Team \\u00fcber ein Unternehmen bereits wei\\u00df. Kein CRM \\u2014 die Dinge, die nach einem Gespr\\u00e4ch nur im Kopf existieren. Wird wiederverwendet, wenn das Unternehmen erneut auftaucht.",
-    "add": "Notiz hinzuf\\u00fcgen",
-    "saving": "Speichern\\u2026",
-    "delete": "L\\u00f6schen",
+    "description": "Was Ihr Team über ein Unternehmen bereits weiß. Kein CRM — die Dinge, die nach einem Gespräch nur im Kopf existieren. Wird wiederverwendet, wenn das Unternehmen erneut auftaucht.",
+    "add": "Notiz hinzufügen",
+    "saving": "Speichern…",
+    "delete": "Löschen",
     "empty": "Noch nichts erfasst.",
     "kind": {
       "fact": "Bekannte Tatsache",

@@ -126,8 +126,8 @@
       "comparableIndustries": "Comparable industries",
       "prohibited": "Never restate this as",
       "capabilities": "Supports",
-      "bestFit": "This proof applies when\\u2026",
-      "neverUseFor": "Never use for\\u2026 comma separated"
+      "bestFit": "This proof applies when…",
+      "neverUseFor": "Never use for… comma separated"
     },
     "comparator": {
       "exact": "Exactly",
@@ -195,9 +195,9 @@
   },
   "accountHistory": {
     "title": "Account history",
-    "description": "What your team already knows about a company. Not a CRM — the things that only exist in someone\\u2019s head after a conversation. Reused the next time that company comes up.",
+    "description": "What your team already knows about a company. Not a CRM — the things that only exist in someone’s head after a conversation. Reused the next time that company comes up.",
     "add": "Add note",
-    "saving": "Saving\\u2026",
+    "saving": "Saving…",
     "delete": "Delete",
     "empty": "Nothing recorded yet.",
     "kind": {
