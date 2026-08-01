@@ -28,6 +28,8 @@
 | Eval harness | `train-eval` skill (`.agents/skills/train-eval/`) — adopted as the official harness 2026-07-19 (B5 re-scoped; the in-repo `gateway/scripts/stress-test/` port was dropped) |
 | Prod note | a deploy applies `db/migrations/*` itself (`scripts/migrate.ts`, before the build) — a failing migration aborts the deploy and the previous release keeps serving |
 | Direct SQL | no hosted SQL editor; `ssh deploy@135.181.207.204` then `set -a; source ~/.pg-prod.env; set +a; psql "$PROD_DATABASE_URL"` (staging: `~/.seed-staging.env` / `$STAGING_DATABASE_URL`) |
+| **Staging is single-tenant for branches** | One branch at a time, and **switching between branches with divergent migrations needs `-f reset=true`**, which drops the staging schema and reseeds from prod — wiping whatever the previous branch's data was. `migrate.ts` refuses otherwise: it finds applied migrations whose files are absent from the new checkout. Coordinate before taking it. **State 2026-08-01:** taken by `fix/phase-d-wave1-p0` (Phase D Wave 1) with `reset=true`, evicting `staging/generate-quality-merge` and its 5 extra migrations; that branch needs `reset=true` to come back. |
+| **Staging prompts may not be the released ones** | `PROMPTS_DIR` and the running app deploy independently, so an artifact built against a *newer* prompt contract is rejected by an app running an older one, and a fresh process then falls back to the `baseline.json` compiled into the build. Check `GET /health` → `promptsSource` (`dir` = the artifact, `bundled` = the fallback) and `lastPromptLoad.errors` before trusting any prompt-sensitive result. **State 2026-08-01:** staging is `bundled` — see the risk register in the Phase D findings doc. |
 
 ## Test-type glossary
 

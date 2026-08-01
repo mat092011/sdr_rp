@@ -946,7 +946,36 @@ SKILL.md checklist matches the current UI.
 | R4 | C1c built against today's gap, then B8/C6 close the gap → filler overruns the reply | medium if option 3 is chosen | Re-introduces the exact defect `FILLER_MAX_MS` was added to prevent | Prefer adaptive options 1/2; assert `fillerEndedAt ≤ firstRealAudioAt` on every turn |
 | R5 | §2 measurements go stale (Cartesia region, gateway region, TTS model, prompt release) | certain over time | Decisions in §1 quietly stop being justified | §2 figures are inlined here and each carries n + date; re-measure on any of those four changes |
 | R6 | Run artifacts are lost (`.gitignore:44`) | high | The "before" for every comparison disappears | Already mitigated: every number is inlined in §2. B5c promotes the probes so the measurement is *repeatable*, not just recorded |
-| R7 | A silent fallback hides the next E8-class fault | high — the mechanism is unchanged | Another day of degraded audio nobody reports | E8 fix 4 (consecutive-fallback alert). This is the single highest-leverage item in Wave 1 |
+| R7 | A silent fallback hides the next E8-class fault | high — the mechanism is unchanged | Another day of degraded audio nobody reports | E8 fix 4 (consecutive-fallback alert). This is the single highest-leverage item in Wave 1 — **shipped 2026-08-01** |
+| **R8** | **The prompt contract has diverged between the two repos, so any new prompt release is rejected on `main`** | **certain — already happening** | A prompt release deploys "successfully" and changes nothing; the environment silently serves the `baseline.json` compiled into the build | See below |
+
+### R8 in detail — recorded 2026-08-01
+
+Measured, not inferred:
+
+| Where | `promptContractHash` |
+|---|---|
+| `main` → `gateway/src/lib/prompt-contract.ts` (what prod **and** staging now run) | `38330fbdf4375ebe` |
+| `sdr_rp_prompts` → `contract/contract.json` (what new releases are built against) | `98c857881fd5cb9b` |
+
+The divergence is one unmerged change: on `staging/generate-quality-merge`,
+`sequences_system` and `sequences_user_template` are widened from "no variables" to
+`vars: ['tenantContext']` and `vars: ['context','sequenceLength']`. Release `v2026.08.01-1` uses those
+placeholders, so under `main`'s contract it fails validation and **the whole 42-prompt bundle is
+rejected** — over two prompts that are dead code (`routes/ai/sequences.ts` builds its prompt inline and
+never reads them; confirmed by grep).
+
+Prod is unaffected only because its `PROMPTS_DIR` still points at `v2026.07.31-6`, which predates the
+divergence. **The next prompt release will hit this on prod too.**
+
+The `promptContractHash` pre-flight does not prevent it: it compares the artifact against the app at
+*prompt-deploy* time, which protects against prompts running ahead of code. Here the artifact stayed
+put and the **app moved backwards** underneath it (staging went from that branch to a `main`-based one).
+There is no guard for that direction — an inherent cost of independent deploys.
+
+**Fix:** merge the `prompt-contract.ts` change to `main` before the next prompt release, per the
+contract-first rule in the root `CLAUDE.md`. Until then, treat `promptsSource: "bundled"` on `/health`
+as "this environment is not running the prompts you think it is".
 
 ---
 
