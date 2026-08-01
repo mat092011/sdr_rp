@@ -418,7 +418,13 @@ the nudge while TTS is playing.
 ### C1c — The filler covers roughly a third of the silence it exists to mask
 
 **Evidence.** §2.3 — clips are 0.70–1.10 s (the 1200 ms cap never binds), first real audio lands at
-2.0–2.9 s, leaving **0.93–2.15 s** of true silence after the filler ends, before STT time is even counted.
+2.0–2.9 s measured from the chat request, leaving 0.93–2.15 s of silence after the filler ends.
+
+⟲ **Worse once STT is counted (§4.2).** The filler is seeded in `runStream` **before** transcription
+([useStreamingTurn.ts:97](../../frontend/src/features/train/useStreamingTurn.ts#L97) — verified; the
+comment there says it masks "STT + LLM TTFB + TTS TTFB"), so it is already meant to cover the *whole*
+chain, not just the part after the chat request. Against a real turn of 2.7–4.9 s, a 0.70–1.10 s clip
+leaves **≈ 1.6–4.2 s uncovered** — the filler covers roughly a fifth to a third of what it exists to mask.
 
 **Proposed fix.** ⟲ The original "let the clip run past `FILLER_MAX_MS`" idea is dropped — the cap
 truncates nothing today. Real options, cheapest first:
@@ -532,21 +538,34 @@ those substituted bodies are rescanned.
 
 ---
 
-### C6 — STT latency scales with utterance length and is unmasked
+### C6 — STT costs ~0.8 s flat plus ~27 ms per second of audio, all of it dead time ⟲
 
-**Evidence.** Reported by the operator ("текст обрабатывается гораздо дольше" on long phrases) and consistent
-with the architecture: `/ai/transcribe` uploads the whole recording after it ends. Not independently timed in
-this run — **measure before acting.**
+*Retitled 2026-08-01: the original title said "scales with utterance length", which turns out to be the
+smaller half of the problem.*
+
+**Evidence — measured, §4.1 M1.** Client-observed STT is **810 ms fixed + 26.6 ms per second of audio**
+(n = 5 per length, four lengths, staging).
+
+| Utterance | Client-observed STT |
+|---|---|
+| 5 s | ~940 ms |
+| 15 s | ~1210 ms |
+| 30 s | ~1610 ms |
+| 45 s | ~2010 ms |
+
+The operator's report ("текст обрабатывается гораздо дольше" on long phrases) is confirmed — but nine
+times the audio only doubles the wait. **At the utterance lengths a real call produces, the fixed cost is
+the larger term**, and 628 ms of the 810 ms is provider-side; only 182 ms is the browser→gateway upload.
+A fix aimed purely at "long phrases are slow" would chase the smaller half.
 
 **Proposed fix.** Segment audio on silence boundaries and transcribe incrementally, or move to an STT that
-streams. Either removes a delay that currently sits *before* the filler even starts, and shortens the window
-in which E7 can misfire.
+streams. Still the right fix, now for a sharper reason: it is the only approach that attacks **both** terms
+— overlapping transcription with speech removes the slope, and starting before the utterance ends removes
+most of the intercept. It also shortens the window in which E7 can misfire.
 
-**Validation.** Time `/ai/transcribe` against utterances of 5 / 15 / 30 / 45 s, n ≥ 5 each, and record the
-slope (ms of latency per second of audio, plus the fixed intercept). The fix should flatten the slope
-without raising the intercept. **Record this table regardless of whether the fix is built** — it is a real
-gap in the Phase-0 baseline and it is the missing first term of the §2.2 chain, which today starts at the
-chat request rather than at the moment the rep stops speaking.
+**Validation.** Re-run `stt-sweep.js` (`.agents/skills/train-eval/scripts/`) at the same four lengths,
+n ≥ 5, and compare **both** numbers against 26.6 ms/s and 810 ms. Flattening the slope while leaving the
+intercept intact is a near-miss, not a win.
 
 ---
 
@@ -732,14 +751,14 @@ relative to the work it would authorise or cancel.
 
 | # | Unknown | Why it matters | How to close it | Gates |
 |---|---|---|---|---|
-| M1 | STT latency vs utterance length | The §2.2 chain starts at the chat request; a real turn pays STT first, so the user-perceived total is unknown | 5/15/30/45 s sweep, n ≥ 5 each (C6 validation) | C6, and the true target for C1c |
+| M1 | STT latency vs utterance length | The §2.2 chain starts at the chat request; a real turn pays STT first, so the user-perceived total is unknown | 5/15/30/45 s sweep, n ≥ 5 each (C6 validation) | C6, and the true target for C1c — **answered 2026-08-01, §4.1** |
 | M2 | Does the provider actually report cached tokens for `gpt-5.6-luna`? | B8's entire value rests on it; §2.6 only proves the prompt is *shaped* wrongly | One instrumented call, read usage metadata | B8 (kill switch) |
 | M3 | TTFB from a browser on a real network, not the harness host | §2.1 was measured from one client; consumer last-mile RTT is not in it | Re-run `tts-matrix.js` from 2–3 rep locations | confidence in F5 |
 | M4 | Does Cartesia now ship female ru/uk? | Retires the permanent half of A5 | Catalogue lookup | A6, A5 scope |
 | M5 | Real `abandoned` completion rate in prod | Sizes E7's actual user impact rather than its theoretical one | `usage_events` query over the last 30 days | E7 priority confirmation |
 | M6 | Was the credential ever correct before 17:32 UTC? | Bounds the E8 blast radius for any incident write-up | Row history / audit | E8 narrative only |
 
-M1 and M2 should be done **before** the P2 wave is scoped.
+M2 should be done **before** the P2 wave is scoped. M1 is closed — see §4.1 and §4.2.
 
 ### 4.1 Results — 2026-08-01
 
@@ -782,12 +801,60 @@ that surfaced as an HTTP 500 on the streaming path; now it degrades and, thanks 
 finally visible. The plan already names this as the main scale risk (2 → 15 → custom). Fix is one
 variable: set `AI_HD_AUDIO_DEFAULT_CONCURRENCY` to the tier's actual limit. Not filed as a task yet.
 
-**M1, M2 — not run.** M1 (STT sweep) needs an authenticated browser session and spends real TTS+STT
-budget; `stt-sweep.js` is written and ready. M2 (does the provider report cached tokens?) cannot be
-answered read-only: the gateway does not record `cached_tokens`, and reading it otherwise means
-decrypting a tenant credential to call the provider directly. The clean route is to **track
-`cachedTokensIn` in `usage_events` as the first task of Wave 2** — it is B8's kill switch and it is
-useful permanently, unlike a throwaway probe.
+**M1 — answered. STT is dominated by a fixed cost, not by length.** Run on staging with
+`stt-sweep.js`, n = 5 per length, Cartesia-generated clips replayed into `/ai/transcribe`. Nominal
+lengths were a word-count estimate; the real audio duration below is derived from bytes at the
+configured 128 kbps and cross-checked against the gateway's own `durationSeconds` metadata.
+
+| Real audio | MB | Client p50 | Server p50 (`sttMs`) | Upload leg |
+|---|---|---|---|---|
+| 3.4 s | 0.05 | 994 ms | 763 ms | 231 ms |
+| 12.0 s | 0.19 | 1065 ms | 754 ms | 311 ms |
+| 21.9 s | 0.35 | 1262 ms | 943 ms | 319 ms |
+| 32.9 s | 0.53 | 1785 ms | 1249 ms | 536 ms |
+
+Least-squares fits over the medians:
+
+| Leg | Fixed | Per second of audio |
+|---|---|---|
+| **Client-observed (what the rep waits)** | **810 ms** | **26.6 ms** |
+| Server-side, provider only | 628 ms | 17.1 ms |
+| Upload, browser → gateway | 182 ms | 9.5 ms |
+
+**This reframes C6.** The operator's report is confirmed — a 45 s utterance costs ~2.0 s against
+~0.94 s for a 5 s one — but the growth is modest: nine times the audio roughly doubles the wait. At the
+utterance lengths a real call produces, **the 810 ms fixed cost is the larger term**, and 628 ms of it
+is provider-side, not upload. Sizing C6 as "long phrases are slow" would target the smaller half;
+incremental STT is still the right fix precisely because it attacks *both* terms, but the headline win
+is the intercept.
+
+**M2 — not run.** It cannot be answered read-only: the gateway does not record `cached_tokens`, and
+reading it otherwise means decrypting a tenant credential to call the provider directly. The clean
+route is to **track `cachedTokensIn` in `usage_events` as the first task of Wave 2** — it is B8's kill
+switch and it is useful permanently, unlike a throwaway probe.
+
+### 4.2 The full perceived-latency chain — §2.2 was missing its first term ⟲
+
+§2.2 starts at the chat request. A real turn pays STT before that, and M1 now supplies it. From the
+moment the rep stops speaking to the moment the prospect is audible:
+
+| Term | 5 s utterance | 45 s utterance |
+|---|---|---|
+| STT (M1, client-observed) | ~940 ms | ~2010 ms |
+| Chat time-to-first-token (§2.2) | 1612 ms | 2202 ms |
+| First sentence complete + TTS TTFB (§2.1, §2.2) | ~150 ms | ~650 ms |
+| **Total dead air** | **≈ 2.7 s** | **≈ 4.9 s** |
+
+Two consequences worth carrying into Wave 2:
+
+- **Chat TTFT is still the single largest term**, but STT is no longer negligible: it is 25–40 % of the
+  chain, and it is 100 % dead time because nothing overlaps it today.
+- **C1c is worse than §2.3 states.** The filler is seeded in `runStream` *before* transcription
+  ([useStreamingTurn.ts:97](../../frontend/src/features/train/useStreamingTurn.ts#L97) — verified; its
+  comment says it masks "STT + LLM TTFB + TTS TTFB"), so it is already covering the whole chain, not
+  just the part after the chat request. Against a 0.70–1.10 s clip and a 2.7–4.9 s chain, the uncovered
+  silence is **≈ 1.6–4.2 s**, not the 0.93–2.15 s in §2.3 — which excluded STT. A single longer clip
+  cannot close that; see the sequencing warning under C1c.
 
 ---
 
