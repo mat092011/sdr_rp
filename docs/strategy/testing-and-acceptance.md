@@ -1,35 +1,43 @@
 # Testing & Acceptance — Service Quality
 
-> Part of [Service Quality Strategy](service-quality-strategy.md). One file per phase holds the implementation
-> detail; **this file is where testing is planned and results are recorded.**
+> Part of the [Service Quality Strategy](README.md). **This file is the test register:** one row per
+> test ID, filled in place. What to build and why is in [roadmap.md](roadmap.md); the numbers
+> themselves live in [measurements.md](measurements.md).
 
-**Audience:** anyone implementing or verifying a phase. Fill the result tables in place (commit your row).
+**Audience:** anyone implementing or verifying an item. Fill the result rows in place (commit your row).
 **Status legend:** ✅ pass · ❌ fail · ⚠️ partial / flaky · ⏭️ skipped · ⬜ not run.
+
+> **On the phase headings below.** `Phase 0/1/1.5/2/3` survives only as a **grouping**, because the test
+> IDs are baked into committed reports and commit messages and must not be renumbered. It is not the
+> plan — the plan is the wave order in [roadmap.md](roadmap.md).
 
 ---
 
 ## How to use this document
 
-1. Find the phase you're verifying below. Each task has a test row (or rows).
+1. Find the test ID named by the item in [roadmap.md](roadmap.md) (or add a row under the right phase
+   group, using the ID that file gives).
 2. Run the test, then fill: **Result**, **Tester**, **Date**, **Notes** (link logs/screens/scorecards).
-3. For metrics, record the measured number in the [Metric tracking](#metric-tracking) table — always note the
-   **sample size (n)** and **date**, and compare to the **before** column (Phase-0 baselines).
-4. A phase is **accepted** only when every row in its [sign-off](#phase-sign-off) table is ✅ (or a documented ⏭️).
-5. Prompt/model changes additionally require an [eval-harness](#eval-harness-scorecard) run on the affected cells.
+3. Record the measured number in [measurements.md](measurements.md) — always with **sample size (n)**
+   and **date** — and update the [master metric table](measurements.md#10-master-metric-tracking) if a
+   tracked metric moved.
+4. Prompt/model changes additionally require an [eval-harness](#eval-harness-scorecard) run on the
+   affected cells before they ship.
 
 ## Test environment
 
 | Item | Value / how |
 |---|---|
-| Local run | `npm run dev:gateway` + `npm run dev:frontend`; `npm run supabase:start` |
-| Quality gates | `npm run lint`, `npm run typecheck`, `npm run build` (must be green before sign-off) |
+| Local run | `bun run dev:gateway` + `bun run dev:frontend`; `bun run db:up` for the local Postgres |
+| Quality gates | `bun run lint`, `bun run typecheck`, `bun run build` (green before sign-off) |
+| Gateway tests | `cd gateway && bun test test/` — unit-level, DB-free and network-free by design |
+| Frontend tests | `cd frontend && bun run test` (vitest + jsdom, `frontend/vitest.config.ts`) |
 | Latency data | superadmin → **Latency** tab; or `select * from latency_stats(<days>);` |
 | Browsers | Chrome + Safari at minimum (audio paths differ); test **speakers, not headphones**, for echo/barge-in |
-| Eval harness | `train-eval` skill (`.agents/skills/train-eval/`) — adopted as the official harness 2026-07-19 (B5 re-scoped; the in-repo `gateway/scripts/stress-test/` port was dropped) |
-| Prod note | a deploy applies `db/migrations/*` itself (`scripts/migrate.ts`, before the build) — a failing migration aborts the deploy and the previous release keeps serving |
-| Direct SQL | no hosted SQL editor; `ssh deploy@135.181.207.204` then `set -a; source ~/.pg-prod.env; set +a; psql "$PROD_DATABASE_URL"` (staging: `~/.seed-staging.env` / `$STAGING_DATABASE_URL`) |
-| **Staging is single-tenant for branches** | One branch at a time, and **switching between branches with divergent migrations needs `-f reset=true`**, which drops the staging schema and reseeds from prod — wiping whatever the previous branch's data was. `migrate.ts` refuses otherwise: it finds applied migrations whose files are absent from the new checkout. Coordinate before taking it. **State 2026-08-01:** taken by `fix/phase-d-wave1-p0` (Phase D Wave 1) with `reset=true`, evicting `staging/generate-quality-merge` and its 5 extra migrations; that branch needs `reset=true` to come back. |
-| **Staging prompts may not be the released ones** | `PROMPTS_DIR` and the running app deploy independently, so an artifact built against a *newer* prompt contract is rejected by an app running an older one, and a fresh process then falls back to the `baseline.json` compiled into the build. Check `GET /health` → `promptsSource` (`dir` = the artifact, `bundled` = the fallback) and `lastPromptLoad.errors` before trusting any prompt-sensitive result. **State 2026-08-01:** staging is `bundled` — see the risk register in the Phase D findings doc. |
+| Eval harness | `train-eval` skill (`.agents/skills/train-eval/`) — the official harness since 2026-07-19 |
+| Environments, SSH, direct SQL, asset regeneration | [operations.md](operations.md) |
+| **Staging is single-tenant for branches** | One branch at a time; switching between branches with divergent migrations needs `-f reset=true`, which drops and reseeds the staging schema. Coordinate before taking it. **State 2026-08-01:** taken by `fix/phase-d-wave1-p0` with `reset=true`, evicting `staging/generate-quality-merge` and its 5 extra migrations; that branch needs `reset=true` to come back. |
+| **Staging prompts may not be the released ones** | Check `GET /health` → `promptsSource` (`dir` = the artifact, `bundled` = the compiled fallback) and `lastPromptLoad.errors` before trusting any prompt-sensitive result. **State 2026-08-01:** staging is `bundled` — see [`R8`](roadmap.md#r8-in-detail). |
 
 ## Test-type glossary
 
@@ -59,7 +67,7 @@
 | P0-2 | Percentile fn | Unit (SQL) | `select * from latency_stats(7);` | rows for all 5 metrics with p50/p95/n | ✅ | Artem (SQL) | 2026-07-19 | Returned p50/p95/n for all metrics + per-feature `aiMs` rows |
 | P0-3 | RBAC | Security | `GET /admin/latency` as non-superadmin, then superadmin | 403, then 200 | ⬜ | | | |
 | P0-4 | UI i18n | i18n smoke | Open Latency tab on en/ru/uk; switch 24h/7d/30d | renders + period switch works on all three | ⬜ | | | |
-| P0-5 | Baseline lock | Latency benchmark | After ≥1 wk prod, read 7d p50/p95 | filled into [Metric tracking](#metric-tracking) **before** column | ✅ | Artem (SQL) | 2026-07-19 | Locked on the current stack (gpt-5.6-luna / gpt-4o-mini-tts / gpt-4o-mini-transcribe) — no pre-P1 "before" exists; also recorded in the [phase-0 baseline table](phase-0-measurability.md) |
+| P0-5 | Baseline lock | Latency benchmark | After ≥1 wk prod, read 7d p50/p95 | filled into [measurements.md](measurements.md#10-master-metric-tracking) **before** column | ✅ | Artem (SQL) | 2026-07-19 | Locked on the current stack (gpt-5.6-luna / gpt-4o-mini-tts / gpt-4o-mini-transcribe) — no pre-P1 "before" exists; also recorded in the [locked baselines](measurements.md#1-locked-baselines-2026-07-19) |
 
 ---
 
@@ -67,8 +75,8 @@
 
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
-| P1-A0a | TTS naturalness | Manual exploratory | Same line, warm vs brutal persona, `gpt-4o-mini-tts` | audibly more natural; tone differs by difficulty | ✅ | Artem | 2026-07-17 | Owner ear-check on generated samples (`runs/20260716-160352/tone-{warm-d1,brutal-d3}.mp3`, same line, skeptical, diff 1 vs 3): tone matches the difficulty descriptions. Full multi-engine naturalness rating remains in the Phase-1.5 TTS-audition per [rework](tts-strategy-rework-2026-07-16.md) §3.4 |
-| P1-A0b | TTS latency | Latency benchmark | `ttsTtfbMs` before/after swap | not materially worse than tts-1 baseline | ⚠️ | agent (train-eval) | 2026-07-16 | First-ever measurement (no tts-1 "before" exists): client-side p50 1246 ms / p95 1948 ms, n=74, 0 errors. Target re-baselined — [rework](tts-strategy-rework-2026-07-16.md), [report](test-reports/2026-07-16-phase1.5-stress-test-report.md) |
+| P1-A0a | TTS naturalness | Manual exploratory | Same line, warm vs brutal persona, `gpt-4o-mini-tts` | audibly more natural; tone differs by difficulty | ✅ | Artem | 2026-07-17 | Owner ear-check on generated samples (`runs/20260716-160352/tone-{warm-d1,brutal-d3}.mp3`, same line, skeptical, diff 1 vs 3): tone matches the difficulty descriptions. Full multi-engine naturalness rating remains in the Phase-1.5 TTS-audition per the TTS rework of 2026-07-16 |
+| P1-A0b | TTS latency | Latency benchmark | `ttsTtfbMs` before/after swap | not materially worse than tts-1 baseline | ⚠️ | agent (train-eval) | 2026-07-16 | First-ever measurement (no tts-1 "before" exists): client-side p50 1246 ms / p95 1948 ms, n=74, 0 errors. Target re-baselined (see the delivery log), [report](test-reports/2026-07-16-phase1.5-stress-test-report.md) |
 | P1-A0c | Playback intact | Cross-browser | Full call on Chrome + Safari | streaming + barge-in still work | ⚠️ | agent | 2026-07-16 | Chrome (headless): full UI call OK — opener TTS played, per-sentence requests fired, call ended cleanly (07-16 smoke). Safari + barge-in need a human run |
 | P1-C4a | STT accuracy | Manual + integration | Force fallback path (disable Web Speech); known clip | ≥ whisper-1 accuracy; guards drop silence/CJK | ✅ | agent | 2026-07-16 | Live e2e on prod: known 16-word clip (TTS→opus/webm 16 kHz mono) → `POST /ai/transcribe` with `language=en` → **word-perfect** `.text`; `temperature: 0` + language accepted (Finding 6 closed). Guards not re-tested (unchanged since review) |
 | P1-C4b | STT latency | Latency benchmark | `sttMs` before/after | ≤ baseline | ⚠️ | agent | 2026-07-16 | No whisper-1 "before" exists (P0 baseline never locked). Measured now: 1.31 s client-side round-trip for a ~7 s clip — first baseline |
@@ -87,8 +95,9 @@
 | ID | Test | Type | Steps | Expected | Result | Tester | Date | Notes |
 |---|---|---|---|---|---|---|---|---|
 | P15-B5a | Harness runs | A/B evaluation | One command runs full matrix on a chosen model | committed scorecard emitted | ✅ | agent | 2026-07-19 | Re-scoped: `train-eval` skill adopted as the official harness (three committed reports: 07-16, 07-18, 07-19); in-repo port dropped |
-| P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⚠️ | agent (train-eval) | 2026-07-19 | Three partial runs committed (07-16, 07-19 phase2, 07-19 phase1.5 post-fix): 0 coop/host/fake-call breaks anywhere vs 8+4/90; warmth-flat 0/3 post-`8ffdaca` vs 74/90. Still cold_call-only — full-matrix run (incl. closing_warm next-step) remains open |
-| P15-B1b | Model A/B | A/B evaluation | Harness on each candidate → [scorecard](#model-ab-scorecard) | a model chosen with break-rate improvement evidence | ⏭️ | Artem + agent | 2026-07-19 | Closed as superseded: 0 breaks on `gpt-5.6-luna` across 07-16/07-19 runs; warmth was a parser bug (B7), not model capacity. Demo-tenant cheap model stays in backlog |
+| P15-B5b | Re-measure 06-10 | A/B evaluation | Run current prompts vs 06-01 baseline | scorecard committed; deltas vs 06-01 documented | ⚠️ | agent (train-eval) | 2026-07-19 | Three partial runs committed (07-16, 07-19 phase2, 07-19 phase1.5 post-fix): 0 coop/host/fake-call breaks anywhere vs 8+3/90; warmth-flat 0/3 post-`8ffdaca` vs 74/90. Still cold_call-only — full-matrix run (incl. closing_warm next-step) remains open |
+| P15-B5c | Harness self-sufficiency | A/B evaluation | Re-run the Phase D evaluation from the skill alone, no ad-hoc scripts | reproduces the TTFB matrix and the perceived-latency chain; SKILL.md checklist matches the current UI | ⚠️ | Claude | 2026-08-01 | Items 1–3 done: `tts-matrix.js` and `pipeline-probe.js` promoted into `scripts/` (+ `midCall: true`, without which D3 under-reports), new `stt-sweep.js`, SKILL.md probe roles + stale UI checklist corrected + ~8-request cap per `agent-browser eval` batch. Items 4–5 are a re-verification, and the from-scratch re-run has not been done |
+| P15-B1b | Model A/B | A/B evaluation | Harness on each candidate → [scorecard](#model-ab--closed) | a model chosen with break-rate improvement evidence | ⏭️ | Artem + agent | 2026-07-19 | Closed as superseded: 0 breaks on `gpt-5.6-luna` across 07-16/07-19 runs; warmth was a parser bug (B7), not model capacity. Demo-tenant cheap model stays in backlog |
 | P15-B6a | Speech-likeness | Manual exploratory | Listen to several replies | no markdown/lists/stage-directions; 1–3 sentences; numbers as words | ⬜ | | | |
 | P15-B6b | Persona consistency | Manual exploratory | Long call; check backstory facts across turns | no cross-turn contradictions | ⬜ | | | |
 | P15-B6c | Anti-drift | A/B evaluation | Harness on long calls | warmth doesn't drift up unearned; duration cap fires | ⬜ | | | |
@@ -106,9 +115,15 @@
 | P2-C1b | No double-talk | Manual + cross-browser | Watch filler→real handoff | filler cancels on first real chunk; never overruns | ⚠️ | agent (Haiku UI driver) | 2026-07-18 | Audio-event log: filler `emptied` 2 ms after first real TTS response, then real slot plays; single `<audio>` element makes overlap structurally impossible; 1.2 s hard cap covered by fake-timer unit test. Safari + speakers listen pending |
 | P2-D2 | AEC barge-in | Manual (speakers) | Call on speakers; count self-triggers | self-triggers ≈ 0; threshold tuned from data | ⚠️ | agent | 2026-07-18 | **Instrumentation shipped**: `bargeInCount` per call → `completeSession` → `call_turn` completion metadata (precedent `hintCount`). Threshold tuning needs a human with speakers — manual-pending |
 | P2-E2a | Timeout | Fault-injection | Mock a stalled provider | turn fails within budget; no infinite hang | ✅ | agent | 2026-07-18 | Stalled mock: non-stream → 504 `AI_PROVIDER_TIMEOUT` at total budget (8028 ms vs 8000 local); stream → typed SSE `error` at TTFB budget (3017 ms vs 3000 local). Prod defaults 5 s TTFB / 30 s total (`AI_CHAT_*_BUDGET_MS`). Timeouts never retried |
-| P2-E2b | Retry (fallback descoped) | Fault-injection | 502 the provider first attempt; then twice | one in-gateway retry when nothing streamed; double-fail → typed retryable error; every retry logged | ✅ | agent | 2026-07-18 | 502-once → invisible retry (both paths, `retryCount:1`, warn logged); 502×2 → `{code:AI_PROVIDER_REQUEST_FAILED, retryAfter:3}` (HTTP 502 / SSE error event), UI stays alive. **Cross-provider fallback descoped** per [07-16 rework](tts-strategy-rework-2026-07-16.md) provider-isolation rule. 07-19 addendum: upstream 401/403 now typed `AI_PROVIDER_AUTH_FAILED` (502, no retryAfter, never retried — PR #34) after the legacy-key incident showed auth failures masquerading as outages |
+| P2-E2b | Retry (fallback descoped) | Fault-injection | 502 the provider first attempt; then twice | one in-gateway retry when nothing streamed; double-fail → typed retryable error; every retry logged | ✅ | agent | 2026-07-18 | 502-once → invisible retry (both paths, `retryCount:1`, warn logged); 502×2 → `{code:AI_PROVIDER_REQUEST_FAILED, retryAfter:3}` (HTTP 502 / SSE error event), UI stays alive. **Cross-provider fallback descoped** per the 2026-07-16 provider-isolation rule. 07-19 addendum: upstream 401/403 now typed `AI_PROVIDER_AUTH_FAILED` (502, no retryAfter, never retried — PR #34) after the legacy-key incident showed auth failures masquerading as outages |
 | P2-E2c | Hang rate | Data validation | Read turn-hang counter over traffic | < 0.5 % | ⚠️ | agent | 2026-07-18 | Counters live: `retryCount` + `turnFailed` on every `call_turn` (success and failure paths) — verified in local `usage_events`. Rate needs prod traffic post-deploy; exclude the 07-19 legacy-key 401 window (~27 %, fixed same day) from the measurement |
 | P2-A4 | TTS cache | Integration + data validation | Repeat identical TTS text; check metadata | cache hit ~0 ms TTFB; `cacheHit` tracked; no cross-tone hits | ✅ | agent | 2026-07-18 | Miss 821 ms → hit 7–12 ms, byte-identical; `tts_generated` metadata `cacheHit:true, ttsTtfbMs:1`; toned request = distinct key. LRU 50 MB / TTL 6 h (`AI_TTS_CACHE_*`); unit-tested eviction/TTL/truncation-guard |
+| P2-C6 | Incremental / streaming STT | Latency benchmark | `stt-sweep.js` at 5/15/30/45 s, n ≥ 5 each, before and after | **both** terms improve vs 810 ms fixed + 26.6 ms/s — flattening the slope alone is a near-miss | ⬜ | | | [`C6`](roadmap.md#c6--stt-costs-08-s-flat-plus-27-ms-per-second-of-audio). Wave 2 |
+| P2-B8 | Cache-friendly prompt prefix | Latency benchmark + A/B evaluation | Confirm cached-token counts rise from ~0 (`M2`); then TTFT p50 over n ≥ 20 turns before/after, same model/scenario/time-of-day; then a full harness scorecard | cache reads observed **or the task is closed**; TTFT p50 improves; 0 breaks, 0 warmth-flat, 0 leakage vs the 06-01 baseline, persona identity intact | ⬜ | | | [`B8`](roadmap.md#b8--the-chat-system-prompt-is-not-cache-prefix-friendly). Gated on `M2`; contract ships first; blocked by `R8` |
+| P2-C1c | Filler covers the gap | Integration + latency benchmark | Instrument `fillerEndedAt` → `firstRealAudioAt`, n ≥ 10 turns | p50 uncovered gap ≤ 200 ms, **and** `fillerEndedAt ≤ firstRealAudioAt` on every turn (never overruns the reply) | ⬜ | | | [`C1c`](roadmap.md#c1c--the-filler-covers-a-fifth-to-a-third-of-the-silence-it-masks). Sequence after `B8`/`C6` |
+| P2-D3 | Text and audio in step | Integration + manual | Instrument `textShownAt` / `audioStartedAt` per sentence; re-run `pipeline-probe.js` in **mid-call** mode | \|lead\| ≤ 150 ms at p50 | ⬜ | | | [`D3`](roadmap.md#d3--prospect-text-renders-before-its-audio). Needs a product decision first |
+| P2-C5 | WebSocket pre-warm | Latency benchmark | First-sentence TTFB on a freshly started call, n ≥ 10, cold vs pre-warmed | first sentence lands in the warm band (≈ 124–206 ms); no socket leak; a burst of reservations stays inside the concurrency cap | ⬜ | | | [`C5`](roadmap.md#c5--cold-cartesia-websocket-costs--450-ms-on-the-first-sentence). **Only if `F2·hold` is lifted** — otherwise close as not-applicable |
+| P2-C1d | Single filler prefetch | Integration | Count `GET /ai/filler` on one call start | exactly **9** requests, **and** the bank is non-empty when the first rep turn is submitted | ⬜ | | | [`C1d`](roadmap.md#c1d--the-filler-bank-is-prefetched-twice-per-call). Wave 4 |
 | P2-GATE | Quality gates | Build | `lint` / `typecheck` / `build` | green | ✅ | agent | 2026-07-18 | All green both workspaces; gateway `bun test` 46/46; frontend Vitest 25/27 (2 failures pre-existing on `main` in `SuperAdminPage.test.tsx`, unrelated) |
 
 ---
@@ -138,6 +153,9 @@
 | P3-E8 | Credential hygiene: trim, verify, redact, alert | Unit + manual + log check | Save `"key "`, then `"   "`, then a knowingly-bad key; force a provider failure; check the badge | stored trimmed; `"   "` leaves the credential intact; bad key rejected in the modal; log grep for the key = 0; amber badge appears on the tenant row | ✅ | Claude | 2026-08-01 | Unit: `redact.test.ts` (6), `tenant-ai-keys.test.ts` (5), `cartesia-adapter.test.ts` (+3). **Live on staging:** forced failure logged `Header 'X-API-Key' has invalid value: '[REDACTED]'` and `grep -c` for the key = **0** in both log files; bad key → **400** `AI_PROVIDER_AUTH_FAILED` with the provider's message and nothing stored; `"   "` → 200 no-op, credential untouched; `ttsFallingBack` true only for the tenant that actually fell back, `ttsFallbackRun` 0 once the engine recovered. **Key rotation declined by the owner** (free-tier test key); the redaction closes the leak path for any future key |
 | P3-E10 | Call completions land | Data validation | Count completion events over a week; then close a tab mid-call | completion count ≈ calls started; a tab close still produces one carrying `durationMs` | ⬜ | | | Found 2026-08-01: 1146 `call_turn` rows in 30 days but only **4** completions, and **zero** with `abandoned`/`durationMs`. Blocks any measurement of abandoned rate, call duration, mode split or barge-in rate |
 | P3-E11 | HD cap matches the real Cartesia tier | Integration + load | Confirm the account tier; set `AI_HD_AUDIO_DEFAULT_CONCURRENCY`; re-run P3-E1 | the call past the cap pins Standard; no `fellBack` at the boundary | ⬜ | | | Found 2026-08-01: no tenant override and the env var unset → cap is 15 (Cartesia Scale) while the key in use is free-tier |
+| P3-A6 | Female ru/uk HD voices | Latency benchmark + blind subjective | Re-check the Cartesia catalogue; if the voices exist, set `AI_CARTESIA_VOICE_ID_FEMALE_RU`/`_UK`, shrink `AI_CARTESIA_UNSUPPORTED_PERSONAS`, re-run the TTFB matrix | the two cells land in the HD band (~155 ms, from ~850 ms) **and** pass the naturalness audition — never ship a voice on latency alone | ⬜ | | | [`A6`](roadmap.md#a6--nohdvoice-personas-pay-6951008-ms). Do before `A5`, it changes its scope |
+| P3-A5 | Loudness parity across engines | Data validation + manual | Re-run `ffmpeg volumedetect` over both packs; then a live female-ru call (guaranteed `noHdVoice`) | all packs within **±1.5 dB** mean, no peak above −1.0 dB; filler and reply within ±1.5 dB of each other in one call | ⬜ | | | [`A5`](roadmap.md#a5--filler-and-reply-loudness-differ-by--8-db-across-engines). Both halves needed — normalising assets alone does not fix `fellBack` |
+| P3-E9 | `audioTier` is visible or gone | Integration + i18n | Force overflow with `settings.hdAudio.concurrency: 0` on a test tenant | the call starts, pins Standard, **and the UI says so** (en+ru+uk) — or the field is removed and `typecheck` is green | ⬜ | | | [`E9`](roadmap.md#e9--audiotier-is-captured-but-rendered-nowhere). Leaving it half-wired is the only wrong answer |
 | P3-LOAD | Concurrency | Load | Simulated simultaneous calls | within Cartesia tier + WS limits; no degradation | ⬜ | | | |
 | P3-E2E | End-to-end latency | Latency benchmark | voice-to-voice over a real call | ~0.8–1.2 s band | ⬜ | | | |
 
@@ -145,24 +163,10 @@
 
 ## Metric tracking
 
-> The master scorecard. Record measured values with **n** and **date**; compare to **before** (Phase-0 baseline).
-
-| Metric | Source | Before (baseline) | Target | Latest measured | n | Date | By |
-|---|---|---|---|---|---|---|---|
-| voice-to-voice p50 (server-side) | Latency tab | _fill P0_ | ≤1.2 s (P1) → ~0.9 s (P3) | | | | |
-| llmTtfbMs p95 | Latency tab | **locked 2026-07-19** (gpt-5.6-luna): p50 1380 / p95 2428 ms (n=102, 7d server-side) | ≤ 1 s | **2428 ms — above target**; provider-side floor on the current engine, no gateway lever left (rework §1); revisit with Phase 3 streaming | 102 | 2026-07-19 | Artem (SQL) |
-| llmTotalMs p50 | Latency tab | **locked 2026-07-19**: p50 1505 / p95 2649 ms (n=494, 7d server-side) | — (watch) | 1505 ms server-side; 1767 ms client-side round-trip in the 07-19 run (p95 2807, n=16) | 494 | 2026-07-19 | Artem (SQL) + agent |
-| ttsTtfbMs p50 | Latency tab | **locked 2026-07-19** (gpt-4o-mini-tts + A4 cache): p50 871 / p95 1616 ms (n=807, 7d server-side) | SLO ≤ 1.4 s p50 / ≤ 2.5 s p95 (re-baselined 07-16); ~40–150 ms (P3) | **871 ms — within SLO** (11.9 % cache hits pull p50 down); prior: 954 ms client (n=20, 07-19 run), 1246/1006 ms (07-16) | 807 | 2026-07-19 | Artem (SQL) |
-| turn-submit → first audible sound (filler counts) | instrumented UI | ≈ 3.8 s (07-16: nothing audible before chat+TTS) | ≤ 0.5 s (rework §2) | **≈ 17 ms** (local instrumented turn, filler; prod confirmation pending post-deploy) | 1 | 2026-07-18 | agent (Haiku UI driver), [report](test-reports/2026-07-18-phase2-resilience-report.md) |
-| TTS cacheHit latency / rate | usage_events | every identical line re-paid ~1.0 s generation | hit ≈ network-bound; rate: observe | prod hit-rate **11.9 %** (96/807, 7d); local hit 7–12 ms byte-identical | 807 | 2026-07-19 | Artem (SQL) |
-| sttMs p50 (fallback) | Latency tab | **locked 2026-07-19** (gpt-4o-mini-transcribe): p50 808 / p95 3292 ms (n=174, 7d server-side) | ≤ baseline | 808 ms server-side; 1310 ms client-side round-trip for a ~7 s clip (07-16) | 174 | 2026-07-19 | Artem (SQL) |
-| cooperative/host breaks /90 | eval harness | 8 + 4 fake-call (06-01) | ≤ 2 total, none brutal | 0 (in 4 calls, small n) | 4 | 2026-07-16 | agent (train-eval) |
-| warmth-flat scenarios /90 | eval harness | 74/90 | ≤ 20/90 | **0/3 flat** in the first post-fix run (07-19 phase1.5): all three tracks moved every turn, elite track 5.0→10.0 on earned `+2`s — bidirectional warmth confirmed live at conversation scale; larger-matrix confirmation still open | 3 calls | 2026-07-19 | agent (train-eval, inline) |
-| WARMTH parse-miss rate | usage_events | **56.31 %** (250/444, 14d window to 07-19, gpt-5.6-luna) — pre-fix: the `-?\d+` regex counted **every `+N` reward as a miss**, so this number is the measured scale of the B7 parser bug, not a prompt-compliance rate | < 1 % | re-measure on post-`8ffdaca` traffic only (`created_at` after the 07-19 deploy) | 444 | 2026-07-19 | Artem (SQL) |
-| next-step accept, closing_warm | eval harness | 6/6 | ≤ 2/6 | | | | |
-| voice realism (1–5, blind) | audition | ~2 | ≥ 4 | | | | |
-| turn-hang rate | resilience metrics | unmeasured | < 0.5 % | | | | |
-| AI cost / 5-min call | usage_events | ~$0.02 | ≤ $0.15 | | | | |
+> **Moved.** The master scorecard now lives in
+> [measurements.md → §10](measurements.md#10-master-metric-tracking), next to the raw figures and their
+> provenance, so a number and its evidence never drift apart. Record measured values there, with **n**
+> and **date**; this file records only pass/fail.
 
 ---
 
@@ -195,39 +199,41 @@ Notes / worst cells:
 
 ---
 
-## Model A/B scorecard
+## Model A/B — closed
 
-> One row per candidate, same harness run (same prompts, same seller tracks). Decide on break-rate + warmth compliance **per dollar**.
-
-| Candidate | Coop breaks | Fake-call breaks | Warmth-flat | Lang/format fails | llmTtfb p50 | $/5-min call | Verdict |
-|---|---|---|---|---|---|---|---|
-| gpt-4o-mini (baseline) | | | | | | ~$0.01 | |
-| gpt-5-mini | | | | | | ~$0.02 | |
-| gpt-4.1-mini | | | | | | ~$0.03 | |
-| claude-haiku-4-5 | | | | | | ~$0.07 | |
-| claude-sonnet-4-6 (ceiling) | | | | | | ~$0.20 | |
-
-**Decision:** model = **gpt-5.6-luna (keep current default; no A/B run)** · date 2026-07-19 · by Artem + agent · rationale: B1b closed as superseded — 0 collapse breaks in two live runs on the current default, and the warmth-flat signal was a gateway parser bug (B7), so neither trigger for a model comparison survives. Revisit only as "cheaper model for demo tenants" if economics demand.
+**Decision:** model = **`gpt-5.6-luna`** (keep the current default; **no A/B run**) · 2026-07-19 · Artem +
+agent. `B1b` closed as superseded: 0 collapse breaks in live runs on the current default, and the
+warmth-flat signal was a gateway parser bug — so neither trigger for a model comparison survives.
+Revisit only as "a cheaper model for demo tenants", which is a unit-economics question. Rationale in
+full: [roadmap.md → decisions](roadmap.md#decisions-already-made).
 
 ---
 
 ## TTS audition scorecard
 
-> Blind: raters don't know which engine produced which clip. ≥ 2 reps. Score 1–5.
+> **Still open — never run.** The engine shipped on latency evidence alone; the naturalness gate was
+> deferred and then overtaken by events. It is also the gate a new voice must pass under
+> [`A6`](roadmap.md#a6--nohdvoice-personas-pay-6951008-ms).
 
-Matrix: engine ∈ {Cartesia Sonic, gpt-4o-mini-tts, Azure} × language ∈ {en, de, pl, uk} × persona × {telephony, HD}.
+Blind: raters don't know which engine produced which clip. ≥ 2 raters. Score 1–5.
 
-| Clip ID | Lang | Persona | Profile | Engine (revealed after) | Naturalness 1–5 | "Real phone prospect?" 1–5 | Rater | Notes |
+Matrix: engine ∈ {Cartesia Sonic (incumbent), `gpt-4o-mini-tts` (Standard/fallback), OpenAI Realtime
+voices (ceiling reference)} × language ∈ {en, de, ru, uk} × persona × difficulty. `pl` is not in scope —
+the UI ships en/de/ru/uk.
+
+| Clip ID | Lang | Persona | Difficulty | Engine (revealed after) | Naturalness 1–5 | "Real phone prospect?" 1–5 | Rater | Notes |
 |---|---|---|---|---|---|---|---|---|
 | | | | | | | | | |
 
-**Decision:** _primary engine = ____ · voice map locked (link) ____ · default profile = ____ · by ____ · date _____
+**Acceptance:** ≥ 4/5 naturalness with **no language regression**. **Decision:** _primary engine = ____ ·
+voice map locked ____ · by ____ · date _____
 
 ---
 
 ## Phase sign-off
 
-> A phase is **accepted** when every task acceptance criterion (in the phase file) is ✅ here and quality gates pass.
+> Historical closure record. A phase group is **accepted** when its rows above are ✅ (or documented ⏭️)
+> and the quality gates pass. New work is tracked by wave in [roadmap.md](roadmap.md), not here.
 
 | Phase | All task tests ✅ | Metrics recorded | Quality gates green | Accepted by | Date |
 |---|---|---|---|---|---|

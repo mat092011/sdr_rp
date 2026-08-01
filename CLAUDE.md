@@ -376,8 +376,10 @@ This file is the root ruleset and **wins over every other doc** despite the Clau
 it is vendor-neutral, and `AGENTS.md` exists only to route other agents (Codex, Cursor) here.
 
 - **`docs/strategy/AGENTS.md`** — mandatory workflow for anything in the Service Quality Strategy
-  (phase files, testing, reports, definition of done). Read it before touching Train latency, TTS,
-  resilience, or Realtime work.
+  (guardrails, testing, reports, definition of done). Read it before touching Train latency, TTS,
+  resilience, or Realtime work. The folder is six files: `README.md` (state + delivery log),
+  `roadmap.md` (decisions + open work), `measurements.md` (every recorded number),
+  `operations.md` (live procedures), `testing-and-acceptance.md` (test register), `test-reports/`.
 - **`.agents/skills/<name>/SKILL.md`** — reusable procedures (`train-eval`, `deploy-staging`,
   `agent-browser`). `.claude/skills/` symlinks to them, so a fix belongs in `.agents/`, not the symlink.
 - **`CLAUDE.local.md`** — machine-local, git-excluded; never assume other collaborators have it.
