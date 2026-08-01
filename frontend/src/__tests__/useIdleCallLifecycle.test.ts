@@ -12,21 +12,37 @@ const CONFIG: IdleLifecycleConfig = {
   signOffText: "There's nothing coming through. I'm hanging up. Goodbye.",
 };
 
-function setup(overrides?: { config?: IdleLifecycleConfig | null; active?: boolean }) {
+type Props = {
+  config: IdleLifecycleConfig | null;
+  active: boolean;
+  repSpeaking: boolean;
+  prospectSpeaking: boolean;
+};
+
+function setup(overrides?: Partial<Props>) {
   const onNudge = vi.fn();
   const onHangup = vi.fn();
   const view = renderHook(
-    (props: { config: IdleLifecycleConfig | null; active: boolean }) =>
-      useIdleCallLifecycle({ ...props, onNudge, onHangup }),
+    (props: Props) => useIdleCallLifecycle({ ...props, onNudge, onHangup }),
     {
       initialProps: {
         config: overrides?.config === undefined ? CONFIG : overrides.config,
         active: overrides?.active ?? true,
+        repSpeaking: overrides?.repSpeaking ?? false,
+        prospectSpeaking: overrides?.prospectSpeaking ?? false,
       },
     },
   );
   return { ...view, onNudge, onHangup };
 }
+
+const props = (overrides?: Partial<Props>): Props => ({
+  config: CONFIG,
+  active: true,
+  repSpeaking: false,
+  prospectSpeaking: false,
+  ...overrides,
+});
 
 describe('useIdleCallLifecycle', () => {
   beforeEach(() => {
@@ -63,10 +79,13 @@ describe('useIdleCallLifecycle', () => {
   });
 
   it('rep activity restarts the silence window and re-arms the nudge', () => {
-    const { result, onNudge, onHangup } = setup();
+    const { rerender, onNudge, onHangup } = setup();
 
     act(() => void vi.advanceTimersByTime(44_000));
-    act(() => result.current.noteRepActivity());
+    // One tick with the mic open is rep activity.
+    rerender(props({ repSpeaking: true }));
+    act(() => void vi.advanceTimersByTime(1_000));
+    rerender(props());
 
     // 44 s of the old window must not count toward the new one.
     act(() => void vi.advanceTimersByTime(44_000));
@@ -76,10 +95,53 @@ describe('useIdleCallLifecycle', () => {
     expect(onNudge).toHaveBeenCalledTimes(1);
 
     // Speaking again after a nudge re-arms it rather than leaving the rep in a nudged-forever state.
-    act(() => result.current.noteRepActivity());
+    rerender(props({ repSpeaking: true }));
+    act(() => void vi.advanceTimersByTime(1_000));
+    rerender(props());
     act(() => void vi.advanceTimersByTime(46_000));
     expect(onNudge).toHaveBeenCalledTimes(2);
     expect(onHangup).not.toHaveBeenCalled();
+  });
+
+  // E7: the bug was sampling `isRecording` on its edge, so a rep who simply kept talking was
+  // interrupted at 45 s and the call completed as `abandoned` at 90 s.
+  it('does not interrupt a rep who holds the mic open past the nudge threshold', () => {
+    const { rerender, onNudge, onHangup } = setup({ repSpeaking: true });
+
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(onNudge).not.toHaveBeenCalled();
+    expect(onHangup).not.toHaveBeenCalled();
+
+    // Releasing resumes the clock from the release, not from when recording started.
+    rerender(props());
+    act(() => void vi.advanceTimersByTime(44_000));
+    expect(onNudge).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(2_000));
+    expect(onNudge).toHaveBeenCalledTimes(1);
+  });
+
+  it('holding the mic open indefinitely never hangs up (walkie mode, accepted)', () => {
+    const { onNudge, onHangup } = setup({ repSpeaking: true });
+    act(() => void vi.advanceTimersByTime(200_000));
+    expect(onNudge).not.toHaveBeenCalled();
+    expect(onHangup).not.toHaveBeenCalled();
+  });
+
+  // Prospect audio must only *defer* the nudge. If it reset the clock like rep activity does, the
+  // nudge's own playback would re-arm the nudge and the call would never hang up.
+  it('defers a nudge while the prospect is speaking, then fires it immediately after', () => {
+    const { rerender, onNudge, onHangup } = setup({ prospectSpeaking: true });
+
+    act(() => void vi.advanceTimersByTime(46_000));
+    expect(onNudge).not.toHaveBeenCalled();
+
+    rerender(props());
+    act(() => void vi.advanceTimersByTime(1_000));
+    expect(onNudge).toHaveBeenCalledTimes(1);
+
+    // The hangup deadline kept running underneath rather than restarting.
+    act(() => void vi.advanceTimersByTime(44_000));
+    expect(onHangup).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing while the call is inactive or unconfigured', () => {
@@ -101,7 +163,7 @@ describe('useIdleCallLifecycle', () => {
     const { rerender, onNudge, onHangup } = setup();
 
     act(() => void vi.advanceTimersByTime(30_000));
-    rerender({ config: CONFIG, active: false });
+    rerender(props({ active: false }));
     act(() => void vi.advanceTimersByTime(200_000));
 
     expect(onNudge).not.toHaveBeenCalled();

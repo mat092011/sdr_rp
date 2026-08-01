@@ -347,10 +347,15 @@ export function TrainPage() {
     [appendProspectTurn, ttsQueue],
   );
 
-  const { noteRepActivity } = useIdleCallLifecycle({
+  useIdleCallLifecycle({
     config: idleConfig,
     // Realtime runs its own silence handling inside the model's instructions, and holds no HD channel.
-    active: (session.state === 'active' || session.state === 'processing') && !realtime.isRealtimeActive,
+    // `processing` is excluded on purpose (E7): STT + LLM time is not rep silence, and counting it hit
+    // long utterances twice — once for the speaking, once for transcribing them.
+    active: session.state === 'active' && !realtime.isRealtimeActive,
+    // An open mic holds the clock; prospect audio only defers the deadline. See the hook's header.
+    repSpeaking: isRecording,
+    prospectSpeaking: ttsQueue.isPlaying,
     onNudge: speakAsProspect,
     onHangup: useCallback(
       (text: string) => {
@@ -380,13 +385,6 @@ export function TrainPage() {
     hangupPendingRef.current = false;
     finishCall({ abandoned: true });
   }, [ttsQueue.isPlaying, finishCall]);
-
-  // The rep speaking is the only thing that resets the silence clock — a prospect turn must not, or a
-  // talkative prospect would keep a dead call alive. Recording covers hands-free/PTT alike; the barge-in
-  // path starts recording too, so it is covered by the same signal.
-  useEffect(() => {
-    if (isRecording) noteRepActivity();
-  }, [isRecording, noteRepActivity]);
 
   const hasRepTurns = session.transcript.some(
     (turn) => turn.role === 'rep' && turn.content.trim().length > 0,
