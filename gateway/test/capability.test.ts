@@ -38,6 +38,7 @@ function proof(over: Partial<ProofUnit> = {}): ProofUnit {
     productAction: 'manager-led role-play before live calls',
     outcome: 'reduced ramp time',
     metricValue: 18,
+    metricComparator: null,
     metricUnit: 'days',
     sourceType: 'tenant_supplied',
     sourceUrl: null,
@@ -189,6 +190,22 @@ describe('selectProof', () => {
     const sel = selectProof([proof({ allowedCapabilityIds: ['cap-other'] })], 'cap-roleplay');
     expect(sel.fit).toBe('mismatched');
     expect(sel.reason).toBe('no_proof_for_capability');
+  });
+});
+
+describe('proof metric comparator', () => {
+  // "almost 2x" had nowhere to live but the unit, so the email either dropped
+  // the hedge and claimed an exact 2x nobody reported, or rendered it twice.
+  it('renders the hedge and forbids rounding it away', () => {
+    const text = proofToLines(proof({ metricValue: 2, metricComparator: 'almost', metricUnit: 'x' }), 'exact').join('\n');
+    expect(text).toContain('almost 2 x');
+    expect(text).toContain('Never drop it');
+  });
+
+  it('says nothing extra when the number is exact', () => {
+    const text = proofToLines(proof({ metricValue: 18, metricUnit: 'days' }), 'exact').join('\n');
+    expect(text).toContain('18 days');
+    expect(text).not.toContain('Never drop it');
   });
 });
 

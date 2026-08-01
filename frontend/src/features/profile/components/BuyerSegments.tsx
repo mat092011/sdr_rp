@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { buyerSegmentApi } from '../../../api/gateway';
+import { buyerSegmentApi, capabilityApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../../lib/styles';
 import { Section, Spinner } from '../../../components/ui';
@@ -46,6 +46,10 @@ const EMPTY_DRAFT = {
   neverCallIt: '',
   urgentWhen: '',
   notAFitWhen: '',
+  // The join that makes capability selection work without a research signal.
+  // Shipping this form without it left every segment unlinked, so selection
+  // returned nothing and generated emails never named the product.
+  capabilityIds: [] as string[],
 };
 
 /**
@@ -68,6 +72,14 @@ export function BuyerSegments({ canEdit }: Props) {
     queryFn: buyerSegmentApi.list,
   });
 
+  // Only approved capabilities are selectable: linking a draft would create a
+  // segment that resolves to nothing at runtime.
+  const { data: capabilities } = useQuery({
+    queryKey: qk.capabilities,
+    queryFn: capabilityApi.list,
+  });
+  const approvedCapabilities = (capabilities ?? []).filter((c) => c.status === 'reviewed');
+
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: qk.buyerSegments });
 
   const createMutation = useMutation({
@@ -86,6 +98,7 @@ export function BuyerSegments({ canEdit }: Props) {
         neverCallIt: toList(draft.neverCallIt),
         urgentWhen: draft.urgentWhen.trim() || null,
         notAFitWhen: toList(draft.notAFitWhen),
+        capabilityIds: draft.capabilityIds,
       }),
     onSuccess: () => {
       setDraft(EMPTY_DRAFT);
@@ -236,6 +249,40 @@ export function BuyerSegments({ canEdit }: Props) {
                 onChange={(e) => setDraft({ ...draft, notAFitWhen: e.target.value })}
               />
 
+              {/* Without at least one link, this segment can describe the buyer
+                  but cannot tell generation what to offer them. */}
+              <div className="border border-brand/15 rounded-lg p-2 space-y-1">
+                <p className="text-xs text-content-muted">{t('buyerSegments.fields.capabilities')}</p>
+                {approvedCapabilities.length === 0 ? (
+                  <p className="text-xs" style={{ color: 'rgb(var(--warn-text))' }}>
+                    {t('buyerSegments.noCapabilities')}
+                  </p>
+                ) : (
+                  approvedCapabilities.map((cap) => (
+                    <label key={cap.id} className="flex items-center gap-2 text-xs text-content-secondary">
+                      <input
+                        type="checkbox"
+                        checked={draft.capabilityIds.includes(cap.id)}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            capabilityIds: e.target.checked
+                              ? [...draft.capabilityIds, cap.id]
+                              : draft.capabilityIds.filter((id) => id !== cap.id),
+                          })
+                        }
+                      />
+                      {cap.name}
+                    </label>
+                  ))
+                )}
+                {draft.capabilityIds.length === 0 && approvedCapabilities.length > 0 && (
+                  <p className="text-xs" style={{ color: 'rgb(var(--warn-text))' }}>
+                    {t('buyerSegments.noCapabilityLinked')}
+                  </p>
+                )}
+              </div>
+
               <select
                 className={inputClass}
                 value={draft.provenance}
@@ -310,6 +357,12 @@ function SegmentCard({
       </div>
 
       {segment.moment && <p className="text-xs text-content-secondary">{segment.moment}</p>}
+
+      {segment.capabilityIds.length === 0 && (
+        <p className="text-xs" style={{ color: 'rgb(var(--warn-text))' }}>
+          {t('buyerSegments.noCapabilityLinked')}
+        </p>
+      )}
 
       {/* Stated prominently because it decides whether copy asserts this or asks
           about it — the difference between recognition and a confident guess. */}

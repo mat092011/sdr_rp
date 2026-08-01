@@ -42,6 +42,10 @@ const proofBody = z.object({
   productAction: z.string().min(1).max(500).optional(),
   outcome: z.string().min(1).max(500).optional(),
   metricValue: z.number().nullable().optional(),
+  metricComparator: z
+    .enum(['approximately', 'almost', 'at_least', 'up_to', 'more_than'])
+    .nullable()
+    .optional(),
   metricUnit: z.string().max(50).nullable().optional(),
   sourceType: z.enum(['tenant_supplied', 'customer_approved', 'public_source']).optional(),
   sourceUrl: z.string().url().nullable().optional(),

@@ -83,6 +83,8 @@ export interface GenerationEvidence {
   notices: EvidenceNotice[];
   /** Capability actually referenced, so the UI can name it. */
   capabilityName: string | null;
+  /** Where the proof in this email came from — registry, the form, or nowhere. */
+  proofSource: 'registry' | 'manual' | 'none';
   /** True when the tenant opted into suppression. */
   gateEnabled: boolean;
   /** True when the verdict is blocking AND the gate is on. */
@@ -145,7 +147,28 @@ export async function resolveGenerationEvidence(
     now,
   });
 
-  const capabilityLines = capability.capability ? capabilityToLines(capability.capability) : [];
+  // When selection cannot name one capability, offer the reviewed set as a
+  // closed menu rather than nothing. Removing tenants.about was right, but
+  // shipping it while this path returned nothing left the model with no product
+  // description at all — testing produced emails that described the buyer's week
+  // and never said what the product does. A bounded list of approved claims is
+  // not the marketing narrative: every option has already been reviewed, and the
+  // model chooses among them instead of mining prose for one.
+  const capabilityMenu =
+    !capability.capability && capabilities.length > 0
+      ? [
+          'Approved product capabilities — choose the ONE that fits this buyer\'s work and claim nothing beyond it:',
+          ...capabilities.map((c) => {
+            const mechanism = [c.userAction, c.systemAction, c.output].filter(Boolean).join(' -> ');
+            return `- ${c.name}${mechanism ? `: ${mechanism}` : ''}`;
+          }),
+          'If none of them fits this recipient, say less rather than stretching one to fit.',
+        ]
+      : [];
+
+  const capabilityLines = capability.capability
+    ? capabilityToLines(capability.capability)
+    : capabilityMenu;
   // Weak and mismatched proof is dropped rather than hedged: vague proof invites
   // implying a result that cannot be shown, which measured worse than no proof.
   const proofLines =
@@ -168,8 +191,12 @@ export async function resolveGenerationEvidence(
   const segmentLines =
     segment.segment && segment.fit !== 'none' ? segmentToLines(segment.segment, segment.fit) : [];
 
+  const proofSource: 'registry' | 'manual' | 'none' =
+    proofLines.length > 0 ? 'registry' : body.socialProof ? 'manual' : 'none';
+
   return {
     notices,
+    proofSource,
     capabilityName: capability.capability?.name ?? null,
     segment,
     segmentLines,
@@ -247,6 +274,12 @@ export function buildContextLines(
     campaignCtx?.commonObjections?.length ? `Known objections: ${campaignCtx.commonObjections.join('; ')}` : '',
     nothingReviewed
       ? 'No reviewed capability and no reviewed buyer segment applies to this recipient. Describe only what the supplied evidence supports, name no product capability you were not given, and keep the message short rather than filling it out.'
+      : '',
+    // Buyer context is there to make the problem recognisable, not to replace the
+    // offer. Adding the segment block without this produced emails that described
+    // the recipient's week accurately and never mentioned the product at all.
+    evidence.capabilityLines.length > 0
+      ? 'REQUIRED: one plain sentence stating what the product does for them, in the words above. Describing their situation without naming the offer is a failed email, however well observed it is.'
       : '',
     campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
   ]
@@ -331,6 +364,10 @@ export function evidenceTelemetry(evidence: GenerationEvidence): Record<string, 
     capabilityFit: evidence.capability.evaluated ? evidence.capability.fit : undefined,
     proofId: evidence.proof.proof?.id,
     proofFit: evidence.proof.fit,
+    // proofFit grades the registry only, so a request that pasted exact proof
+    // into the form still telemetered 'none' and the dashboard could not tell an
+    // empty library from an unused one.
+    proofSource: evidence.proofSource,
     gateEnabled: evidence.gateEnabled,
   };
 }

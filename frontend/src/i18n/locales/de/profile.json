@@ -175,7 +175,10 @@
       "urgentWhen": "Wann dies ganz oben auf der Liste landet",
       "theirWords": "Ihre Worte dafür, kommagetrennt",
       "neverCallIt": "Niemals so nennen, kommagetrennt",
-      "notAFitWhen": "Kein Fit, wenn… kommagetrennt"
-    }
+      "notAFitWhen": "Kein Fit, wenn… kommagetrennt",
+      "capabilities": "Welche freigegebenen Fähigkeiten diesen Käufer bedienen"
+    },
+    "noCapabilities": "Noch keine freigegebenen Fähigkeiten — geben Sie zuerst eine frei, sonst kann dieses Segment der Generierung kein Angebot nennen.",
+    "noCapabilityLinked": "Keine Fähigkeit verknüpft — Texte für dieses Segment beschreiben den Käufer, ohne Ihr Angebot zu nennen."
   }
 }

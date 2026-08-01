@@ -371,6 +371,7 @@ export interface ProofUnitTable {
   product_action: string;
   outcome: string;
   metric_value: NullableNumeric;
+  metric_comparator: NullableColumn<string>;
   metric_unit: NullableColumn<string>;
   source_type: Generated<ProofSourceType>;
   source_url: NullableColumn<string>;

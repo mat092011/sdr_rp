@@ -175,7 +175,10 @@
       "urgentWhen": "When this rises to the top of their list",
       "theirWords": "Their words for it, comma separated",
       "neverCallIt": "Never call it, comma separated",
-      "notAFitWhen": "Not a fit when… comma separated"
-    }
+      "notAFitWhen": "Not a fit when… comma separated",
+      "capabilities": "Which approved capabilities serve this buyer"
+    },
+    "noCapabilities": "No approved capabilities yet — approve one first, or this segment cannot tell generation what to offer.",
+    "noCapabilityLinked": "No capability linked — copy for this segment will describe the buyer without naming what you offer."
   }
 }

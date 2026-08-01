@@ -55,6 +55,8 @@ export interface ProofUnit {
   productAction: string;
   outcome: string;
   metricValue: number | null;
+  /** Hedge the source actually used: 'almost 2x' is not 2x. */
+  metricComparator: string | null;
   metricUnit: string | null;
   sourceType: 'tenant_supplied' | 'customer_approved' | 'public_source';
   sourceUrl: string | null;
@@ -96,6 +98,7 @@ function mapProof(row: Selectable<ProofUnitTable>): ProofUnit {
     outcome: row.outcome,
     // numeric arrives as a string from node-postgres, unlike PostgREST.
     metricValue: row.metric_value === null ? null : Number(row.metric_value),
+    metricComparator: row.metric_comparator ?? null,
     metricUnit: row.metric_unit ?? null,
     sourceType: row.source_type,
     sourceUrl: row.source_url ?? null,
@@ -241,6 +244,7 @@ export type ProofInput = Partial<
     | 'productAction'
     | 'outcome'
     | 'metricValue'
+    | 'metricComparator'
     | 'metricUnit'
     | 'sourceType'
     | 'sourceUrl'
@@ -259,6 +263,7 @@ function proofPatch(input: ProofInput): Updateable<ProofUnitTable> {
   if (input.productAction !== undefined) patch.product_action = input.productAction;
   if (input.outcome !== undefined) patch.outcome = input.outcome;
   if (input.metricValue !== undefined) patch.metric_value = input.metricValue;
+  if (input.metricComparator !== undefined) patch.metric_comparator = input.metricComparator;
   if (input.metricUnit !== undefined) patch.metric_unit = input.metricUnit;
   if (input.sourceType !== undefined) patch.source_type = input.sourceType;
   if (input.sourceUrl !== undefined) patch.source_url = input.sourceUrl;
@@ -491,10 +496,24 @@ export function capabilityToLines(capability: Capability): string[] {
 
 /** Prompt lines for an admitted proof unit, preserving every atomic part. */
 export function proofToLines(proof: ProofUnit, fit: ProofFit): string[] {
-  const metric = proof.metricValue !== null ? ` ${proof.metricValue}${proof.metricUnit ? ` ${proof.metricUnit}` : ''}` : '';
+  const COMPARATOR_WORD: Record<string, string> = {
+    approximately: 'approximately',
+    almost: 'almost',
+    at_least: 'at least',
+    up_to: 'up to',
+    more_than: 'more than',
+  };
+  const hedge = proof.metricComparator ? `${COMPARATOR_WORD[proof.metricComparator] ?? proof.metricComparator} ` : '';
+  const metric =
+    proof.metricValue !== null
+      ? ` ${hedge}${proof.metricValue}${proof.metricUnit ? ` ${proof.metricUnit}` : ''}`
+      : '';
   const lines = [
     `Proof you may cite: ${proof.actor}${proof.context ? ` (${proof.context})` : ''} — ${proof.productAction} → ${proof.outcome}${metric}`,
     'State the proof exactly as written. Do not change the actor, the action, the outcome, the number or its unit.',
+    ...(proof.metricComparator
+      ? ['The qualifier on that number is part of the claim. Never drop it and never round it away — the source did not report an exact figure.']
+      : []),
   ];
   if (fit === 'adjacent') {
     lines.push(
