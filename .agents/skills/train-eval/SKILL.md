@@ -19,7 +19,7 @@ in the UI (mic → STT → `POST /ai/chat/stream` → per-sentence `POST /ai/tts
 a hybrid: it logs in through the real UI with agent-browser, then drives multi-round persona
 conversations from the **page context** (`agent-browser eval` → gateway fetch that rides the
 Better Auth session cookie), plus one UI smoke test of the real voice screen. Strategy context:
-`docs/strategy/phase-1.5-realism-and-harness.md` (Task B5), `docs/strategy/testing-and-acceptance.md`,
+`docs/strategy/roadmap.md`, `docs/strategy/testing-and-acceptance.md`,
 `docs/strategy/AGENTS.md`. Reports go to `docs/strategy/test-reports/` per that folder's README.
 
 ## Files in this skill

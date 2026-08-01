@@ -170,7 +170,7 @@ fake-call = 0, cooperative-candidate = 0. Manual read confirms:
 
 ## Comparison
 
-Reference baseline — 2026-06-01 live stress test (`live_behavior_stress_test_report.md`, 90 conv.,
+Reference baseline — 2026-06-01 live stress test (`2026-06-01-phase1.5-behavior-stress-test-report.md`, 90 conv.,
 4 turns): cooperative breaks 8/90 · fake-call breaks 4/90 · warmth-flat 74/90 · closing_warm next-step 6/6.
 Latency/TTS/filler baselines from the [2026-07-18 phase2 report](2026-07-18-phase2-resilience-report.md).
 
