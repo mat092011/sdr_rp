@@ -121,6 +121,10 @@ export async function resolveProviderCredentials(tenantId: string, provider: AiP
   if (!credentials) {
     throw new AiProviderError('AI_PROVIDER_NOT_CONFIGURED', `No ${provider} credential is configured for this tenant.`, provider);
   }
+  // E8: defensive trim covering all three sources at once. The write path normalizes too, but rows
+  // stored before that fix — and any key set outside this app — would still carry stray whitespace,
+  // which makes an illegal HTTP header value and takes the provider down silently.
+  credentials = { ...credentials, apiKey: credentials.apiKey.trim() };
   logger.info({ tenantId, provider, source }, 'AI provider credentials resolved');
   cache.set(cacheKey, credentials);
   return credentials;

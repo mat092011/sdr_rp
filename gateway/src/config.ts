@@ -19,9 +19,12 @@ const configSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default('Neurobound <noreply@neurobound.tech>'),
   ENCRYPTION_KEY: z.string().length(64, 'ENCRYPTION_KEY must be a 64-char hex string (32 bytes)'),
-  AI_OPENAI_API_KEY: z.string().optional(),
+  // E8: `.trim()` on every provider key. Stray whitespace makes an illegal HTTP header value, which the
+  // runtime rejects before the request leaves the process — a total, silent outage hidden by the
+  // fallback. It also keeps platformKeyAvailable() honest: a whitespace-only value is not a key.
+  AI_OPENAI_API_KEY: z.string().trim().optional(),
   AI_OPENAI_COMPATIBLE_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
-  AI_OPENAI_COMPATIBLE_API_KEY: z.string().optional(),
+  AI_OPENAI_COMPATIBLE_API_KEY: z.string().trim().optional(),
   AI_TEXT_PROVIDER: z.enum(['openai', 'openai-compatible']).default('openai-compatible'),
   AI_RESEARCH_PROVIDER: z.literal('openai').default('openai'),
   AI_TRANSCRIPTION_PROVIDER: z.literal('openai').default('openai'),
@@ -44,7 +47,7 @@ const configSchema = z.object({
   AI_TTS_FALLBACK_PROVIDER: z.enum(['openai']).optional().default('openai'),
   // Cartesia Sonic (Phase A REST /tts/bytes MP3 drop-in; Phase B per-call language + persona→voiceId map).
   // All optional/defaulted so an OpenAI-only deployment is unaffected; only used when AI_TTS_PROVIDER=cartesia.
-  AI_CARTESIA_API_KEY: z.string().optional(),
+  AI_CARTESIA_API_KEY: z.string().trim().optional(),
   AI_CARTESIA_BASE_URL: z.string().url().default('https://api.cartesia.ai'),
   AI_CARTESIA_TTS_MODEL: z.string().default('sonic-3.5'),
   AI_CARTESIA_VERSION: z.string().default('2026-03-01'),

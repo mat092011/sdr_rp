@@ -40,6 +40,9 @@ export interface Tenant {
   demoLimits: DemoLimits;
   about: string | null;
   createdAt: string;
+  // E8: set on the super-admin tenants list when this tenant's TTS fell back to the Standard engine in
+  // the last hour. Absent on every other endpoint that returns a tenant.
+  ttsFallingBack?: boolean;
 }
 
 export interface User {

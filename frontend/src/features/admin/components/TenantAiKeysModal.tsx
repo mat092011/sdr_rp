@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
@@ -8,7 +9,12 @@ import { Modal, FormError, Badge } from '../../../components/ui';
 import { btnPrimary, btnSecondary, inputClass } from '../../../lib/styles';
 import type { Tenant } from '../../../types';
 
+// A single fallback is normal (one transient provider error). An unbroken run means the primary engine
+// is not working at all — which is exactly what a trailing space in the stored key produced, silently.
+const FALLBACK_ALERT_THRESHOLD = 5;
+
 export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose: () => void }) {
+  const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
   const [chatBaseUrl, setChatBaseUrl] = useState('');
   const [chatApiKey, setChatApiKey] = useState('');
@@ -60,6 +66,14 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
     <Modal onClose={onClose} title="AI Configuration" subtitle={tenant.name} size="lg" zIndex={50}>
       <p className="text-xs text-content-muted mb-5">Chat uses an OpenAI-compatible endpoint. Research web search and audio use the official OpenAI API. Cartesia (HD audio) is the platform-provisioned high-resolution voice engine, with OpenAI as the automatic fallback. Credentials are encrypted at rest.</p>
       <FormError message={errorMessage} className="mb-4" />
+      {(status?.ttsFallbackRun ?? 0) >= FALLBACK_ALERT_THRESHOLD && (
+        <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-amber-100 text-amber-800">
+          <p className="font-medium">{t('superAdmin.keys.fallbackAlert.title')}</p>
+          <p className="text-xs mt-0.5">
+            {t('superAdmin.keys.fallbackAlert.body', { count: status?.ttsFallbackRun ?? 0 })}
+          </p>
+        </div>
+      )}
       {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-green-100 text-green-700">Configuration saved successfully.</div>}
       <div className="space-y-5">
         <div className="flex items-center justify-between rounded-lg border border-brand/15 bg-surface-input/40 px-3 py-2.5">

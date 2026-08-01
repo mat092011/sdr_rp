@@ -35,15 +35,11 @@ import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
 import { apolloRoutes } from './routes/apollo/index.js';
 import { problemReportsRoutes } from './routes/problem-reports/index.js';
 
-const fastify = Fastify({
-  logger: {
-    level: config.NODE_ENV === 'production' ? 'info' : 'debug',
-    transport:
-      config.NODE_ENV !== 'production'
-        ? { target: 'pino-pretty', options: { colorize: true } }
-        : undefined,
-  },
-});
+// Reuse the app logger rather than letting Fastify build a second pino instance: the inline options
+// were character-identical apart from `redact`, so `request.log`/`fastify.log` silently escaped the
+// redaction list in lib/logger.ts. Fastify merges its own req/res/err serializers on top of a passed
+// instance, so request logging is unchanged.
+const fastify = Fastify({ loggerInstance: logger });
 
 async function buildApp() {
   fastify.addHook('onClose', async () => {

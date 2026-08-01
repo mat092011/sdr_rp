@@ -95,6 +95,16 @@
     },
     "aiPrompts": {
       "empty": "No prompts defined for this category."
+    },
+    "keys": {
+      "fallbackAlert": {
+        "title": "HD voice engine is failing",
+        "body": "The last {{count}} spoken replies were served by the fallback engine, not the primary one. Calls still produce audio, so this is inaudible to reps — check the key below. A key saved with stray whitespace is the usual cause."
+      },
+      "fallbackBadge": {
+        "label": "Keys",
+        "hint": "HD voice engine fell back to Standard in the last hour — open Keys to check the credential."
+      }
     }
   },
   "prompts": {

@@ -210,3 +210,41 @@ test('cartesiaSpeechConfig maps persona × difficulty and returns undefined when
   expect(cartesiaSpeechConfig(undefined, 2)).toBeUndefined();
   expect(cartesiaSpeechConfig('friendly', undefined)).toBeUndefined();
 });
+
+// E8: verifyCredentials proves a candidate key before it is stored. It runs the production synthesis
+// path on purpose — that is the capability the key is used for, and the one that broke silently.
+test('verifyCredentials resolves when the provider accepts the key', async () => {
+  config.AI_CARTESIA_VOICE_ID = 'voice-uuid-1';
+  let calledUrl: string | undefined;
+  const fetchImpl: typeof fetch = async (input) => {
+    calledUrl = typeof input === 'string' ? input : input.toString();
+    return mp3Response();
+  };
+
+  await new CartesiaAdapter(fetchImpl).verifyCredentials!({ apiKey: 'cartesia-key' });
+  expect(calledUrl).toBe(`${config.AI_CARTESIA_BASE_URL}/tts/bytes`);
+});
+
+test('verifyCredentials rejects with AI_PROVIDER_AUTH_FAILED on a refused key', async () => {
+  config.AI_CARTESIA_VOICE_ID = 'voice-uuid-1';
+  const fetchImpl: typeof fetch = async () =>
+    new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
+
+  await expect(
+    new CartesiaAdapter(fetchImpl).verifyCredentials!({ apiKey: 'bad-key' }),
+  ).rejects.toMatchObject({ code: 'AI_PROVIDER_AUTH_FAILED', provider: 'cartesia' });
+});
+
+test('a provider error body never carries the key into the log or the cause', async () => {
+  config.AI_CARTESIA_VOICE_ID = 'voice-uuid-1';
+  const key = 'sk_car_1a2b3c4d5e6f7g8h9i0j';
+  const fetchImpl: typeof fetch = async () =>
+    new Response(`Header 'X-API-Key' has invalid value: '${key} '`, { status: 400 });
+
+  const error = await new CartesiaAdapter(fetchImpl)
+    .synthesizeSpeech!({ apiKey: `${key} ` }, 'Hi.', { model: 'sonic-3.5', voice: 'nova' })
+    .then(() => null, (e: unknown) => e as { cause?: unknown });
+
+  expect(String(error?.cause)).not.toContain('sk_car_');
+  expect(String(error?.cause)).toContain('[REDACTED]');
+});

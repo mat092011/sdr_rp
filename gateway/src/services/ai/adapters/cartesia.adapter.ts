@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { config } from '../../../config.js';
 import { logger } from '../../../lib/logger.js';
+import { redactSecrets } from '../../../lib/redact.js';
 import type { AiProviderAdapter, AiProviderCredentials, AiSpeechOptions, AiSpeechStreamEvent } from '../contracts.js';
 import { AiProviderError } from '../contracts.js';
 import { cartesiaWs, type CartesiaWsClient } from './cartesia-ws.js';
+import { resolveCartesiaVoiceId } from '../tts-voices.js';
 
 // Cartesia Sonic — Phase A REST(MP3) drop-in behind the `synthesizeSpeech` seam (plain `fetch` to
 // POST /tts/bytes), plus the Phase C WS streaming variant `streamSpeech` (raw PCM frames over the
@@ -89,13 +91,17 @@ export class CartesiaAdapter implements AiProviderAdapter {
         }),
       });
     } catch (error) {
-      logger.error({ provider: 'cartesia', model: options.model, message: (error as Error)?.message }, 'cartesia request failed');
-      throw providerFailure(undefined, error);
+      // E8: a malformed key makes the runtime throw before the request leaves the process, quoting the
+      // key back in the message. Scrub it, and carry the scrubbed string as the cause rather than the
+      // raw error — a fetch TypeError has no `.status`, so nothing downstream reads it.
+      const message = redactSecrets((error as Error)?.message ?? '', credentials.apiKey);
+      logger.error({ provider: 'cartesia', model: options.model, message }, 'cartesia request failed');
+      throw providerFailure(undefined, message);
     }
 
     if (!response.ok || !response.body) {
       // Read the error body for the logs; the wrapped AiProviderError hides it from the UI.
-      const detail = await response.text().catch(() => '');
+      const detail = redactSecrets((await response.text().catch(() => '')).slice(0, 300), credentials.apiKey);
       logger.error({ provider: 'cartesia', model: options.model, status: response.status, detail }, 'cartesia request failed');
       throw providerFailure(response.status, detail);
     }
@@ -121,5 +127,19 @@ export class CartesiaAdapter implements AiProviderAdapter {
         : {}),
     };
     yield* this.wsClient.streamContext(credentials.apiKey, frame);
+  }
+
+  // E8: verify through the production path rather than a cheaper side endpoint — synthesis is the only
+  // capability this key is used for, and it is exactly what silently broke. One short word.
+  async verifyCredentials(credentials: AiProviderCredentials): Promise<void> {
+    const result = await this.synthesizeSpeech(credentials, 'ok', {
+      model: config.AI_CARTESIA_TTS_MODEL,
+      // `voice` is the OpenAI-side name and is ignored here; Cartesia resolves `voiceId`.
+      voice: 'cedar',
+      voiceId: resolveCartesiaVoiceId('male', 'en'),
+      language: 'en',
+    });
+    // Nothing consumes the audio — release the socket instead of leaving the body unread.
+    (result.stream as unknown as { destroy?: () => void }).destroy?.();
   }
 }

@@ -371,6 +371,37 @@ export async function adminUserRoutes(fastify: FastifyInstance) {
   });
 }
 
+// E8: every key is trimmed at the edge. A pasted key with a trailing space is a routine accident and
+// used to produce a total, silent engine outage — the header value is illegal, so the request never
+// leaves the process and the TTS fallback makes it sound like mere slowness.
+export const aiKeysBodySchema = z.object({
+  providers: z.array(z.object({
+    provider: z.enum(['openai', 'openai-compatible', 'cartesia']),
+    apiKey: z.string().trim().optional().nullable(),
+    baseUrl: z.string().trim().optional().nullable(),
+  })).optional(),
+  apolloKey: z.string().trim().optional().nullable(),
+});
+
+/**
+ * Maps the wire body onto the service's three-state contract: `undefined` = leave untouched,
+ * `null` = delete, a string = store.
+ *
+ * `''` maps to `undefined`, not `null`: now that the schema trims, a whitespace-only key would
+ * otherwise arrive as `''` and *delete* the tenant's credential. Deleting is the Keys modal's explicit
+ * Clear action, which sends `null` — a blank field must never destroy a working key.
+ */
+export function normalizeAiKeysBody(body: z.infer<typeof aiKeysBodySchema>) {
+  return {
+    providers: body.providers?.map((provider) => ({
+      ...provider,
+      apiKey: provider.apiKey === '' ? undefined : provider.apiKey,
+      baseUrl: provider.baseUrl === '' ? null : provider.baseUrl,
+    })),
+    apolloKey: body.apolloKey === '' ? null : body.apolloKey,
+  };
+}
+
 export async function aiKeyRoutes(fastify: FastifyInstance) {
   // GET /tenants/:id/ai-keys — check which keys are set (masked)
   fastify.get('/tenants/:id/ai-keys', { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] }, async (request, reply) => {
@@ -383,24 +414,19 @@ export async function aiKeyRoutes(fastify: FastifyInstance) {
   fastify.put('/tenants/:id/ai-keys', { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] }, async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const schema = z.object({
-      providers: z.array(z.object({
-        provider: z.enum(['openai', 'openai-compatible', 'cartesia']),
-        apiKey: z.string().optional().nullable(),
-        baseUrl: z.string().trim().optional().nullable(),
-      })).optional(),
-      apolloKey: z.string().optional().nullable(),
-    });
+    const keys = normalizeAiKeysBody(aiKeysBodySchema.parse(request.body));
 
-    const body = schema.parse(request.body);
-    const keys = {
-      providers: body.providers?.map((provider) => ({
-        ...provider,
-        apiKey: provider.apiKey === '' ? null : provider.apiKey,
-        baseUrl: provider.baseUrl === '' ? null : provider.baseUrl,
-      })),
-      apolloKey: body.apolloKey === '' ? null : body.apolloKey,
-    };
+    // E8: prove each new key before storing it. Only a definitive provider rejection blocks the save,
+    // and it must be a 4xx — error-handler.ts rewrites 5xx messages to "Internal error" in production,
+    // which would leave the admin staring at a key that silently cannot work.
+    for (const provider of keys.providers ?? []) {
+      if (typeof provider.apiKey !== 'string') continue;
+      const check = await aiApi.verifyCredentials(provider.provider, provider.apiKey, provider.baseUrl ?? undefined);
+      if (check.outcome === 'rejected') {
+        throw createAppError('AI_PROVIDER_AUTH_FAILED', `${provider.provider}: ${check.message}`, 400);
+      }
+    }
+
     await tenantService.setTenantAiKeys(id, keys);
     // Bust cached decrypted keys + SDK clients for this tenant so next request picks up new keys.
     aiApi.invalidateTenant(id);
