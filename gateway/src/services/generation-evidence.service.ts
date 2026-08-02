@@ -11,7 +11,8 @@
  * spending a generation or a demo-limit slot.
  */
 import { getDb } from '../lib/db.js';
-import { listAccountNotes, accountNotesToLines } from './account-notes.service.js';
+import { listAccountNotes, accountNotesToLines, companyKey } from './account-notes.service.js';
+import { getAccountActivity, accountActivityToLines } from './account-activity.service.js';
 import { logger } from '../lib/logger.js';
 import type { TenantContext } from '../types/index.js';
 import type { CampaignContext } from './campaign.service.js';
@@ -24,6 +25,7 @@ import {
   type SegmentSelection,
 } from './buyer-segment.service.js';
 import {
+  filterByPrerequisites,
   listCapabilities,
   listProofUnits,
   selectCapability,
@@ -73,6 +75,29 @@ export type EvidenceNotice =
   /** No second-order consequence, so the event is a fact rather than a reason. */
   | 'signal_no_consequence';
 
+/**
+ * An action the seller can take to make the next attempt better.
+ *
+ * Distinct from a notice, which only says what the copy rests on. Guidance
+ * names something they can change — approve this draft row, pick that signal,
+ * add proof — because the audit was unambiguous that the fix for a thin email
+ * is almost never different wording. Nothing here withholds output.
+ */
+export interface EvidenceGuidance {
+  code:
+    | 'approve_capability'
+    | 'approve_segment'
+    | 'approve_proof'
+    | 'better_signal_available'
+    | 'capability_skipped_lead_time'
+    | 'capability_skipped_needs_proof'
+    | 'proof_reused'
+    | 'account_recently_contacted';
+  /** A name, a summary or a count the UI interpolates into its own wording. */
+  detail?: string;
+  count?: number;
+}
+
 export interface GenerationEvidence {
   signalCtx: ResolvedSignalContext;
   capability: CapabilitySelection;
@@ -92,6 +117,8 @@ export interface GenerationEvidence {
   accountLines: string[];
   /** Advisory notices for the seller. Never a reason to withhold copy. */
   notices: EvidenceNotice[];
+  /** Concrete next actions. Also never a reason to withhold copy. */
+  guidance: EvidenceGuidance[];
   /** Capability actually referenced, so the UI can name it. */
   capabilityName: string | null;
   /** Where the proof in this email came from — registry, the form, or nowhere. */
@@ -133,12 +160,20 @@ export async function resolveGenerationEvidence(
     userId,
   );
 
-  const [capabilities, proofUnits, segments, accountNotes] = await Promise.all([
-    listCapabilities(tenant.id, { status: 'reviewed' }),
-    listProofUnits(tenant.id, { status: 'reviewed' }),
-    listBuyerSegments(tenant.id, { status: 'reviewed' }),
+  // Draft rows are loaded alongside reviewed ones so an unapproved capability
+  // that would have fitted can be pointed at. A registry nobody finished
+  // filling in is the most common reason an email is thin, and the seller
+  // cannot act on that unless someone tells them which row to approve.
+  const [allCapabilities, allProofUnits, allSegments, accountNotes, accountActivity] = await Promise.all([
+    listCapabilities(tenant.id),
+    listProofUnits(tenant.id),
+    listBuyerSegments(tenant.id),
     listAccountNotes(tenant.id, body.prospectCompany),
+    getAccountActivity(tenant.id, body.prospectCompany, now),
   ]);
+  const capabilities = allCapabilities.filter((c) => c.status === 'reviewed');
+  const proofUnits = allProofUnits.filter((p) => p.status === 'reviewed');
+  const segments = allSegments.filter((sg) => sg.status === 'reviewed');
 
   // Who we are writing to. Resolved from the recipient's title alone, which
   // makes it the one evidence source present even when no signal was supplied.
@@ -153,8 +188,18 @@ export async function resolveGenerationEvidence(
   // `supported_workflows`, and intersected that back against the same rows — so
   // a link to a capability with no workflows resolved to nothing, and ticking
   // the boxes in the admin UI had no effect at all.
+  // Prerequisites decide which capabilities are candidates, never whether we
+  // write. An ineligible one steps aside so another is chosen, and the seller
+  // is told what stepped aside and why.
+  const hasAnyProof = !!body.socialProof || proofUnits.length > 0;
+  const { eligible, skipped } = filterByPrerequisites(capabilities, {
+    eventDate: signalCtx.signal?.eventDate,
+    hasProof: hasAnyProof,
+    now,
+  });
+
   const capability = selectCapability(
-    capabilities,
+    eligible,
     signalCtx.signal?.candidateWorkflows ?? [],
     body.prospectTitle,
     segment.segment?.capabilityIds ?? [],
@@ -227,13 +272,59 @@ export async function resolveGenerationEvidence(
 
   const segmentLines =
     segment.segment && segment.fit !== 'none' ? segmentToLines(segment.segment, segment.fit) : [];
-  const accountLines = accountNotesToLines(accountNotes);
+  const accountLines = [...accountNotesToLines(accountNotes), ...accountActivityToLines(accountActivity)];
+
+  // ── Guidance ───────────────────────────────────────────────────────────────
+  // Everything here names an action. None of it stops the generation that just
+  // ran; it changes what the next one has to work with.
+  const guidance: EvidenceGuidance[] = [];
+
+  for (const s of skipped) {
+    guidance.push(
+      s.reason === 'lead_time'
+        ? {
+            code: 'capability_skipped_lead_time',
+            detail: s.name,
+            count: Math.max(0, s.daysUntilEvent ?? 0),
+          }
+        : { code: 'capability_skipped_needs_proof', detail: s.name },
+    );
+  }
+
+  // A draft row that would have fitted is the cheapest fix there is: one click.
+  if (!capability.capability) {
+    const draftFit = allCapabilities.find(
+      (c) => c.status === 'draft' && (segment.segment?.capabilityIds.includes(c.id) ?? false),
+    );
+    if (draftFit) guidance.push({ code: 'approve_capability', detail: draftFit.name });
+  }
+  if (!segment.segment && allSegments.some((sg) => sg.status === 'draft')) {
+    guidance.push({
+      code: 'approve_segment',
+      count: allSegments.filter((sg) => sg.status === 'draft').length,
+    });
+  }
+  if (proof.fit === 'none' && !body.socialProof && allProofUnits.some((p) => p.status === 'draft')) {
+    guidance.push({
+      code: 'approve_proof',
+      count: allProofUnits.filter((p) => p.status === 'draft').length,
+    });
+  }
+
+  if (signalCtx.betterAlternative) {
+    guidance.push({ code: 'better_signal_available', detail: signalCtx.betterAlternative.summary });
+  }
+
+  if (accountActivity.draftCount > 0) {
+    guidance.push({ code: 'account_recently_contacted', count: accountActivity.draftCount });
+  }
 
   const proofSource: 'registry' | 'manual' | 'none' =
     proofLines.length > 0 ? 'registry' : body.socialProof ? 'manual' : 'none';
 
   return {
     notices,
+    guidance,
     proofSource,
     selection: {
       capabilityId: capability.capability?.id ?? null,
@@ -330,6 +421,14 @@ export function buildContextLines(
     evidence.capabilityLines.length > 0
       ? 'REQUIRED: one plain sentence stating what the product does for them, in the words above. Describing their situation without naming the offer is a failed email, however well observed it is.'
       : '',
+    // The ask should match how much is actually known. A confident next step on
+    // thin evidence is the "worth 20 minutes?" reflex the audit found in every
+    // historical email regardless of how much the sender knew.
+    evidence.admission.evidenceLevel === 'high'
+      ? 'CTA: the evidence supports a concrete next step. One specific, small ask is allowed.'
+      : evidence.admission.evidenceLevel === 'medium'
+        ? 'CTA: ask whether this is relevant to them. Do not propose a meeting, a call, or a time.'
+        : 'CTA: the evidence is thin. Ask one low-effort question that lets them say no easily, and ask for nothing else.',
     campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
   ]
     .filter(Boolean)
@@ -354,6 +453,9 @@ export async function persistBrief(
   details: {
     feature: 'generate' | 'sequences';
     contextText: string;
+    /** Written so the next draft for this company can see this one. */
+    prospectCompany?: string;
+    prospectTitle?: string;
     campaignId?: string;
     researchRunId?: string;
     framework?: string;
@@ -375,6 +477,9 @@ export async function persistBrief(
         capability_id: evidence.capability.capability?.id ?? null,
         proof_id: evidence.proof.proof?.id ?? null,
         feature: details.feature,
+        prospect_company: details.prospectCompany ?? null,
+        prospect_company_key: details.prospectCompany ? companyKey(details.prospectCompany) : null,
+        prospect_title: details.prospectTitle ?? null,
         framework: details.framework ?? null,
         admission_status: evidence.admission.status,
         evidence_level: evidence.admission.evidenceLevel,

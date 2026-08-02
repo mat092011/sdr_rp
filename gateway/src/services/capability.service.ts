@@ -41,6 +41,10 @@ export interface Capability {
   output: string | null;
   notSupported: string[];
   approvedPhrases: string[];
+  /** Days that must remain before the signal's event for this claim to be honest. */
+  requiresLeadTimeDays: number | null;
+  /** True when this capability's claim needs a customer result behind it. */
+  requiresProof: boolean;
   status: RegistryStatus;
   sourceContextVersion: string | null;
   reviewedBy: string | null;
@@ -85,6 +89,8 @@ function mapCapability(row: Selectable<TenantCapabilityTable>): Capability {
     output: row.output ?? null,
     notSupported: row.not_supported ?? [],
     approvedPhrases: row.approved_phrases ?? [],
+    requiresLeadTimeDays: row.requires_lead_time_days ?? null,
+    requiresProof: !!row.requires_proof,
     status: row.status,
     sourceContextVersion: row.source_context_version ?? null,
     reviewedBy: row.reviewed_by ?? null,
@@ -153,6 +159,8 @@ export type CapabilityInput = Partial<
     | 'output'
     | 'notSupported'
     | 'approvedPhrases'
+    | 'requiresLeadTimeDays'
+    | 'requiresProof'
   >
 >;
 
@@ -168,6 +176,8 @@ function capabilityPatch(input: CapabilityInput): Updateable<TenantCapabilityTab
   if (input.output !== undefined) patch.output = input.output;
   if (input.notSupported !== undefined) patch.not_supported = input.notSupported;
   if (input.approvedPhrases !== undefined) patch.approved_phrases = input.approvedPhrases;
+  if (input.requiresLeadTimeDays !== undefined) patch.requires_lead_time_days = input.requiresLeadTimeDays;
+  if (input.requiresProof !== undefined) patch.requires_proof = input.requiresProof;
   return patch;
 }
 
@@ -426,6 +436,57 @@ export type SelectionMode =
   | 'single_reviewed'
   | 'title_match'
   | 'none';
+
+/** Why a capability was left out of the candidate set, so the seller can act on it. */
+export interface SkippedCapability {
+  name: string;
+  reason: 'lead_time' | 'needs_proof';
+  /** Days remaining before the event, when that is what ruled it out. */
+  daysUntilEvent?: number;
+  requiredDays?: number;
+}
+
+/**
+ * Drop capabilities whose prerequisites the evidence does not meet.
+ *
+ * This is selection, not gating: an ineligible capability leaves the candidate
+ * set so a different one is chosen, and the seller is told which and why. If
+ * every capability is ineligible the set is returned untouched — refusing to
+ * write because a prerequisite failed would trade a weaker email for no email,
+ * and the person who knows the account should make that call.
+ */
+export function filterByPrerequisites(
+  capabilities: Capability[],
+  context: { eventDate?: string; hasProof: boolean; now: Date },
+): { eligible: Capability[]; skipped: SkippedCapability[] } {
+  const skipped: SkippedCapability[] = [];
+  const eligible = capabilities.filter((c) => {
+    if (c.requiresProof && !context.hasProof) {
+      skipped.push({ name: c.name, reason: 'needs_proof' });
+      return false;
+    }
+    if (c.requiresLeadTimeDays !== null && context.eventDate) {
+      const event = new Date(`${context.eventDate}T00:00:00Z`);
+      if (!Number.isNaN(event.getTime())) {
+        const days = Math.floor((event.getTime() - context.now.getTime()) / 86_400_000);
+        if (days < c.requiresLeadTimeDays) {
+          skipped.push({
+            name: c.name,
+            reason: 'lead_time',
+            daysUntilEvent: days,
+            requiredDays: c.requiresLeadTimeDays,
+          });
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+
+  // Everything ruled out means the prerequisites describe a situation this
+  // tenant cannot serve at all. Report it, but hand the full set back.
+  return eligible.length > 0 ? { eligible, skipped } : { eligible: capabilities, skipped };
+}
 
 export interface CapabilitySelection {
   capability: Capability | null;

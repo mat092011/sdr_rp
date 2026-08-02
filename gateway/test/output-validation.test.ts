@@ -258,3 +258,44 @@ describe('firstNameOf', () => {
     expect(result.valid).toBe(false);
   });
 });
+
+
+describe('invented internal process', () => {
+  const ctx = { recipientFirstName: 'Jordan', senderName: 'Alex' };
+  const wrap = (line: string) => ({ body: `Hi Jordan,\n\n${line}\n\nBest,\nAlex` });
+
+  // The dominant defect in both this system and the historical corpus: the
+  // writer needs a felt problem, has only a public fact, and invents the rest.
+  it('flags an assumed manual workflow', () => {
+    const v = validateEmail(wrap('Right now you hunt through posts and reformat them by hand.'), ctx);
+    expect(v.some((x) => x.code === 'assumed_manual_work')).toBe(true);
+  });
+
+  it('flags an assumed accountability claim', () => {
+    const v = validateEmail(wrap('Reach is the one number you are judged on every quarter.'), ctx);
+    expect(v.some((x) => x.code === 'assumed_accountability')).toBe(true);
+  });
+
+  it('flags an assumed time cost', () => {
+    const v = validateEmail(wrap('You lose hours to collecting this every week.'), ctx);
+    expect(v.some((x) => x.code === 'assumed_time_spent')).toBe(true);
+  });
+
+  // Measured, not enforced: these are heuristics over ordinary English, and a
+  // hard failure here would reject copy for a guess.
+  it('records them as soft so they never withhold copy', () => {
+    const result = validateSingle(wrap('You lose hours to collecting this every week.'), ctx);
+    expect(result.valid).toBe(true);
+    expect(result.violations.every((x) => x.severity === 'soft')).toBe(true);
+  });
+
+  it('leaves an honest conditional alone', () => {
+    const v = validateEmail(wrap('If that sits with your team rather than marketing, worth a look?'), ctx);
+    expect(v.filter((x) => x.code.startsWith('assumed_'))).toEqual([]);
+  });
+
+  it('leaves a plain product sentence alone', () => {
+    const v = validateEmail(wrap('Neurobound runs simulated calls against an AI prospect.'), ctx);
+    expect(v.filter((x) => x.code.startsWith('assumed_'))).toEqual([]);
+  });
+});

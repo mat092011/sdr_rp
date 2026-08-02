@@ -34,6 +34,8 @@ const capabilityBody = z.object({
   output: z.string().max(1000).nullable().optional(),
   notSupported: stringList.optional(),
   approvedPhrases: stringList.optional(),
+  requiresLeadTimeDays: z.number().int().min(0).max(3650).nullable().optional(),
+  requiresProof: z.boolean().optional(),
 });
 
 const proofBody = z.object({

@@ -177,5 +177,16 @@
     "signal_generic": "Das ist unternehmensweite Nachricht ohne klaren Bezug zur Arbeit dieser Person. Sie trägt Timing, aber keinen Grund zu handeln.",
     "signal_manual": "Sie haben dieses Signal selbst eingegeben, es wurde also nicht verifiziert. Der Text behandelt es als unbestätigt.",
     "signal_no_consequence": "Das Signal ist eine Tatsache ohne genannte Konsequenz für diese Rolle, daher hat die E-Mail weniger Substanz. Eine erneute Recherche mit Zielrolle behebt das meist."
+  },
+  "guidance": {
+    "title": "Damit der nächste besser wird",
+    "approve_capability": "Es gibt eine nicht freigegebene Fähigkeit, die zu diesem Käufer passt: „{{detail}}“. Eine Freigabe im Profil gäbe dem Text ein konkretes Angebot statt eines allgemeinen.",
+    "approve_segment": "{{count}} Käufersegment(e) sind noch Entwürfe. Eines freizugeben, das zu diesem Kontakt passt, würde dem Text zeigen, wie dessen Woche aussieht.",
+    "approve_proof": "{{count}} Belege sind noch Entwürfe. Einer davon erlaubt der E-Mail, ein echtes Ergebnis zu nennen, statt nur den Mechanismus zu beschreiben.",
+    "better_signal_available": "Ein stärkeres Signal aus derselben Recherche blieb ungenutzt: „{{detail}}“. Es ist besser belegt oder näher an der Arbeit dieser Person.",
+    "capability_skipped_lead_time": "„{{detail}}“ entfiel: Es braucht mehr Vorlauf als die {{count}} Tag(e) bis zu diesem Termin. Stattdessen wurde eine andere Fähigkeit verwendet.",
+    "capability_skipped_needs_proof": "„{{detail}}“ entfiel, weil es ein Kundenergebnis benötigt und noch keines freigegeben ist.",
+    "proof_reused": "Dieser Beleg wurde zuletzt {{count}} Mal verwendet. Abwechslung verhindert den Eindruck, es gäbe nur eine Kundengeschichte.",
+    "account_recently_contacted": "Ihr Team hat in den letzten zwei Wochen {{count}} Entwürfe an dieses Unternehmen geschrieben. Prüfen Sie, ob Sie den Account überlasten."
   }
 }

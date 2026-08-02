@@ -14,7 +14,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass } from '../../lib/styles';
 import { DemoUsagePill } from '../../components/ui';
-import type { AdmissionDecision, SequenceEmail, Signal, EvidenceNotice } from '../../types';
+import type { AdmissionDecision, SequenceEmail, Signal, EvidenceNotice, EvidenceGuidance } from '../../types';
 import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
 interface LocationState {
@@ -42,6 +42,7 @@ type GenerateResult =
       admission?: AdmissionDecision;
       briefId?: string | null;
       notices?: EvidenceNotice[];
+      guidance?: EvidenceGuidance[];
       capabilityName?: string | null;
     }
   | {
@@ -52,6 +53,7 @@ type GenerateResult =
       admission?: AdmissionDecision;
       briefId?: string | null;
       notices?: EvidenceNotice[];
+      guidance?: EvidenceGuidance[];
       capabilityName?: string | null;
     }
   /** Generation was declined; the admission verdict replaces the output. */
@@ -164,6 +166,7 @@ export function GeneratePage() {
               admission: res.admission,
               briefId: res.briefId,
               notices: res.notices,
+              guidance: res.guidance,
               capabilityName: res.capabilityName,
             }
           : { kind: 'suppressed', admission: res.admission };
@@ -178,6 +181,7 @@ export function GeneratePage() {
             admission: res.admission,
             briefId: res.briefId,
             notices: res.notices,
+            guidance: res.guidance,
             capabilityName: res.capabilityName,
           }
         : { kind: 'suppressed', admission: res.admission };
@@ -287,7 +291,11 @@ export function GeneratePage() {
           {result && !generateMutation.isPending && (
             <>
               {result.kind !== 'suppressed' && (
-                <EvidenceNotices notices={result.notices} capabilityName={result.capabilityName} />
+                <EvidenceNotices
+                  notices={result.notices}
+                  guidance={result.guidance}
+                  capabilityName={result.capabilityName}
+                />
               )}
               {result.admission && (
                 <AdmissionPanel admission={result.admission} suppressed={result.kind === 'suppressed'} />

@@ -151,6 +151,8 @@ export interface Capability {
   output: string | null;
   notSupported: string[];
   approvedPhrases: string[];
+  requiresLeadTimeDays: number | null;
+  requiresProof: boolean;
   status: RegistryStatus;
   sourceContextVersion: string | null;
   reviewedBy: string | null;
@@ -243,6 +245,25 @@ export interface BuyerSegment {
   provenance: 'observed' | 'operator_experience' | 'hypothesis';
   evidenceNote: string | null;
   status: RegistryStatus;
+}
+
+/**
+ * A concrete action the seller can take. Unlike a notice, which explains what
+ * the copy rests on, guidance names something they can change — approve a draft
+ * row, pick a stronger signal, add proof. Never a reason output was withheld.
+ */
+export interface EvidenceGuidance {
+  code:
+    | 'approve_capability'
+    | 'approve_segment'
+    | 'approve_proof'
+    | 'better_signal_available'
+    | 'capability_skipped_lead_time'
+    | 'capability_skipped_needs_proof'
+    | 'proof_reused'
+    | 'account_recently_contacted';
+  detail?: string;
+  count?: number;
 }
 
 export type EvidenceNotice =

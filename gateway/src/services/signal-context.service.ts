@@ -32,6 +32,29 @@ export interface ResolvedSignalContext {
   signalId?: string;
   /** The signal itself, so admission can judge it without a second lookup. */
   signal?: StoredSignal;
+  /**
+   * A stronger signal sitting unused in the same research run.
+   *
+   * Research returns up to six; the seller picks one, often the first. When a
+   * sibling is verified, direct and carries a consequence while the chosen one
+   * does not, saying so is worth more than any wording advice — it is the one
+   * change that most improves the email, and only the seller can make it.
+   */
+  betterAlternative?: { id: string; summary: string };
+}
+
+/**
+ * Rank a signal on what actually makes it usable: confirmed, close to the
+ * recipient's work, and carrying a consequence rather than just a fact.
+ */
+function signalStrength(sig: StoredSignal): number {
+  let score = 0;
+  if (sig.verified === true) score += 3;
+  if (sig.directness === 'direct') score += 3;
+  else if (sig.directness === 'adjacent') score += 1;
+  if (sig.secondOrderConsequence) score += 2;
+  if (sig.strength === 'strong') score += 1;
+  return score;
 }
 
 /** A persisted research signal. Every typed field may be absent on older runs. */
@@ -138,7 +161,23 @@ export async function resolveSignalContext(
   if (!match) return { lines: manualLines, resolved: false };
 
   const lines = signalToLines(match);
-  return lines.length > 0
-    ? { lines, resolved: true, signalId: ref.signalId, signal: match }
-    : { lines: manualLines, resolved: false };
+  if (lines.length === 0) return { lines: manualLines, resolved: false };
+
+  // Only mention an alternative that is meaningfully better, not marginally.
+  const chosenStrength = signalStrength(match);
+  const better = signals
+    .filter((s) => s !== match && s.summary)
+    .map((s) => ({ signal: s, strength: signalStrength(s) }))
+    .filter((s) => s.strength >= chosenStrength + 3)
+    .sort((a, b) => b.strength - a.strength)[0];
+
+  return {
+    lines,
+    resolved: true,
+    signalId: ref.signalId,
+    signal: match,
+    betterAlternative: better?.signal.id
+      ? { id: better.signal.id, summary: better.signal.summary ?? '' }
+      : undefined,
+  };
 }

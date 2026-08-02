@@ -27,6 +27,7 @@ import type {
   AccountNote,
   AdmissionDecision,
   BuyerSegment,
+  EvidenceGuidance,
   EvidenceNotice,
   PreflightResult,
   CampaignReadiness,
@@ -412,6 +413,7 @@ export const aiApi = {
       admission?: AdmissionDecision;
       briefId?: string | null;
       notices?: EvidenceNotice[];
+      guidance?: EvidenceGuidance[];
       capabilityName?: string | null;
     }>(
       '/ai/generate-emails',
@@ -442,6 +444,7 @@ export const aiApi = {
       admission?: AdmissionDecision;
       briefId?: string | null;
       notices?: EvidenceNotice[];
+      guidance?: EvidenceGuidance[];
       capabilityName?: string | null;
     }>('/ai/sequences', {
       method: 'POST',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  filterByPrerequisites,
   relates,
   selectCapability,
   selectProof,
@@ -325,5 +326,51 @@ describe('proofToLines', () => {
     const text = proofToLines(proof({ metricValue: null, metricUnit: null }), 'exact').join('\n');
     expect(text).toContain('reduced ramp time');
     expect(text).not.toContain('null');
+  });
+});
+
+
+describe('filterByPrerequisites', () => {
+  const now = new Date('2026-08-01T00:00:00Z');
+
+  // The historical workflow's biggest structural win: a capability needing
+  // runway steps aside when there isn't any, and a different one is pitched.
+  it('drops a capability whose lead time the event cannot meet', () => {
+    const long = cap({ id: 'cap-long', name: 'Long lead', requiresLeadTimeDays: 90 });
+    const short = cap({ id: 'cap-short', name: 'Short lead' });
+    const r = filterByPrerequisites([long, short], { eventDate: '2026-08-20', hasProof: true, now });
+    expect(r.eligible.map((c) => c.id)).toEqual(['cap-short']);
+    expect(r.skipped[0]).toMatchObject({ name: 'Long lead', reason: 'lead_time', requiredDays: 90 });
+    expect(r.skipped[0]?.daysUntilEvent).toBe(19);
+  });
+
+  it('keeps it when the lead time is met', () => {
+    const long = cap({ id: 'cap-long', requiresLeadTimeDays: 90 });
+    const r = filterByPrerequisites([long], { eventDate: '2026-12-01', hasProof: true, now });
+    expect(r.eligible).toHaveLength(1);
+    expect(r.skipped).toEqual([]);
+  });
+
+  it('ignores lead time when the signal carries no date', () => {
+    const long = cap({ requiresLeadTimeDays: 90 });
+    expect(filterByPrerequisites([long], { hasProof: true, now }).eligible).toHaveLength(1);
+  });
+
+  it('drops a proof-dependent capability when no proof is available', () => {
+    const needsProof = cap({ id: 'cap-proof', name: 'Needs proof', requiresProof: true });
+    const standalone = cap({ id: 'cap-plain' });
+    const r = filterByPrerequisites([needsProof, standalone], { hasProof: false, now });
+    expect(r.eligible.map((c) => c.id)).toEqual(['cap-plain']);
+    expect(r.skipped[0]).toMatchObject({ name: 'Needs proof', reason: 'needs_proof' });
+  });
+
+  // Guidance, never a gate. Refusing to write because every prerequisite failed
+  // would trade a weaker email for no email, and that is the seller's call.
+  it('hands back the full set rather than emptying it', () => {
+    const a = cap({ id: 'a', requiresProof: true });
+    const b = cap({ id: 'b', requiresProof: true });
+    const r = filterByPrerequisites([a, b], { hasProof: false, now });
+    expect(r.eligible).toHaveLength(2);
+    expect(r.skipped).toHaveLength(2);
   });
 });

@@ -53,6 +53,8 @@ export async function generatePreflightRoutes(fastify: FastifyInstance) {
           : null,
         uncoveredWorkflows: evidence.capability.uncoveredWorkflows,
         proofFit: evidence.proof.fit,
+        guidance: evidence.guidance,
+        notices: evidence.notices,
         hasProof: evidence.proofLines.length > 0,
         signalResolved: evidence.signalCtx.resolved,
         allowedSequenceLength: evidence.allowedSequenceLength,

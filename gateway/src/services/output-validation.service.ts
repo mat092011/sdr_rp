@@ -81,6 +81,40 @@ const STOCK_PATTERNS: Array<{ code: string; pattern: RegExp }> = [
   { code: 'stock_other_channel', pattern: /\b(left you a voicemail|tried calling|reached out on linkedin|sent you a linkedin)\b/i },
 ];
 
+/**
+ * Claims about how the recipient works internally.
+ *
+ * The dominant defect in both this system and the historical corpus audited on
+ * 2026-08-01: the writer knows a public event and needs a felt problem, so it
+ * invents the buyer's private workflow — who does what by hand, what they
+ * chase, what they are measured on. Plausible, unverifiable, and the fastest
+ * way to lose a reader who knows their own job.
+ *
+ * `soft` on purpose. These are heuristics over ordinary English and will
+ * misfire on legitimate conditionals ("if your team still does this by hand"),
+ * so they are measured rather than enforced — the same treatment as
+ * `unsupported_number`. What they buy is a per-generation rate for a defect
+ * that otherwise costs a full agentic audit to count.
+ */
+const INTERNAL_PROCESS_PATTERNS: Array<{ code: string; pattern: RegExp }> = [
+  // "you hunt and reformat", "someone on your side ends up chasing"
+  {
+    code: 'assumed_manual_work',
+    pattern:
+      /\b(you|your team|someone on your (side|team))\b[^.?!]{0,60}\b(manually|by hand|hunt|hunting|chase|chasing|screenshot|screenshotting|repost|reposting|reformat|reformatting|copy[- ]?past)/i,
+  },
+  // "the one thing you're judged on", "the number you live with"
+  {
+    code: 'assumed_accountability',
+    pattern: /\b(the (one )?(thing|number|metric)[^.?!]{0,30}\b(you|you're|you are)\b[^.?!]{0,30}\b(judged|measured|live with|own))/i,
+  },
+  // "you probably spend hours", "you end up spending"
+  {
+    code: 'assumed_time_spent',
+    pattern: /\byou\b[^.?!]{0,40}\b(spend|spending|lose|losing|waste|wasting)\b[^.?!]{0,20}\b(hours|days|a day|time)\b/i,
+  },
+];
+
 /** Unrendered template syntax. Reaching a buyer means the pipeline leaked. */
 const PLACEHOLDER_PATTERNS: Array<{ code: string; pattern: RegExp }> = [
   { code: 'placeholder_braces', pattern: /\{\{\s*\w+\s*\}\}/ },
@@ -150,6 +184,11 @@ export function validateEmail(target: ValidationTarget, ctx: ValidationContext):
   // ── Stock phrases ──
   for (const { code, pattern } of STOCK_PATTERNS) {
     if (pattern.test(haystack)) at(code, 'hard');
+  }
+
+  // ── Invented internal process ──
+  for (const { code, pattern } of INTERNAL_PROCESS_PATTERNS) {
+    if (pattern.test(body)) at(code, 'soft');
   }
 
   // ── Length ──

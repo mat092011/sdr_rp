@@ -234,6 +234,8 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const briefId = await persistBrief(tenant, user.id, evidence, {
       feature: 'generate',
       contextText: contextLines,
+      prospectCompany: body.prospectCompany,
+      prospectTitle: body.prospectTitle,
       campaignId: body.campaignId,
       researchRunId: body.researchRunId,
       framework: body.framework,
@@ -268,6 +270,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       // rests on, so a thin capability match or missing proof is visible instead
       // of being silently baked into confident-sounding text.
       notices: evidence.notices,
+      guidance: evidence.guidance,
       capabilityName: evidence.capabilityName,
       selection: evidence.selection,
     });

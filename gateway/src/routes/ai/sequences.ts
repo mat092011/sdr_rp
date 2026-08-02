@@ -302,6 +302,8 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     const briefId = await persistBrief(tenant, user.id, evidence, {
       feature: 'sequences',
       contextText: contextLines,
+      prospectCompany: body.prospectCompany,
+      prospectTitle: body.prospectTitle,
       campaignId: body.campaignId,
       researchRunId: body.researchRunId,
       framework: 'D',
@@ -315,6 +317,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       admission,
       briefId,
       notices: evidence.notices,
+      guidance: evidence.guidance,
       capabilityName: evidence.capabilityName,
       selection: evidence.selection,
     });

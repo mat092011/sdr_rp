@@ -328,6 +328,8 @@ export interface TenantCapabilityTable {
   system_action: NullableColumn<string>;
   output: NullableColumn<string>;
   not_supported: GeneratedTextArray;
+  requires_lead_time_days: NullableColumn<number>;
+  requires_proof: Generated<boolean>;
   approved_phrases: GeneratedTextArray;
   status: Generated<RegistryStatus>;
   source_context_version: NullableColumn<string>;
@@ -440,6 +442,9 @@ export interface MessageBriefTable {
   proof_fit: NullableColumn<string>;
   allowed_sequence_length: NullableColumn<number>;
   context_text: string;
+  prospect_company: NullableColumn<string>;
+  prospect_company_key: NullableColumn<string>;
+  prospect_title: NullableColumn<string>;
   prompt_key: NullableColumn<string>;
   model: NullableColumn<string>;
   created_at: GeneratedTimestamp;

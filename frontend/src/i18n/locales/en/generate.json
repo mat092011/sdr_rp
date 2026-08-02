@@ -177,5 +177,16 @@
     "signal_generic": "This is company-wide news with no clear line to this person’s work. It can carry timing, not a reason they should care.",
     "signal_manual": "You typed this signal yourself, so nothing verified it. The copy treats it as unconfirmed.",
     "signal_no_consequence": "The signal is a fact with no stated consequence for this role, so the email has less to work with. Re-running research with a target role usually fixes this."
+  },
+  "guidance": {
+    "title": "To make the next one better",
+    "approve_capability": "You have an unapproved capability that fits this buyer: “{{detail}}”. Approving it in Profile would give the copy a specific offer instead of a general one.",
+    "approve_segment": "{{count}} buyer segment(s) are still drafts. Approving one that matches this recipient would tell the copy what their week looks like.",
+    "approve_proof": "{{count}} proof record(s) are still drafts. Approving one lets the email cite a real result instead of describing the mechanism alone.",
+    "better_signal_available": "A stronger signal from the same research run went unused: “{{detail}}”. It is better sourced or closer to this person’s work than the one you picked.",
+    "capability_skipped_lead_time": "“{{detail}}” was left out: it needs more lead time than the {{count}} day(s) before this event. A different capability was used instead.",
+    "capability_skipped_needs_proof": "“{{detail}}” was left out because it needs a customer result behind it and none is approved yet.",
+    "proof_reused": "This proof has been used {{count}} times recently. Rotating it keeps you from looking like you have one customer story.",
+    "account_recently_contacted": "Your team has written {{count}} draft(s) to this company in the last two weeks. Check you are not crowding the account."
   }
 }
