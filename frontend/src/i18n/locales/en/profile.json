@@ -101,8 +101,15 @@
       "userAction": "What the user does",
       "systemAction": "What the product does",
       "output": "What they get",
-      "notSupported": "What it does NOT do"
-    }
+      "notSupported": "What it does NOT do",
+      "requiresLeadTimeDays": "Minimum days before the signal’s event (leave empty if timing is irrelevant)",
+      "requiresProof": "Only claim this when approved proof is available"
+    },
+    "edit": "Edit",
+    "prerequisites": "When this capability applies",
+    "prerequisitesHint": "Checked before the capability is chosen. If it fails, a different capability is used and you are told why — generation is never blocked.",
+    "leadTimeSummary": "Needs {{count}} days lead time",
+    "needsProofSummary": "Needs approved proof"
   },
   "proof": {
     "title": "Customer proof",

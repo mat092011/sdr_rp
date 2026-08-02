@@ -101,8 +101,15 @@
       "userAction": "Was der Nutzer tut",
       "systemAction": "Was das Produkt tut",
       "output": "Was dabei herauskommt",
-      "notSupported": "Was es NICHT tut"
-    }
+      "notSupported": "Was es NICHT tut",
+      "requiresLeadTimeDays": "Mindesttage vor dem Ereignis des Signals (leer lassen, wenn Timing egal ist)",
+      "requiresProof": "Nur behaupten, wenn ein freigegebener Beleg vorliegt"
+    },
+    "edit": "Bearbeiten",
+    "prerequisites": "Wann diese Fähigkeit gilt",
+    "prerequisitesHint": "Wird vor der Auswahl geprüft. Schlägt sie fehl, wird eine andere Fähigkeit verwendet und Ihnen der Grund genannt — die Generierung wird nie blockiert.",
+    "leadTimeSummary": "Benötigt {{count}} Tage Vorlauf",
+    "needsProofSummary": "Benötigt freigegebenen Beleg"
   },
   "proof": {
     "title": "Kundenbelege",

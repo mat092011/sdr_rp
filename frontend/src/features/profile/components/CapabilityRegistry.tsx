@@ -34,6 +34,10 @@ const EMPTY_DRAFT = {
   systemAction: '',
   output: '',
   notSupported: '',
+  // Prerequisites: conditions the pipeline evaluates before this capability is
+  // a candidate at all. Empty means "always eligible", which is most of them.
+  requiresLeadTimeDays: '',
+  requiresProof: false,
 };
 
 /**
@@ -49,6 +53,7 @@ export function CapabilityRegistry({ canEdit }: Props) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const { data: capabilities, isLoading } = useQuery({
     queryKey: qk.capabilities,
@@ -67,6 +72,10 @@ export function CapabilityRegistry({ canEdit }: Props) {
         systemAction: draft.systemAction.trim() || null,
         output: draft.output.trim() || null,
         notSupported: toList(draft.notSupported),
+        requiresLeadTimeDays: draft.requiresLeadTimeDays.trim()
+          ? Number(draft.requiresLeadTimeDays)
+          : null,
+        requiresProof: draft.requiresProof,
       }),
     onSuccess: () => {
       setDraft(EMPTY_DRAFT);
@@ -74,6 +83,44 @@ export function CapabilityRegistry({ canEdit }: Props) {
       invalidate();
     },
   });
+
+  const updateMutation = useMutation({
+    mutationFn: (id: string) =>
+      capabilityApi.update(id, {
+        name: draft.name.trim(),
+        supportedWorkflows: toList(draft.supportedWorkflows),
+        supportedUsers: toList(draft.supportedUsers),
+        userAction: draft.userAction.trim() || null,
+        systemAction: draft.systemAction.trim() || null,
+        output: draft.output.trim() || null,
+        notSupported: toList(draft.notSupported),
+        requiresLeadTimeDays: draft.requiresLeadTimeDays.trim()
+          ? Number(draft.requiresLeadTimeDays)
+          : null,
+        requiresProof: draft.requiresProof,
+      }),
+    onSuccess: () => {
+      setDraft(EMPTY_DRAFT);
+      setEditingId(null);
+      invalidate();
+    },
+  });
+
+  const beginEdit = (cap: Capability) => {
+    setAdding(false);
+    setEditingId(cap.id);
+    setDraft({
+      name: cap.name,
+      supportedWorkflows: cap.supportedWorkflows.join(', '),
+      supportedUsers: cap.supportedUsers.join(', '),
+      userAction: cap.userAction ?? '',
+      systemAction: cap.systemAction ?? '',
+      output: cap.output ?? '',
+      notSupported: cap.notSupported.join(', '),
+      requiresLeadTimeDays: cap.requiresLeadTimeDays === null ? '' : String(cap.requiresLeadTimeDays),
+      requiresProof: cap.requiresProof,
+    });
+  };
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: RegistryStatus }) => capabilityApi.setStatus(id, status),
@@ -111,6 +158,7 @@ export function CapabilityRegistry({ canEdit }: Props) {
                 capability={cap}
                 canEdit={canEdit}
                 onSetStatus={(status) => statusMutation.mutate({ id: cap.id, status })}
+                onEdit={() => beginEdit(cap)}
                 onDelete={() => deleteMutation.mutate(cap.id)}
                 busy={statusMutation.isPending || deleteMutation.isPending}
               />
@@ -123,7 +171,7 @@ export function CapabilityRegistry({ canEdit }: Props) {
             </button>
           )}
 
-          {canEdit && adding && (
+          {canEdit && (adding || editingId) && (
             <div className="mt-4 space-y-2">
               <input
                 className={inputClass}
@@ -169,19 +217,45 @@ export function CapabilityRegistry({ canEdit }: Props) {
                 value={draft.notSupported}
                 onChange={(e) => setDraft({ ...draft, notSupported: e.target.value })}
               />
+              {/* Evaluated before selection: a capability that fails one of these
+                  steps aside so another is chosen. Neither blocks generation. */}
+              <div className="border border-brand/15 rounded-lg p-2 space-y-2">
+                <p className="text-xs text-content-muted">{t('capabilities.prerequisites')}</p>
+                <input
+                  type="number"
+                  min={0}
+                  className={inputClass}
+                  placeholder={t('capabilities.fields.requiresLeadTimeDays')}
+                  value={draft.requiresLeadTimeDays}
+                  onChange={(e) => setDraft({ ...draft, requiresLeadTimeDays: e.target.value })}
+                />
+                <label className="flex items-center gap-2 text-xs text-content-secondary">
+                  <input
+                    type="checkbox"
+                    checked={draft.requiresProof}
+                    onChange={(e) => setDraft({ ...draft, requiresProof: e.target.checked })}
+                  />
+                  {t('capabilities.fields.requiresProof')}
+                </label>
+                <p className="text-xs text-content-faint">{t('capabilities.prerequisitesHint')}</p>
+              </div>
+
               <div className="flex gap-2">
                 <button
                   className={btnXsPrimary}
-                  disabled={!draft.name.trim() || createMutation.isPending}
-                  onClick={() => createMutation.mutate()}
+                  disabled={!draft.name.trim() || createMutation.isPending || updateMutation.isPending}
+                  onClick={() => (editingId ? updateMutation.mutate(editingId) : createMutation.mutate())}
                 >
-                  {createMutation.isPending ? t('capabilities.saving') : t('capabilities.save')}
+                  {createMutation.isPending || updateMutation.isPending
+                    ? t('capabilities.saving')
+                    : t('capabilities.save')}
                 </button>
                 <button
                   className={btnXsSecondary}
                   onClick={() => {
                     setDraft(EMPTY_DRAFT);
                     setAdding(false);
+                    setEditingId(null);
                   }}
                 >
                   {t('capabilities.cancel')}
@@ -200,12 +274,14 @@ function CapabilityCard({
   capability,
   canEdit,
   onSetStatus,
+  onEdit,
   onDelete,
   busy,
 }: {
   capability: Capability;
   canEdit: boolean;
   onSetStatus: (status: RegistryStatus) => void;
+  onEdit: () => void;
   onDelete: () => void;
   busy: boolean;
 }) {
@@ -240,8 +316,20 @@ function CapabilityCard({
         </p>
       )}
 
+      {(capability.requiresLeadTimeDays !== null || capability.requiresProof) && (
+        <p className="text-xs text-content-faint mb-1">
+          {capability.requiresLeadTimeDays !== null &&
+            t('capabilities.leadTimeSummary', { count: capability.requiresLeadTimeDays })}
+          {capability.requiresLeadTimeDays !== null && capability.requiresProof ? ' · ' : ''}
+          {capability.requiresProof && t('capabilities.needsProofSummary')}
+        </p>
+      )}
+
       {canEdit && (
         <div className="flex gap-2 mt-2">
+          <button className={btnXsSecondary} disabled={busy} onClick={onEdit}>
+            {t('capabilities.edit')}
+          </button>
           {capability.status !== 'reviewed' ? (
             <button className={btnXsPrimary} disabled={busy} onClick={() => onSetStatus('reviewed')}>
               {t('capabilities.approve')}
