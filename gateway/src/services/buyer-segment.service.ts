@@ -19,6 +19,7 @@
  */
 import type { Selectable, Updateable } from 'kysely';
 import { getDb } from '../lib/db.js';
+import { createTtlCache } from '../lib/cache.js';
 import type { BuyerSegmentTable, RegistryStatus } from '../types/db.js';
 import { functionsOf, seniorityOf } from './admission.service.js';
 
@@ -92,14 +93,35 @@ function mapSegment(row: Selectable<BuyerSegmentTable>): BuyerSegment {
 
 // ── Reads ─────────────────────────────────────────────────────────────────────
 
+/**
+ * Cached for the same reason the capability registry is: read on every
+ * generation and every preflight, written by hand a few times a week through
+ * the endpoints below. See capability.service for the full note.
+ */
+const segmentCache = createTtlCache<string, BuyerSegment[]>(60_000);
+
+export function invalidateBuyerSegmentCache(tenantId: string): void {
+  segmentCache.delete(tenantId);
+}
+
 export async function listBuyerSegments(
   tenantId: string,
   options: { status?: RegistryStatus } = {},
 ): Promise<BuyerSegment[]> {
-  let query = getDb().selectFrom('buyer_segments').selectAll().where('tenant_id', '=', tenantId);
-  if (options.status) query = query.where('status', '=', options.status);
-  const rows = await query.orderBy('created_at', 'asc').execute();
-  return rows.map(mapSegment);
+  const cached = segmentCache.get(tenantId);
+  let all = cached;
+  if (!all) {
+    const rows = await getDb()
+      .selectFrom('buyer_segments')
+      .selectAll()
+      .where('tenant_id', '=', tenantId)
+      .orderBy('created_at', 'asc')
+      .execute();
+    all = rows.map(mapSegment);
+    segmentCache.set(tenantId, all);
+  }
+
+  return options.status ? all.filter((s) => s.status === options.status) : all;
 }
 
 // ── Writes ────────────────────────────────────────────────────────────────────
@@ -140,6 +162,7 @@ export async function createBuyerSegment(tenantId: string, input: BuyerSegmentIn
     })
     .returningAll()
     .executeTakeFirstOrThrow();
+  invalidateBuyerSegmentCache(tenantId);
   return mapSegment(row);
 }
 
@@ -156,6 +179,7 @@ export async function updateBuyerSegment(
     .where('tenant_id', '=', tenantId)
     .returningAll()
     .executeTakeFirst();
+  invalidateBuyerSegmentCache(tenantId);
   return row ? mapSegment(row) : null;
 }
 
@@ -177,11 +201,13 @@ export async function setBuyerSegmentStatus(
     .where('tenant_id', '=', tenantId)
     .returningAll()
     .executeTakeFirst();
+  invalidateBuyerSegmentCache(tenantId);
   return row ? mapSegment(row) : null;
 }
 
 export async function deleteBuyerSegment(id: string, tenantId: string): Promise<void> {
   await getDb().deleteFrom('buyer_segments').where('id', '=', id).where('tenant_id', '=', tenantId).execute();
+  invalidateBuyerSegmentCache(tenantId);
 }
 
 // ── Matching (pure) ───────────────────────────────────────────────────────────

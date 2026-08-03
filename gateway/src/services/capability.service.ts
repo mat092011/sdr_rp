@@ -13,6 +13,7 @@
  */
 import type { Selectable, Updateable } from 'kysely';
 import { getDb } from '../lib/db.js';
+import { createTtlCache } from '../lib/cache.js';
 import type {
   ProofUnitTable,
   RegistryStatus as DbRegistryStatus,
@@ -125,24 +126,70 @@ function mapProof(row: Selectable<ProofUnitTable>): ProofUnit {
 
 // ── Reads ─────────────────────────────────────────────────────────────────────
 
+/**
+ * Registries are reference data on the hottest path in the app.
+ *
+ * Every generation and every preflight resolves the full evidence set, and the
+ * preflight runs while the prospect form is being typed into. Measured against a
+ * real database that was five uncached reads per call. These rows change a few
+ * times a week, by hand, through endpoints in this file — so they are cached and
+ * the writes below drop the entry rather than waiting for the TTL.
+ *
+ * Keyed by tenant, and every underlying query still carries its own `tenant_id`
+ * predicate: the cache is a second place tenant isolation could go wrong, so it
+ * never holds more than one tenant's rows under one key.
+ */
+const capabilityCache = createTtlCache<string, Capability[]>(60_000);
+const proofCache = createTtlCache<string, ProofUnit[]>(60_000);
+
+/** Drop both registries for a tenant. Called by every write in this file. */
+export function invalidateCapabilityCache(tenantId: string): void {
+  capabilityCache.delete(tenantId);
+  proofCache.delete(tenantId);
+}
+
 export async function listCapabilities(
   tenantId: string,
   options: { status?: RegistryStatus } = {},
 ): Promise<Capability[]> {
-  let query = getDb().selectFrom('tenant_capabilities').selectAll().where('tenant_id', '=', tenantId);
-  if (options.status) query = query.where('status', '=', options.status);
-  const rows = await query.orderBy('created_at', 'asc').execute();
-  return rows.map(mapCapability);
+  const cached = capabilityCache.get(tenantId);
+  let all = cached;
+  if (!all) {
+    const rows = await getDb()
+      .selectFrom('tenant_capabilities')
+      .selectAll()
+      .where('tenant_id', '=', tenantId)
+      .orderBy('created_at', 'asc')
+      .execute();
+    all = rows.map(mapCapability);
+    capabilityCache.set(tenantId, all);
+  }
+
+  // Filtered after the cache, not in SQL: the callers that want one status and
+  // the caller that wants every row would otherwise need separate entries, and
+  // the evidence pipeline reads both — reviewed rows to write from, drafts to
+  // tell the seller which one to approve.
+  return options.status ? all.filter((c) => c.status === options.status) : all;
 }
 
 export async function listProofUnits(
   tenantId: string,
   options: { status?: RegistryStatus } = {},
 ): Promise<ProofUnit[]> {
-  let query = getDb().selectFrom('proof_units').selectAll().where('tenant_id', '=', tenantId);
-  if (options.status) query = query.where('status', '=', options.status);
-  const rows = await query.orderBy('created_at', 'asc').execute();
-  return rows.map(mapProof);
+  const cached = proofCache.get(tenantId);
+  let all = cached;
+  if (!all) {
+    const rows = await getDb()
+      .selectFrom('proof_units')
+      .selectAll()
+      .where('tenant_id', '=', tenantId)
+      .orderBy('created_at', 'asc')
+      .execute();
+    all = rows.map(mapProof);
+    proofCache.set(tenantId, all);
+  }
+
+  return options.status ? all.filter((p) => p.status === options.status) : all;
 }
 
 // ── Writes ────────────────────────────────────────────────────────────────────
@@ -191,6 +238,7 @@ export async function createCapability(tenantId: string, input: CapabilityInput)
     })
     .returningAll()
     .executeTakeFirstOrThrow();
+  invalidateCapabilityCache(tenantId);
   return mapCapability(row);
 }
 
@@ -219,6 +267,7 @@ export async function updateCapability(
     .where('tenant_id', '=', tenantId)
     .returningAll()
     .executeTakeFirst();
+  invalidateCapabilityCache(tenantId);
   return row ? mapCapability(row) : null;
 }
 
@@ -241,6 +290,7 @@ export async function setCapabilityStatus(
     .where('tenant_id', '=', tenantId)
     .returningAll()
     .executeTakeFirst();
+  invalidateCapabilityCache(tenantId);
   return row ? mapCapability(row) : null;
 }
 
@@ -250,6 +300,7 @@ export async function deleteCapability(id: string, tenantId: string): Promise<vo
     .where('id', '=', id)
     .where('tenant_id', '=', tenantId)
     .execute();
+  invalidateCapabilityCache(tenantId);
 }
 
 export type ProofInput = Partial<
@@ -311,6 +362,7 @@ export async function createProofUnit(tenantId: string, input: ProofInput): Prom
     })
     .returningAll()
     .executeTakeFirstOrThrow();
+  invalidateCapabilityCache(tenantId);
   return mapProof(row);
 }
 
@@ -327,6 +379,7 @@ export async function updateProofUnit(
     .where('tenant_id', '=', tenantId)
     .returningAll()
     .executeTakeFirst();
+  invalidateCapabilityCache(tenantId);
   return row ? mapProof(row) : null;
 }
 
@@ -342,6 +395,7 @@ export async function setProofStatus(
     .where('tenant_id', '=', tenantId)
     .returningAll()
     .executeTakeFirst();
+  invalidateCapabilityCache(tenantId);
   return row ? mapProof(row) : null;
 }
 
@@ -351,6 +405,7 @@ export async function deleteProofUnit(id: string, tenantId: string): Promise<voi
     .where('id', '=', id)
     .where('tenant_id', '=', tenantId)
     .execute();
+  invalidateCapabilityCache(tenantId);
 }
 
 // ── Matching (pure) ───────────────────────────────────────────────────────────
@@ -383,13 +438,28 @@ function stem(token: string): string {
   return token;
 }
 
+/**
+ * Token sets, memoised by input string.
+ *
+ * `relates()` is called across the cross-product of candidate workflows and
+ * capability rows, so the same handful of labels are canonicalised and stemmed
+ * repeatedly within a single request. The label set per tenant is small and
+ * changes only when someone edits a registry row, so this is bounded in
+ * practice by how many distinct strings a tenant has typed.
+ */
+const tokenCache = new Map<string, Set<string>>();
+
 function tokens(value: string): Set<string> {
+  const hit = tokenCache.get(value);
+  if (hit) return hit;
+
   const out = new Set<string>();
   for (const raw of canon(value).split(' ')) {
     if (!raw || STOPWORDS.has(raw)) continue;
     const stemmed = stem(raw);
     if (!STOPWORDS.has(stemmed)) out.add(stemmed);
   }
+  tokenCache.set(value, out);
   return out;
 }
 
@@ -675,15 +745,17 @@ export function capabilityToLines(capability: Capability): string[] {
   return lines;
 }
 
+/** Stored comparators rendered as the words the writer must keep. */
+const COMPARATOR_WORD: Record<string, string> = {
+  approximately: 'approximately',
+  almost: 'almost',
+  at_least: 'at least',
+  up_to: 'up to',
+  more_than: 'more than',
+};
+
 /** Prompt lines for an admitted proof unit, preserving every atomic part. */
 export function proofToLines(proof: ProofUnit, fit: ProofFit): string[] {
-  const COMPARATOR_WORD: Record<string, string> = {
-    approximately: 'approximately',
-    almost: 'almost',
-    at_least: 'at least',
-    up_to: 'up to',
-    more_than: 'more than',
-  };
   const hedge = proof.metricComparator ? `${COMPARATOR_WORD[proof.metricComparator] ?? proof.metricComparator} ` : '';
   const metric =
     proof.metricValue !== null

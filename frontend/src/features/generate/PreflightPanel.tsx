@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { aiApi } from '../../api/gateway';
+import { qk } from '../../api/queryKeys';
+import { STATIC_QUERY } from '../../api/queryDefaults';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import type { PreflightResult } from '../../types';
 
 interface Props {
@@ -25,16 +28,31 @@ interface Props {
 export function PreflightPanel({ prospectTitle, signal, researchRunId, signalId, socialProof }: Props) {
   const { t } = useTranslation('generate');
 
+  // These are typed into, and the query keys off them. Undebounced, every
+  // settled keystroke became a new key and another resolveGenerationEvidence —
+  // five table reads per call, against a 60/minute limit the seller could hit
+  // filling in their own form.
+  const title = useDebouncedValue(prospectTitle);
+  const debouncedSignal = useDebouncedValue(signal);
+  const debouncedProof = useDebouncedValue(socialProof);
+
   // Owner fit turns on the title, so there is nothing to say without one.
-  const enabled = prospectTitle.trim().length > 1;
+  const enabled = title.trim().length > 1;
 
   const { data, isLoading } = useQuery({
-    queryKey: ['generate-preflight', prospectTitle, signal, researchRunId, signalId, socialProof],
+    queryKey: qk.generatePreflight(title, debouncedSignal, researchRunId, signalId, debouncedProof),
     queryFn: () =>
-      aiApi.generatePreflight({ prospectTitle, signal, researchRunId, signalId, socialProof }),
+      aiApi.generatePreflight({
+        prospectTitle: title,
+        signal: debouncedSignal,
+        researchRunId,
+        signalId,
+        socialProof: debouncedProof,
+      }),
     enabled,
-    // The answer only changes when the inputs do, and the inputs are the key.
-    staleTime: 5 * 60 * 1000,
+    // Reference data: the answer only changes when the inputs do, and the inputs
+    // are the key.
+    ...STATIC_QUERY,
     retry: false,
   });
 

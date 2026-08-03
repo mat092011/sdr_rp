@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { buyerSegmentApi, capabilityApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
+import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../../lib/styles';
 import { Section, Spinner } from '../../../components/ui';
 import type { BuyerSegment, RegistryStatus } from '../../../types';
@@ -74,6 +75,7 @@ export function BuyerSegments({ canEdit }: Props) {
   const { data: segments, isLoading } = useQuery({
     queryKey: qk.buyerSegments,
     queryFn: buyerSegmentApi.list,
+    ...STATIC_QUERY,
   });
 
   // Only approved capabilities are selectable: linking a draft would create a
@@ -81,6 +83,7 @@ export function BuyerSegments({ canEdit }: Props) {
   const { data: capabilities } = useQuery({
     queryKey: qk.capabilities,
     queryFn: capabilityApi.list,
+    ...STATIC_QUERY,
   });
   const approvedCapabilities = (capabilities ?? []).filter((c) => c.status === 'reviewed');
 

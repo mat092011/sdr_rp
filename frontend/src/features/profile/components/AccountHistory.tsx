@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { accountNoteApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
+import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../../lib/styles';
 import { Section, Spinner } from '../../../components/ui';
 import type { AccountNote } from '../../../types';
@@ -33,6 +34,7 @@ export function AccountHistory() {
   const { data: notes, isLoading } = useQuery({
     queryKey: qk.accountNotes,
     queryFn: () => accountNoteApi.list(),
+    ...STATIC_QUERY,
   });
 
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: qk.accountNotes });

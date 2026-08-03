@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { campaignApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
+import { STATIC_QUERY } from '../../../api/queryDefaults';
 import type { ReadinessCheck, ReadinessSeverity } from '../../../types';
 
 interface Props {
@@ -32,6 +33,7 @@ export function ReadinessPanel({ campaignId }: Props) {
   const { data, isLoading } = useQuery({
     queryKey: qk.campaignReadiness(campaignId),
     queryFn: () => campaignApi.getReadiness(campaignId),
+    ...STATIC_QUERY,
   });
 
   if (isLoading || !data) return null;

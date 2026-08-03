@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { capabilityApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
+import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../../lib/styles';
 import { Section, Spinner } from '../../../components/ui';
 import type { Capability, RegistryStatus } from '../../../types';
@@ -58,6 +59,7 @@ export function CapabilityRegistry({ canEdit }: Props) {
   const { data: capabilities, isLoading } = useQuery({
     queryKey: qk.capabilities,
     queryFn: capabilityApi.list,
+    ...STATIC_QUERY,
   });
 
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: qk.capabilities });
