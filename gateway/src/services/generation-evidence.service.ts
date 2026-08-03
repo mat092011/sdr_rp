@@ -165,6 +165,32 @@ export interface GenerationEvidence {
 }
 
 /**
+ * The five reads this orchestrator performs, injectable as a set.
+ *
+ * Everything composed below is deterministic; only the fetching is not. Passing
+ * the readers in lets the composition be tested against rows in the test file,
+ * which is the convention the rest of `gateway/test` follows and the reason
+ * those tests need no database. Module-level mocking was the alternative and it
+ * is global in bun — it deadlocked the combined run while passing in isolation,
+ * which is a worse failure than the one it was catching.
+ */
+export interface EvidenceLoaders {
+  listCapabilities: typeof listCapabilities;
+  listProofUnits: typeof listProofUnits;
+  listBuyerSegments: typeof listBuyerSegments;
+  listAccountNotes: typeof listAccountNotes;
+  getAccountActivity: typeof getAccountActivity;
+}
+
+const DEFAULT_LOADERS: EvidenceLoaders = {
+  listCapabilities,
+  listProofUnits,
+  listBuyerSegments,
+  listAccountNotes,
+  getAccountActivity,
+};
+
+/**
  * Resolve everything about the evidence, without generating anything.
  *
  * `now` is injected so callers control the clock and staleness stays testable.
@@ -174,6 +200,7 @@ export async function resolveGenerationEvidence(
   userId: string,
   body: EvidenceRequest,
   now: Date = new Date(),
+  loaders: EvidenceLoaders = DEFAULT_LOADERS,
 ): Promise<GenerationEvidence> {
   const signalCtx = await resolveSignalContext(
     { researchRunId: body.researchRunId, signalId: body.signalId, manualSignal: body.signal },
@@ -186,11 +213,11 @@ export async function resolveGenerationEvidence(
   // filling in is the most common reason an email is thin, and the seller
   // cannot act on that unless someone tells them which row to approve.
   const [allCapabilities, allProofUnits, allSegments, accountNotes, accountActivity] = await Promise.all([
-    listCapabilities(tenant.id),
-    listProofUnits(tenant.id),
-    listBuyerSegments(tenant.id),
-    listAccountNotes(tenant.id, body.prospectCompany),
-    getAccountActivity(tenant.id, body.prospectCompany, now),
+    loaders.listCapabilities(tenant.id),
+    loaders.listProofUnits(tenant.id),
+    loaders.listBuyerSegments(tenant.id),
+    loaders.listAccountNotes(tenant.id, body.prospectCompany),
+    loaders.getAccountActivity(tenant.id, body.prospectCompany, now),
   ]);
   const capabilities = allCapabilities.filter((c) => c.status === 'reviewed');
   const proofUnits = allProofUnits.filter((p) => p.status === 'reviewed');
