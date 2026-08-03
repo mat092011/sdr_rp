@@ -137,6 +137,12 @@ export interface UsageEventMetadata {
   hdChannelsInUse?: number;
   // The call ended because the rep went silent past AI_IDLE_HANGUP_MS, not via End Call.
   abandoned?: boolean;
+  // ─── LinkedIn profile enrichment ───
+  // Whether a research run was given provider profile facts, and for which entity. Reported on
+  // signal_researched rather than as its own event_type — usage_events has a CHECK constraint,
+  // and a migration to widen it would buy nothing here.
+  profileEnriched?: boolean;
+  profileKind?: 'person' | 'company';
 }
 
 export type EventType =
@@ -193,6 +199,53 @@ export interface ApolloSearchResult {
   perPage: number;
   totalEntries: number;
   totalPages: number;
+}
+
+// ─── LinkedIn profile enrichment ────────────────────────────────────────────
+//
+// Resolved through Apollo, never by fetching linkedin.com: LinkedIn's robots.txt
+// disallows /in/ and logged-out requests hit an auth wall, so the URL alone tells
+// the research model nothing. These facts are provider data, not web sources —
+// they are context for entity resolution, never citable evidence.
+
+export interface ProspectRole {
+  title: string | null;
+  organization: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  current: boolean;
+}
+
+export interface ProspectPerson {
+  fullName: string | null;
+  title: string | null;
+  headline: string | null;
+  seniority: string | null;
+  departments: string[];
+  location: string | null;
+  linkedinUrl: string | null;
+  employmentHistory: ProspectRole[];
+}
+
+export interface ProspectOrganization {
+  name: string | null;
+  domain: string | null;
+  linkedinUrl: string | null;
+  industry: string | null;
+  employeeCount: number | null;
+  foundedYear: number | null;
+  location: string | null;
+  description: string | null;
+  keywords: string[];
+}
+
+export interface ProspectProfile {
+  kind: 'person' | 'company';
+  provider: 'apollo';
+  linkedinUrl: string;
+  person: ProspectPerson | null;
+  organization: ProspectOrganization | null;
+  fetchedAt: string;
 }
 
 export interface SequenceEmail {

@@ -6,6 +6,9 @@ import type {
   ApolloLeadCandidate,
   ApolloSearchFilters,
   ApolloSearchResult,
+  ProspectOrganization,
+  ProspectPerson,
+  ProspectRole,
 } from '../types/index.js';
 
 const APOLLO_BASE_URL = 'https://api.apollo.io';
@@ -75,42 +78,34 @@ function normalizePerson(p: ApolloPerson): ApolloLeadCandidate {
 }
 
 /**
- * Search people in Apollo by ICP-style filters.
- * Uses POST /v1/mixed_people/search. Consumes Apollo credits on the tenant's plan.
+ * One Apollo call, with the shared timeout and error mapping. `timeoutMs` is a
+ * parameter because the research hot path cannot afford the 15 s search budget.
+ * Every endpoint here consumes Apollo credits on the tenant's plan.
  */
-export async function searchPeople(
+async function apolloRequest<T>(
   apiKey: string,
-  filters: ApolloSearchFilters,
-): Promise<ApolloSearchResult> {
-  const perPage = Math.min(Math.max(filters.perPage ?? 25, 1), 100);
-  const page = Math.max(filters.page ?? 1, 1);
-
-  const body: Record<string, unknown> = { page, per_page: perPage };
-  if (filters.titles?.length) body.person_titles = filters.titles;
-  if (filters.locations?.length) body.person_locations = filters.locations;
-  if (filters.domains?.length) body.q_organization_domains = filters.domains.join('\n');
-  if (filters.industries?.length) body.q_keywords = filters.industries.join(' ');
-  if (filters.companySizes?.length) body.organization_num_employees_ranges = filters.companySizes;
-
+  path: string,
+  init: { method: 'GET' | 'POST'; body?: Record<string, unknown> },
+  timeoutMs: number = REQUEST_TIMEOUT_MS,
+): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   let res: Response;
   try {
-    res = await fetch(`${APOLLO_BASE_URL}/v1/mixed_people/search`, {
-      method: 'POST',
+    res = await fetch(`${APOLLO_BASE_URL}${path}`, {
+      method: init.method,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
         'X-Api-Key': apiKey,
       },
-      body: JSON.stringify(body),
+      ...(init.body ? { body: JSON.stringify(init.body) } : {}),
       signal: controller.signal,
     });
   } catch (err) {
-    clearTimeout(timeout);
     if (err instanceof Error && err.name === 'AbortError') {
-      throw createAppError('APOLLO_TIMEOUT', 'Apollo search timed out. Please try again.', 504);
+      throw createAppError('APOLLO_TIMEOUT', 'Apollo request timed out. Please try again.', 504);
     }
     throw createAppError('APOLLO_UNREACHABLE', 'Could not reach Apollo. Please try again.', 502);
   } finally {
@@ -131,14 +126,35 @@ export async function searchPeople(
     throw err;
   }
   if (!res.ok) {
-    logger.error({ status: res.status }, 'apollo search failed');
-    throw createAppError('APOLLO_ERROR', `Apollo search failed (${res.status}).`, 502);
+    logger.error({ status: res.status, path }, 'apollo request failed');
+    throw createAppError('APOLLO_ERROR', `Apollo request failed (${res.status}).`, 502);
   }
 
-  const json = (await res.json()) as {
+  return (await res.json()) as T;
+}
+
+/**
+ * Search people in Apollo by ICP-style filters.
+ * Uses POST /v1/mixed_people/search. Consumes Apollo credits on the tenant's plan.
+ */
+export async function searchPeople(
+  apiKey: string,
+  filters: ApolloSearchFilters,
+): Promise<ApolloSearchResult> {
+  const perPage = Math.min(Math.max(filters.perPage ?? 25, 1), 100);
+  const page = Math.max(filters.page ?? 1, 1);
+
+  const body: Record<string, unknown> = { page, per_page: perPage };
+  if (filters.titles?.length) body.person_titles = filters.titles;
+  if (filters.locations?.length) body.person_locations = filters.locations;
+  if (filters.domains?.length) body.q_organization_domains = filters.domains.join('\n');
+  if (filters.industries?.length) body.q_keywords = filters.industries.join(' ');
+  if (filters.companySizes?.length) body.organization_num_employees_ranges = filters.companySizes;
+
+  const json = await apolloRequest<{
     people?: ApolloPerson[];
     pagination?: { page?: number; per_page?: number; total_entries?: number; total_pages?: number };
-  };
+  }>(apiKey, '/v1/mixed_people/search', { method: 'POST', body });
 
   const leads = (json.people ?? []).map(normalizePerson);
   return {
@@ -148,4 +164,139 @@ export async function searchPeople(
     totalEntries: json.pagination?.total_entries ?? leads.length,
     totalPages: json.pagination?.total_pages ?? 1,
   };
+}
+
+// ─── Profile enrichment (POST /ai/research) ─────────────────────────────────
+
+interface ApolloEmployment {
+  title?: string | null;
+  organization_name?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  current?: boolean | null;
+}
+
+interface ApolloProfilePerson extends ApolloPerson {
+  headline?: string | null;
+  seniority?: string | null;
+  departments?: string[] | null;
+  employment_history?: ApolloEmployment[] | null;
+}
+
+interface ApolloOrganization {
+  name?: string | null;
+  primary_domain?: string | null;
+  website_url?: string | null;
+  linkedin_url?: string | null;
+  industry?: string | null;
+  estimated_num_employees?: number | null;
+  founded_year?: number | null;
+  short_description?: string | null;
+  keywords?: string[] | null;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+}
+
+function toProspectRole(e: ApolloEmployment): ProspectRole {
+  return {
+    title: e.title ?? null,
+    organization: e.organization_name ?? null,
+    startDate: e.start_date ?? null,
+    endDate: e.end_date ?? null,
+    current: e.current === true,
+  };
+}
+
+function toProspectPerson(p: ApolloProfilePerson): ProspectPerson {
+  return {
+    fullName: p.name || [p.first_name, p.last_name].filter(Boolean).join(' ') || null,
+    title: p.title ?? null,
+    headline: p.headline ?? null,
+    seniority: p.seniority ?? null,
+    departments: p.departments ?? [],
+    location: [p.city, p.state, p.country].filter(Boolean).join(', ') || null,
+    linkedinUrl: p.linkedin_url ?? null,
+    employmentHistory: (p.employment_history ?? []).map(toProspectRole),
+  };
+}
+
+function toProspectOrganization(o: ApolloOrganization): ProspectOrganization {
+  return {
+    name: o.name ?? null,
+    domain: o.primary_domain ?? null,
+    linkedinUrl: o.linkedin_url ?? null,
+    industry: o.industry ?? null,
+    employeeCount: o.estimated_num_employees ?? null,
+    foundedYear: o.founded_year ?? null,
+    location: [o.city, o.state, o.country].filter(Boolean).join(', ') || null,
+    description: o.short_description ?? null,
+    keywords: o.keywords ?? [],
+  };
+}
+
+/**
+ * Resolve a person from their LinkedIn profile URL. Returns null when Apollo has
+ * no match — an unknown prospect is a normal outcome, not an error.
+ *
+ * Deliberately never sends `reveal_personal_emails` / `reveal_phone_number`: they
+ * cost extra credits and would put personal contact data into an AI prompt.
+ */
+export async function matchPersonByLinkedIn(
+  apiKey: string,
+  linkedinUrl: string,
+  timeoutMs?: number,
+): Promise<{ person: ProspectPerson; organizationDomain: string | null } | null> {
+  const json = await apolloRequest<{ person?: ApolloProfilePerson | null }>(
+    apiKey,
+    '/v1/people/match',
+    { method: 'POST', body: { linkedin_url: linkedinUrl } },
+    timeoutMs,
+  );
+
+  if (!json.person) return null;
+  return {
+    person: toProspectPerson(json.person),
+    organizationDomain: json.person.organization?.primary_domain ?? null,
+  };
+}
+
+/** Company facts for a domain. Null when Apollo does not know the domain. */
+export async function enrichOrganization(
+  apiKey: string,
+  domain: string,
+  timeoutMs?: number,
+): Promise<ProspectOrganization | null> {
+  const json = await apolloRequest<{ organization?: ApolloOrganization | null }>(
+    apiKey,
+    `/v1/organizations/enrich?domain=${encodeURIComponent(domain)}`,
+    { method: 'GET' },
+    timeoutMs,
+  );
+
+  return json.organization ? toProspectOrganization(json.organization) : null;
+}
+
+/**
+ * Companies matching a name. Apollo has no lookup by LinkedIn company URL, so the
+ * caller searches by name and keeps only a candidate whose own `linkedin_url`
+ * matches the one submitted — the same "never pick a likely namesake" rule the
+ * research prompt imposes on the model.
+ */
+export async function searchCompaniesByName(
+  apiKey: string,
+  name: string,
+  timeoutMs?: number,
+): Promise<ProspectOrganization[]> {
+  const json = await apolloRequest<{
+    organizations?: ApolloOrganization[];
+    accounts?: ApolloOrganization[];
+  }>(
+    apiKey,
+    '/v1/mixed_companies/search',
+    { method: 'POST', body: { q_organization_name: name, per_page: 5 } },
+    timeoutMs,
+  );
+
+  return [...(json.organizations ?? []), ...(json.accounts ?? [])].map(toProspectOrganization);
 }

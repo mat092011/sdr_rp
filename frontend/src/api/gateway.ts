@@ -8,6 +8,7 @@ import type {
   Personality,
   Gender,
   TtsVoice,
+  ProspectProfile,
   ResearchResult,
   ResearchRun,
   ResearchRunGroup,
@@ -349,7 +350,14 @@ export const aiApi = {
     }),
 
   research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string; language?: string; forceRefresh?: boolean }) =>
-    gatewayFetch<{ data: ResearchResult; model: string | null; sources?: SignalSource[]; cached?: boolean; runId?: string }>('/ai/research', {
+    gatewayFetch<{
+      data: ResearchResult;
+      model: string | null;
+      sources?: SignalSource[];
+      cached?: boolean;
+      runId?: string;
+      prospectProfile?: ProspectProfile | null;
+    }>('/ai/research', {
       method: 'POST',
       body: JSON.stringify(data),
     }),

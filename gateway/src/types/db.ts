@@ -4,6 +4,9 @@ import type {
   CampaignStatus,
   EventType,
   FeatureType,
+  ProspectOrganization,
+  ProspectPerson,
+  ProspectProfile,
   TenantPlan,
   TenantSettings,
   UsageEventMetadata,
@@ -140,6 +143,20 @@ export interface ResearchRunTable {
   created_at: GeneratedTimestamp;
   as_of: NullableColumn<string>;
   company_key: ColumnType<string, never, never>;
+  // Snapshot of the provider profile fed to the model, so a cached replay renders
+  // the same card without spending another Apollo credit.
+  prospect_profile: NullableJsonColumn<ProspectProfile>;
+}
+
+export interface ProspectProfileTable {
+  id: Generated<string>;
+  tenant_id: string;
+  linkedin_url: string;
+  kind: 'person' | 'company';
+  provider: Generated<string>;
+  person: NullableJsonColumn<ProspectPerson>;
+  organization: NullableJsonColumn<ProspectOrganization>;
+  fetched_at: GeneratedTimestamp;
 }
 
 export interface CampaignResearchTable {
@@ -304,6 +321,7 @@ export interface DB {
   campaign_research: CampaignResearchTable;
   campaigns: CampaignTable;
   problem_reports: ProblemReportTable;
+  prospect_profiles: ProspectProfileTable;
   research_runs: ResearchRunTable;
   tenant_ai_keys: TenantAiKeyTable;
   tenant_ai_provider_credentials: TenantAiProviderCredentialTable;
