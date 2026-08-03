@@ -6,7 +6,14 @@ type DemoFeature = 'emails' | 'researches' | 'calls';
 
 // Which usage_events count toward each demo feature's daily quota. Sequences
 // share the email quota (sequences.ts also calls enforceDemoLimit('emails')).
-const FEATURE_EVENT_TYPES: Record<DemoFeature, EventType[]> = {
+//
+// `email_generation_failed` / `sequence_generation_failed` are deliberately
+// absent: a draft rejected by the validators is recorded for measurement but
+// must not spend one of three daily slots on output the seller never received.
+// Adding them here would undo migration 0014.
+// Exported so a test can pin the exclusion above: the failure types being
+// absent is the whole fix, and nothing else would catch them being re-added.
+export const FEATURE_EVENT_TYPES: Record<DemoFeature, EventType[]> = {
   emails: ['email_generated', 'sequence_generated'],
   researches: ['signal_researched'],
   calls: ['call_completed'],

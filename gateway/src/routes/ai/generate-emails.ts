@@ -186,7 +186,11 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     await track({
       tenantId: tenant.id,
       userId: user.id,
-      eventType: 'email_generated',
+      // A draft that failed validation is not a delivered generation. Recorded
+      // either way — the violation codes are the only measurement of how often
+      // the validators reject real traffic — but under an event type the demo
+      // quota does not count, so a seller is never charged for nothing.
+      eventType: validation.valid ? 'email_generated' : 'email_generation_failed',
       feature: 'generate',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,

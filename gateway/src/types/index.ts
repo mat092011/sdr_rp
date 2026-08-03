@@ -192,7 +192,12 @@ export type EventType =
   | 'campaign_chat'
   | 'leads_imported'
   | 'assistant_session_started'
-  | 'assistant_turn';
+  | 'assistant_turn'
+  // Generation ran and cost tokens but produced nothing sendable. Deliberately
+  // outside FEATURE_EVENT_TYPES in plugins/demo.plugin.ts, so the telemetry is
+  // kept without charging a demo tenant for output they never received.
+  | 'email_generation_failed'
+  | 'sequence_generation_failed';
 
 export type FeatureType = 'generate' | 'sequences' | 'research' | 'train' | 'campaign' | 'apollo' | 'assistant';
 

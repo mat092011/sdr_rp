@@ -248,7 +248,10 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     await track({
       tenantId: tenant.id,
       userId: user.id,
-      eventType: 'sequence_generated',
+      // Unparseable or invalid after the repair attempt is not a delivered
+      // sequence. Kept in telemetry, kept out of the demo quota — see the
+      // matching branch in generate-emails.ts.
+      eventType: sequence ? 'sequence_generated' : 'sequence_generation_failed',
       feature: 'sequences',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
@@ -306,7 +309,9 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       prospectTitle: body.prospectTitle,
       campaignId: body.campaignId,
       researchRunId: body.researchRunId,
-      framework: 'D',
+      // Omitted, not 'D'. Sequences have no framework; the column is nullable,
+      // and a fabricated value made every sequence brief look like a framework-D
+      // single email to anyone querying the table.
       promptKey: 'sequences_system',
       model: aiResponse.model,
     });
