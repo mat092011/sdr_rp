@@ -98,6 +98,58 @@ describe('validateEmail — stock patterns', () => {
       'stock_closing_the_loop',
     );
   });
+
+  // Severity, not detection, is what decides whether the seller loses the
+  // generation. These all have a legitimate variant, so they are measured only.
+  it.each([
+    'stock_any_thoughts',
+    'stock_closing_the_loop',
+    'stock_last_note',
+    'stock_checking_in',
+    'stock_bumping',
+    'stock_thumbs',
+    'stock_check_back_days',
+  ])('records %s as soft', (code) => {
+    const bodies: Record<string, string> = {
+      stock_any_thoughts: 'Any thoughts?',
+      stock_closing_the_loop: 'Closing the loop here.',
+      stock_last_note: 'Just a last note.',
+      stock_checking_in: 'Just checking in.',
+      stock_bumping: 'Bumping this up.',
+      stock_thumbs: 'Thumbs up or thumbs down?',
+      stock_check_back_days: 'Ill check back in 30 days.',
+    };
+    const v = validateEmail({ body: `Jordan — ${bodies[code]} Alex` }, CTX);
+    expect(v.find((x) => x.code === code)?.severity).toBe('soft');
+  });
+
+  // No legitimate variant: the product has no voice or LinkedIn channel, so
+  // every one of these is a fabricated prior contact.
+  it('keeps a claimed outreach on another channel hard', () => {
+    const v = validateEmail({ body: 'Jordan — I left you a voicemail yesterday. Alex' }, CTX);
+    expect(v.find((x) => x.code === 'stock_other_channel')?.severity).toBe('hard');
+  });
+});
+
+describe('validateEmail — copy that used to be rejected', () => {
+  // Each of these was measured rejecting on 2026-08-03 against a validator that
+  // held every style rule hard. A rejection costs the whole generation.
+  it.each([
+    ['a breakup touch', 'Jordan,\n\nClosing the loop on this one. If ramp is not on your plate, I will leave it alone.\n\nAlex'],
+    ['a team sign-off', 'Hi Jordan,\n\nSaw the hiring push. Worth a look?\n\nThe Neurobound team'],
+    ['a bracketed funding round', 'Hi Jordan,\n\nYour [Series B] announcement caught my eye. Relevant at all?\n\nAlex'],
+    ['a bracketed company name', 'Hi Jordan,\n\nWe looked at how [Acme Corp] handles ramp. Relevant?\n\nAlex'],
+    ['ordinary follow-up phrasing', 'Hi Jordan,\n\nFollowing up on the ramp question. Should I leave this alone?\n\nAlex'],
+    ['no sign-off at all', 'Hi Jordan,\n\nSaw the hiring push. Worth a look?'],
+  ])('ships %s', (_label, body) => {
+    expect(validateSingle({ body }, CTX).valid).toBe(true);
+  });
+
+  it('still rejects a real merge field', () => {
+    expect(validateSingle({ body: 'Hi {{firstName}},\n\nSaw the push.\n\nAlex' }, CTX).valid).toBe(false);
+    expect(validateSingle({ body: 'Hi Jordan,\n\nSaw the push at [Company Name].\n\nAlex' }, CTX).valid).toBe(false);
+    expect(validateSingle({ body: 'Hi Jordan,\n\nSaw the push at [FIRST_NAME].\n\nAlex' }, CTX).valid).toBe(false);
+  });
 });
 
 describe('validateEmail — proof and numbers', () => {
@@ -213,8 +265,10 @@ describe('validateSingle / repair hint', () => {
     const { violations } = validateSingle({ body: 'Any thoughts?' }, { ...CTX, proofMetric: { value: 18 } });
     const hint = violationsToRepairHint(violations);
     expect(hint).toContain('missing_recipient_name');
-    expect(hint).toContain('stock_any_thoughts');
     expect(hint).not.toContain('proof_metric_altered');
+    // Stock phrases are soft, so they neither reject the copy nor get spent as
+    // repair instructions — the one attempt is for defects with no good version.
+    expect(hint).not.toContain('stock_any_thoughts');
   });
 
   it('returns an empty hint when nothing is hard', () => {

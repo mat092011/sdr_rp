@@ -6,11 +6,17 @@
  * phrases reappeared, and proof metrics got restated as different outcomes.
  * Rules that must always hold belong in code, where they hold every time.
  *
- * Severity matters here. `hard` violations are unambiguous and mechanical — a
- * missing greeting name, an unrendered template token, a banned stock phrase.
- * `soft` violations are heuristics that can misfire (a number the model wrote
- * that no input mentioned might be an invention, or might be "20 minutes"), so
- * they are recorded for measurement rather than used to reject copy.
+ * Severity matters here, and the test is narrow: a rule is `hard` only when the
+ * defect has no legitimate variant. A missing greeting name, an unrendered merge
+ * field, a claimed voicemail that never happened — there is no good version of
+ * any of those. Everything else is `soft`: recorded for measurement, never a
+ * reason to withhold copy.
+ *
+ * Style rules were originally hard and rejected work that was doing its job — a
+ * breakup touch saying "closing the loop", a sign-off reading "The Neurobound
+ * team", the phrase "Your [Series B] announcement". A hard violation costs the
+ * seller the entire generation and, on a demo plan, one of three daily slots.
+ * That price is only worth paying for copy that is actually unsendable.
  */
 
 export type ViolationSeverity = 'hard' | 'soft';
@@ -101,6 +107,19 @@ const DEFAULT_MAX_BODY = 1600;
  * These are not style preferences — every one appeared verbatim in live output
  * and is a recognisable template tell to a buyer.
  */
+/**
+ * Filler the prompts ban, measured rather than enforced.
+ *
+ * `soft` on purpose, and this was not always so. Held hard, these rejected copy
+ * that was doing its job: a breakup touch legitimately says "closing the loop"
+ * or "last note" — the sequence prompt this system replaced *prescribed* both as
+ * email 5's subject — and "following up on the ramp question" is an ordinary
+ * English sentence. A stock phrase is a style defect with a legitimate variant,
+ * so by this file's own rule it cannot be hard.
+ *
+ * The rate still matters, which is what recording them buys: a rising
+ * stock-phrase count is how a prompt regression announces itself.
+ */
 const STOCK_PATTERNS: Array<{ code: string; pattern: RegExp }> = [
   { code: 'stock_any_thoughts', pattern: /\bany thoughts\b/i },
   { code: 'stock_closing_the_loop', pattern: /\bclosing the loop\b/i },
@@ -109,8 +128,21 @@ const STOCK_PATTERNS: Array<{ code: string; pattern: RegExp }> = [
   { code: 'stock_bumping', pattern: /\bbump(ing)? this\b/i },
   { code: 'stock_thumbs', pattern: /\bthumbs (up|down)\b/i },
   { code: 'stock_check_back_days', pattern: /\bcheck(ing)? back in \d+\s*(days?|weeks?|months?)\b/i },
-  // Claiming an outreach attempt that never happened.
-  { code: 'stock_other_channel', pattern: /\b(left you a voicemail|tried calling|reached out on linkedin|sent you a linkedin)\b/i },
+];
+
+/**
+ * Claiming an outreach attempt that never happened.
+ *
+ * Stays hard while the rest of the stock phrases are soft, because there is no
+ * legitimate variant: the system has no voice or LinkedIn channel, so every one
+ * of these is a fabricated prior contact. A recipient who never got the
+ * voicemail knows the sender is lying in the first line.
+ */
+const FALSE_CONTACT_PATTERNS: Array<{ code: string; pattern: RegExp }> = [
+  {
+    code: 'stock_other_channel',
+    pattern: /\b(left you a voicemail|tried calling|reached out on linkedin|sent you a linkedin)\b/i,
+  },
 ];
 
 /**
@@ -148,11 +180,24 @@ const INTERNAL_PROCESS_PATTERNS: Array<{ code: string; pattern: RegExp }> = [
 ];
 
 /** Unrendered template syntax. Reaching a buyer means the pipeline leaked. */
+/**
+ * Merge-field vocabulary, for the square-bracket form.
+ *
+ * This used to be any capitalised bracketed phrase, which rejected ordinary
+ * prose: "[Series B]" and "[Acme Corp]" are things a writer legitimately puts in
+ * brackets, and losing a whole generation over one is worse than shipping it.
+ * Matching the slot names a mail merge actually emits keeps the rule hard
+ * without it firing on English.
+ */
+const MERGE_FIELD_WORDS =
+  'first ?name|last ?name|full ?name|company|company ?name|title|job ?title|role|industry|product|city|location|sender|signature|prospect|account';
+
 const PLACEHOLDER_PATTERNS: Array<{ code: string; pattern: RegExp }> = [
   { code: 'placeholder_braces', pattern: /\{\{\s*\w+\s*\}\}/ },
-  // Square-bracket slots like [Company] or [First Name]; a real sentence rarely
-  // contains a capitalised bracketed noun phrase.
-  { code: 'placeholder_brackets', pattern: /\[[A-Z][A-Za-z ._-]{2,30}\]/ },
+  // A named merge field: [First Name], [company], [Insert product].
+  { code: 'placeholder_brackets', pattern: new RegExp(`\\[\\s*(insert\\s+)?(${MERGE_FIELD_WORDS})\\s*\\]`, 'i') },
+  // Template casing rather than prose: [FIRST_NAME], [firstName], [first_name].
+  { code: 'placeholder_brackets', pattern: /\[\s*(?:[A-Z][A-Z0-9]*_[A-Z0-9_]*|[a-z]+[A-Z]\w*|[a-z]+(?:_[a-z0-9]+)+)\s*\]/ },
   { code: 'placeholder_angle', pattern: /<[a-z_]{3,20}>/i },
 ];
 
@@ -204,7 +249,10 @@ export function validateEmail(target: ValidationTarget, ctx: ValidationContext):
     // Match on the first token: sign-offs legitimately shorten "Alex Rivera" to "Alex".
     const firstToken = ctx.senderName.trim().split(/\s+/)[0] ?? '';
     if (firstToken && !norm(body).includes(norm(firstToken))) {
-      at('missing_sender_signoff', 'hard', ctx.senderName);
+      // Soft: "The Neurobound team", a nickname, or no sign-off at all are all
+      // things a real sender writes. Costing them the whole generation over it
+      // was the wrong trade.
+      at('missing_sender_signoff', 'soft', ctx.senderName);
     }
   }
 
@@ -213,9 +261,14 @@ export function validateEmail(target: ValidationTarget, ctx: ValidationContext):
     if (pattern.test(haystack)) at(code, 'hard');
   }
 
+  // ── Fabricated prior contact ──
+  for (const { code, pattern } of FALSE_CONTACT_PATTERNS) {
+    if (pattern.test(haystack)) at(code, 'hard');
+  }
+
   // ── Stock phrases ──
   for (const { code, pattern } of STOCK_PATTERNS) {
-    if (pattern.test(haystack)) at(code, 'hard');
+    if (pattern.test(haystack)) at(code, 'soft');
   }
 
   // ── Invented internal process ──
