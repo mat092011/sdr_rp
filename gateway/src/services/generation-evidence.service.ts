@@ -28,6 +28,7 @@ import {
   filterByPrerequisites,
   listCapabilities,
   listProofUnits,
+  relates,
   selectCapability,
   selectProof,
   capabilityToLines,
@@ -85,6 +86,12 @@ export type EvidenceNotice =
  */
 export interface EvidenceGuidance {
   code:
+    /**
+     * Nothing has been entered in any registry. The day-one state for every
+     * tenant, and the one every other code here is silent on: they all name a
+     * draft row to approve, and there are no rows at all.
+     */
+    | 'registry_empty'
     | 'approve_capability'
     | 'approve_segment'
     | 'approve_proof'
@@ -293,6 +300,16 @@ export async function resolveGenerationEvidence(
   // ran; it changes what the next one has to work with.
   const guidance: EvidenceGuidance[] = [];
 
+  // Strictly empty, not merely unmatched: a tenant with reviewed rows that did
+  // not fit gets the capability menu instead, which is a bounded set of approved
+  // claims rather than prose to mine.
+  const registryEmpty =
+    allCapabilities.length === 0 && allSegments.length === 0 && allProofUnits.length === 0;
+
+  // Said first because it is the only thing worth doing: every other code below
+  // names a draft row to approve, and this tenant has none.
+  if (registryEmpty) guidance.push({ code: 'registry_empty' });
+
   for (const s of skipped) {
     guidance.push(
       s.reason === 'lead_time'
@@ -306,10 +323,20 @@ export async function resolveGenerationEvidence(
   }
 
   // A draft row that would have fitted is the cheapest fix there is: one click.
+  //
+  // Matching used to require a reviewed segment linking the draft, which meant
+  // the advice only reached tenants who had already done the work it asks for —
+  // measured silent on a registry holding a draft that fitted perfectly. Fit is
+  // now judged the same way selection judges it, against the recipient's title
+  // and the signal's workflows.
   if (!capability.capability) {
-    const draftFit = allCapabilities.find(
-      (c) => c.status === 'draft' && (segment.segment?.capabilityIds.includes(c.id) ?? false),
-    );
+    const signalWorkflows = signalCtx.signal?.candidateWorkflows ?? [];
+    const draftFit = allCapabilities.find((c) => {
+      if (c.status !== 'draft') return false;
+      if (segment.segment?.capabilityIds.includes(c.id)) return true;
+      if (signalWorkflows.some((w) => c.supportedWorkflows.some((s) => relates(w, s)))) return true;
+      return c.supportedUsers.some((u) => relates(u, body.prospectTitle));
+    });
     if (draftFit) guidance.push({ code: 'approve_capability', detail: draftFit.name });
   }
   if (!segment.segment && allSegments.some((sg) => sg.status === 'draft')) {
@@ -336,11 +363,6 @@ export async function resolveGenerationEvidence(
   const proofSource: 'registry' | 'manual' | 'none' =
     proofLines.length > 0 ? 'registry' : body.socialProof ? 'manual' : 'none';
 
-  // Strictly empty, not merely unmatched: a tenant with reviewed rows that did
-  // not fit gets the capability menu instead, which is a bounded set of approved
-  // claims rather than prose to mine.
-  const registryEmpty =
-    allCapabilities.length === 0 && allSegments.length === 0 && allProofUnits.length === 0;
   const unreviewedBackground = registryEmpty ? (tenant.about ?? '').trim() : '';
 
   const tenantContextLine = capabilityLines.length

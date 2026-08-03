@@ -254,6 +254,8 @@ export interface BuyerSegment {
  */
 export interface EvidenceGuidance {
   code:
+    /** No registry rows exist at all — the day-one state for every tenant. */
+    | 'registry_empty'
     | 'approve_capability'
     | 'approve_segment'
     | 'approve_proof'

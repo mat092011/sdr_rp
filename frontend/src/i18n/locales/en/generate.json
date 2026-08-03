@@ -179,6 +179,7 @@
     "signal_no_consequence": "The signal is a fact with no stated consequence for this role, so the email has less to work with. Re-running research with a target role usually fixes this."
   },
   "guidance": {
+    "registry_empty": "No capabilities, buyer segments or proof have been added yet, so this email has no approved offer to make. Adding one capability in Profile changes every email after it.",
     "title": "To make the next one better",
     "approve_capability": "You have an unapproved capability that fits this buyer: “{{detail}}”. Approving it in Profile would give the copy a specific offer instead of a general one.",
     "approve_segment": "{{count}} buyer segment(s) are still drafts. Approving one that matches this recipient would tell the copy what their week looks like.",

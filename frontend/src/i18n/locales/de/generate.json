@@ -179,6 +179,7 @@
     "signal_no_consequence": "Das Signal ist eine Tatsache ohne genannte Konsequenz für diese Rolle, daher hat die E-Mail weniger Substanz. Eine erneute Recherche mit Zielrolle behebt das meist."
   },
   "guidance": {
+    "registry_empty": "Es wurden noch keine Fähigkeiten, Käufersegmente oder Nachweise hinterlegt, daher hat diese E-Mail kein freigegebenes Angebot. Eine einzige Fähigkeit im Profil verändert jede weitere E-Mail.",
     "title": "Damit der nächste besser wird",
     "approve_capability": "Es gibt eine nicht freigegebene Fähigkeit, die zu diesem Käufer passt: „{{detail}}“. Eine Freigabe im Profil gäbe dem Text ein konkretes Angebot statt eines allgemeinen.",
     "approve_segment": "{{count}} Käufersegment(e) sind noch Entwürfe. Eines freizugeben, das zu diesem Kontakt passt, würde dem Text zeigen, wie dessen Woche aussieht.",
