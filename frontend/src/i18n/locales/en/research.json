@@ -26,6 +26,25 @@
     "targetIndustryPlaceholder": "e.g. B2B SaaS, logistics, healthcare",
     "targetIndustryHint": "Lets research use industry shifts as context for why a company event matters now."
   },
+  "profile": {
+    "title": "Prospect profile",
+    "provider": "From Apollo",
+    "providerHint": "Resolved from the LinkedIn URL through a licensed data provider, not from a web page.",
+    "name": "Name",
+    "jobTitle": "Title",
+    "seniority": "Seniority",
+    "department": "Department",
+    "location": "Location",
+    "currentRole": "Current role",
+    "previousRoles": "Previous roles",
+    "company": "Company",
+    "industry": "Industry",
+    "employees": "Employees",
+    "hq": "Headquarters",
+    "founded": "Founded",
+    "domain": "Domain",
+    "footnote": "Provider data used as context for the research. It is not a sourced signal and carries no citation."
+  },
   "stage": {
     "searching": "Searching the web...",
     "reading": "Reading sources...",

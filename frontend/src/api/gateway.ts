@@ -8,6 +8,7 @@ import type {
   Personality,
   Gender,
   TtsVoice,
+  ProspectProfile,
   ResearchResult,
   ResearchRun,
   ResearchRunGroup,
@@ -501,8 +502,26 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  research: (data: { company: string; prospectName?: string; prospectUrl?: string; targetRole?: string; targetIndustry?: string; campaignId?: string; language?: string; forceRefresh?: boolean }) =>
-    gatewayFetch<{ data: ResearchResult; model: string | null; sources?: SignalSource[]; cached?: boolean; runId?: string }>('/ai/research', {
+  // targetRole/targetIndustry come from the buyer-segment work; prospectProfile
+  // from the Apollo LinkedIn enrichment on main. Both sides of the merge.
+  research: (data: {
+    company: string;
+    prospectName?: string;
+    prospectUrl?: string;
+    targetRole?: string;
+    targetIndustry?: string;
+    campaignId?: string;
+    language?: string;
+    forceRefresh?: boolean;
+  }) =>
+    gatewayFetch<{
+      data: ResearchResult;
+      model: string | null;
+      sources?: SignalSource[];
+      cached?: boolean;
+      runId?: string;
+      prospectProfile?: ProspectProfile | null;
+    }>('/ai/research', {
       method: 'POST',
       body: JSON.stringify(data),
     }),

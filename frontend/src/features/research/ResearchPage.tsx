@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { ProspectProfileCard } from './ProspectProfileCard';
 import { SignalCard } from './SignalCard';
 import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
@@ -20,6 +21,7 @@ function runToResult(run: ResearchRun): ResearchResult {
     companyOverview: run.overview ?? '',
     outreachAngle: run.outreachAngle ?? '',
     asOf: run.asOf ?? undefined,
+    prospectProfile: run.prospectProfile,
   };
 }
 
@@ -120,7 +122,8 @@ export function ResearchPage() {
         forceRefresh: opts.forceRefresh,
       }),
     onSuccess: (data) => {
-      setResult(data.data);
+      // The profile rides beside `data`, not inside it — the AI never sees it as output.
+      setResult({ ...data.data, prospectProfile: data.prospectProfile ?? null });
       setFocusedRun(data.runId ? { id: data.runId, campaignId: campaignId ?? null } : null);
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
       void queryClient.invalidateQueries({ queryKey: qk.researchHistoryGrouped });
@@ -427,6 +430,9 @@ export function ResearchPage() {
               </div>
             )}
           </div>
+
+          {/* Prospect profile — provider facts for the submitted LinkedIn URL */}
+          {result.prospectProfile && <ProspectProfileCard profile={result.prospectProfile} />}
 
           {/* Signals */}
           {result.signals.length > 0 ? (

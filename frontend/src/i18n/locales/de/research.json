@@ -26,6 +26,25 @@
     "targetIndustryPlaceholder": "z. B. B2B-SaaS, Logistik, Gesundheitswesen",
     "targetIndustryHint": "Ermöglicht es der Recherche, Branchenentwicklungen als Kontext dafür zu nutzen, warum ein Unternehmensereignis gerade jetzt zählt."
   },
+  "profile": {
+    "title": "Prospect-Profil",
+    "provider": "Aus Apollo",
+    "providerHint": "Über die LinkedIn-URL von einem lizenzierten Datenanbieter ermittelt, nicht von einer Webseite.",
+    "name": "Name",
+    "jobTitle": "Position",
+    "seniority": "Seniorität",
+    "department": "Abteilung",
+    "location": "Standort",
+    "currentRole": "Aktuelle Rolle",
+    "previousRoles": "Frühere Rollen",
+    "company": "Unternehmen",
+    "industry": "Branche",
+    "employees": "Mitarbeitende",
+    "hq": "Hauptsitz",
+    "founded": "Gegründet",
+    "domain": "Domain",
+    "footnote": "Anbieterdaten dienen als Kontext für die Recherche. Sie sind kein belegtes Signal und tragen keine Quellenangabe."
+  },
   "stage": {
     "searching": "Web wird durchsucht...",
     "reading": "Quellen werden gelesen...",

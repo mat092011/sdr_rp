@@ -77,7 +77,12 @@ Only what the DDL doesn't tell you:
 - `tenant_ai_keys` is legacy — application code uses it only for non-AI integration credentials such
   as Apollo. AI credentials live in `tenant_ai_provider_credentials`, encrypted at rest.
 - `usage_events` is **append-only**; `usage_daily` is refreshed hourly by the `sdr-usage-aggregate`
-  systemd timer.
+  systemd timer. `event_type` and `feature` are `CHECK`-constrained, so a new event kind needs a
+  migration — prefer a `metadata` field when the existing type still describes the event.
+- `prospect_profiles` caches LinkedIn enrichment per `(tenant_id, normalized_url)`. Every miss
+  spends the tenant's own Apollo credits, so the 30-day cache is a cost control, not a latency one;
+  `research_runs.prospect_profile` keeps the snapshot that was actually fed to the model so a
+  replayed run costs nothing.
 - Better Auth tables are `auth_user`, `auth_session`, `auth_account`, `auth_verification` — renamed
   via `modelName` overrides in `lib/auth.ts`, because a plain `user` table beside the app's `users`
   would be a permanent foot-gun. Passwords are bcrypt in `auth_account.password` where
@@ -145,6 +150,18 @@ importing a module in a script doesn't open a connection.
 - `numeric` / `bigint` come back as **strings**; coerce with `Number()`.
 - Kysely **throws** where Supabase returned `{ data: null, error }`. Missing-row handling is `executeTakeFirst()` + an explicit check.
 - `ON CONFLICT` on a *partial* unique index must repeat the index predicate for Postgres to infer it.
+
+### LinkedIn enrichment on `/ai/research`
+
+`prospectUrl` is the LinkedIn URL the UI already asks for. linkedin.com is **never fetched**:
+its `robots.txt` disallows `/in/` and logged-out requests hit an auth wall, so the URL alone told
+the model nothing. `services/prospect-profile.service.ts` resolves it through Apollo instead
+(`people/match` for `/in/`, name search verified by `linkedin_url` for `/company/`), renders the
+facts into the prompt's `{{context}}` — so **no prompt-contract change and no prompts release** —
+and returns null on every failure, because research must complete without it. Gated by tenant
+`settings.features.linkedinEnrichment` (it spends the tenant's Apollo credits) and budgeted at 6 s.
+The block states the facts are provider data, not web sources: `research_system` treats what it is
+given as citable, and without that line a job title comes back as a sourced signal.
 
 ### Usage Tracking
 Every AI route handler calls `usageService.track()` after a successful AI response. Always `await` it — never fire-and-forget. The function catches and logs errors internally so it never throws.

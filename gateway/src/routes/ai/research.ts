@@ -1,6 +1,6 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
@@ -11,6 +11,7 @@ import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { listCapabilities } from '../../services/capability.service.js';
 import { listBuyerSegments } from '../../services/buyer-segment.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
+import { buildProfileContextBlock, enrichProspect } from '../../services/prospect-profile.service.js';
 import {
   saveResearchRun,
   listResearchRuns,
@@ -317,6 +318,16 @@ function runToResult(run: ResearchRun) {
   };
 }
 
+/**
+ * Public LinkedIn facts for the submitted profile URL, when the tenant has the
+ * feature on. Off by default: every lookup spends the tenant's own Apollo credits.
+ */
+async function resolveProspectProfile(request: FastifyRequest, body: { prospectUrl?: string; company: string }) {
+  if (!body.prospectUrl) return null;
+  if (request.tenant.settings.features?.linkedinEnrichment !== true) return null;
+  return enrichProspect(request.tenant.id, body.prospectUrl, body.company);
+}
+
 export async function researchRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/research', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
     const body = schema.parse(request.body);
@@ -350,7 +361,14 @@ export async function researchRoutes(fastify: FastifyInstance) {
             request.log.error({ err, campaignId: campaign.id }, 'failed to persist campaign research (cache hit)');
           }
         }
-        return reply.send({ data: runToResult(cached), model: cached.model, cached: true, runId: cached.id });
+        return reply.send({
+          data: runToResult(cached),
+          model: cached.model,
+          cached: true,
+          runId: cached.id,
+          // Replayed from the run, not re-fetched — a cache hit must not spend an Apollo credit.
+          prospectProfile: cached.prospectProfile,
+        });
       }
     }
 
@@ -371,6 +389,9 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const workflowVocabulary = [...new Set(reviewedCapabilities.flatMap((c) => c.supportedWorkflows))];
     const triggerTypes = [...new Set(reviewedSegments.flatMap((sg) => sg.triggerSignalTypes))];
     const segmentRoles = [...new Set(reviewedSegments.map((sg) => sg.name))];
+    // Resolved after the demo/token gates, so a demo user's daily limit also caps
+    // the Apollo spend. Never throws: research completes with or without it.
+    const prospectProfile = await resolveProspectProfile(request, body);
 
     const contextLines = [
       `Company: ${body.company}`,
@@ -380,6 +401,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
         ? `Industry: ${body.targetIndustry}. Alongside company events, look for shifts in this industry that change how this role works — regulation, buyer behaviour, hiring patterns, tooling norms, cost pressure. An industry pattern is not a company fact and must never be reported as one, but it is legitimate background for why a dated company event matters now.`
         : '',
       body.prospectUrl ? `Profile URL: ${body.prospectUrl}` : '',
+      prospectProfile ? buildProfileContextBlock(prospectProfile) : '',
       campaignCtx?.productName ? `\nProduct being sold: ${campaignCtx.productName}` : '',
       campaignCtx?.productDescription ? `Product description: ${campaignCtx.productDescription}` : '',
       campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join(', ')}` : '',
@@ -465,6 +487,8 @@ export async function researchRoutes(fastify: FastifyInstance) {
         signalCount: parsed.signals.length,
         strongSignals: parsed.signals.filter((s) => s.strength === 'strong').length,
         aiMs,
+        profileEnriched: prospectProfile !== null,
+        ...(prospectProfile ? { profileKind: prospectProfile.kind } : {}),
       },
     });
 
@@ -482,6 +506,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
         campaignId: campaign?.id ?? null,
         model: aiResponse.model,
         asOf: parsed.asOf ?? null,
+        prospectProfile,
       });
       savedRunId = savedRun.id;
     } catch (err) {
@@ -502,7 +527,13 @@ export async function researchRoutes(fastify: FastifyInstance) {
       }
     }
 
-    return reply.send({ data: parsed, model: aiResponse.model, sources: aiResponse.sources, runId: savedRunId ?? undefined });
+    return reply.send({
+      data: parsed,
+      model: aiResponse.model,
+      sources: aiResponse.sources,
+      runId: savedRunId ?? undefined,
+      prospectProfile,
+    });
   });
 
   // GET /ai/research/history — current user's past research runs, newest first

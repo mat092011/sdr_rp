@@ -1,5 +1,6 @@
 import { sql } from 'kysely';
 import { getDb, json } from '../lib/db.js';
+import type { ProspectProfile } from '../types/index.js';
 
 export interface ResearchSource {
   title: string;
@@ -31,6 +32,8 @@ export interface ResearchRun {
   campaignId: string | null;
   model: string | null;
   asOf: string | null;
+  /** Provider profile facts fed to the model for this run, when the URL was a LinkedIn one. */
+  prospectProfile: ProspectProfile | null;
   createdAt: string;
 }
 
@@ -49,6 +52,7 @@ function mapRow(row: Record<string, unknown>): ResearchRun {
     campaignId: (row.campaign_id as string | null) ?? null,
     model: (row.model as string | null) ?? null,
     asOf: (row.as_of as string | null) ?? null,
+    prospectProfile: (row.prospect_profile as ProspectProfile | null) ?? null,
     createdAt:
       row.created_at instanceof Date ? row.created_at.toISOString() : (row.created_at as string),
   };
@@ -68,6 +72,7 @@ export async function saveResearchRun(
     campaignId: string | null;
     model: string | null;
     asOf: string | null;
+    prospectProfile: ProspectProfile | null;
   },
 ): Promise<ResearchRun> {
   const row = await getDb()
@@ -85,6 +90,7 @@ export async function saveResearchRun(
       campaign_id: payload.campaignId,
       model: payload.model,
       as_of: payload.asOf,
+      prospect_profile: payload.prospectProfile ? json(payload.prospectProfile) : null,
     })
     .returningAll()
     .executeTakeFirstOrThrow();

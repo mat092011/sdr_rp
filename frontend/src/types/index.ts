@@ -296,6 +296,52 @@ export interface ResearchResult {
   companyOverview: string;
   outreachAngle: string;
   asOf?: string;
+  // Sent beside `data` by the gateway and merged in by the caller; also replayed
+  // from a persisted run when history or a deep link reopens one.
+  prospectProfile?: ProspectProfile | null;
+}
+
+// Public professional facts resolved from a LinkedIn URL through a licensed data
+// provider (Apollo). Provider data, not web sources: shown as context, never with
+// the Verified badge that marks a sourced signal.
+export interface ProspectRole {
+  title: string | null;
+  organization: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  current: boolean;
+}
+
+export interface ProspectPerson {
+  fullName: string | null;
+  title: string | null;
+  headline: string | null;
+  seniority: string | null;
+  departments: string[];
+  location: string | null;
+  linkedinUrl: string | null;
+  employmentHistory: ProspectRole[];
+}
+
+export interface ProspectOrganization {
+  name: string | null;
+  domain: string | null;
+  linkedinUrl: string | null;
+  industry: string | null;
+  employeeCount: number | null;
+  foundedYear: number | null;
+  location: string | null;
+  description: string | null;
+  keywords: string[];
+}
+
+export interface ProspectProfile {
+  kind: 'person' | 'company';
+  provider: 'apollo';
+  linkedinUrl: string;
+  person: ProspectPerson | null;
+  organization: ProspectOrganization | null;
+  fetchedAt: string;
 }
 
 export interface ResearchRun {
@@ -312,6 +358,7 @@ export interface ResearchRun {
   campaignId: string | null;
   model: string | null;
   asOf: string | null;
+  prospectProfile: ProspectProfile | null;
   createdAt: string;
 }
 
