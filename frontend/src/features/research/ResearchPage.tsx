@@ -60,6 +60,10 @@ export function ResearchPage() {
   const [company, setCompany] = useState(assistantPrefillRef.current?.company ?? '');
   const [prospectName, setProspectName] = useState(assistantPrefillRef.current?.prospectName ?? '');
   const [prospectUrl, setProspectUrl] = useState('');
+  // Whose desk the signal has to land on. Without it research returns
+  // company-level news nobody in particular can act on.
+  const [targetRole, setTargetRole] = useState('');
+  const [targetIndustry, setTargetIndustry] = useState('');
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [stageIdx, setStageIdx] = useState(0);
   // The run currently shown in the detail view (id + campaign link), so we can
@@ -111,6 +115,8 @@ export function ResearchPage() {
         company,
         prospectName: prospectName || undefined,
         prospectUrl: prospectUrl || undefined,
+        targetRole: targetRole || undefined,
+        targetIndustry: targetIndustry || undefined,
         campaignId,
         language: i18n.language,
         forceRefresh: opts.forceRefresh,
@@ -186,7 +192,12 @@ export function ResearchPage() {
   };
 
   const handleUseSignal = (signal: Signal) => {
-    navigate('/generate', { state: { signal, campaignId, company: result?.company } });
+    // Carry the run id alongside the signal: Generate references the persisted
+    // signal by (researchRunId, signalId) so the gateway can ground the copy in
+    // what Research actually found rather than a copied summary sentence.
+    navigate('/generate', {
+      state: { signal, campaignId, company: result?.company, researchRunId: focusedRun?.id },
+    });
   };
 
   const campaignProductLabel = campaign?.context.productName
@@ -257,6 +268,34 @@ export function ResearchPage() {
                 className={`w-full ${inputClass} py-2.5`}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-content-muted mb-1">
+              {t('form.targetRole')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
+            </label>
+            <input
+              type="text"
+              value={targetRole}
+              onChange={(e) => setTargetRole(e.target.value)}
+              placeholder={t('form.targetRolePlaceholder')}
+              className={`w-full ${inputClass} py-2.5`}
+            />
+            <p className="text-xs text-content-faint mt-1">{t('form.targetRoleHint')}</p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-content-muted mb-1">
+              {t('form.targetIndustry')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
+            </label>
+            <input
+              type="text"
+              value={targetIndustry}
+              onChange={(e) => setTargetIndustry(e.target.value)}
+              placeholder={t('form.targetIndustryPlaceholder')}
+              className={`w-full ${inputClass} py-2.5`}
+            />
+            <p className="text-xs text-content-faint mt-1">{t('form.targetIndustryHint')}</p>
           </div>
 
           <div>

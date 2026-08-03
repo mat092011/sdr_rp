@@ -8,6 +8,8 @@ import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignResearch } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
+import { listCapabilities } from '../../services/capability.service.js';
+import { listBuyerSegments } from '../../services/buyer-segment.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
 import { buildProfileContextBlock, enrichProspect } from '../../services/prospect-profile.service.js';
 import {
@@ -26,6 +28,19 @@ const schema = z.object({
   prospectName: z.string().optional(),
   prospectUrl: z.string().url().optional(),
   campaignId: z.string().uuid().optional(),
+  /**
+   * The role being sold to. Research previously hunted company-level events with
+   * no idea whose desk they land on, which is why it kept returning impeccably
+   * sourced funding rounds nobody could act on.
+   */
+  targetRole: z.string().max(200).optional(),
+  /**
+   * The prospect's industry. Sibling contacts, live deals and account threads are
+   * not reachable without a CRM, but the industry is — and an industry pattern
+   * applied to a dated company fact is the one honest way to be relevant about a
+   * buyer nobody has met.
+   */
+  targetIndustry: z.string().max(200).optional(),
   language: z.string().default('en'),
   forceRefresh: z.boolean().optional(),
 });
@@ -45,6 +60,9 @@ const researchResultSchema = z.object({
   signals: z
     .array(
       z.object({
+        // Server-assigned (see assignSignalIds). Optional here because the model
+        // never supplies it and persisted pre-Phase-2 runs predate it.
+        id: z.string().optional(),
         type: z.enum([
           'hiring',
           'funding',
@@ -61,6 +79,20 @@ const researchResultSchema = z.object({
         relevance: z.string().default(''),
         sources: z.array(sourceSchema).optional(),
         verified: z.boolean().optional(),
+        // ── Typed signal metadata (Phase 2) ──
+        // Every field is lenient: a model that omits or malforms one should cost
+        // that single field, never the whole research run.
+        eventDate: isoDate.optional().catch(undefined),
+        sourceQuality: z.enum(['primary', 'reputable_secondary', 'unknown']).catch('unknown'),
+        directness: z.enum(['direct', 'adjacent', 'generic']).catch('generic'),
+        candidateOwners: z.array(z.string()).default([]).catch([]),
+        candidateWorkflows: z.array(z.string()).default([]).catch([]),
+        whyNow: z.string().default('').catch(''),
+        // What the event makes true for the buyer, which is the part that makes a
+        // signal usable. "You were acquired" is a fact; "you completed an
+        // acquisition, so onboarding new sites is live now" is personalisation.
+        secondOrderConsequence: z.string().default('').catch(''),
+        doesNotProve: z.array(z.string()).default([]).catch([]),
       }),
     )
     .default([]),
@@ -253,13 +285,35 @@ async function verifySignals(result: ResearchResult, citations: { url: string }[
   };
 }
 
-/** Shape a persisted run into the result envelope the frontend expects. */
+/**
+ * Give every signal a stable id before it is persisted, so Generate can later
+ * reference the exact researched signal instead of a copied summary string.
+ *
+ * Assigned here rather than asked of the model: ids must be unique and stable,
+ * and a model will happily repeat or invent them.
+ */
+function assignSignalIds(result: ResearchResult): ResearchResult {
+  return {
+    ...result,
+    signals: result.signals.map((sig) => (sig.id ? sig : { ...sig, id: crypto.randomUUID() })),
+  };
+}
+
+/**
+ * Shape a persisted run into the result envelope the frontend expects.
+ *
+ * Runs created before Phase 2 have no signal ids. Backfill them positionally so
+ * an old run opened from history is still selectable in Generate — the index is
+ * stable for a given stored run because the array is never mutated.
+ */
 function runToResult(run: ResearchRun) {
   return {
     company: run.targetCompany,
     companyOverview: run.overview ?? '',
     outreachAngle: run.outreachAngle ?? '',
-    signals: run.signals,
+    signals: run.signals.map((sig, i) =>
+      (sig as { id?: string }).id ? sig : { ...sig, id: `legacy-${i}` },
+    ),
     asOf: run.asOf ?? undefined,
   };
 }
@@ -323,6 +377,18 @@ export async function researchRoutes(fastify: FastifyInstance) {
     await enforceTokenBudget(request, reply);
     if (reply.sent) return;
 
+    // What this tenant can actually serve, in their own words. Research invents
+    // `candidateWorkflows` from the event alone and Generate then matches them
+    // against `supported_workflows`; two vocabularies authored by parties that
+    // never see each other only line up by luck. Supplying the real one turns
+    // that lottery into a lookup.
+    const [reviewedCapabilities, reviewedSegments] = await Promise.all([
+      listCapabilities(tenant.id, { status: 'reviewed' }),
+      listBuyerSegments(tenant.id, { status: 'reviewed' }),
+    ]);
+    const workflowVocabulary = [...new Set(reviewedCapabilities.flatMap((c) => c.supportedWorkflows))];
+    const triggerTypes = [...new Set(reviewedSegments.flatMap((sg) => sg.triggerSignalTypes))];
+    const segmentRoles = [...new Set(reviewedSegments.map((sg) => sg.name))];
     // Resolved after the demo/token gates, so a demo user's daily limit also caps
     // the Apollo spend. Never throws: research completes with or without it.
     const prospectProfile = await resolveProspectProfile(request, body);
@@ -330,6 +396,10 @@ export async function researchRoutes(fastify: FastifyInstance) {
     const contextLines = [
       `Company: ${body.company}`,
       body.prospectName ? `Prospect: ${body.prospectName}` : '',
+      body.targetRole ? `Target role — find signals that land on this person's desk: ${body.targetRole}` : '',
+      body.targetIndustry
+        ? `Industry: ${body.targetIndustry}. Alongside company events, look for shifts in this industry that change how this role works — regulation, buyer behaviour, hiring patterns, tooling norms, cost pressure. An industry pattern is not a company fact and must never be reported as one, but it is legitimate background for why a dated company event matters now.`
+        : '',
       body.prospectUrl ? `Profile URL: ${body.prospectUrl}` : '',
       prospectProfile ? buildProfileContextBlock(prospectProfile) : '',
       campaignCtx?.productName ? `\nProduct being sold: ${campaignCtx.productName}` : '',
@@ -337,16 +407,24 @@ export async function researchRoutes(fastify: FastifyInstance) {
       campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join(', ')}` : '',
       campaignCtx?.icp?.industries?.length ? `Target industries: ${campaignCtx.icp.industries.join(', ')}` : '',
       campaignCtx ? '\nFocus signals that are most relevant to selling this specific product to this type of buyer.' : '',
+      workflowVocabulary.length
+        ? `\nWork this seller can actually support: ${workflowVocabulary.join('; ')}\nWhen a signal touches one of these, use that exact wording in candidateWorkflows so it can be matched. Add your own wording only for work not on the list.`
+        : '',
+      triggerTypes.length
+        ? `Event types this seller's buyers respond to: ${triggerTypes.join(', ')}. Prefer these when they are genuinely present; do not manufacture them.`
+        : '',
+      segmentRoles.length ? `Buyer segments this seller sells to: ${segmentRoles.join('; ')}` : '',
     ].filter(Boolean).join('\n');
 
     const prompts = getAiPrompts();
     const today = new Date().toISOString().slice(0, 10);
-    // tenantContext mirrors the same fix already applied to generate_user_template: the DB prompt
-    // has always used {{tenantContext}}, but the var was never supplied, so the sentence "The
-    // company doing the research is {{tenantContext}}." rendered as a dangling "is ." on every call.
+    // The seller's own account of itself, from the reviewed registry rather than
+    // the marketing blurb — same reason generation stopped reading tenants.about.
     const systemPrompt = interpolate(prompts.research_system ?? '', {
       today,
-      tenantContext: tenant.about ?? '',
+      tenantContext: reviewedCapabilities.length
+        ? reviewedCapabilities.map((c) => c.name).join('; ')
+        : tenant.about ?? '',
     }, 'research_system');
     const languageName = languageDisplay.of(body.language) ?? 'English';
     const languageInstruction = `\n\nWrite all human-readable text fields (companyOverview, outreachAngle, signals[].summary, signals[].relevance) in ${languageName}. Keep JSON keys, source URLs, and enum values (strength: strong|medium|weak; suggestedFramework: A|B|C|D; signal type slugs) in English.`;
@@ -381,8 +459,10 @@ export async function researchRoutes(fastify: FastifyInstance) {
       throw createAppError('AI_BAD_OUTPUT', 'The AI returned an unexpected response. Please try again.', 502);
     }
 
-    // Mark signals backed by a real (live or cited) source as verified.
+    // Mark signals backed by a real (live or cited) source as verified, then
+    // stamp ids so the run can be referenced signal-by-signal downstream.
     parsed = await verifySignals(parsed, aiResponse.sources);
+    parsed = assignSignalIds(parsed);
     request.log.info(
       {
         company: body.company,

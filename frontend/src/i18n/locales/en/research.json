@@ -18,7 +18,13 @@
     "required": "*",
     "submit": "Research Company",
     "submitting": "Researching...",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "targetRole": "Target role",
+    "targetRolePlaceholder": "e.g. SDR Manager, VP Sales",
+    "targetRoleHint": "Signals are ranked by whether this person could act on them, not just whether they happened.",
+    "targetIndustry": "Industry",
+    "targetIndustryPlaceholder": "e.g. B2B SaaS, logistics, healthcare",
+    "targetIndustryHint": "Lets research use industry shifts as context for why a company event matters now."
   },
   "profile": {
     "title": "Prospect profile",
@@ -104,6 +110,25 @@
       "B": "Problem-Agitate-Solve",
       "C": "Social Proof",
       "D": "5-Touch Sequence"
+    },
+    "likelyOwners": "Likely owners:",
+    "touchesWork": "Touches:",
+    "whyNow": "Why now:",
+    "doesNotProve": "What this signal does NOT prove",
+    "directness": {
+      "direct": "Direct",
+      "adjacent": "Adjacent",
+      "generic": "Company-wide"
+    },
+    "directnessHint": {
+      "direct": "The event names this team or their work",
+      "adjacent": "The event affects them indirectly",
+      "generic": "Company-wide news with no clear line to a specific role"
+    },
+    "sourceQuality": {
+      "primary": "Primary source",
+      "reputable_secondary": "Reputable press",
+      "unknown": "Unclear source"
     }
   }
 }

@@ -40,6 +40,16 @@ type GeneratedBigInteger = ColumnType<
   string | number | bigint | undefined,
   string | number | bigint
 >;
+// A nullable `numeric` still reads back as a string — coerce with Number() at
+// the mapping layer, as mapProof and summarizeFeedback do.
+type NullableNumeric = ColumnType<
+  string | null,
+  string | number | null | undefined,
+  string | number | null
+>;
+// Postgres `text[]` needs no json() wrapper: node-postgres handles arrays
+// natively. Only jsonb columns do.
+type GeneratedTextArray = ColumnType<string[], string[] | undefined, string[]>;
 
 export type UserLanguage = 'de' | 'en' | 'ru' | 'uk';
 export type CampaignOutcome = 'failed' | 'successful';
@@ -47,6 +57,17 @@ export type ProblemReportCategory = 'ai_behavior' | 'language' | 'technical' | '
 // Must stay in sync with the provider CHECK in db/migrations/0004_cartesia_provider_credentials.sql
 // and with AiProviderId in services/ai/contracts.ts.
 export type AiCredentialProvider = 'openai' | 'openai-compatible' | 'cartesia';
+export type RegistryStatus = 'archived' | 'draft' | 'reviewed';
+export type ProofSourceType = 'customer_approved' | 'public_source' | 'tenant_supplied';
+export type GenerationFeature = 'generate' | 'sequences';
+export type FeedbackAction =
+  | 'accepted'
+  | 'alternative_selected'
+  | 'copied'
+  | 'discarded'
+  | 'edited'
+  | 'regenerated'
+  | 'sent';
 
 export interface TenantTable {
   id: Generated<string>;
@@ -182,6 +203,7 @@ export interface CampaignEmailTable {
   framework: NullableColumn<string>;
   content: string;
   created_at: GeneratedTimestamp;
+  message_brief_id: NullableColumn<string>;
 }
 
 export interface CallReportTable {
@@ -309,6 +331,142 @@ export interface AuthVerificationTable {
   updatedAt: GeneratedTimestamp;
 }
 
+// Generate quality (db/migrations/0006, 0008, 0009). None of these carry RLS,
+// so every query against them must supply its own tenant_id predicate.
+
+export interface TenantCapabilityTable {
+  id: Generated<string>;
+  tenant_id: string;
+  name: string;
+  supported_users: GeneratedTextArray;
+  supported_seniorities: GeneratedTextArray;
+  supported_workflows: GeneratedTextArray;
+  user_action: NullableColumn<string>;
+  system_action: NullableColumn<string>;
+  output: NullableColumn<string>;
+  not_supported: GeneratedTextArray;
+  requires_lead_time_days: NullableColumn<number>;
+  requires_proof: Generated<boolean>;
+  approved_phrases: GeneratedTextArray;
+  status: Generated<RegistryStatus>;
+  source_context_version: NullableColumn<string>;
+  reviewed_by: NullableColumn<string>;
+  reviewed_at: NullableTimestamp;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
+export type AccountNoteKind = 'fact' | 'reply' | 'case';
+
+export interface AccountNoteTable {
+  id: Generated<string>;
+  tenant_id: string;
+  company: string;
+  company_key: string;
+  kind: Generated<AccountNoteKind>;
+  note: string;
+  created_by: NullableColumn<string>;
+  created_at: GeneratedTimestamp;
+}
+
+export interface BuyerSegmentTable {
+  id: Generated<string>;
+  tenant_id: string;
+  name: string;
+  buyer_function: string;
+  seniority: string;
+  experience: Generated<string>;
+  moment: NullableColumn<string>;
+  consequence: NullableColumn<string>;
+  owned_metric: NullableColumn<string>;
+  current_workaround: NullableColumn<string>;
+  their_words: GeneratedTextArray;
+  never_call_it: GeneratedTextArray;
+  urgent_when: NullableColumn<string>;
+  not_a_fit_when: GeneratedTextArray;
+  trigger_signal_types: GeneratedTextArray;
+  capability_ids: GeneratedTextArray;
+  provenance: Generated<string>;
+  evidence_note: NullableColumn<string>;
+  status: Generated<RegistryStatus>;
+  reviewed_by: NullableColumn<string>;
+  reviewed_at: NullableTimestamp;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
+export interface ProofUnitTable {
+  id: Generated<string>;
+  tenant_id: string;
+  actor: string;
+  context: NullableColumn<string>;
+  product_action: string;
+  outcome: string;
+  metric_value: NullableNumeric;
+  metric_comparator: NullableColumn<string>;
+  metric_unit: NullableColumn<string>;
+  source_type: Generated<ProofSourceType>;
+  source_url: NullableColumn<string>;
+  verified: Generated<boolean>;
+  allowed_capability_ids: ColumnType<string[], string[] | undefined, string[]>;
+  comparable_industries: GeneratedTextArray;
+  comparable_company_sizes: GeneratedTextArray;
+  prohibited_transformations: GeneratedTextArray;
+  best_fit: NullableColumn<string>;
+  never_use_for: GeneratedTextArray;
+  status: Generated<RegistryStatus>;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
+export interface GenerationFeedbackTable {
+  id: Generated<string>;
+  tenant_id: string;
+  user_id: string;
+  campaign_id: NullableColumn<string>;
+  research_run_id: NullableColumn<string>;
+  signal_id: NullableColumn<string>;
+  capability_id: NullableColumn<string>;
+  proof_id: NullableColumn<string>;
+  feature: GenerationFeature;
+  framework: NullableColumn<string>;
+  admission_status: NullableColumn<string>;
+  evidence_level: NullableColumn<string>;
+  action: FeedbackAction;
+  edit_ratio: NullableNumeric;
+  reason: NullableColumn<string>;
+  message_brief_id: NullableColumn<string>;
+  /** 1-based; 0 or null means the primary draft was kept. */
+  variant_index: NullableColumn<number>;
+  created_at: GeneratedTimestamp;
+}
+
+export interface MessageBriefTable {
+  id: Generated<string>;
+  tenant_id: string;
+  user_id: string;
+  campaign_id: NullableColumn<string>;
+  research_run_id: NullableColumn<string>;
+  signal_id: NullableColumn<string>;
+  capability_id: NullableColumn<string>;
+  proof_id: NullableColumn<string>;
+  feature: GenerationFeature;
+  framework: NullableColumn<string>;
+  admission_status: string;
+  evidence_level: NullableColumn<string>;
+  owner_fit: NullableColumn<string>;
+  capability_fit: NullableColumn<string>;
+  proof_fit: NullableColumn<string>;
+  allowed_sequence_length: NullableColumn<number>;
+  context_text: string;
+  prospect_company: NullableColumn<string>;
+  prospect_company_key: NullableColumn<string>;
+  prospect_title: NullableColumn<string>;
+  prompt_key: NullableColumn<string>;
+  model: NullableColumn<string>;
+  created_at: GeneratedTimestamp;
+}
+
 export interface DB {
   auth_account: AuthAccountTable;
   auth_session: AuthSessionTable;
@@ -319,12 +477,18 @@ export interface DB {
   campaign_emails: CampaignEmailTable;
   campaign_leads: CampaignLeadTable;
   campaign_research: CampaignResearchTable;
+  account_notes: AccountNoteTable;
+  buyer_segments: BuyerSegmentTable;
   campaigns: CampaignTable;
+  generation_feedback: GenerationFeedbackTable;
+  message_briefs: MessageBriefTable;
   problem_reports: ProblemReportTable;
+  proof_units: ProofUnitTable;
   prospect_profiles: ProspectProfileTable;
   research_runs: ResearchRunTable;
   tenant_ai_keys: TenantAiKeyTable;
   tenant_ai_provider_credentials: TenantAiProviderCredentialTable;
+  tenant_capabilities: TenantCapabilityTable;
   tenants: TenantTable;
   usage_daily: UsageDailyTable;
   usage_events: UsageEventTable;

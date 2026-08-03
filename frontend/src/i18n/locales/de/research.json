@@ -18,7 +18,13 @@
     "required": "*",
     "submit": "Unternehmen recherchieren",
     "submitting": "Recherche läuft...",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "targetRole": "Zielrolle",
+    "targetRolePlaceholder": "z. B. SDR Manager, VP Sales",
+    "targetRoleHint": "Signale werden danach gewichtet, ob diese Person handeln könnte — nicht nur, ob etwas passiert ist.",
+    "targetIndustry": "Branche",
+    "targetIndustryPlaceholder": "z. B. B2B-SaaS, Logistik, Gesundheitswesen",
+    "targetIndustryHint": "Ermöglicht es der Recherche, Branchenentwicklungen als Kontext dafür zu nutzen, warum ein Unternehmensereignis gerade jetzt zählt."
   },
   "profile": {
     "title": "Prospect-Profil",
@@ -104,6 +110,25 @@
       "B": "Problem-Agitate-Solve",
       "C": "Social Proof",
       "D": "5-Touch-Sequenz"
+    },
+    "likelyOwners": "Wahrscheinlich zuständig:",
+    "touchesWork": "Betrifft:",
+    "whyNow": "Warum jetzt:",
+    "doesNotProve": "Was dieses Signal NICHT belegt",
+    "directness": {
+      "direct": "Direkt",
+      "adjacent": "Angrenzend",
+      "generic": "Unternehmensweit"
+    },
+    "directnessHint": {
+      "direct": "Das Ereignis nennt dieses Team oder seine Arbeit",
+      "adjacent": "Das Ereignis betrifft sie indirekt",
+      "generic": "Unternehmensweite Nachricht ohne klaren Bezug zu einer Rolle"
+    },
+    "sourceQuality": {
+      "primary": "Primärquelle",
+      "reputable_secondary": "Renommierte Presse",
+      "unknown": "Unklare Quelle"
     }
   }
 }

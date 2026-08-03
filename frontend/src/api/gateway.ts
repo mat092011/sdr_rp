@@ -25,6 +25,16 @@ import type {
   CampaignEmail,
   CampaignQuestion,
   SequenceEmail,
+  AccountNote,
+  AdmissionDecision,
+  BuyerSegment,
+  EvidenceGuidance,
+  EvidenceNotice,
+  PreflightResult,
+  CampaignReadiness,
+  Capability,
+  ProofUnit,
+  RegistryStatus,
   ApolloLeadCandidate,
   ApolloSearchResult,
   CampaignLead,
@@ -124,6 +134,73 @@ export const userApi = {
       method: 'PATCH',
       body: JSON.stringify({ tenantId }),
     }),
+};
+
+// --- Capability registry / proof library ---
+export const accountNoteApi = {
+  list: (company?: string) =>
+    gatewayFetch<AccountNote[]>(`/account-notes${company ? `?company=${encodeURIComponent(company)}` : ''}`),
+
+  create: (data: { company: string; kind: AccountNote['kind']; note: string }) =>
+    gatewayFetch<AccountNote>('/account-notes', { method: 'POST', body: JSON.stringify(data) }),
+
+  remove: (id: string) => gatewayFetch<void>(`/account-notes/${id}`, { method: 'DELETE' }),
+};
+
+export const buyerSegmentApi = {
+  list: () => gatewayFetch<BuyerSegment[]>('/buyer-segments'),
+
+  create: (data: Partial<BuyerSegment>) =>
+    gatewayFetch<BuyerSegment>('/buyer-segments', { method: 'POST', body: JSON.stringify(data) }),
+
+  update: (id: string, data: Partial<BuyerSegment>) =>
+    gatewayFetch<BuyerSegment>(`/buyer-segments/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
+  // Separate from update() for the same reason capabilities are: editing revokes
+  // review, so approving is its own deliberate action.
+  setStatus: (id: string, status: RegistryStatus) =>
+    gatewayFetch<BuyerSegment>(`/buyer-segments/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
+
+  remove: (id: string) => gatewayFetch<void>(`/buyer-segments/${id}`, { method: 'DELETE' }),
+};
+
+export const capabilityApi = {
+  list: () => gatewayFetch<Capability[]>('/capabilities'),
+
+  create: (data: Partial<Capability>) =>
+    gatewayFetch<Capability>('/capabilities', { method: 'POST', body: JSON.stringify(data) }),
+
+  update: (id: string, data: Partial<Capability>) =>
+    gatewayFetch<Capability>(`/capabilities/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
+  // Separate from update(): editing content revokes review, so approving is its
+  // own action rather than a side effect of saving.
+  setStatus: (id: string, status: RegistryStatus) =>
+    gatewayFetch<Capability>(`/capabilities/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
+
+  remove: (id: string) => gatewayFetch<void>(`/capabilities/${id}`, { method: 'DELETE' }),
+
+  listProof: () => gatewayFetch<ProofUnit[]>('/proof-units'),
+
+  createProof: (data: Partial<ProofUnit>) =>
+    gatewayFetch<ProofUnit>('/proof-units', { method: 'POST', body: JSON.stringify(data) }),
+
+  updateProof: (id: string, data: Partial<ProofUnit>) =>
+    gatewayFetch<ProofUnit>(`/proof-units/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+
+  setProofStatus: (id: string, status: RegistryStatus) =>
+    gatewayFetch<ProofUnit>(`/proof-units/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
+
+  removeProof: (id: string) => gatewayFetch<void>(`/proof-units/${id}`, { method: 'DELETE' }),
 };
 
 // --- Tenant endpoints ---
@@ -317,6 +394,8 @@ export const aiApi = {
     prospectTitle: string;
     prospectCompany: string;
     signal?: string;
+    researchRunId?: string;
+    signalId?: string;
     socialProof?: string;
     framework: EmailFramework;
     senderName?: string;
@@ -325,7 +404,19 @@ export const aiApi = {
     language?: string;
     prospectEmail?: string;
   }) =>
-    gatewayFetch<{ content: string; framework: EmailFramework; model: string }>(
+    // content is null when admission suppressed the request (HTTP 200).
+    gatewayFetch<{
+      content: string | null;
+      /** Additional variants when the evidence justified offering a choice. */
+      alternatives?: string[];
+      framework: EmailFramework;
+      model: string | null;
+      admission?: AdmissionDecision;
+      briefId?: string | null;
+      notices?: EvidenceNotice[];
+      guidance?: EvidenceGuidance[];
+      capabilityName?: string | null;
+    }>(
       '/ai/generate-emails',
       {
         method: 'POST',
@@ -339,17 +430,90 @@ export const aiApi = {
     prospectCompany: string;
     signal?: string;
     socialProof?: string;
+    researchRunId?: string;
+    signalId?: string;
     senderName?: string;
     senderTitle?: string;
+    campaignId?: string;
     language?: string;
     prospectEmail?: string;
   }) =>
-    gatewayFetch<{ sequence: SequenceEmail[]; model: string }>('/ai/sequences', {
+    // sequence is null when admission suppressed the request (HTTP 200).
+    gatewayFetch<{
+      sequence: SequenceEmail[] | null;
+      model: string | null;
+      admission?: AdmissionDecision;
+      briefId?: string | null;
+      notices?: EvidenceNotice[];
+      guidance?: EvidenceGuidance[];
+      capabilityName?: string | null;
+    }>('/ai/sequences', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
-  research: (data: { company: string; prospectName?: string; prospectUrl?: string; campaignId?: string; language?: string; forceRefresh?: boolean }) =>
+  /**
+   * What the evidence supports, without generating. No AI call and no demo-limit
+   * spend, so it is safe to call while the form is being filled in.
+   */
+  generatePreflight: (data: {
+    prospectTitle: string;
+    prospectName?: string;
+    prospectCompany?: string;
+    signal?: string;
+    researchRunId?: string;
+    signalId?: string;
+    socialProof?: string;
+  }) =>
+    gatewayFetch<PreflightResult>('/ai/generate-preflight', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  /**
+   * Record what the seller did with generated copy. Fire-and-forget: the server
+   * records best-effort and a lost event must never disrupt the user.
+   */
+  generationFeedback: (data: {
+    feature: 'generate' | 'sequences';
+    action:
+      | 'accepted'
+      | 'edited'
+      | 'regenerated'
+      | 'discarded'
+      | 'copied'
+      | 'sent'
+      | 'alternative_selected';
+    campaignId?: string;
+    researchRunId?: string;
+    signalId?: string;
+    framework?: string;
+    admissionStatus?: string;
+    evidenceLevel?: string;
+    originalText?: string;
+    editedText?: string;
+    reason?: string;
+    messageBriefId?: string;
+    /** 1-based; omit or 0 for the primary. */
+    variantIndex?: number;
+  }) =>
+    gatewayFetch<{ recorded: boolean; editRatio: number | null }>('/ai/generation-feedback', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  // targetRole/targetIndustry come from the buyer-segment work; prospectProfile
+  // from the Apollo LinkedIn enrichment on main. Both sides of the merge.
+  research: (data: {
+    company: string;
+    prospectName?: string;
+    prospectUrl?: string;
+    targetRole?: string;
+    targetIndustry?: string;
+    campaignId?: string;
+    language?: string;
+    forceRefresh?: boolean;
+  }) =>
     gatewayFetch<{
       data: ResearchResult;
       model: string | null;
@@ -681,7 +845,58 @@ export const usageApi = {
 
   getLatency: (days = 7) =>
     gatewayFetch<{ days: number; rows: LatencyRow[] }>(`/admin/latency?days=${days}`),
+
+  getGenerateQuality: (days = 7) =>
+    gatewayFetch<GenerateQualityResponse>(`/admin/generate-quality?days=${days}`),
 };
+
+/** Counts keyed by segment value, e.g. { send: 12, wrong_owner: 3 }. */
+export type QualityCounts = Record<string, number>;
+
+export interface QualitySummary {
+  total: number;
+  suppressed: number;
+  failedValidation: number;
+  retried: number;
+  signalResolved: number;
+  byAdmissionStatus: QualityCounts;
+  byAdmissionReason: QualityCounts;
+  byEvidenceLevel: QualityCounts;
+  byOwnerFit: QualityCounts;
+  byCapabilityFit: QualityCounts;
+  byProofFit: QualityCounts;
+  byFeature: QualityCounts;
+  hardViolations: QualityCounts;
+  softViolations: QualityCounts;
+  gateSeen: boolean;
+}
+
+/** Seller behaviour — the only human judgement in the dataset. */
+export interface FeedbackSummary {
+  total: number;
+  byAction: QualityCounts;
+  acceptedUnchanged: number;
+  /** Mean across edited outputs only; null when nothing was edited. */
+  meanEditRatio: number | null;
+  byEvidenceLevel: Record<string, QualityCounts>;
+  /** Output the admission policy would have blocked, that sellers kept anyway. */
+  keptDespiteBlockingStatus: number;
+}
+
+export interface GenerateQualityResponse {
+  days: number;
+  rowCount: number;
+  /** True when the row cap was hit, so the window is incomplete. */
+  truncated: boolean;
+  summary: QualitySummary;
+  trend: {
+    earlier: QualitySummary;
+    later: QualitySummary;
+    /** Positive means that violation is becoming more frequent. */
+    hardViolationDelta: QualityCounts;
+  };
+  feedback: FeedbackSummary;
+}
 
 // One percentile row from latency_stats(): a metric for an event_type × provider.
 export interface LatencyRow {
@@ -807,6 +1022,17 @@ export type AiPromptRow = {
   category: string;
   description: string | null;
   updatedAt: string;
+  /**
+   * Runtime usage from the gateway's prompt registry. An empty `routes` means
+   * nothing reads this prompt, so editing it cannot change behaviour.
+   */
+  usage?: {
+    routes: string[];
+    placeholders: string[];
+    note?: string;
+    /** Tokens in the text that no route supplies; they render empty. */
+    unsuppliedPlaceholders: string[];
+  };
 };
 
 export const aiPromptsApi = {
@@ -818,6 +1044,9 @@ export const campaignApi = {
   list: () => gatewayFetch<Campaign[]>('/campaigns'),
 
   get: (id: string) => gatewayFetch<Campaign>(`/campaigns/${id}`),
+
+  /** Whether this campaign has the context Generate needs, and which gap first. */
+  getReadiness: (id: string) => gatewayFetch<CampaignReadiness>(`/campaigns/${id}/readiness`),
 
   create: (data: { name: string; goal: string }) =>
     gatewayFetch<Campaign>('/campaigns', {

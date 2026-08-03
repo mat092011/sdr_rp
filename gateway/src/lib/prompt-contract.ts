@@ -156,15 +156,18 @@ export const PROMPT_CONTRACT = {
   // routes/ai/research.ts:324
   research_user_template: { kind: 'ai', vars: ['context', 'today'], requiredVars: ['context'] },
 
-  // routes/ai/sequences.ts still builds its system prompt in code (buildSystemPrompt(tenant),
-  // line 206) and does not read these two yet, so their text is inert here. The vars are declared
-  // ahead of that route change on purpose — this is the "app ships the var first, the prompt PR
-  // follows" half of the vars/requiredVars split. Without them the prompts repo cannot release at
-  // all: its prompts already reference these placeholders, and every artifact from v2026.07.31-7
-  // onward is refused by the deploy pre-flight against a contract that omits them.
+  // routes/ai/sequences.ts. No longer dead on this branch: the route stopped building its prompts
+  // in TypeScript and reads these two at request time, so their text governs runtime. `context`
+  // carries the whole resolved evidence block (prospect, signal, capability, proof, buyer segment)
+  // and `sequenceLength` the number of touches the evidence can carry — a prompt hard-coding five
+  // fights the route's own expected-count check once `variableSequences` is on.
   //
-  // requiredVars stays empty until sequences.ts actually supplies the values; promoting `context`
-  // before then would demand evidence nothing sends.
+  // These were declared on main ahead of that route change for a reason worth keeping: the prompts
+  // repo already referenced the placeholders, so every artifact from v2026.07.31-7 onward was
+  // refused by the deploy pre-flight against a contract that omitted them.
+  //
+  // requiredVars stays empty until a released artifact references {{context}}. Promoting it earlier
+  // would fail the bundled baseline, which is still the pre-change text.
   sequences_system: { kind: 'ai', vars: ['tenantContext'], requiredVars: [] },
   sequences_user_template: { kind: 'ai', vars: ['context', 'sequenceLength'], requiredVars: [] },
 

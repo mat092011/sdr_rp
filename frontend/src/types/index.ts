@@ -73,6 +73,8 @@ export interface SignalSource {
 }
 
 export interface Signal {
+  /** Server-assigned, stable for the life of the research run. */
+  id?: string;
   type: string;
   strength: SignalStrength;
   summary: string;
@@ -81,6 +83,211 @@ export interface Signal {
   sources?: SignalSource[];
   /** True when ≥1 source matched a real web-search citation (server-verified). */
   verified?: boolean;
+  /** Typed metadata. Absent on runs created before this was introduced. */
+  eventDate?: string;
+  sourceQuality?: 'primary' | 'reputable_secondary' | 'unknown';
+  directness?: 'direct' | 'adjacent' | 'generic';
+  candidateOwners?: string[];
+  candidateWorkflows?: string[];
+  whyNow?: string;
+  /** What the event makes true for the buyer — the usable half of a signal. */
+  secondOrderConsequence?: string;
+  /** What this signal does NOT establish — surfaced so sellers see the gap. */
+  doesNotProve?: string[];
+}
+
+export type ReadinessSeverity = 'blocking' | 'important' | 'optional';
+
+export interface ReadinessCheck {
+  key: string;
+  passed: boolean;
+  severity: ReadinessSeverity;
+  /** i18n key explaining what copy cannot do without this field. */
+  impact: string;
+}
+
+/** Whether a campaign has the context Generate needs. */
+export interface CampaignReadiness {
+  score: number;
+  checks: ReadinessCheck[];
+  /** Failed checks, most consequential first. */
+  gaps: ReadinessCheck[];
+  hasBlockingGap: boolean;
+  coveredWorkflows: string[];
+  /** Reviewed capabilities with no proof scoped to them. */
+  capabilitiesWithoutProof: string[];
+}
+
+/** Evidence readiness, reported before any generation happens. */
+export interface PreflightResult {
+  admission: AdmissionDecision;
+  capability: { name: string; fit: 'exact' | 'adjacent' | 'none' } | null;
+  /** Workflows the signal implied that no reviewed capability covers. */
+  uncoveredWorkflows: string[];
+  proofFit: 'exact' | 'adjacent' | 'weak' | 'mismatched' | 'none';
+  hasProof: boolean;
+  signalResolved: boolean;
+  allowedSequenceLength: number;
+  /** Whether a blocking verdict would actually stop generation. */
+  gateEnabled: boolean;
+  willSuppress: boolean;
+}
+
+export type RegistryStatus = 'draft' | 'reviewed' | 'archived';
+
+/**
+ * A reviewed statement of what the product does. Only `reviewed` rows are used
+ * at generation time, so drafts can be proposed without reaching a buyer.
+ */
+export interface Capability {
+  id: string;
+  tenantId: string;
+  name: string;
+  supportedUsers: string[];
+  supportedSeniorities: string[];
+  supportedWorkflows: string[];
+  userAction: string | null;
+  systemAction: string | null;
+  output: string | null;
+  notSupported: string[];
+  approvedPhrases: string[];
+  requiresLeadTimeDays: number | null;
+  requiresProof: boolean;
+  status: RegistryStatus;
+  sourceContextVersion: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+}
+
+/** One customer result, stored in parts so none of them can be silently altered. */
+export interface ProofUnit {
+  id: string;
+  tenantId: string;
+  actor: string;
+  context: string | null;
+  productAction: string;
+  outcome: string;
+  metricValue: number | null;
+  /** Hedge from the source: 'almost 2x' is not 2x, and dropping it invents precision. */
+  metricComparator: 'approximately' | 'almost' | 'at_least' | 'up_to' | 'more_than' | null;
+  metricUnit: string | null;
+  sourceType: 'tenant_supplied' | 'customer_approved' | 'public_source';
+  sourceUrl: string | null;
+  verified: boolean;
+  allowedCapabilityIds: string[];
+  comparableIndustries: string[];
+  comparableCompanySizes: string[];
+  prohibitedTransformations: string[];
+  bestFit: string | null;
+  neverUseFor: string[];
+  status: RegistryStatus;
+}
+
+export type Sendability =
+  | 'send'
+  | 'send_timing_only'
+  | 'role_level_only'
+  | 'needs_research'
+  | 'wrong_owner'
+  | 'capability_mismatch'
+  | 'insufficient_evidence';
+
+export type EvidenceLevel = 'high' | 'medium' | 'low' | 'none';
+
+export type RemediationType =
+  | 'choose_signal'
+  | 'add_recipient_title'
+  | 'choose_recipient'
+  | 'refresh_research'
+  | 'add_proof'
+  | 'role_level_email'
+  | 'add_capability'
+  | 'review_capabilities';
+
+/** Gateway's evidence-admission verdict for a generation request. */
+/**
+ * Advisory notes about the evidence a generation rested on. Never blocking: the
+ * copy is returned regardless, and these tell the seller what to check.
+ */
+/**
+ * A reviewed description of a buyer: who they are and what goes wrong in their
+ * week. `provenance` governs how strongly copy may state it — see
+ * gateway/src/services/buyer-segment.service.ts.
+ */
+/**
+ * A note a seller appended about an account. Not CRM data — the things that only
+ * exist in someone's head after a conversation.
+ */
+export interface AccountNote {
+  id: string;
+  company: string;
+  kind: 'fact' | 'reply' | 'case';
+  note: string;
+  createdAt: string;
+}
+
+export interface BuyerSegment {
+  id: string;
+  name: string;
+  buyerFunction: string;
+  seniority: 'ic' | 'manager' | 'director' | 'vp' | 'c_level';
+  experience: 'new_in_seat' | 'established' | 'tenured' | 'any';
+  moment: string | null;
+  consequence: string | null;
+  ownedMetric: string | null;
+  currentWorkaround: string | null;
+  theirWords: string[];
+  neverCallIt: string[];
+  urgentWhen: string | null;
+  notAFitWhen: string[];
+  triggerSignalTypes: string[];
+  capabilityIds: string[];
+  provenance: 'observed' | 'operator_experience' | 'hypothesis';
+  evidenceNote: string | null;
+  status: RegistryStatus;
+}
+
+/**
+ * A concrete action the seller can take. Unlike a notice, which explains what
+ * the copy rests on, guidance names something they can change — approve a draft
+ * row, pick a stronger signal, add proof. Never a reason output was withheld.
+ */
+export interface EvidenceGuidance {
+  code:
+    /** No registry rows exist at all — the day-one state for every tenant. */
+    | 'registry_empty'
+    | 'approve_capability'
+    | 'approve_segment'
+    | 'approve_proof'
+    | 'better_signal_available'
+    | 'capability_skipped_lead_time'
+    | 'capability_skipped_needs_proof'
+    | 'proof_reused'
+    | 'account_recently_contacted';
+  detail?: string;
+  count?: number;
+}
+
+export type EvidenceNotice =
+  | 'capability_unmatched'
+  | 'capability_adjacent'
+  | 'proof_none'
+  | 'proof_adjacent'
+  | 'proof_omitted'
+  | 'signal_unverified'
+  | 'signal_generic'
+  | 'signal_manual'
+  | 'signal_no_consequence';
+
+export interface AdmissionDecision {
+  status: Sendability;
+  evidenceLevel: EvidenceLevel;
+  ownerFit: 'owner' | 'adjacent' | 'mismatch' | 'unknown';
+  /** True when the status would suppress generation if the gate is enabled. */
+  blocking: boolean;
+  reasonCode: string;
+  missingContext: string[];
+  remediation: RemediationType[];
 }
 
 export interface ResearchResult {

@@ -75,5 +75,146 @@
     "confirm": "Endgültig löschen",
     "confirming": "Wird gelöscht…",
     "cancel": "Abbrechen"
+  },
+  "capabilities": {
+    "title": "Produktfähigkeiten",
+    "description": "Was Generate über Ihr Produkt sagen darf. Die Organisationsbeschreibung oben ist Ausgangsmaterial; dies sind die konkreten Aussagen. Nur freigegebene Fähigkeiten werden beim Schreiben verwendet.",
+    "noneReviewed": "Noch keine freigegebenen Fähigkeiten — E-Mails greifen auf die Organisationsbeschreibung zurück.",
+    "reviewedCount": "{{count}} von {{total}} freigegeben und im Einsatz.",
+    "add": "Fähigkeit hinzufügen",
+    "save": "Als Entwurf speichern",
+    "saving": "Speichern…",
+    "cancel": "Abbrechen",
+    "approve": "Freigeben",
+    "unapprove": "Zu Entwurf zurücksetzen",
+    "delete": "Löschen",
+    "listHint": "Mehrere Werte mit Kommas trennen.",
+    "status": {
+      "draft": "Entwurf",
+      "reviewed": "Freigegeben",
+      "archived": "Archiviert"
+    },
+    "fields": {
+      "name": "Name der Fähigkeit",
+      "workflows": "Unterstützte Arbeit",
+      "users": "Wer sie nutzt",
+      "userAction": "Was der Nutzer tut",
+      "systemAction": "Was das Produkt tut",
+      "output": "Was dabei herauskommt",
+      "notSupported": "Was es NICHT tut",
+      "requiresLeadTimeDays": "Mindesttage vor dem Ereignis des Signals (leer lassen, wenn Timing egal ist)",
+      "requiresProof": "Nur behaupten, wenn ein freigegebener Beleg vorliegt"
+    },
+    "edit": "Bearbeiten",
+    "prerequisites": "Wann diese Fähigkeit gilt",
+    "prerequisitesHint": "Wird vor der Auswahl geprüft. Schlägt sie fehl, wird eine andere Fähigkeit verwendet und Ihnen der Grund genannt — die Generierung wird nie blockiert.",
+    "leadTimeSummary": "Benötigt {{count}} Tage Vorlauf",
+    "needsProofSummary": "Benötigt freigegebenen Beleg"
+  },
+  "proof": {
+    "title": "Kundenbelege",
+    "description": "Echte Ergebnisse, die Sie zitieren können — in Einzelteilen gespeichert, damit Akteur, Aktion, Ergebnis und Zahl in einer generierten E-Mail nicht verändert werden. Belege müssen mit einer Fähigkeit verknüpft sein.",
+    "noneReviewed": "Noch keine freigegebenen Belege — E-Mails vermeiden Ergebnisaussagen.",
+    "reviewedCount": "{{count}} von {{total}} freigegeben und im Einsatz.",
+    "add": "Beleg hinzufügen",
+    "save": "Als Entwurf speichern",
+    "saving": "Speichern…",
+    "cancel": "Abbrechen",
+    "listHint": "Mehrere Werte mit Kommas trennen.",
+    "unscoped": "Keiner Fähigkeit zugeordnet — wird nicht verwendet",
+    "noCapabilities": "Zuerst eine Fähigkeit anlegen: Belege müssen damit verknüpft werden.",
+    "fields": {
+      "actor": "Wer das Ergebnis erzielt hat (z. B. ein B2B-Software-Vertriebsteam)",
+      "context": "In welchem Kontext (z. B. Einarbeitung neuer Mitarbeiter)",
+      "productAction": "Was mit Ihrem Produkt getan wurde",
+      "outcome": "Was sich dadurch verändert hat",
+      "metricValue": "Zahl",
+      "metricUnit": "Einheit (Tage, %, Stunden)",
+      "comparableIndustries": "Vergleichbare Branchen",
+      "prohibited": "Niemals umformulieren als",
+      "capabilities": "Unterstützt",
+      "bestFit": "Dieser Beleg gilt, wenn…",
+      "neverUseFor": "Niemals verwenden für… kommagetrennt"
+    },
+    "comparator": {
+      "exact": "Genau",
+      "approximately": "Ungefähr",
+      "almost": "Fast",
+      "at_least": "Mindestens",
+      "up_to": "Bis zu",
+      "more_than": "Mehr als"
+    }
+  },
+  "buyerSegments": {
+    "title": "Käufersegmente",
+    "description": "An wen Sie verkaufen und was in deren Arbeitswoche schiefgeht. Generierte Texte beschreiben die Aufgabe des Käufers damit, statt sie zu erraten. Es werden nur freigegebene Segmente verwendet.",
+    "noneReviewed": "Noch keine freigegebenen Segmente — generierte Texte können nichts über die Arbeit des Käufers sagen.",
+    "reviewedCount": "{{count}} von {{total}} freigegeben und in Verwendung",
+    "add": "Segment hinzufügen",
+    "save": "Speichern",
+    "saving": "Speichern…",
+    "cancel": "Abbrechen",
+    "approve": "Freigeben",
+    "unapprove": "Zurück zum Entwurf",
+    "delete": "Löschen",
+    "momentHint": "Beschreiben Sie eine Szene, keine Kategorie. \"Einarbeitung dauert lange\" bringt nichts; \"das Pipeline-Meeting am Donnerstag, in dem ein neuer Rep bei drei Deals keinen nächsten Schritt hat\" erkennt ein Käufer wieder.",
+    "provenanceHint": "Bestimmt, wie der Text dies verwenden darf. Nur beobachtete Segmente werden als Tatsache formuliert, alle anderen als Frage, die der Käufer verneinen kann.",
+    "status": {
+      "draft": "Entwurf",
+      "reviewed": "Freigegeben",
+      "archived": "Archiviert"
+    },
+    "seniority": {
+      "ic": "Sachbearbeitung",
+      "manager": "Manager",
+      "director": "Director / Leitung",
+      "vp": "VP",
+      "c_level": "C-Level"
+    },
+    "experience": {
+      "any": "Beliebige Dauer",
+      "new_in_seat": "Neu in der Rolle",
+      "established": "Etabliert",
+      "tenured": "Langjährig"
+    },
+    "provenance": {
+      "observed": "Bei echten Kunden beobachtet",
+      "operator_experience": "Aus eigener Erfahrung in der Rolle",
+      "hypothesis": "Hypothese — noch nicht geprüft"
+    },
+    "fields": {
+      "name": "Segmentname, z. B. VP Sales beim Teamaufbau",
+      "function": "Funktion (Sales, Marketing, RevOps…)",
+      "moment": "Der Moment, in dem es schiefgeht — eine Szene aus ihrer Woche",
+      "consequence": "Was es sie kostet, wenn es so bleibt",
+      "ownedMetric": "Woran diese Rolle gemessen wird",
+      "currentWorkaround": "Wie sie sich heute behelfen (Tabelle, Manager, Wettbewerber…)",
+      "urgentWhen": "Wann dies ganz oben auf der Liste landet",
+      "theirWords": "Ihre Worte dafür, kommagetrennt",
+      "neverCallIt": "Niemals so nennen, kommagetrennt",
+      "notAFitWhen": "Kein Fit, wenn… kommagetrennt",
+      "capabilities": "Welche freigegebenen Fähigkeiten diesen Käufer bedienen"
+    },
+    "noCapabilities": "Noch keine freigegebenen Fähigkeiten — geben Sie zuerst eine frei, sonst kann dieses Segment der Generierung kein Angebot nennen.",
+    "noCapabilityLinked": "Keine Fähigkeit verknüpft — Texte für dieses Segment beschreiben den Käufer, ohne Ihr Angebot zu nennen.",
+    "edit": "Bearbeiten",
+    "editReturnsToDraft": "Beim Speichern wird dieses Segment zum Entwurf — geben Sie es erneut frei, damit es wieder verwendet wird."
+  },
+  "accountHistory": {
+    "title": "Account-Historie",
+    "description": "Was Ihr Team über ein Unternehmen bereits weiß. Kein CRM — die Dinge, die nach einem Gespräch nur im Kopf existieren. Wird wiederverwendet, wenn das Unternehmen erneut auftaucht.",
+    "add": "Notiz hinzufügen",
+    "saving": "Speichern…",
+    "delete": "Löschen",
+    "empty": "Noch nichts erfasst.",
+    "kind": {
+      "fact": "Bekannte Tatsache",
+      "reply": "Ihre Antwort",
+      "case": "Passender Fall"
+    },
+    "fields": {
+      "company": "Unternehmen",
+      "note": "Was Sie wissen"
+    }
   }
 }

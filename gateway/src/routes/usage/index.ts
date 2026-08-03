@@ -4,6 +4,8 @@ import { getDb } from '../../lib/db.js';
 import { createAppError } from '../../types/index.js';
 import { ROLES } from '../../lib/roles.js';
 import { requireRole } from '../../plugins/guards.js';
+import { aggregateQuality, aggregateFeedback } from '../../services/quality-metrics.query.js';
+import { summarizeFeedback } from '../../services/feedback.service.js';
 
 // usage_daily.tokens_in / tokens_out are bigint, which pg returns as strings.
 // These rows are sent straight to the frontend, which expects numbers.
@@ -166,6 +168,53 @@ export async function usageRoutes(fastify: FastifyInstance) {
     );
 
     return reply.send(data);
+  });
+
+  /**
+   * GET /admin/generate-quality — super-admin: segmented generation quality.
+   *
+   * Reports admission, evidence, capability/proof fit and validator violations
+   * separately rather than as one pass rate: an aggregate mixing sendable cases
+   * with deliberately-suppressed ones hides both how good the copy is and
+   * whether suppression is working.
+   */
+  fastify.get('/admin/generate-quality', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const query = request.query as { days?: string; tenantId?: string };
+    const parsed = parseInt(query.days ?? '7', 10);
+    const days = Number.isNaN(parsed) ? 7 : Math.min(90, Math.max(1, parsed));
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    // Folded in Postgres rather than pulled into the gateway. The old 5,000-row
+    // cap made a busy window look like a quiet one, and `truncated` is a
+    // footnote nobody reads while comparing two numbers.
+    let aggregate;
+    try {
+      aggregate = await aggregateQuality(getDb(), { since, tenantId: query.tenantId });
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
+
+    // Seller feedback is the only human judgement in the set; everything else
+    // above is the system assessing itself.
+    let feedback = summarizeFeedback([]);
+    try {
+      feedback = await aggregateFeedback(getDb(), { since, tenantId: query.tenantId });
+    } catch (feedbackError) {
+      // A missing feedback table (migration not yet applied) must not take the
+      // whole dashboard down — the pre-production metrics are still useful.
+      request.log.warn({ err: feedbackError }, 'generate-quality: feedback query failed');
+    }
+
+    return reply.send({
+      days,
+      rowCount: aggregate.rowCount,
+      // Kept in the response shape: the panel reads it, and it is now always
+      // false because nothing is capped.
+      truncated: false,
+      summary: aggregate.summary,
+      trend: aggregate.trend,
+      feedback,
+    });
   });
 
   // GET /admin/latency — super-admin: p50/p95 of AI-stage timings (Phase 0 metrics)

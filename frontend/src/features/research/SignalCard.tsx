@@ -27,6 +27,19 @@ export function SignalCard({ signal, onUse }: Props) {
   const grounded = signal.verified ?? sources.length > 0;
   const typeLabel = t(`signal.types.${signal.type}`, { defaultValue: signal.type.replace(/_/g, ' ') });
 
+  // Typed metadata is absent on runs created before it was introduced, so every
+  // block below is conditional — an older signal renders exactly as it used to.
+  const owners = signal.candidateOwners ?? [];
+  const workflows = signal.candidateWorkflows ?? [];
+  const doesNotProve = signal.doesNotProve ?? [];
+  const hasFitInfo = owners.length > 0 || workflows.length > 0 || !!signal.whyNow;
+  const metaBits = [
+    signal.eventDate,
+    signal.sourceQuality && signal.sourceQuality !== 'unknown'
+      ? t(`signal.sourceQuality.${signal.sourceQuality}`)
+      : null,
+  ].filter(Boolean);
+
   return (
     <Card className="rounded-xl p-4 transition-all">
       <div className="flex items-start justify-between gap-3 mb-2">
@@ -60,6 +73,22 @@ export function SignalCard({ signal, onUse }: Props) {
           >
             {grounded ? t('signal.grounded') : t('signal.unverified')}
           </span>
+
+          {/* How close the event sits to this buyer's own work. Styled neutrally
+              on purpose — it is a fact from Research, not a go/no-go verdict. */}
+          {signal.directness && (
+            <span
+              className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium"
+              style={{
+                background: 'rgb(var(--info-rgb) / 0.1)',
+                border: '1px solid rgb(var(--info-rgb) / 0.25)',
+                color: 'rgb(var(--info-text))',
+              }}
+              title={t(`signal.directnessHint.${signal.directness}`)}
+            >
+              {t(`signal.directness.${signal.directness}`)}
+            </span>
+          )}
         </div>
 
         {onUse && (
@@ -76,7 +105,11 @@ export function SignalCard({ signal, onUse }: Props) {
         )}
       </div>
 
-      <p className="text-sm text-content-secondary leading-relaxed mb-3">{signal.summary}</p>
+      <p className="text-sm text-content-secondary leading-relaxed mb-1">{signal.summary}</p>
+
+      {metaBits.length > 0 && (
+        <p className="text-xs text-content-faint mb-2">{metaBits.join(' · ')}</p>
+      )}
 
       <div className="flex items-center justify-between">
         <p className="text-xs text-brand italic">{signal.relevance}</p>
@@ -84,6 +117,50 @@ export function SignalCard({ signal, onUse }: Props) {
           {t('signal.frameworkLabel', { letter: signal.suggestedFramework, name: frameworkName })}
         </span>
       </div>
+
+      {/* Who would feel this and which work it touches — the fields that decide
+          whether this signal is right for the recipient you have in mind. */}
+      {hasFitInfo && (
+        <dl className="mt-3 pt-3 space-y-1 text-xs" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
+          {owners.length > 0 && (
+            <div className="flex gap-1.5">
+              <dt className="text-content-faint flex-shrink-0">{t('signal.likelyOwners')}</dt>
+              <dd className="text-content-secondary">{owners.join(', ')}</dd>
+            </div>
+          )}
+          {workflows.length > 0 && (
+            <div className="flex gap-1.5">
+              <dt className="text-content-faint flex-shrink-0">{t('signal.touchesWork')}</dt>
+              <dd className="text-content-secondary">{workflows.join(', ')}</dd>
+            </div>
+          )}
+          {signal.whyNow && (
+            <div className="flex gap-1.5">
+              <dt className="text-content-faint flex-shrink-0">{t('signal.whyNow')}</dt>
+              <dd className="text-content-secondary">{signal.whyNow}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+
+      {/* The gap between "this happened" and "they have a problem". Called out
+          rather than buried: writing copy that asserts any of these is the most
+          common way a grounded signal still produces a bad email. */}
+      {doesNotProve.length > 0 && (
+        <div
+          className="mt-3 px-3 py-2 rounded-lg"
+          style={{ background: 'rgb(var(--warn-rgb) / 0.08)', border: '1px solid rgb(var(--warn-rgb) / 0.22)' }}
+        >
+          <p className="text-xs font-medium mb-1" style={{ color: 'rgb(var(--warn-text))' }}>
+            {t('signal.doesNotProve')}
+          </p>
+          <ul className="text-xs text-content-secondary space-y-0.5 list-disc list-inside">
+            {doesNotProve.map((claim, i) => (
+              <li key={i}>{claim}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {grounded && (
         <div className="mt-3 pt-3 flex flex-wrap items-center gap-2" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>

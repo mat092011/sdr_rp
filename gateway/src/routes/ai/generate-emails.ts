@@ -13,6 +13,15 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
 import { interpolate } from '../../services/train-prompts.service.js';
+import {
+  resolveGenerationEvidence,
+  buildContextLines,
+  evidenceTelemetry,
+  persistBrief,
+  proofMetricFor,
+} from '../../services/generation-evidence.service.js';
+import { validateSingle, violationsToRepairHint, firstNameOf } from '../../services/output-validation.service.js';
+import { variantCountFor, selectVariants } from '../../services/candidate-selection.service.js';
 import { emailLanguageInstruction } from '../../services/ai/language-instruction.js';
 
 const schema = z.object({
@@ -20,7 +29,11 @@ const schema = z.object({
   prospectTitle: z.string().min(1),
   prospectCompany: z.string().min(1),
   prospectEmail: z.string().email().optional(),
+  // Free-text signal. Still supported for hand-typed input, but a
+  // researchRunId + signalId pair is preferred and takes precedence.
   signal: z.string().optional(),
+  researchRunId: z.string().uuid().optional(),
+  signalId: z.string().optional(),
   socialProof: z.string().optional(),
   framework: z.enum(['A', 'B', 'C', 'D']),
   senderName: z.string().optional(),
@@ -46,21 +59,34 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const frameworkKey = `generate_framework_${body.framework.toLowerCase()}`;
     const frameworkInstruction = prompts[frameworkKey] ?? '';
 
-    const contextLines = [
-      // Sender's own company/product context (from admin Profile). The sequence
-      // path already injects this via its system prompt; the single-email path
-      // previously omitted it, leaving Generate unable to describe the product
-      // honestly when social proof didn't reveal the mechanism.
-      tenant.about ? `About the sender's company (use to describe the product honestly): ${tenant.about}` : '',
-      `Prospect: ${body.prospectName}, ${body.prospectTitle} at ${body.prospectCompany}`,
-      body.signal ? `Trigger/Signal: ${body.signal}` : '',
-      body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
-      body.senderName ? `Sender: ${body.senderName}${body.senderTitle ? `, ${body.senderTitle}` : ''}` : '',
-      campaignCtx?.productName ? `Product: ${campaignCtx.productName}` : '',
-      campaignCtx?.productDescription ? `What it does: ${campaignCtx.productDescription}` : '',
-      campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join('; ')}` : '',
-      campaignCtx?.toneStyle ? `Preferred tone: ${campaignCtx.toneStyle}` : '',
-    ].filter(Boolean).join('\n');
+    // Resolved by the same service the sequence route and preflight use, so all
+    // three agree on what the evidence supports.
+    const evidence = await resolveGenerationEvidence(tenant, user.id, body);
+    const { admission, gateEnabled } = evidence;
+
+    if (gateEnabled && admission.blocking) {
+      await track({
+        tenantId: tenant.id,
+        userId: user.id,
+        eventType: 'email_generated',
+        feature: 'generate',
+        tokensIn: 0,
+        tokensOut: 0,
+        metadata: {
+          framework: body.framework,
+          prospectCompany: body.prospectCompany,
+          emailCount: 0,
+          campaignId: body.campaignId,
+          admissionStatus: admission.status,
+          admissionReason: admission.reasonCode,
+          evidenceLevel: admission.evidenceLevel,
+          ownerFit: admission.ownerFit,
+          suppressed: true,
+        },
+      });
+      return reply.send({ admission, content: null, framework: body.framework, model: null });
+    }
+    const contextLines = buildContextLines(body, evidence, campaignCtx);
 
     // Inject the language directive into BOTH the system prompt (highest
     // priority, overrides the English examples/rules) and the tail of the user
@@ -71,23 +97,96 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
       context: contextLines,
       frameworkInstruction,
-      // Also expose tenant.about under its own placeholder so a DB prompt using
-      // {{tenantContext}} resolves (it previously rendered empty because the var
-      // was never provided). tenant.about is already part of {{context}} above.
-      tenantContext: tenant.about ?? '',
+      // A boundary rather than a marketing narrative the model can mine for a
+      // capability to pitch. Resolved by the evidence service so this route and
+      // the sequence route cannot state different things about the same tenant.
+      tenantContext: evidence.tenantContextLine,
     }, 'generate_user_template') + langInstruction;
 
+    // Ask for alternatives in ONE call rather than N. The assembled context
+    // dwarfs a 60-80 word email, so N separate calls would pay for it N times —
+    // that, not the model tier, is where multi-candidate cost lives.
+    const variantsEnabled = tenant.settings?.features?.multiCandidate === true;
+    const wantVariants = variantCountFor(admission.evidenceLevel, variantsEnabled);
+
+    const variantInstruction =
+      wantVariants > 1
+        ? `\n\nProduce ${wantVariants} genuinely different versions of this email, separated by a line containing only "---". Vary the angle or the opening, not just the wording — two versions saying the same thing differently are worth nothing to the seller. Every version must obey every rule above.`
+        : '';
+
+    const messages = [
+      { role: 'system' as const, content: systemPrompt },
+      { role: 'user' as const, content: userPrompt + variantInstruction },
+    ];
+
+    // This route returns prose rather than JSON, so validation is the only
+    // structural check it has. One repair attempt, told exactly what broke.
+    const validationCtx = {
+      recipientFirstName: firstNameOf(body.prospectName),
+      senderName: body.senderName,
+      contextText: contextLines,
+      proofMetric: proofMetricFor(evidence),
+    };
+
+    /**
+     * Split a multi-variant response, and validate each part.
+     *
+     * A variant that breaks a hard rule is dropped rather than failing the whole
+     * response — one bad alternative should not cost the seller a good primary.
+     * The request only fails when nothing survives.
+     */
+    const splitAndValidate = (content: string) => {
+      const parts =
+        wantVariants > 1
+          ? content.split(/^\s*---\s*$/m).map((p) => p.trim()).filter(Boolean)
+          : [content];
+
+      const variants = parts.map((body, i) => ({ index: i + 1, body }));
+      const valid = variants.filter((variant) => validateSingle({ body: variant.body }, validationCtx).valid);
+      // Report the primary's violations when nothing passed, so the repair hint
+      // and telemetry describe a real failure rather than an empty set.
+      const report = validateSingle({ body: variants[0]?.body ?? '' }, validationCtx);
+      return { variants, valid, report };
+    };
+
     const t0 = Date.now();
-    const aiResponse = await aiApi.generateText(tenant.id, [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ]);
+    let aiResponse = await aiApi.generateText(tenant.id, messages);
+    let split = splitAndValidate(aiResponse.content);
+    let validation = split.valid.length > 0 ? { valid: true, violations: [] } : split.report;
+    let retried = false;
+
+    if (!validation.valid) {
+      retried = true;
+      const hint = violationsToRepairHint(validation.violations);
+      request.log.warn(
+        { tenantId: tenant.id, violations: validation.violations.filter((v) => v.severity === 'hard').map((v) => v.code) },
+        'email output rejected; retrying once with repair instructions',
+      );
+      aiResponse = await aiApi.generateText(tenant.id, [
+        ...messages,
+        { role: 'assistant' as const, content: aiResponse.content },
+        {
+          role: 'user' as const,
+          content: `Your previous output broke these hard rules:\n${hint}\n\nRewrite the email fixing every one. Do not introduce new facts, names or numbers.`,
+        },
+      ]);
+      split = splitAndValidate(aiResponse.content);
+      validation = split.valid.length > 0 ? { valid: true, violations: [] } : split.report;
+    }
     const aiMs = Date.now() - t0;
+
+    // Drop alternatives that merely reword the primary: a false choice costs the
+    // seller attention and told us nothing about which angle worked.
+    const selection = selectVariants(split.valid);
 
     await track({
       tenantId: tenant.id,
       userId: user.id,
-      eventType: 'email_generated',
+      // A draft that failed validation is not a delivered generation. Recorded
+      // either way — the violation codes are the only measurement of how often
+      // the validators reject real traffic — but under an event type the demo
+      // quota does not count, so a seller is never charged for nothing.
+      eventType: validation.valid ? 'email_generated' : 'email_generation_failed',
       feature: 'generate',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
@@ -100,8 +199,48 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
         campaignId: body.campaignId,
         language: body.language,
         hasProspectEmail: !!body.prospectEmail,
+        hasCampaignContext: !!campaignCtx,
+        hasSignal: evidence.signalCtx.lines.length > 0,
+        researchRunId: body.researchRunId,
+        promptKey: 'generate_system',
+        ...evidenceTelemetry(evidence),
+        retried,
+        valid: validation.valid,
+        hardViolations: validation.violations.filter((v) => v.severity === 'hard').map((v) => v.code),
+        softViolations: validation.violations.filter((v) => v.severity === 'soft').map((v) => v.code),
+        // Requested vs offered: the gap is how often the model returns a false
+        // choice, which is what decides whether variants are worth their tokens.
+        variantsRequested: wantVariants,
+        variantsOffered: selection.kept.length,
+        variantsDroppedDuplicate: selection.droppedAsDuplicate.length,
         aiMs,
       },
+    });
+
+    // Fail closed rather than handing over copy that broke a mechanical rule —
+    // the seller cannot see what is wrong with it, and a missing greeting name or
+    // a leaked placeholder is worse in an inbox than a retry.
+    if (!validation.valid) {
+      return reply.status(502).send({
+        error: {
+          code: 'EMAIL_FAILED_VALIDATION',
+          message: 'The generated email did not meet the required checks. Please try again.',
+        },
+      });
+    }
+
+    // Persisted only after validation passes: a brief records an approved decision
+    // that actually produced copy, not an attempt.
+    const briefId = await persistBrief(tenant, user.id, evidence, {
+      feature: 'generate',
+      contextText: contextLines,
+      prospectCompany: body.prospectCompany,
+      prospectTitle: body.prospectTitle,
+      campaignId: body.campaignId,
+      researchRunId: body.researchRunId,
+      framework: body.framework,
+      promptKey: 'generate_system',
+      model: aiResponse.model,
     });
 
     if (campaign) {
@@ -119,9 +258,21 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     }
 
     return reply.send({
-      content: aiResponse.content,
+      // The primary stays in `content` so existing clients are unaffected;
+      // alternatives are additive and absent when only one variant survived.
+      content: selection.kept[0]?.body ?? aiResponse.content,
+      alternatives: selection.kept.slice(1).map((variant) => variant.body),
       framework: body.framework,
       model: aiResponse.model,
+      briefId,
+      admission,
+      // Advisory only. The seller gets the copy either way; these say what it
+      // rests on, so a thin capability match or missing proof is visible instead
+      // of being silently baked into confident-sounding text.
+      notices: evidence.notices,
+      guidance: evidence.guidance,
+      capabilityName: evidence.capabilityName,
+      selection: evidence.selection,
     });
   });
 }

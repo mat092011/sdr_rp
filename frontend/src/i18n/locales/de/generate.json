@@ -38,6 +38,8 @@
     "submitting": "E-Mails werden generiert..."
   },
   "errors": {
+    "EMAIL_FAILED_VALIDATION": "Der Entwurf hat unsere Qualitätsprüfungen nicht bestanden und wurde daher nicht ausgeliefert. Dieser Versuch wird nicht auf Ihr Kontingent angerechnet — bitte versuchen Sie es erneut.",
+    "SEQUENCE_GENERATION_FAILED": "Das Modell hat keine brauchbare Sequenz zurückgegeben. Dieser Versuch wird nicht auf Ihr Kontingent angerechnet — bitte versuchen Sie es erneut.",
     "prospectName": "Prospect-Name ist erforderlich",
     "prospectEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
     "prospectTitle": "Prospect-Titel ist erforderlich",
@@ -88,5 +90,106 @@
       "secondProblem": "Zweites Problem",
       "breakup": "Breakup"
     }
+  },
+  "admission": {
+    "tryThis": "Versuche Folgendes:",
+    "status": {
+      "send": "Auf recherchierten Belegen aufgebaut",
+      "send_timing_only": "Nur für das Timing nutzbar",
+      "role_level_only": "Nur auf Rollenebene relevant",
+      "needs_research": "Benötigt aktuellere Recherche",
+      "wrong_owner": "Diese Person ist wahrscheinlich nicht zuständig",
+      "insufficient_evidence": "Zu wenige Belege für eine sinnvolle E-Mail",
+      "fallback": "Belege geprüft",
+      "capability_mismatch": "Ihr Produkt deckt diesen Bereich nicht ab"
+    },
+    "evidence": {
+      "high": "Starke Belege",
+      "medium": "Ausreichende Belege",
+      "low": "Dünne Belege",
+      "none": "Keine Belege"
+    },
+    "reason": {
+      "grounded": "Ein bestätigtes Signal, eine zuständige Rolle und passende Referenz.",
+      "grounded_without_proof": "Bestätigtes, rollenbezogenes Signal, aber keine Referenz als Belegt.",
+      "manual_signal_unverified": "Dieses Signal wurde manuell eingegeben und konnte nicht überprüft werden. Es rechtfertigt den Zeitpunkt, aber keine Aussage über die Lage.",
+      "no_signal_role_level": "Kein Signal ausgewählt. Die E-Mail kann typische Themen dieser Rolle ansprechen, aber kein „warum jetzt\".",
+      "no_signal_no_title": "Ohne Jobtitel und ohne Signal fehlt jede Grundlage für Relevanz.",
+      "recipient_does_not_own_workflow": "Die Recherche verweist auf einen anderen Bereich als den dieser Person.",
+      "signal_stale": "Das Ereignis ist so alt, dass es keinen guten Zeitpunkt mehr begründet.",
+      "signal_unverified": "Für dieses Signal wurde keine funktionierende Quelle gefunden; es sollte nicht als Fakt dargestellt werden.",
+      "signal_generic": "Unternehmensweite Nachricht ohne klaren Bezug zu dieser Rolle. Sie begründet das Timing, nicht ein konkretes Problem.",
+      "fallback": "Die Belege für diese Anfrage wurden geprüft.",
+      "no_capability_for_workflow": "Keine Ihrer geprüften Fähigkeiten unterstützt die Arbeit, auf die dieses Signal verweist. Ein Text würde etwas behaupten, was das Produkt nicht leistet."
+    },
+    "remediation": {
+      "choose_signal": "Ein anderes Signal in Research auswählen",
+      "add_recipient_title": "Jobtitel der Person ergänzen",
+      "choose_recipient": "Stattdessen an die zuständige Person senden",
+      "refresh_research": "Research für aktuellere Signale neu ausführen",
+      "add_proof": "Referenz zur Untermauerung hinzufügen",
+      "role_level_email": "E-Mail auf Rollenebene ohne „warum jetzt\" erzeugen",
+      "add_capability": "Passende Fähigkeit hinzufügen oder prüfen",
+      "review_capabilities": "Produktfähigkeiten im Profil prüfen"
+    }
+  },
+  "feedback": {
+    "question": "Haben Sie das verwendet?",
+    "used": "Verwendet",
+    "discarded": "Verworfen",
+    "reasonPrompt": "Was war daran falsch? Das ist die nützlichste Rückmeldung.",
+    "reasonPlaceholder": "z. B. falsches Problem für diese Rolle, nicht belegbare Aussage",
+    "submitReason": "Senden",
+    "skipReason": "Überspringen",
+    "thanks": {
+      "accepted": "Notiert — danke.",
+      "discarded": "Notiert — danke."
+    }
+  },
+  "preflight": {
+    "heading": "Vor dem Generieren",
+    "willRefuse": "Dies wird nicht generiert",
+    "facts": {
+      "capability": "Fähigkeit: {{name}}",
+      "uncovered": "Nichts deckt ab: {{workflows}}",
+      "manualSignal": "Signal manuell eingegeben (nicht überprüft)",
+      "touches": "Unterstützt bis zu {{count}} Kontakt(e)",
+      "proof": {
+        "exact": "Beleg: gut vergleichbar",
+        "adjacent": "Beleg: teilweise vergleichbar",
+        "weak": "Beleg: generisch",
+        "mismatched": "Beleg: passt nicht"
+      }
+    }
+  },
+  "variants": {
+    "label": "Version:",
+    "primary": "Version 1",
+    "option": "Version {{n}}"
+  },
+  "notices": {
+    "title": "Vor dem Senden prüfen",
+    "capability_unmatched": "Es war nicht erkennbar, welche Ihrer geprüften Fähigkeiten hier zutrifft. Der Text beschreibt Ihr Unternehmen daher allgemein. Wählen Sie ein recherchiertes Signal oder präzisieren Sie die Position des Kontakts.",
+    "capability_adjacent": "Die unten genannte Fähigkeit war plausibel, aber nicht bestätigt — das Signal belegt nicht, dass dieser Kontakt für diese Arbeit zuständig ist.",
+    "proof_none": "Es lag kein geprüfter Kundenbeleg vor, daher enthält die E-Mail keine Ergebnisaussage. Das ist beabsichtigt, kein Fehler.",
+    "proof_adjacent": "Der zitierte Beleg ist nur teilweise vergleichbar. Er schafft Glaubwürdigkeit, verspricht aber nicht dasselbe Ergebnis.",
+    "proof_omitted": "In Ihrer Belegsammlung passte nichts zu dieser Fähigkeit. Es wurde keiner zitiert, statt ein unpassendes Ergebnis zu dehnen.",
+    "capabilityUsed": "Verwendete Fähigkeit: {{name}}",
+    "signal_unverified": "Dieses Signal wurde nie gegen eine Live-Quelle bestätigt. Behandeln Sie es als Hinweis, nicht als Tatsache, und prüfen Sie es vor dem Senden.",
+    "signal_generic": "Das ist unternehmensweite Nachricht ohne klaren Bezug zur Arbeit dieser Person. Sie trägt Timing, aber keinen Grund zu handeln.",
+    "signal_manual": "Sie haben dieses Signal selbst eingegeben, es wurde also nicht verifiziert. Der Text behandelt es als unbestätigt.",
+    "signal_no_consequence": "Das Signal ist eine Tatsache ohne genannte Konsequenz für diese Rolle, daher hat die E-Mail weniger Substanz. Eine erneute Recherche mit Zielrolle behebt das meist."
+  },
+  "guidance": {
+    "registry_empty": "Es wurden noch keine Fähigkeiten, Käufersegmente oder Nachweise hinterlegt, daher hat diese E-Mail kein freigegebenes Angebot. Eine einzige Fähigkeit im Profil verändert jede weitere E-Mail.",
+    "title": "Damit der nächste besser wird",
+    "approve_capability": "Es gibt eine nicht freigegebene Fähigkeit, die zu diesem Käufer passt: „{{detail}}“. Eine Freigabe im Profil gäbe dem Text ein konkretes Angebot statt eines allgemeinen.",
+    "approve_segment": "{{count}} Käufersegment(e) sind noch Entwürfe. Eines freizugeben, das zu diesem Kontakt passt, würde dem Text zeigen, wie dessen Woche aussieht.",
+    "approve_proof": "{{count}} Belege sind noch Entwürfe. Einer davon erlaubt der E-Mail, ein echtes Ergebnis zu nennen, statt nur den Mechanismus zu beschreiben.",
+    "better_signal_available": "Ein stärkeres Signal aus derselben Recherche blieb ungenutzt: „{{detail}}“. Es ist besser belegt oder näher an der Arbeit dieser Person.",
+    "capability_skipped_lead_time": "„{{detail}}“ entfiel: Es braucht mehr Vorlauf als die {{count}} Tag(e) bis zu diesem Termin. Stattdessen wurde eine andere Fähigkeit verwendet.",
+    "capability_skipped_needs_proof": "„{{detail}}“ entfiel, weil es ein Kundenergebnis benötigt und noch keines freigegeben ist.",
+    "proof_reused": "Dieser Beleg wurde zuletzt {{count}} Mal verwendet. Abwechslung verhindert den Eindruck, es gäbe nur eine Kundengeschichte.",
+    "account_recently_contacted": "Ihr Team hat in den letzten zwei Wochen {{count}} Entwürfe an dieses Unternehmen geschrieben. Prüfen Sie, ob Sie den Account überlasten."
   }
 }
