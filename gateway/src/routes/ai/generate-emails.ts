@@ -96,12 +96,10 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     const userPrompt = interpolate(prompts.generate_user_template ?? '', {
       context: contextLines,
       frameworkInstruction,
-      // Never tenant.about. The contract still declares this var, so the prompt
-      // keeps resolving, but what it resolves to is a boundary rather than a
-      // marketing narrative the model can mine for a capability to pitch.
-      tenantContext: evidence.capabilityLines.length
-        ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
-        : 'COMPANY CONTEXT: no reviewed capability applies to this recipient. Claim no product capability beyond what the request below supplies.',
+      // A boundary rather than a marketing narrative the model can mine for a
+      // capability to pitch. Resolved by the evidence service so this route and
+      // the sequence route cannot state different things about the same tenant.
+      tenantContext: evidence.tenantContextLine,
     }, 'generate_user_template') + langInstruction;
 
     // Ask for alternatives in ONE call rather than N. The assembled context

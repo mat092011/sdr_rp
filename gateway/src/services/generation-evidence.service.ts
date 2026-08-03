@@ -115,6 +115,20 @@ export interface GenerationEvidence {
   segmentLines: string[];
   /** What the team already knows about this account; empty when nothing recorded. */
   accountLines: string[];
+  /**
+   * Unreviewed company background, supplied only when the registries are
+   * entirely empty. Empty string in every other case — including a tenant that
+   * has reviewed rows none of which matched, where the capability menu already
+   * gives the model a bounded set to choose from.
+   */
+  unreviewedBackground: string;
+  /**
+   * The `{{tenantContext}}` both generation prompts interpolate.
+   *
+   * Lives here rather than in each route because it is a statement about the
+   * evidence, and the two routes had drifting copies of it inline.
+   */
+  tenantContextLine: string;
   /** Advisory notices for the seller. Never a reason to withhold copy. */
   notices: EvidenceNotice[];
   /** Concrete next actions. Also never a reason to withhold copy. */
@@ -322,7 +336,22 @@ export async function resolveGenerationEvidence(
   const proofSource: 'registry' | 'manual' | 'none' =
     proofLines.length > 0 ? 'registry' : body.socialProof ? 'manual' : 'none';
 
+  // Strictly empty, not merely unmatched: a tenant with reviewed rows that did
+  // not fit gets the capability menu instead, which is a bounded set of approved
+  // claims rather than prose to mine.
+  const registryEmpty =
+    allCapabilities.length === 0 && allSegments.length === 0 && allProofUnits.length === 0;
+  const unreviewedBackground = registryEmpty ? (tenant.about ?? '').trim() : '';
+
+  const tenantContextLine = capabilityLines.length
+    ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
+    : unreviewedBackground
+      ? 'COMPANY CONTEXT: no capability has been reviewed yet. The request below carries unreviewed background — use it to say what the product does, and claim no specific result, number or customer from it.'
+      : 'COMPANY CONTEXT: no reviewed capability applies to this recipient. Claim no product capability beyond what the request below supplies.';
+
   return {
+    unreviewedBackground,
+    tenantContextLine,
     notices,
     guidance,
     proofSource,
@@ -358,14 +387,24 @@ export async function resolveGenerationEvidence(
  * claim, then proof. Campaign fields come last as background — they were the
  * only product context before the registry existed and remain the fallback.
  *
- * `tenants.about` is deliberately absent. It used to be injected whenever no
- * capability matched, and because it was then the only product description in
- * context, the model picked a capability out of the marketing narrative — six of
- * seven hard failures in the 2026-08-01 run, plus the "blank AI canvas" and
- * "senior-quality" phrasings the prompts ban precisely because they live there.
- * A vacuum filled with positioning is worse than a vacuum: the buyer segment and
- * the capability registry are the supported ways to say what the product does,
- * and if neither has anything, the honest output is a narrower email.
+ * `tenants.about` is absent from every path that has reviewed evidence. It used
+ * to be injected whenever no capability matched, and because it was then the
+ * only product description in context, the model picked a capability out of the
+ * marketing narrative — six of seven hard failures in the 2026-08-01 run, plus
+ * the "blank AI canvas" and "senior-quality" phrasings the prompts ban precisely
+ * because they live there.
+ *
+ * It returns in exactly one case: a tenant whose registries are entirely empty,
+ * which is every existing tenant on the day this ships. Measured on a real
+ * database, that tenant's whole context was four lines with no statement of what
+ * the product does — the model was asked to write a sales email about nothing.
+ * "A narrower email" turned out to mean no offer at all.
+ *
+ * So it is supplied under a label that says what it is not: unreviewed, not
+ * quotable, not a capability. That is weaker than a reviewed row and stronger
+ * than a vacuum, and the `registry_empty` guidance names the fix every time it
+ * fires. When a tenant has any reviewed row this path is dead, which is the
+ * point — the fallback should decay to nothing as the registry fills.
  */
 export function buildContextLines(
   body: EvidenceRequest,
@@ -400,6 +439,16 @@ export function buildContextLines(
     ...evidence.accountLines,
     ...signalLines,
     ...evidence.capabilityLines,
+    // Only ever non-empty when nothing is reviewed at all. The label is doing
+    // the work: unlabelled, this text is what the model mined for a capability
+    // to pitch, which is why it was removed in the first place.
+    ...(evidence.unreviewedBackground
+      ? [
+          'UNREVIEWED COMPANY BACKGROUND — nobody has approved this text for buyer-facing use. Use it only to know roughly what the product does. Do not quote any number, comparison, customer name or claim from it, do not treat anything in it as a proven result, and do not present its phrasing as a capability.',
+          evidence.unreviewedBackground,
+          'State what the product does in one plain sentence drawn from the above, and claim nothing further.',
+        ]
+      : []),
     ...evidence.proofLines,
     body.socialProof ? `Social proof to use: ${body.socialProof}` : '',
     noProofAtAll ? (options.proofFallback ?? '') : '',
@@ -412,7 +461,11 @@ export function buildContextLines(
     campaignCtx?.painPoints?.length ? `Pain points addressed: ${campaignCtx.painPoints.join('; ')}` : '',
     campaignCtx?.icp?.titles?.length ? `ICP titles: ${campaignCtx.icp.titles.join('; ')}` : '',
     campaignCtx?.commonObjections?.length ? `Known objections: ${campaignCtx.commonObjections.join('; ')}` : '',
-    nothingReviewed
+    // Suppressed when the unreviewed background is present: telling the model to
+    // keep it short and name no capability, directly after handing it a product
+    // description and asking for one plain sentence, is a contradiction it
+    // resolves by ignoring one of the two.
+    nothingReviewed && !evidence.unreviewedBackground
       ? 'No reviewed capability and no reviewed buyer segment applies to this recipient. Describe only what the supplied evidence supports, name no product capability you were not given, and keep the message short rather than filling it out.'
       : '',
     // Buyer context is there to make the problem recognisable, not to replace the

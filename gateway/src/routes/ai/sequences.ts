@@ -136,7 +136,6 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       return reply.send({ admission, sequence: null, model: null });
     }
 
-    const capabilityLines = evidence.capabilityLines;
     const contextLines = buildContextLines(body, evidence, campaignCtx, {
       signalFallback: 'Trigger/Signal: none provided.',
       proofFallback: 'Social proof: none — do not invent proof.',
@@ -151,12 +150,11 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       interpolate(
         prompts.sequences_system ?? '',
         {
-          // tenant.about is deliberately gone. As the only product description
-          // in context it became the capability the model pitched; see
-          // generation-evidence.service.
-          tenantContext: capabilityLines.length
-            ? 'COMPANY CONTEXT: see the reviewed product capability in the request below. Claim nothing beyond it.'
-            : 'COMPANY CONTEXT: no reviewed capability applies to this recipient. Claim no product capability beyond what the request below supplies.',
+          // Resolved by the evidence service, so this route and the single-email
+          // route cannot state different things about the same tenant. See
+          // generation-evidence.service for why tenant.about only reaches the
+          // model when nothing at all has been reviewed.
+          tenantContext: evidence.tenantContextLine,
         },
         'sequences_system',
       ) + langInstruction;
