@@ -18,6 +18,7 @@ import {
   buildContextLines,
   evidenceTelemetry,
   persistBrief,
+  proofMetricFor,
 } from '../../services/generation-evidence.service.js';
 import { validateSingle, violationsToRepairHint, firstNameOf } from '../../services/output-validation.service.js';
 import { variantCountFor, selectVariants } from '../../services/candidate-selection.service.js';
@@ -61,7 +62,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     // Resolved by the same service the sequence route and preflight use, so all
     // three agree on what the evidence supports.
     const evidence = await resolveGenerationEvidence(tenant, user.id, body);
-    const { admission, proof: proofSel, gateEnabled } = evidence;
+    const { admission, gateEnabled } = evidence;
 
     if (gateEnabled && admission.blocking) {
       await track({
@@ -124,10 +125,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       recipientFirstName: firstNameOf(body.prospectName),
       senderName: body.senderName,
       contextText: contextLines,
-      proofMetric:
-        evidence.proofLines.length && proofSel.proof && proofSel.proof.metricValue !== null
-          ? { value: proofSel.proof.metricValue, unit: proofSel.proof.metricUnit }
-          : null,
+      proofMetric: proofMetricFor(evidence),
     };
 
     /**

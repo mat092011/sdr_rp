@@ -23,6 +23,7 @@ import {
   buildContextLines,
   evidenceTelemetry,
   persistBrief,
+  proofMetricFor,
 } from '../../services/generation-evidence.service.js';
 import { validateSequence, violationsToRepairHint, firstNameOf } from '../../services/output-validation.service.js';
 import { sequenceLanguageInstruction } from '../../services/ai/language-instruction.js';
@@ -110,7 +111,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
     // Signal, capability, proof and the admission verdict, resolved once by the
     // service the preflight endpoint also uses so the two cannot disagree.
     const evidence = await resolveGenerationEvidence(tenant, user.id, body);
-    const { admission, proof: proofSel, signalCtx, gateEnabled } = evidence;
+    const { admission, signalCtx, gateEnabled } = evidence;
 
     if (gateEnabled && admission.blocking) {
       await track({
@@ -186,10 +187,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       recipientFirstName: firstNameOf(body.prospectName),
       senderName: body.senderName,
       contextText: contextLines,
-      proofMetric:
-        evidence.proofLines.length && proofSel.proof?.metricValue !== null && proofSel.proof
-          ? { value: proofSel.proof.metricValue as number, unit: proofSel.proof.metricUnit }
-          : null,
+      proofMetric: proofMetricFor(evidence),
     };
 
     const t0 = Date.now();

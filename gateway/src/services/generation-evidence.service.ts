@@ -403,6 +403,22 @@ export async function resolveGenerationEvidence(
 }
 
 /**
+ * The proof metric the validator must find intact, or null when there is none.
+ *
+ * Both routes built this inline with different operand orders, and the sequence
+ * version needed a cast to compensate for its own ordering. Restating a real
+ * customer result as a different number is the most damaging thing this system
+ * can do, so the condition deciding whether that check runs belongs in one place.
+ */
+export function proofMetricFor(
+  evidence: GenerationEvidence,
+): { value: number; unit?: string | null } | null {
+  const proof = evidence.proof.proof;
+  if (!evidence.proofLines.length || !proof || proof.metricValue === null) return null;
+  return { value: proof.metricValue, unit: proof.metricUnit };
+}
+
+/**
  * The shared prompt context both generation routes send.
  *
  * Order is meaningful: identity, then the signal, then what the product can
