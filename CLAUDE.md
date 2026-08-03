@@ -191,6 +191,17 @@ the typed fields, and tenants with an empty capability registry, must behave exa
 `selectCapability()` returns `evaluated: false` for an empty registry. Several tests exist only to
 pin this — do not "fix" one by relaxing the assertion.
 
+**`tenants.about` reaches the model in exactly one case:** a tenant with no rows in any of the three
+registries, which is every tenant on day one. It is labelled `UNREVIEWED COMPANY BACKGROUND` and
+forbidden as a source of numbers, customers or capabilities. Without it that tenant's whole prompt
+was four lines with no statement of what the product does — measured, not assumed. The moment any
+row is reviewed this path is dead, and a tenant with reviewed rows that simply did not match gets
+the capability menu instead. The `registry_empty` guidance code fires alongside it.
+
+`resolveGenerationEvidence` takes its five reads as an optional `EvidenceLoaders` argument
+defaulting to the real ones, which is how `test/generation-evidence.test.ts` covers the composition
+without a database.
+
 Key services: `admission.service.ts`, `capability.service.ts`, `signal-context.service.ts`,
 `output-validation.service.ts`, `generation-evidence.service.ts`, `campaign-readiness.service.ts`,
 `quality-metrics.service.ts`, `feedback.service.ts`, `candidate-selection.service.ts`,
@@ -276,9 +287,10 @@ restart, ~15 s. Every tenant gets identical text.
   *values* into `chat_system`, and `String.replace` does not rescan inserted text, so a `{{x}}` in
   one of them reaches the model literally. The contract marks them `rule: 'noPlaceholders'`.
 - Coach pillar lists stay newline-separated `key|label|description`, parsed by `parsePillarLines()`.
-- `sequences_system` / `sequences_user_template` are still **unread here** — `routes/ai/sequences.ts`
-  builds its prompt in code. Their `vars` are declared ahead of that route change, which is the
-  vars-before-prompt half of the split in action.
+- `sequences_system` / `sequences_user_template` **are read at request time** by
+  `routes/ai/sequences.ts`. That route used to build its prompts in TypeScript while these keys sat
+  editable in the admin UI — someone mirrored a known-good prompt in, saw no behaviour change, and
+  blamed the model. `services/prompt-registry.ts` exists so that cannot recur silently.
 
 Changing what a prompt may use: edit `lib/prompt-contract.ts` and ship it. **Add to `vars` first,
 use it in a prompt second** — the prompts repo's gate reads the contract live, so it sees the new
@@ -296,7 +308,10 @@ All errors follow:
 { "error": { "code": "RATE_LIMIT_EXCEEDED", "message": "...", "retryAfter": 60 } }
 ```
 
-HTTP status codes: 400 validation, 401 unauthenticated, 403 forbidden/demo limit, 429 rate limit, 500 server error.
+HTTP status codes: 400 validation, 401 unauthenticated, 403 forbidden/demo limit, 429 rate limit,
+500 server error, **502 the model returned nothing usable** (`EMAIL_FAILED_VALIDATION`,
+`SEQUENCE_GENERATION_FAILED` — the generation ran but failed the output validators even after the
+repair attempt; the request is sound, the upstream answer is not).
 
 ## Frontend Conventions
 
@@ -343,8 +358,14 @@ before it is trusted to refuse work. `GET /admin/generate-quality` reports
 `keptDespiteBlockingStatus` — output the policy would have blocked that sellers kept anyway —
 which is the number that should decide whether to enable it.
 
-The **output validators are always on**: a missing greeting name or a leaked `{{placeholder}}` has
-no legitimate version. They reject only after one repair attempt that names the broken rules.
+The **output validators are always on**, and a rule is `hard` only when the defect has no legitimate
+version: a missing greeting name, an unrendered merge field, a claimed voicemail the system never
+left. Style rules — a missing sign-off, the seven stock phrases — are `soft`: recorded so a rising
+rate still shows a prompt regression, never a reason to withhold copy. They were hard once, and
+rejected a breakup touch saying "closing the loop", a sign-off reading "The Neurobound team", and
+the phrase "Your [Series B] announcement". Hard violations reject only after one repair attempt that
+names the broken rules, and the failed attempt is recorded as `email_generation_failed` /
+`sequence_generation_failed` so it stays in telemetry without spending a demo slot.
 
 ### Admin Routes
 - `/admin` — Tenant admin (user management, usage for own tenant)

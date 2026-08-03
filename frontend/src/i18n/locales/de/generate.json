@@ -38,6 +38,8 @@
     "submitting": "E-Mails werden generiert..."
   },
   "errors": {
+    "EMAIL_FAILED_VALIDATION": "Der Entwurf hat unsere Qualitätsprüfungen nicht bestanden und wurde daher nicht ausgeliefert. Dieser Versuch wird nicht auf Ihr Kontingent angerechnet — bitte versuchen Sie es erneut.",
+    "SEQUENCE_GENERATION_FAILED": "Das Modell hat keine brauchbare Sequenz zurückgegeben. Dieser Versuch wird nicht auf Ihr Kontingent angerechnet — bitte versuchen Sie es erneut.",
     "prospectName": "Prospect-Name ist erforderlich",
     "prospectEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
     "prospectTitle": "Prospect-Titel ist erforderlich",

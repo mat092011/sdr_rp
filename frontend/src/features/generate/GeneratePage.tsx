@@ -9,7 +9,7 @@ import { AdmissionPanel } from './AdmissionPanel';
 import { EvidenceNotices } from './EvidenceNotices';
 import { FeedbackBar } from './FeedbackBar';
 import { VariantPicker } from './VariantPicker';
-import { aiApi, usageApi, campaignApi } from '../../api/gateway';
+import { aiApi, usageApi, campaignApi, GatewayError } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass } from '../../lib/styles';
@@ -258,7 +258,14 @@ export function GeneratePage() {
           className="mb-6 rounded-xl px-4 py-3 text-sm text-red-300"
           style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
         >
-          {(generateMutation.error as Error).message}
+          {/* The validators reject in English from the gateway. These two are
+              the failures a seller can actually hit, so they get translated
+              text saying what to do rather than the raw server string. */}
+          {generateMutation.error instanceof GatewayError &&
+          (generateMutation.error.code === 'EMAIL_FAILED_VALIDATION' ||
+            generateMutation.error.code === 'SEQUENCE_GENERATION_FAILED')
+            ? t(`errors.${generateMutation.error.code}`)
+            : (generateMutation.error as Error).message}
         </div>
       )}
 

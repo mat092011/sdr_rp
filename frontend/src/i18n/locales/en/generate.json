@@ -38,6 +38,8 @@
     "submitting": "Generating emails..."
   },
   "errors": {
+    "EMAIL_FAILED_VALIDATION": "The draft did not pass our quality checks, so it was not delivered. This attempt does not count against your quota — please try again.",
+    "SEQUENCE_GENERATION_FAILED": "The model did not return a usable sequence. This attempt does not count against your quota — please try again.",
     "prospectName": "Prospect name is required",
     "prospectEmail": "Enter a valid prospect email",
     "prospectTitle": "Prospect title is required",
