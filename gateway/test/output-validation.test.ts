@@ -238,6 +238,42 @@ describe('firstNameOf', () => {
     expect(firstNameOf('   ')).toBeUndefined();
   });
 
+  // Taking the first token alone reproduced the mail-merge bug on a different
+  // input shape: "Dr." became the name the model was told to greet.
+  it('skips an honorific', () => {
+    expect(firstNameOf('Dr. Maria van der Berg')).toBe('Maria');
+    expect(firstNameOf('Mr. James Chen')).toBe('James');
+    expect(firstNameOf('Ms. Priya Raman')).toBe('Priya');
+    expect(firstNameOf('Prof Ada Lovelace')).toBe('Ada');
+    expect(firstNameOf('Sir Alex Ferguson')).toBe('Alex');
+  });
+
+  it('reads the surname-first form', () => {
+    expect(firstNameOf('van der Berg, Maria')).toBe('Maria');
+    expect(firstNameOf('Chen, James')).toBe('James');
+  });
+
+  it('keeps names that are not Latin script or are already bare', () => {
+    expect(firstNameOf('Прохор Иванов')).toBe('Прохор');
+    expect(firstNameOf('MARIA GARCIA LOPEZ')).toBe('MARIA');
+    expect(firstNameOf('Cher')).toBe('Cher');
+  });
+
+  it('gives up rather than enforcing an initial or punctuation', () => {
+    // An unchecked greeting is a missed defect; a wrongly checked one is taught
+    // to the model by the repair attempt.
+    expect(firstNameOf('J. B.')).toBeUndefined();
+    expect(firstNameOf('Dr.')).toBeUndefined();
+    expect(firstNameOf('-')).toBeUndefined();
+  });
+
+  it('accepts the correct greeting for a name carrying an honorific', () => {
+    const ctx = { recipientFirstName: firstNameOf('Dr. Maria van der Berg'), senderName: 'Alex Rivera' };
+    const result = validateSingle({ body: 'Hi Maria,\n\nOne short thing about ramp.\n\nAlex' }, ctx);
+    expect(result.violations.filter((v) => v.code === 'missing_recipient_name')).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
   it('accepts a first-name greeting when the form held a full name', () => {
     const ctx = { recipientFirstName: firstNameOf('Jordan Blake'), senderName: 'Alex Rivera' };
     const result = validateSingle(

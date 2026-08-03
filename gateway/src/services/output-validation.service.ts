@@ -30,17 +30,49 @@ export interface ValidationTarget {
 }
 
 /**
- * First token of a supplied name.
+ * Titles that precede a name rather than being one. Matched with or without the
+ * trailing period, because both forms are typed into the prospect field.
+ */
+const HONORIFICS = new Set([
+  'dr', 'mr', 'mrs', 'ms', 'miss', 'mx', 'prof', 'professor',
+  'sir', 'dame', 'rev', 'fr', 'eng', 'ing', 'hon',
+]);
+
+/**
+ * The recipient's first name, or nothing when the input cannot yield one.
  *
  * The single place this rule lives. Callers used to pass the whole
  * `prospectName`, so "Hi Jordan," failed `missing_recipient_name` and the repair
  * attempt taught the model to write "Hi Jordan Blake," — every email went out
  * reading like a mail merge, and the prompts were then edited to demand the full
  * name to stop the rejections. The validator was wrong, not the greeting.
+ *
+ * Taking the first token alone reproduced that bug on a different input shape:
+ * "Dr. Maria van der Berg" yielded "Dr.", so the correct greeting "Hi Maria,"
+ * was rejected and the repair loop taught the model "Hi Dr.,". Honorifics are
+ * therefore skipped, and "Berg, Maria" is read as the surname-first form it is.
+ *
+ * Returning `undefined` is a real answer: with nothing parseable the greeting
+ * check does not run. An unchecked greeting is a missed defect, but a wrongly
+ * checked one is a defect actively taught to the model.
  */
 export function firstNameOf(name: string | undefined): string | undefined {
-  const first = name?.trim().split(/\s+/)[0];
-  return first || undefined;
+  const trimmed = name?.trim();
+  if (!trimmed) return undefined;
+
+  // "van der Berg, Maria" — everything before the comma is the surname.
+  const afterComma = trimmed.includes(',') ? trimmed.slice(trimmed.indexOf(',') + 1).trim() : trimmed;
+
+  for (const token of (afterComma || trimmed).split(/\s+/)) {
+    const bare = token.replace(/\.$/, '');
+    if (HONORIFICS.has(bare.toLowerCase())) continue;
+    // Two letters is the shortest real given name; anything below that is an
+    // initial or punctuation, and enforcing it would be worse than not checking.
+    if (bare.length < 2 || !/\p{L}/u.test(bare)) continue;
+    return bare;
+  }
+
+  return undefined;
 }
 
 export interface ValidationContext {
