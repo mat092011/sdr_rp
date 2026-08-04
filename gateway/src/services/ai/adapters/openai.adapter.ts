@@ -1,5 +1,7 @@
 import OpenAI from 'openai';
 import { createTtlCache } from '../../../lib/cache.js';
+import { logger } from '../../../lib/logger.js';
+import { redactSecrets } from '../../../lib/redact.js';
 import type {
   AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProviderCredentials, AiRealtimeOptions, AiResearchOptions,
   AiSpeechOptions, AiTextOptions, AiTranscriptionOptions,
@@ -21,9 +23,29 @@ function messagesForSdk(messages: AiMessage[]) {
   return messages.map((message) => ({ role: message.role, content: message.content }));
 }
 
-function providerFailure(error: unknown): AiProviderError {
-  const status = (error as { status?: number })?.status;
-  if (status === 401 || status === 403) {
+// Log the raw upstream error (HTTP status/code from the OpenAI SDK) before wrapping it in the
+// generic client-facing error, so `pm2 logs` shows the real cause. Without this a 404
+// model_not_found and a 429 are the same single line — "The OpenAI request failed." — and
+// diagnosing one costs an SSH session and a database query. Mirrors the openai-compatible adapter,
+// which has logged this all along.
+function providerFailure(error: unknown, context: { method: string; model: string }): AiProviderError {
+  const e = error as { status?: number; code?: string | null; type?: string; name?: string; message?: string };
+  logger.error(
+    {
+      provider: 'openai',
+      method: context.method,
+      model: context.model,
+      status: e?.status,
+      code: e?.code,
+      type: e?.type,
+      name: e?.name,
+      // The SDK folds the upstream response body into `message`, and a malformed key makes the
+      // runtime quote the key itself.
+      message: redactSecrets(e?.message ?? ''),
+    },
+    'openai request failed',
+  );
+  if (e?.status === 401 || e?.status === 403) {
     return new AiProviderError('AI_PROVIDER_AUTH_FAILED', 'The AI provider rejected the configured API key.', 'openai', error);
   }
   return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The OpenAI request failed.', 'openai', error);
@@ -60,7 +82,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
         provider: this.id,
       };
     } catch (error) {
-      throw providerFailure(error);
+      throw providerFailure(error, { method: 'generateText', model: options.model });
     }
   }
 
@@ -91,7 +113,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
         provider: this.id,
       };
     } catch (error) {
-      throw providerFailure(error);
+      throw providerFailure(error, { method: 'chatCompleteWithTools', model: options.model });
     }
   }
 
@@ -119,7 +141,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
       }
       yield { type: 'done' as const, tokensIn, tokensOut, model, provider: this.id };
     } catch (error) {
-      throw providerFailure(error);
+      throw providerFailure(error, { method: 'streamText', model: options.model });
     }
   }
 
@@ -155,7 +177,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
         provider: this.id,
       };
     } catch (error) {
-      throw providerFailure(error);
+      throw providerFailure(error, { method: 'research', model: options.model });
     }
   }
 
@@ -170,7 +192,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
       });
       return { text: response.text ?? '', model: options.model, provider: this.id };
     } catch (error) {
-      throw providerFailure(error);
+      throw providerFailure(error, { method: 'transcribe', model: options.model });
     }
   }
 
@@ -186,7 +208,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
       });
       return { stream: response.body as unknown as NodeJS.ReadableStream, model: options.model, provider: this.id };
     } catch (error) {
-      throw providerFailure(error);
+      throw providerFailure(error, { method: 'synthesizeSpeech', model: options.model });
     }
   }
 
@@ -230,7 +252,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
         : new Date(Date.now() + options.ttlSeconds * 1000).toISOString();
       return { clientSecret: payload.value, expiresAt, model: options.model, provider: this.id };
     } catch (error) {
-      throw providerFailure(error);
+      throw providerFailure(error, { method: 'createRealtimeSession', model: options.model });
     }
   }
 
@@ -244,7 +266,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
     try {
       await clientFor(credentials, this.fetchImpl).models.list();
     } catch (error) {
-      throw providerFailure(error);
+      throw providerFailure(error, { method: 'verifyCredentials', model: '-' });
     }
   }
 }

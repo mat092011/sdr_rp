@@ -920,11 +920,17 @@ export interface TextModelSlot {
   source: 'db' | 'env';
 }
 
+/** `provider` is the gateway's AI_TEXT_PROVIDER — a model id is only valid for one of them. */
+export interface ModelConfigResponse {
+  text: TextModelSlot;
+  provider: 'openai' | 'openai-compatible' | 'cartesia' | 'mock';
+}
+
 export const modelConfigApi = {
-  get: () => gatewayFetch<{ text: TextModelSlot }>('/admin/model-config'),
+  get: () => gatewayFetch<ModelConfigResponse>('/admin/model-config'),
 
   set: (text: { model: string; fallbacks: string[]; sort: 'price' | 'throughput' | null }) =>
-    gatewayFetch<{ text: TextModelSlot }>('/admin/model-config', {
+    gatewayFetch<ModelConfigResponse>('/admin/model-config', {
       method: 'PUT',
       body: JSON.stringify({ text }),
     }),
