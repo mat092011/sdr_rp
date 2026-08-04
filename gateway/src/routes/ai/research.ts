@@ -480,6 +480,7 @@ export async function researchRoutes(fastify: FastifyInstance) {
       feature: 'research',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
+      costUsd: aiResponse.costUsd,
       aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: {

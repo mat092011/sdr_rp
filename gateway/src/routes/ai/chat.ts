@@ -110,6 +110,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
       feature: 'train',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
+      costUsd: aiResponse.costUsd,
       aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTotalMs, warmthParsed: warmthMatch !== null, retryCount },
@@ -139,6 +140,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     let fullContent = '';
     let tokensIn = 0;
     let tokensOut = 0;
+    let costUsd: number | undefined;
     let model = '';
     let provider = aiApi.providerFor('text');
     let clientGone = false;
@@ -175,6 +177,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         } else if (event.type === 'done') {
           tokensIn = event.tokensIn;
           tokensOut = event.tokensOut;
+          costUsd = event.costUsd;
           model = event.model;
           provider = event.provider;
         }
@@ -197,6 +200,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         feature: 'train',
         tokensIn,
         tokensOut,
+        costUsd,
         aiProvider: provider,
         aiModel: model,
         metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTtfbMs, llmTotalMs, warmthParsed, retryCount },
@@ -218,6 +222,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         feature: 'train',
         tokensIn,
         tokensOut,
+        costUsd,
         aiProvider: provider,
         aiModel: model || config.AI_TRAIN_MODEL,
         metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTtfbMs, llmTotalMs: Date.now() - t0, warmthParsed, retryCount, turnFailed: true },

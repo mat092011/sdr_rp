@@ -60,7 +60,8 @@
       "latency": "Latency",
       "prompts": "Prompts",
       "problemReports": "Problem Reports",
-      "generateQuality": "Generate quality"
+      "generateQuality": "Generate quality",
+      "models": "AI model"
     },
     "latency": {
       "intro": "Server-side timing of AI stages (p50/p95, in ms). Network, mic capture and audio playback are not measured.",

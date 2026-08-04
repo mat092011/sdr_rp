@@ -255,6 +255,7 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       feature: 'sequences',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
+      costUsd: aiResponse.costUsd,
       aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: {

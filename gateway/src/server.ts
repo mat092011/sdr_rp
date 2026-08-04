@@ -14,7 +14,7 @@ import { authPlugin } from './plugins/auth.plugin.js';
 import { tenantPlugin } from './plugins/tenant.plugin.js';
 import { healthRoutes } from './routes/health.js';
 import { promptContractRoutes } from './routes/prompt-contract.js';
-import { tenantRoutes, tenantUserRoutes, aiKeyRoutes, adminUserRoutes, userSelfRoutes } from './routes/tenants/index.js';
+import { tenantRoutes, tenantUserRoutes, aiKeyRoutes, modelConfigRoutes, adminUserRoutes, userSelfRoutes } from './routes/tenants/index.js';
 import { generateEmailsRoutes } from './routes/ai/generate-emails.js';
 import { sequencesRoutes } from './routes/ai/sequences.js';
 import { researchRoutes } from './routes/ai/research.js';
@@ -125,6 +125,7 @@ async function buildApp() {
   await fastify.register(tenantRoutes);
   await fastify.register(tenantUserRoutes);
   await fastify.register(aiKeyRoutes);
+  await fastify.register(modelConfigRoutes);
   await fastify.register(userSelfRoutes);
   await fastify.register(adminUserRoutes);
   await fastify.register(generateEmailsRoutes);

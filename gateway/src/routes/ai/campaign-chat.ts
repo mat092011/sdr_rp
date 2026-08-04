@@ -203,6 +203,7 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
       feature: 'campaign',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
+      costUsd: aiResponse.costUsd,
       aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: { callType: 'campaign_chat', aiMs },

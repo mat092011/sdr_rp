@@ -60,7 +60,8 @@
       "latency": "Latenz",
       "prompts": "Prompts",
       "problemReports": "Problemberichte",
-      "generateQuality": "Generate-Qualität"
+      "generateQuality": "Generate-Qualität",
+      "models": "KI-Modell"
     },
     "latency": {
       "intro": "Serverseitiges Timing der KI-Stufen (p50/p95, in ms). Netzwerk, Mikrofonaufnahme und Audiowiedergabe werden nicht gemessen.",

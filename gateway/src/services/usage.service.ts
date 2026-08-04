@@ -9,6 +9,9 @@ export interface TrackParams {
   feature: FeatureType;
   tokensIn?: number;
   tokensOut?: number;
+  // Only OpenRouter reports one. Left undefined it stores NULL, which reads as "not reported" —
+  // deliberately distinct from a genuine zero.
+  costUsd?: number;
   aiProvider?: string;
   aiModel?: string;
   metadata?: UsageEventMetadata;
@@ -25,6 +28,7 @@ export async function track(params: TrackParams): Promise<void> {
         feature: params.feature,
         tokens_in: params.tokensIn ?? 0,
         tokens_out: params.tokensOut ?? 0,
+        cost_usd: params.costUsd ?? null,
         ai_provider: params.aiProvider ?? null,
         ai_model: params.aiModel ?? null,
         metadata: json(params.metadata ?? {}),

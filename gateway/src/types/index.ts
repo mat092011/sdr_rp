@@ -50,6 +50,13 @@ export interface TenantSettings {
   // Absent = AI_HD_AUDIO_DEFAULT_CONCURRENCY. Calls beyond it use the Standard engine, which is cheaper
   // per minute — the cap is a quality boundary, not a spend one.
   hdAudio?: { concurrency?: number };
+  // Runtime model selection. Read *only* from the `platform` tenant row — this is a platform-wide
+  // setting that happens to live on a tenant, not a per-tenant one (see services/ai/model-config.ts).
+  // Absent = the AI_*_MODEL env defaults, which is the state every environment starts in.
+  // Train is deliberately absent: routes/ai/chat.ts and coach.ts pin their model from env.
+  aiModels?: {
+    text?: { model?: string; fallbacks?: string[]; sort?: 'price' | 'throughput' };
+  };
 }
 
 export interface TenantContext {

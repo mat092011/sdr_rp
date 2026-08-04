@@ -194,6 +194,7 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       feature: 'generate',
       tokensIn: aiResponse.tokensIn,
       tokensOut: aiResponse.tokensOut,
+      costUsd: aiResponse.costUsd,
       aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
       metadata: {

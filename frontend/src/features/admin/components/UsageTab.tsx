@@ -7,6 +7,13 @@ import { Spinner } from '../../../components/ui';
 import { formatNumber } from '../../../lib/format';
 import { PlanBadge } from './shared';
 
+// Cost is only known for providers that report one (OpenRouter). A tenant on a provider that does
+// not is shown as an em dash, not $0.00 — "we were not told" and "it was free" are different facts.
+function formatUsd(value: number): string {
+  if (!value) return '—';
+  return value < 1 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
+}
+
 interface UsageRow {
   tenant_id: string;
   date: string;
@@ -15,6 +22,7 @@ interface UsageRow {
   calls_completed: number;
   tokens_in: number;
   tokens_out: number;
+  cost_usd: number;
   active_users: number;
   tenants: { name: string; slug: string; plan: string } | null;
 }
@@ -28,6 +36,7 @@ interface TenantUsageSummary {
   calls: number;
   tokensIn: number;
   tokensOut: number;
+  costUsd: number;
   activeUsers: number;
 }
 
@@ -48,6 +57,7 @@ export function UsageTab() {
         existing.calls += row.calls_completed ?? 0;
         existing.tokensIn += row.tokens_in ?? 0;
         existing.tokensOut += row.tokens_out ?? 0;
+        existing.costUsd += row.cost_usd ?? 0;
         existing.activeUsers = Math.max(existing.activeUsers, row.active_users ?? 0);
       } else {
         map.set(row.tenant_id, {
@@ -59,6 +69,7 @@ export function UsageTab() {
           calls: row.calls_completed ?? 0,
           tokensIn: row.tokens_in ?? 0,
           tokensOut: row.tokens_out ?? 0,
+          costUsd: row.cost_usd ?? 0,
           activeUsers: row.active_users ?? 0,
         });
       }
@@ -72,18 +83,28 @@ export function UsageTab() {
       researches: acc.researches + s.researches,
       calls: acc.calls + s.calls,
       tokens: acc.tokens + s.tokensIn + s.tokensOut,
+      cost: acc.cost + s.costUsd,
     }),
-    { emails: 0, researches: 0, calls: 0, tokens: 0 },
+    { emails: 0, researches: 0, calls: 0, tokens: 0, cost: 0 },
   ), [summaries]);
+
+  // Per-model spend reads usage_events live, so it does not wait on the hourly usage_daily rollup —
+  // which is the point right after a model swap.
+  const { data: spend } = useQuery({
+    queryKey: qk.adminSpend(30),
+    queryFn: () => usageApi.getSpend(30),
+    ...ADMIN_LIVE_QUERY,
+  });
 
   return (
     <div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4 mb-6">
         {[
           { label: 'Emails generated', value: totals.emails },
           { label: 'Researches', value: totals.researches },
           { label: 'Calls completed', value: totals.calls },
           { label: 'Total tokens', value: formatNumber(totals.tokens) },
+          { label: 'AI spend', value: formatUsd(totals.cost) },
         ].map(({ label, value }) => (
           <div key={label} className="bg-surface-card border border-brand/15 rounded-xl px-3 sm:px-5 py-3">
             <p className="text-xs text-content-muted">{label} (30d)</p>
@@ -107,6 +128,7 @@ export function UsageTab() {
                 <th className="text-right px-4 py-3 font-medium text-content-muted">Researches</th>
                 <th className="text-right px-4 py-3 font-medium text-content-muted">Calls</th>
                 <th className="text-right px-4 py-3 font-medium text-content-muted">Tokens (in+out)</th>
+                <th className="text-right px-4 py-3 font-medium text-content-muted">AI spend</th>
                 <th className="text-right px-4 py-3 font-medium text-content-muted">Peak active users</th>
               </tr>
             </thead>
@@ -119,11 +141,47 @@ export function UsageTab() {
                   <td className="px-4 py-3 text-right text-content-secondary">{s.researches}</td>
                   <td className="px-4 py-3 text-right text-content-secondary">{s.calls}</td>
                   <td className="px-4 py-3 text-right text-content-secondary">{formatNumber(s.tokensIn + s.tokensOut)}</td>
+                  <td className="px-4 py-3 text-right text-content-secondary">{formatUsd(s.costUsd)}</td>
                   <td className="px-4 py-3 text-right text-content-secondary">{s.activeUsers}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {spend && spend.models.length > 0 && (
+        <div className="mt-8">
+          <h3 className="text-sm font-medium text-content-primary mb-1">Spend by model (30d)</h3>
+          <p className="text-xs text-content-faint mb-3">
+            Only OpenRouter reports a per-request price. &quot;Priced&quot; counts the events that carried one —
+            a low spend against a high event count means most of the traffic ran on a provider that
+            reports nothing, not that it was cheap.
+          </p>
+          <div className="bg-surface-card rounded-xl border border-brand/15 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="bg-surface-input/60 border-b border-brand/15">
+                <tr>
+                  <th className="text-left px-4 py-3 font-medium text-content-muted">Model</th>
+                  <th className="text-left px-4 py-3 font-medium text-content-muted">Provider</th>
+                  <th className="text-right px-4 py-3 font-medium text-content-muted">Events</th>
+                  <th className="text-right px-4 py-3 font-medium text-content-muted">Priced</th>
+                  <th className="text-right px-4 py-3 font-medium text-content-muted">Spend</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-brand/10">
+                {spend.models.map((row) => (
+                  <tr key={`${row.provider}:${row.model}`} className="hover:bg-brand/5">
+                    <td className="px-4 py-3 font-mono text-xs text-content-primary">{row.model}</td>
+                    <td className="px-4 py-3 text-content-secondary">{row.provider}</td>
+                    <td className="px-4 py-3 text-right text-content-secondary">{formatNumber(row.events)}</td>
+                    <td className="px-4 py-3 text-right text-content-secondary">{formatNumber(row.pricedEvents)}</td>
+                    <td className="px-4 py-3 text-right text-content-secondary">{formatUsd(row.costUsd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

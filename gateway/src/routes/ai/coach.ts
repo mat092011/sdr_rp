@@ -188,6 +188,7 @@ export async function coachRoutes(fastify: FastifyInstance) {
         feature: 'train',
         tokensIn: aiResponse.tokensIn,
         tokensOut: aiResponse.tokensOut,
+        costUsd: aiResponse.costUsd,
         aiProvider: aiResponse.provider,
         aiModel: aiResponse.model,
         metadata: {

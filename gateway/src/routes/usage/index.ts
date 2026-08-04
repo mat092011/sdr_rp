@@ -7,10 +7,15 @@ import { requireRole } from '../../plugins/guards.js';
 import { aggregateQuality, aggregateFeedback } from '../../services/quality-metrics.query.js';
 import { summarizeFeedback } from '../../services/feedback.service.js';
 
-// usage_daily.tokens_in / tokens_out are bigint, which pg returns as strings.
-// These rows are sent straight to the frontend, which expects numbers.
-function mapUsageDaily<T extends { tokens_in: unknown; tokens_out: unknown }>(row: T) {
-  return { ...row, tokens_in: Number(row.tokens_in), tokens_out: Number(row.tokens_out) };
+// usage_daily.tokens_in / tokens_out are bigint and cost_usd is numeric, all of which pg returns as
+// strings. These rows are sent straight to the frontend, which expects numbers.
+function mapUsageDaily<T extends { tokens_in: unknown; tokens_out: unknown; cost_usd?: unknown }>(row: T) {
+  return {
+    ...row,
+    tokens_in: Number(row.tokens_in),
+    tokens_out: Number(row.tokens_out),
+    cost_usd: Number(row.cost_usd ?? 0),
+  };
 }
 
 function isoDaysAgo(days: number): string {
@@ -215,6 +220,58 @@ export async function usageRoutes(fastify: FastifyInstance) {
       trend: aggregate.trend,
       feedback,
     });
+  });
+
+  /**
+   * GET /admin/spend — super-admin: what each model actually cost.
+   *
+   * Reads `usage_events` rather than the `usage_daily` rollup for two reasons: the rollup has no
+   * model axis, and it lags up to an hour — which is exactly the hour after a model swap when the
+   * question "did that get cheaper?" is being asked.
+   *
+   * `costUsd` is null for every provider that does not report a price (OpenAI direct, Cartesia),
+   * so `pricedEvents` is reported beside it: a low spend on a large event count means "mostly
+   * unpriced", not "cheap".
+   */
+  fastify.get('/admin/spend', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const query = request.query as { days?: string };
+    const parsed = parseInt(query.days ?? '30', 10);
+    const days = Number.isNaN(parsed) ? 30 : Math.min(90, Math.max(1, parsed));
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    try {
+      const rows = await getDb()
+        .selectFrom('usage_events')
+        .select((eb) => [
+          'ai_model',
+          'ai_provider',
+          eb.fn.sum<string>('cost_usd').as('cost_usd'),
+          eb.fn.countAll<string>().as('events'),
+          eb.fn.count<string>('cost_usd').as('priced_events'),
+        ])
+        .where('created_at', '>=', since)
+        .groupBy(['ai_model', 'ai_provider'])
+        .execute();
+
+      const models = rows
+        // numeric and bigint both come back as strings.
+        .map((row) => ({
+          model: row.ai_model ?? 'unknown',
+          provider: row.ai_provider ?? 'unknown',
+          costUsd: Number(row.cost_usd ?? 0),
+          events: Number(row.events),
+          pricedEvents: Number(row.priced_events),
+        }))
+        .sort((a, b) => b.costUsd - a.costUsd);
+
+      return reply.send({
+        days,
+        models,
+        totalCostUsd: models.reduce((sum, row) => sum + row.costUsd, 0),
+      });
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
   });
 
   // GET /admin/latency — super-admin: p50/p95 of AI-stage timings (Phase 0 metrics)

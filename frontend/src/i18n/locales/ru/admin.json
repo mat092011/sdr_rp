@@ -60,7 +60,8 @@
       "latency": "Задержки",
       "prompts": "Промпты",
       "problemReports": "Сообщения о проблемах",
-      "generateQuality": "Качество Generate"
+      "generateQuality": "Качество Generate",
+      "models": "Модель ИИ"
     },
     "latency": {
       "intro": "Серверные тайминги этапов AI (p50/p95, в мс). Сеть, запись микрофона и воспроизведение аудио не измеряются.",

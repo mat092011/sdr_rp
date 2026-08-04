@@ -7,6 +7,8 @@ export const qk = {
   adminUsage: ['admin-usage'] as const,
   adminLatency: (days: number) => ['admin-latency', days] as const,
   adminGenerateQuality: (days: number) => ['admin-generate-quality', days] as const,
+  adminModelConfig: ['admin-model-config'] as const,
+  adminSpend: (days: number) => ['admin-spend', days] as const,
   usageSummary: ['usage-summary'] as const,
   usageStats: ['usage-stats'] as const,
   callReports: (page: number) => ['call-reports', page] as const,
