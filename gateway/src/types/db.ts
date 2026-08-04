@@ -120,6 +120,8 @@ export interface UsageEventTable {
   tokens_out: Generated<number>;
   ai_provider: NullableColumn<string>;
   ai_model: NullableColumn<string>;
+  // USD the provider charged. NULL means "not reported" (OpenAI direct, Cartesia, mock), never zero.
+  cost_usd: NullableNumeric;
   metadata: Generated<UsageEventMetadata>;
   created_at: GeneratedTimestamp;
 }
@@ -132,6 +134,7 @@ export interface UsageDailyTable {
   calls_completed: Generated<number>;
   tokens_in: GeneratedBigInteger;
   tokens_out: GeneratedBigInteger;
+  cost_usd: GeneratedNumeric;
   active_users: Generated<number>;
 }
 

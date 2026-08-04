@@ -1,3 +1,5 @@
+import type { OpenRouterRouting } from './openrouter.js';
+
 // 'mock' answers text requests from a fixture instead of a network call, for the
 // local end-to-end loop. config.ts refuses it when NODE_ENV=production, and it is
 // never a valid value for AiCredentialProvider — no credential row can name it.
@@ -22,6 +24,9 @@ export interface AiMessage {
 export interface AiUsage {
   tokensIn: number;
   tokensOut: number;
+  // USD the provider charged for this request. Only OpenRouter reports one; OpenAI direct, Cartesia
+  // and mock leave it undefined, which is why `usage_events.cost_usd` is nullable.
+  costUsd?: number;
 }
 
 export interface AiTextResult extends AiUsage {
@@ -58,6 +63,9 @@ export interface AiTextOptions {
   temperature?: number;
   maxTokens?: number;
   expectJson?: boolean;
+  // OpenRouter model-fallback / provider-sort preferences for this call. Ignored by every adapter
+  // and by every endpoint that is not OpenRouter — see services/ai/openrouter.ts.
+  routing?: OpenRouterRouting;
   // Per-request SDK overrides for callers that manage their own resilience (Train chat turn):
   // undefined keeps the SDK/client defaults for every other caller.
   timeoutMs?: number;

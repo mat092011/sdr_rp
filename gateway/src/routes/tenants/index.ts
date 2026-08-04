@@ -3,14 +3,15 @@ import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
 import { deleteAuthUser } from '../../services/auth-users.service.js';
-import { getDb } from '../../lib/db.js';
+import { getDb, json } from '../../lib/db.js';
 import { ROLES, assignableRoles, hasRole, canEditUser } from '../../lib/roles.js';
 import { PLATFORM_TENANT_ID } from '../../lib/constants.js';
 import { requireRole, requireSameTenant } from '../../plugins/guards.js';
 import { userCache } from '../../plugins/auth.plugin.js';
 import { tenantCache } from '../../plugins/tenant.plugin.js';
 import { aiApi } from '../../services/ai/ai-api.service.js';
-import type { UserRole } from '../../types/index.js';
+import { invalidateModelConfig, resolveTextModel } from '../../services/ai/model-config.js';
+import type { TenantSettings, UserRole } from '../../types/index.js';
 
 const createTenantSchema = z.object({
   name: z.string().min(2).max(100),
@@ -431,5 +432,72 @@ export async function aiKeyRoutes(fastify: FastifyInstance) {
     // Bust cached decrypted keys + SDK clients for this tenant so next request picks up new keys.
     aiApi.invalidateTenant(id);
     return reply.send({ success: true });
+  });
+}
+
+// A model id is opaque to us — OpenAI names it `gpt-5.6-luna`, OpenRouter names it
+// `anthropic/claude-opus-4.5:floor` — so it is length-bounded and non-empty, and nothing more.
+// Validating a shape here would only mean rejecting whichever provider names models differently next.
+const modelIdSchema = z.string().trim().min(1).max(120);
+
+const modelConfigBodySchema = z.object({
+  text: z.object({
+    // '' clears the override and returns the slot to the env default. Null would work equally well;
+    // the form sends an empty input, so '' is the shape that arrives.
+    model: z.string().trim().max(120),
+    // Tried in order after the primary model errors. Capped because a long chain turns one slow
+    // request into several sequential ones — the Train TTFB budget has no room for that.
+    fallbacks: z.array(modelIdSchema).max(3).default([]),
+    sort: z.enum(['price', 'throughput']).nullable().default(null),
+  }),
+});
+
+export async function modelConfigRoutes(fastify: FastifyInstance) {
+  /**
+   * GET /admin/model-config — the text model the gateway is running right now.
+   *
+   * `source` distinguishes "nobody has chosen" from "somebody chose the default", which is the
+   * difference between an env change taking effect on the next deploy and being silently overridden.
+   */
+  fastify.get('/admin/model-config', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (_request, reply) => {
+    const text = await resolveTextModel();
+    return reply.send({ text });
+  });
+
+  // PUT /admin/model-config — platform-wide, stored on the platform tenant's settings.
+  fastify.put('/admin/model-config', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
+    const body = modelConfigBodySchema.parse(request.body);
+
+    const text = {
+      ...(body.text.model ? { model: body.text.model } : {}),
+      ...(body.text.fallbacks.length ? { fallbacks: body.text.fallbacks } : {}),
+      ...(body.text.sort ? { sort: body.text.sort } : {}),
+    };
+
+    let settings: TenantSettings;
+    try {
+      const row = await getDb()
+        .selectFrom('tenants')
+        .select('settings')
+        .where('id', '=', PLATFORM_TENANT_ID)
+        .executeTakeFirst();
+      // Read-modify-write of the whole settings blob: `settings` is one jsonb column, so writing
+      // only `aiModels` would drop features/demoLimits/theme with it.
+      settings = { ...(row?.settings ?? {}), aiModels: Object.keys(text).length ? { text } : undefined };
+      await getDb()
+        .updateTable('tenants')
+        // json() is mandatory for every jsonb write — see CLAUDE.md; without it node-postgres
+        // serialises this as a Postgres array literal.
+        .set({ settings: json(settings) })
+        .where('id', '=', PLATFORM_TENANT_ID)
+        .execute();
+    } catch {
+      throw createAppError('DB_ERROR', 'Failed to update model configuration', 500);
+    }
+
+    tenantCache.delete(PLATFORM_TENANT_ID);
+    // Without this the change waits out the 60 s TTL and looks like it did nothing.
+    invalidateModelConfig();
+    return reply.send({ text: await resolveTextModel() });
   });
 }

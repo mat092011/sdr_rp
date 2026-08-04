@@ -7,6 +7,7 @@ import type {
 } from './contracts.js';
 import { AiProviderError } from './contracts.js';
 import { resolveProviderCredentials, invalidateProviderCredentials } from './credentials.js';
+import { resolveTextModel } from './model-config.js';
 import { captureForCache, captureGeneratorForCache, ttsCache, ttsCacheKey } from './tts-cache.js';
 import { isHdVoiceUnavailable, resolveCartesiaVoiceId, resolveOpenAiVoice } from './tts-voices.js';
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
@@ -181,6 +182,18 @@ export class AiApi {
     return capabilityProviders[capability];
   }
 
+  // The model an unpinned text call runs on, plus its OpenRouter routing. A caller that pins a model
+  // — Train, via config.AI_TRAIN_MODEL — keeps it and picks up no routing, exactly as before the
+  // runtime config existed. Everything else follows the super-admin's choice.
+  private async textPlan(options: Partial<AiTextOptions>): Promise<{ model: string; routing?: AiTextOptions['routing'] }> {
+    if (options.model) {
+      return { model: options.model, ...(options.routing ? { routing: options.routing } : {}) };
+    }
+    const slot = await resolveTextModel();
+    const routing = options.routing ?? slot.routing;
+    return { model: slot.model, ...(routing ? { routing } : {}) };
+  }
+
   async isConfigured(tenantId: string, capability: AiCapability): Promise<boolean> {
     try {
       await resolveProviderCredentials(tenantId, capabilityProviders[capability]);
@@ -204,7 +217,7 @@ export class AiApi {
     const adapter = adapterFor('text', provider);
     try {
       return await adapter.generateText!(await resolveProviderCredentials(tenantId, provider), messages, {
-        model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
+        ...(await this.textPlan(options)),
         temperature: options.temperature ?? 0.7,
         maxTokens: options.maxTokens ?? 2048,
         expectJson: options.expectJson ?? false,
@@ -229,7 +242,7 @@ export class AiApi {
     }
     try {
       return await adapter.chatCompleteWithTools(await resolveProviderCredentials(tenantId, provider), messages, tools, {
-        model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
+        ...(await this.textPlan(options)),
         temperature: options.temperature ?? 0.7,
         maxTokens: options.maxTokens ?? 2048,
         expectJson: false,
@@ -244,7 +257,7 @@ export class AiApi {
     const adapter = adapterFor('text', provider);
     try {
       yield* adapter.streamText!(await resolveProviderCredentials(tenantId, provider), messages, {
-        model: options.model ?? config.AI_DEFAULT_TEXT_MODEL,
+        ...(await this.textPlan(options)),
         temperature: options.temperature ?? 0.7,
         maxTokens: options.maxTokens ?? 2048,
         expectJson: false,

@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import type { ChatCompletionCreateParamsNonStreaming, ChatCompletionCreateParamsStreaming } from 'openai/resources/chat/completions';
 import { createTtlCache } from '../../../lib/cache.js';
 import { logger } from '../../../lib/logger.js';
 import { redactSecrets } from '../../../lib/redact.js';
@@ -6,6 +7,7 @@ import type { AiChatMessage, AiChatTool, AiMessage, AiProviderAdapter, AiProvide
 import { AiProviderError } from '../contracts.js';
 import { validateProviderBaseUrl } from '../endpoint-security.js';
 import { compatibleTokenLimit, supportsTemperature, usesReasoningEffort } from '../model-parameters.js';
+import { isOpenRouter, openRouterBodyExtras, openRouterHeaders, readCost } from '../openrouter.js';
 
 // Fail fast instead of hanging on a slow/stuck compatible endpoint. The OpenAI SDK default
 // is a 10-minute timeout, which surfaces to Train as a long freeze before the error.
@@ -24,7 +26,15 @@ async function clientFor(credentials: AiProviderCredentials): Promise<OpenAI> {
     await validateProviderBaseUrl(url);
     return fetch(input, { ...init, redirect: 'error' });
   };
-  const client = new OpenAI({ apiKey: credentials.apiKey, baseURL, fetch: guardedFetch, timeout: REQUEST_TIMEOUT_MS, maxRetries: 2 });
+  const client = new OpenAI({
+    apiKey: credentials.apiKey,
+    baseURL,
+    fetch: guardedFetch,
+    timeout: REQUEST_TIMEOUT_MS,
+    maxRetries: 2,
+    // App attribution, OpenRouter only. Every other compatible endpoint keeps the SDK's own headers.
+    ...(isOpenRouter(baseURL) ? { defaultHeaders: openRouterHeaders() } : {}),
+  });
   clients.set(cacheKey, client);
   return client;
 }
@@ -74,17 +84,25 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
 
   async generateText(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions) {
     try {
-      const response = await (await clientFor(credentials)).chat.completions.create({
+      const body = {
         model: options.model,
         messages: messages.map((message) => ({ role: message.role, content: message.content })),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
         ...(options.expectJson ? { response_format: { type: 'json_object' as const } } : {}),
-      }, requestOptions(options));
+        ...openRouterBodyExtras(credentials.baseUrl, options.routing),
+      // The SDK types the body as OpenAI's own params, so OpenRouter's top-level `models` /
+      // `provider` fields do not typecheck. They are valid on the wire, and the helper emits
+      // nothing at all for any other endpoint — so the cast is the whole cost of supporting them.
+      } as ChatCompletionCreateParamsNonStreaming;
+      const response = await (await clientFor(credentials)).chat.completions.create(body, requestOptions(options));
       return {
         content: response.choices[0]?.message?.content ?? '',
         tokensIn: response.usage?.prompt_tokens ?? 0,
         tokensOut: response.usage?.completion_tokens ?? 0,
+        costUsd: readCost(response.usage),
+        // OpenRouter answers with whichever model actually served the request, so a fallback that
+        // fired is visible in usage_events rather than silently attributed to the primary.
         model: response.model,
         provider: this.id,
       };
@@ -95,7 +113,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
 
   async chatCompleteWithTools(credentials: AiProviderCredentials, messages: AiChatMessage[], tools: AiChatTool[], options: AiTextOptions) {
     try {
-      const response = await (await clientFor(credentials)).chat.completions.create({
+      const body = {
         model: options.model,
         messages: messages.map((message) => {
           if (message.role === 'tool') return { role: 'tool' as const, tool_call_id: message.toolCallId, content: message.content };
@@ -109,13 +127,16 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         ...(usesReasoningEffort(options.model) ? { reasoning_effort: 'none' as unknown as 'low' } : {}),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
-      });
+        ...openRouterBodyExtras(credentials.baseUrl, options.routing),
+      } as ChatCompletionCreateParamsNonStreaming;
+      const response = await (await clientFor(credentials)).chat.completions.create(body);
       const message = response.choices[0]?.message;
       return {
         content: message?.content ?? null,
         toolCalls: message?.tool_calls?.map((call) => ({ id: call.id, name: call.function.name, arguments: call.function.arguments })) ?? null,
         tokensIn: response.usage?.prompt_tokens ?? 0,
         tokensOut: response.usage?.completion_tokens ?? 0,
+        costUsd: readCost(response.usage),
         model: response.model,
         provider: this.id,
       };
@@ -126,16 +147,19 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
 
   async *streamText(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions) {
     try {
-      const stream = await (await clientFor(credentials)).chat.completions.create({
+      const body = {
         model: options.model,
         messages: messages.map((message) => ({ role: message.role, content: message.content })),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
         stream: true,
         stream_options: { include_usage: true },
-      }, requestOptions(options));
+        ...openRouterBodyExtras(credentials.baseUrl, options.routing),
+      } as ChatCompletionCreateParamsStreaming;
+      const stream = await (await clientFor(credentials)).chat.completions.create(body, requestOptions(options));
       let tokensIn = 0;
       let tokensOut = 0;
+      let costUsd: number | undefined;
       let model = options.model;
       for await (const chunk of stream) {
         const text = chunk.choices[0]?.delta?.content ?? '';
@@ -143,10 +167,12 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         if (chunk.usage) {
           tokensIn = chunk.usage.prompt_tokens;
           tokensOut = chunk.usage.completion_tokens;
+          // OpenRouter carries the cost on the same final chunk as the token counts.
+          costUsd = readCost(chunk.usage);
         }
         if (chunk.model) model = chunk.model;
       }
-      yield { type: 'done' as const, tokensIn, tokensOut, model, provider: this.id };
+      yield { type: 'done' as const, tokensIn, tokensOut, costUsd, model, provider: this.id };
     } catch (error) {
       throw failure(error, { method: 'streamText', model: options.model });
     }

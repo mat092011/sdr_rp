@@ -894,6 +894,40 @@ export const usageApi = {
 
   getGenerateQuality: (days = 7) =>
     gatewayFetch<GenerateQualityResponse>(`/admin/generate-quality?days=${days}`),
+
+  getSpend: (days = 30) => gatewayFetch<SpendResponse>(`/admin/spend?days=${days}`),
+};
+
+/** One model's share of AI spend. `costUsd` counts only events whose provider reported a price. */
+export interface SpendRow {
+  model: string;
+  provider: string;
+  costUsd: number;
+  events: number;
+  pricedEvents: number;
+}
+
+export interface SpendResponse {
+  days: number;
+  models: SpendRow[];
+  totalCostUsd: number;
+}
+
+/** The text model the gateway is running. `source: 'env'` means nobody has overridden the default. */
+export interface TextModelSlot {
+  model: string;
+  routing?: { fallbacks?: string[]; sort?: 'price' | 'throughput' };
+  source: 'db' | 'env';
+}
+
+export const modelConfigApi = {
+  get: () => gatewayFetch<{ text: TextModelSlot }>('/admin/model-config'),
+
+  set: (text: { model: string; fallbacks: string[]; sort: 'price' | 'throughput' | null }) =>
+    gatewayFetch<{ text: TextModelSlot }>('/admin/model-config', {
+      method: 'PUT',
+      body: JSON.stringify({ text }),
+    }),
 };
 
 /** Counts keyed by segment value, e.g. { send: 12, wrong_owner: 3 }. */
