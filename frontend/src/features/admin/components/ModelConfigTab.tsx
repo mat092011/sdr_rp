@@ -49,11 +49,25 @@ export function ModelConfigTab() {
 
   return (
     <div className="max-w-2xl">
-      <p className="text-sm text-content-muted mb-5">
+      <p className="text-sm text-content-muted mb-3">
         The model used for email generation, sequences, campaign chat and the assistant. Applies to every
         tenant, takes effect within a minute, and needs no restart. Train and the coach report keep their
         own models from gateway env; research, transcription and audio are provider-locked.
       </p>
+
+      {/* A model id is only valid for the provider that will receive it, and the provider comes from
+          gateway env — invisible from here. Showing it is what stops an OpenRouter id being set on a
+          gateway pointed at official OpenAI, which 404s every generation. */}
+      <div className="mb-5 rounded-lg border border-brand/15 bg-surface-input/40 px-3 py-2 text-xs text-content-muted">
+        Text provider: <span className="font-mono text-content-primary">{data?.provider}</span> (
+        <span className="font-mono">AI_TEXT_PROVIDER</span>, gateway env)
+        {data?.provider !== 'openai-compatible' && (
+          <span className="block mt-1 text-amber-600">
+            Vendor-prefixed ids such as <span className="font-mono">deepseek/deepseek-v4-flash-0731</span> need{' '}
+            <span className="font-mono">openai-compatible</span> and will be rejected on save.
+          </span>
+        )}
+      </div>
 
       <FormError message={errorMessage} className="mb-4" />
       {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-green-100 text-green-700">Model configuration saved.</div>}

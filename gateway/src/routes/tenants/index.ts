@@ -11,6 +11,7 @@ import { userCache } from '../../plugins/auth.plugin.js';
 import { tenantCache } from '../../plugins/tenant.plugin.js';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { invalidateModelConfig, resolveTextModel } from '../../services/ai/model-config.js';
+import type { AiProviderId } from '../../services/ai/contracts.js';
 import type { TenantSettings, UserRole } from '../../types/index.js';
 
 const createTenantSchema = z.object({
@@ -452,21 +453,46 @@ const modelConfigBodySchema = z.object({
   }),
 });
 
+/**
+ * A vendor-prefixed id (`deepseek/deepseek-v4-flash-0731`) is an OpenRouter address, and the
+ * official OpenAI adapter cannot resolve one — it posts the whole string to api.openai.com and gets
+ * 404 model_not_found. That is not a 401, so it surfaces as the generic "The OpenAI request failed."
+ * and takes an SSH session to diagnose. It has already happened once on staging.
+ *
+ * So the pairing is checked at the point of choice instead: the model and the provider are only
+ * meaningful together, and this route is the only place that knows both.
+ */
+export function routingMismatch(model: string, provider: AiProviderId): string | null {
+  if (!model.includes('/')) return null;
+  if (provider === 'openai-compatible') return null;
+  return `"${model}" is a vendor-prefixed model id, which only an OpenAI-compatible endpoint such as OpenRouter can resolve. This gateway's text provider is "${provider}" (AI_TEXT_PROVIDER), which would reject it with 404 model_not_found. Set AI_TEXT_PROVIDER=openai-compatible and point the Compatible Chat Endpoint at your provider, or use a bare model id.`;
+}
+
 export async function modelConfigRoutes(fastify: FastifyInstance) {
   /**
    * GET /admin/model-config — the text model the gateway is running right now.
    *
    * `source` distinguishes "nobody has chosen" from "somebody chose the default", which is the
    * difference between an env change taking effect on the next deploy and being silently overridden.
+   * `provider` travels with it because a model id is only valid for one — the admin choosing a model
+   * cannot see AI_TEXT_PROVIDER, and picking blind is exactly how staging broke.
    */
   fastify.get('/admin/model-config', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (_request, reply) => {
     const text = await resolveTextModel();
-    return reply.send({ text });
+    return reply.send({ text, provider: aiApi.providerFor('text') });
   });
 
   // PUT /admin/model-config — platform-wide, stored on the platform tenant's settings.
   fastify.put('/admin/model-config', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const body = modelConfigBodySchema.parse(request.body);
+
+    // Reject a model this gateway provably cannot call, rather than storing it and letting every
+    // generation 502. Checked for the fallbacks too: one bad entry in the chain is a dead retry.
+    const provider = aiApi.providerFor('text');
+    for (const candidate of [body.text.model, ...body.text.fallbacks].filter(Boolean)) {
+      const problem = routingMismatch(candidate, provider);
+      if (problem) throw createAppError('VALIDATION_ERROR', problem, 400);
+    }
 
     const text = {
       ...(body.text.model ? { model: body.text.model } : {}),
@@ -498,6 +524,6 @@ export async function modelConfigRoutes(fastify: FastifyInstance) {
     tenantCache.delete(PLATFORM_TENANT_ID);
     // Without this the change waits out the 60 s TTL and looks like it did nothing.
     invalidateModelConfig();
-    return reply.send({ text: await resolveTextModel() });
+    return reply.send({ text: await resolveTextModel(), provider });
   });
 }
