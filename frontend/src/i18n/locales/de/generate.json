@@ -134,16 +134,25 @@
     }
   },
   "feedback": {
-    "question": "Haben Sie das verwendet?",
-    "used": "Verwendet",
-    "discarded": "Verworfen",
-    "reasonPrompt": "Was war daran falsch? Das ist die nützlichste Rückmeldung.",
+    "question": "Wie war dieser Entwurf?",
+    "like": "Gut",
+    "dislike": "Schlecht",
+    "regenerate": "Neu erzeugen",
+    "reasonPrompt": "Was war daran falsch? Das ist das Nützlichste, was Sie uns sagen können.",
     "reasonPlaceholder": "z. B. falsches Problem für diese Rolle, nicht belegbare Aussage",
     "submitReason": "Senden",
     "skipReason": "Überspringen",
+    "cancel": "Abbrechen",
+    "correctionHint": "Schreiben Sie die E-Mail so, wie sie hätte sein sollen. Daran lernt das System, was gut ist.",
+    "saveCorrection": "Korrektur speichern",
+    "voteFailed": "Konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "tabs": {
+      "feedback": "Feedback",
+      "correction": "Korrigierte E-Mail"
+    },
     "thanks": {
-      "accepted": "Notiert — danke.",
-      "discarded": "Notiert — danke."
+      "liked": "Notiert — danke.",
+      "disliked": "Notiert — danke."
     }
   },
   "preflight": {
@@ -191,5 +200,31 @@
     "capability_skipped_needs_proof": "„{{detail}}“ entfiel, weil es ein Kundenergebnis benötigt und noch keines freigegeben ist.",
     "proof_reused": "Dieser Beleg wurde zuletzt {{count}} Mal verwendet. Abwechslung verhindert den Eindruck, es gäbe nur eine Kundengeschichte.",
     "account_recently_contacted": "Ihr Team hat in den letzten zwei Wochen {{count}} Entwürfe an dieses Unternehmen geschrieben. Prüfen Sie, ob Sie den Account überlasten."
+  },
+  "history": {
+    "title": "E-Mail-Verlauf",
+    "subtitle": "Jeder erzeugte Entwurf und was Sie davon hielten.",
+    "empty": "Sie haben noch nichts erzeugt.",
+    "error": "Verlauf konnte nicht geladen werden.",
+    "loadMore": "Mehr laden",
+    "loading": "Wird geladen…",
+    "filters": {
+      "all": "Alle",
+      "liked": "Gut",
+      "disliked": "Schlecht",
+      "unvoted": "Ohne Bewertung"
+    },
+    "badge": {
+      "liked": "Gut",
+      "disliked": "Schlecht",
+      "unvoted": "Ohne Bewertung",
+      "corrected": "Korrigiert"
+    },
+    "feature": {
+      "generate": "Einzelne E-Mail",
+      "sequences": "Sequenz"
+    },
+    "reason": "Grund: {{reason}}",
+    "noProspect": "Kein Kontakt erfasst"
   }
 }

@@ -25,7 +25,13 @@ const configSchema = z.object({
   AI_OPENAI_API_KEY: z.string().trim().optional(),
   AI_OPENAI_COMPATIBLE_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
   AI_OPENAI_COMPATIBLE_API_KEY: z.string().trim().optional(),
-  AI_TEXT_PROVIDER: z.enum(['openai', 'openai-compatible']).default('openai-compatible'),
+  // 'mock' answers from a fixture instead of calling a provider — the local
+  // end-to-end loop for Generate, where the interesting behaviour is what lands
+  // in the database. Refused when NODE_ENV=production (see the refine below).
+  AI_TEXT_PROVIDER: z.enum(['openai', 'openai-compatible', 'mock']).default('openai-compatible'),
+  // Only read by the mock adapter: 'invalid' returns deliberately broken copy so
+  // the repair attempt and the 502 validation path can be exercised.
+  AI_MOCK_MODE: z.enum(['valid', 'invalid']).default('valid'),
   AI_RESEARCH_PROVIDER: z.literal('openai').default('openai'),
   AI_TRANSCRIPTION_PROVIDER: z.literal('openai').default('openai'),
   AI_TTS_PROVIDER: z.enum(['openai', 'cartesia']).default('openai'),
@@ -122,7 +128,14 @@ const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   CORS_ORIGIN: z.string().min(1),
   FRONTEND_URL: z.string().min(1),
-});
+})
+  // A boot failure, not a runtime surprise — the same contract as every other
+  // invalid value here. Serving fixture emails to a paying tenant would look
+  // like a working system, which is the worst way for this to fail.
+  .refine((value) => !(value.NODE_ENV === 'production' && value.AI_TEXT_PROVIDER === 'mock'), {
+    message: 'AI_TEXT_PROVIDER=mock is not allowed when NODE_ENV=production',
+    path: ['AI_TEXT_PROVIDER'],
+  });
 
 // Legacy env names (pre provider-neutral rework) still documented in CLAUDE.md
 // and used by existing .env files — accept them as fallbacks.

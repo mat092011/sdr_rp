@@ -38,6 +38,8 @@ import type {
   ApolloLeadCandidate,
   ApolloSearchResult,
   CampaignLead,
+  GeneratedEmailContent,
+  GeneratedEmailRecord,
 } from '../types';
 
 const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL;
@@ -403,6 +405,8 @@ export const aiApi = {
     campaignId?: string;
     language?: string;
     prospectEmail?: string;
+    /** The draft this request replaces; links the two in history. */
+    regeneratedFromId?: string;
   }) =>
     // content is null when admission suppressed the request (HTTP 200).
     gatewayFetch<{
@@ -413,6 +417,8 @@ export const aiApi = {
       model: string | null;
       admission?: AdmissionDecision;
       briefId?: string | null;
+      /** The history row; null when the history write failed. */
+      generationId?: string | null;
       notices?: EvidenceNotice[];
       guidance?: EvidenceGuidance[];
       capabilityName?: string | null;
@@ -437,6 +443,8 @@ export const aiApi = {
     campaignId?: string;
     language?: string;
     prospectEmail?: string;
+    /** The draft this request replaces; links the two in history. */
+    regeneratedFromId?: string;
   }) =>
     // sequence is null when admission suppressed the request (HTTP 200).
     gatewayFetch<{
@@ -444,6 +452,8 @@ export const aiApi = {
       model: string | null;
       admission?: AdmissionDecision;
       briefId?: string | null;
+      /** The history row; null when the history write failed. */
+      generationId?: string | null;
       notices?: EvidenceNotice[];
       guidance?: EvidenceGuidance[];
       capabilityName?: string | null;
@@ -483,7 +493,9 @@ export const aiApi = {
       | 'discarded'
       | 'copied'
       | 'sent'
-      | 'alternative_selected';
+      | 'alternative_selected'
+      | 'liked'
+      | 'disliked';
     campaignId?: string;
     researchRunId?: string;
     signalId?: string;
@@ -494,10 +506,44 @@ export const aiApi = {
     editedText?: string;
     reason?: string;
     messageBriefId?: string;
+    generatedEmailId?: string;
     /** 1-based; omit or 0 for the primary. */
     variantIndex?: number;
   }) =>
     gatewayFetch<{ recorded: boolean; editRatio: number | null }>('/ai/generation-feedback', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  /**
+   * Saved generations, and the verdict on them.
+   *
+   * Unlike generationFeedback these are not fire-and-forget: a vote is a
+   * deliberate action with visible state, so a failure has to surface.
+   */
+  generatedEmails: (params: { limit?: number; before?: string; vote?: 'liked' | 'disliked' | 'unvoted' } = {}) => {
+    const query = new URLSearchParams();
+    if (params.limit) query.set('limit', String(params.limit));
+    if (params.before) query.set('before', params.before);
+    if (params.vote) query.set('vote', params.vote);
+    const suffix = query.toString();
+    return gatewayFetch<{ items: GeneratedEmailRecord[] }>(
+      `/ai/generated-emails${suffix ? `?${suffix}` : ''}`,
+    );
+  },
+
+  generatedEmail: (id: string) => gatewayFetch<GeneratedEmailRecord>(`/ai/generated-emails/${id}`),
+
+  voteGeneratedEmail: (
+    id: string,
+    data: {
+      liked: boolean;
+      reason?: string;
+      /** Super-admin only; the gateway returns 403 for anyone else. */
+      correctedEmails?: GeneratedEmailContent[];
+    },
+  ) =>
+    gatewayFetch<GeneratedEmailRecord>(`/ai/generated-emails/${id}/vote`, {
       method: 'POST',
       body: JSON.stringify(data),
     }),

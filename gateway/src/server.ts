@@ -37,6 +37,7 @@ import { buyerSegmentRoutes } from './routes/buyer-segments/index.js';
 import { capabilityRoutes } from './routes/capabilities/index.js';
 import { generationFeedbackRoutes } from './routes/ai/generation-feedback.js';
 import { generatePreflightRoutes } from './routes/ai/generate-preflight.js';
+import { generatedEmailsRoutes } from './routes/ai/generated-emails.js';
 import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
 import { apolloRoutes } from './routes/apollo/index.js';
 import { problemReportsRoutes } from './routes/problem-reports/index.js';
@@ -148,6 +149,7 @@ async function buildApp() {
   await fastify.register(accountNoteRoutes);
   await fastify.register(generationFeedbackRoutes);
   await fastify.register(generatePreflightRoutes);
+  await fastify.register(generatedEmailsRoutes);
   await fastify.register(campaignChatRoutes);
   await fastify.register(problemReportsRoutes);
   await fastify.register(apolloRoutes);

@@ -4,6 +4,7 @@ import type {
   CampaignStatus,
   EventType,
   FeatureType,
+  GeneratedEmailContent,
   ProspectOrganization,
   ProspectPerson,
   ProspectProfile,
@@ -60,12 +61,16 @@ export type AiCredentialProvider = 'openai' | 'openai-compatible' | 'cartesia';
 export type RegistryStatus = 'archived' | 'draft' | 'reviewed';
 export type ProofSourceType = 'customer_approved' | 'public_source' | 'tenant_supplied';
 export type GenerationFeature = 'generate' | 'sequences';
+// `liked` / `disliked` are what the UI records now; `accepted` / `discarded`
+// are the retired pair, kept because their rows are still valid history.
 export type FeedbackAction =
   | 'accepted'
   | 'alternative_selected'
   | 'copied'
   | 'discarded'
+  | 'disliked'
   | 'edited'
+  | 'liked'
   | 'regenerated'
   | 'sent';
 
@@ -438,6 +443,43 @@ export interface GenerationFeedbackTable {
   message_brief_id: NullableColumn<string>;
   /** 1-based; 0 or null means the primary draft was kept. */
   variant_index: NullableColumn<number>;
+  /** The copy this event is about. Null on rows predating generated_emails. */
+  generated_email_id: NullableColumn<string>;
+  /** A superadmin's rewrite, as submitted. */
+  corrected_text: NullableColumn<string>;
+  created_at: GeneratedTimestamp;
+}
+
+export interface GeneratedEmailTable {
+  id: Generated<string>;
+  tenant_id: string;
+  user_id: string;
+  message_brief_id: NullableColumn<string>;
+  campaign_id: NullableColumn<string>;
+  research_run_id: NullableColumn<string>;
+  signal_id: NullableColumn<string>;
+  feature: GenerationFeature;
+  framework: NullableColumn<string>;
+  language: Generated<string>;
+  prospect_name: NullableColumn<string>;
+  prospect_title: NullableColumn<string>;
+  prospect_company: NullableColumn<string>;
+  prospect_email: NullableColumn<string>;
+  /** jsonb — every write needs json(); a bare array becomes a Postgres array literal. */
+  emails: ColumnType<GeneratedEmailContent[], GeneratedEmailContent[], GeneratedEmailContent[]>;
+  alternatives: Generated<GeneratedEmailContent[]>;
+  model: NullableColumn<string>;
+  prompt_key: NullableColumn<string>;
+  admission_status: NullableColumn<string>;
+  evidence_level: NullableColumn<string>;
+  /** Null until someone votes. */
+  liked: NullableColumn<boolean>;
+  liked_at: NullableTimestamp;
+  corrected_emails: NullableJsonColumn<GeneratedEmailContent[]>;
+  corrected_by: NullableColumn<string>;
+  corrected_at: NullableTimestamp;
+  feedback_reason: NullableColumn<string>;
+  regenerated_from_id: NullableColumn<string>;
   created_at: GeneratedTimestamp;
 }
 
@@ -480,6 +522,7 @@ export interface DB {
   account_notes: AccountNoteTable;
   buyer_segments: BuyerSegmentTable;
   campaigns: CampaignTable;
+  generated_emails: GeneratedEmailTable;
   generation_feedback: GenerationFeedbackTable;
   message_briefs: MessageBriefTable;
   problem_reports: ProblemReportTable;

@@ -127,6 +127,25 @@ describe('summarizeFeedback', () => {
     expect(s.keptDespiteBlockingStatus).toBe(2);
   });
 
+  // 'liked' replaced 'accepted' in the UI, so it has to count as kept — the
+  // whole point of this number is whether sellers keep what the policy would
+  // have blocked, and it would read as zero for every new row otherwise.
+  it('counts a like as kept, and a dislike as not', () => {
+    const s = summarizeFeedback([
+      row({ admission_status: 'needs_research', action: 'liked' }),
+      row({ admission_status: 'needs_research', action: 'disliked' }),
+    ]);
+    expect(s.keptDespiteBlockingStatus).toBe(1);
+    expect(s.byAction).toEqual({ liked: 1, disliked: 1 });
+  });
+
+  // The retired pair still has to be countable: the rows exist and the series
+  // is meant to be read across months.
+  it('leaves acceptedUnchanged measuring "accepted" only', () => {
+    const s = summarizeFeedback([row({ action: 'liked' }), row({ action: 'accepted' })]);
+    expect(s.acceptedUnchanged).toBe(1);
+  });
+
   it('skips rows with no action rather than throwing', () => {
     const s = summarizeFeedback([{ action: null }, {}, row()]);
     expect(s.total).toBe(1);

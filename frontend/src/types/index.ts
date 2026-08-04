@@ -504,6 +504,47 @@ export interface SequenceEmail {
   body: string;
 }
 
+/**
+ * One stored email inside a generation. Looser than SequenceEmail because a
+ * single-email draft has no send day and no touch type.
+ */
+export interface GeneratedEmailContent {
+  position: number;
+  sendDay?: number;
+  type?: string;
+  subject?: string;
+  body: string;
+}
+
+/** A saved generation, as returned by /ai/generated-emails. */
+export interface GeneratedEmailRecord {
+  id: string;
+  feature: 'generate' | 'sequences';
+  framework: string | null;
+  language: string;
+  prospectName: string | null;
+  prospectTitle: string | null;
+  prospectCompany: string | null;
+  prospectEmail: string | null;
+  emails: GeneratedEmailContent[];
+  alternatives: GeneratedEmailContent[];
+  model: string | null;
+  admissionStatus: string | null;
+  evidenceLevel: string | null;
+  /** Null until someone votes. */
+  liked: boolean | null;
+  likedAt: string | null;
+  correctedEmails: GeneratedEmailContent[] | null;
+  correctedAt: string | null;
+  feedbackReason: string | null;
+  campaignId: string | null;
+  researchRunId: string | null;
+  signalId: string | null;
+  messageBriefId: string | null;
+  regeneratedFromId: string | null;
+  createdAt: string;
+}
+
 export interface CallReport {
   id: string;
   tenantId: string;

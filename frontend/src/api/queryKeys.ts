@@ -27,6 +27,8 @@ export const qk = {
     signalId?: string,
     socialProof?: string,
   ) => ['generate-preflight', prospectTitle, signal, researchRunId, signalId, socialProof] as const,
+  generatedEmails: (vote?: 'liked' | 'disliked' | 'unvoted') => ['generated-emails', vote ?? 'all'] as const,
+  generatedEmail: (id: string) => ['generated-email', id] as const,
   researchHistory: ['research-history'] as const,
   researchHistoryGrouped: ['research-history-grouped'] as const,
   researchRun: (id: string) => ['research-run', id] as const,

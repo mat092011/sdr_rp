@@ -307,6 +307,22 @@ export interface SequenceResponse {
   model: string;
 }
 
+/**
+ * One stored email inside a generation.
+ *
+ * Deliberately looser than SequenceEmail: a single-email generation has no
+ * `sendDay` and no touch `type`, and history has to hold both shapes in one
+ * column so a seller's list is one query rather than a merge of two.
+ */
+export interface GeneratedEmailContent {
+  /** 1-based. The only field both features always have. */
+  position: number;
+  sendDay?: number;
+  type?: string;
+  subject?: string;
+  body: string;
+}
+
 export interface AppError extends Error {
   code: string;
   statusCode: number;

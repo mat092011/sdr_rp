@@ -1,0 +1,161 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useTenant } from '../../contexts/TenantContext';
+import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
+import type { GeneratedEmailContent } from '../../types';
+
+interface Props {
+  /** The copy being rejected; the correction tab starts from it. */
+  emails: GeneratedEmailContent[];
+  onSubmit: (payload: { reason?: string; correctedEmails?: GeneratedEmailContent[] }) => void;
+  onClose: () => void;
+}
+
+type Tab = 'feedback' | 'correction';
+
+/**
+ * Asked immediately after a dislike, beside the button that caused it.
+ *
+ * The reason is the most useful field in the dataset and the one most likely to
+ * be empty, so it is prompted at the moment of judgement and never required —
+ * "Skip" still records the dislike, because the verdict matters more than the
+ * explanation and demanding one would cost us both.
+ *
+ * A super-admin also gets a rewrite tab. That is deliberate: "this is bad" and
+ * "this is what it should have said" are different data, and only the second one
+ * says what good looks like. It is restricted because a correction from someone
+ * who does not set the bar is just another draft — the gateway enforces this
+ * independently and returns 403.
+ */
+export function DislikeFeedbackPopover({ emails, onSubmit, onClose }: Props) {
+  const { t } = useTranslation('generate');
+  const { role } = useTenant();
+  const isSuperadmin = role === 'superadmin';
+
+  const [tab, setTab] = useState<Tab>('feedback');
+  const [reason, setReason] = useState('');
+  const [drafts, setDrafts] = useState<GeneratedEmailContent[]>(emails);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Dismissing without submitting is a real choice, so both routes out are
+  // wired: Escape and a click anywhere else.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose();
+    };
+    const onPointerDown = (event: MouseEvent): void => {
+      if (!containerRef.current?.contains(event.target as Node)) onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [onClose]);
+
+  const updateDraft = (position: number, body: string): void => {
+    setDrafts((current) => current.map((email) => (email.position === position ? { ...email, body } : email)));
+  };
+
+  const submit = (withCorrection: boolean): void => {
+    const corrected = withCorrection
+      ? drafts.filter((draft, index) => draft.body.trim() && draft.body !== emails[index]?.body)
+      : [];
+    onSubmit({
+      reason: reason.trim() || undefined,
+      correctedEmails: corrected.length ? corrected : undefined,
+    });
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      role="dialog"
+      aria-label={t('feedback.reasonPrompt')}
+      className="absolute z-20 mt-2 w-[min(28rem,calc(100vw-3rem))] rounded-xl p-4 shadow-xl bg-surface-card border border-brand/20 backdrop-blur-card"
+    >
+      {isSuperadmin && (
+        <div className="flex gap-1 mb-3">
+          {(['feedback', 'correction'] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => setTab(name)}
+              aria-pressed={tab === name}
+              className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
+              style={
+                tab === name
+                  ? {
+                      background: 'rgb(var(--brand-rgb) / 0.15)',
+                      border: '1px solid rgb(var(--brand-rgb) / 0.35)',
+                      color: 'rgb(var(--brand-600-rgb))',
+                    }
+                  : { border: '1px solid rgb(var(--brand-rgb) / 0.15)' }
+              }
+            >
+              {t(`feedback.tabs.${name}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab === 'feedback' || !isSuperadmin ? (
+        <div className="space-y-2">
+          <p className="text-xs text-content-muted">{t('feedback.reasonPrompt')}</p>
+          <input
+            autoFocus
+            className={inputClass}
+            placeholder={t('feedback.reasonPlaceholder')}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') submit(isSuperadmin);
+            }}
+          />
+          <div className="flex gap-2">
+            <button type="button" className={btnXsPrimary} onClick={() => submit(isSuperadmin)}>
+              {t('feedback.submitReason')}
+            </button>
+            {/* Skipping still records the dislike — the verdict matters more
+                than the explanation, and forcing one would cost us both. */}
+            <button type="button" className={btnXsSecondary} onClick={() => onSubmit({})}>
+              {t('feedback.skipReason')}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-xs text-content-muted">{t('feedback.correctionHint')}</p>
+          <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+            {drafts.map((email) => (
+              <div key={email.position} className="space-y-1">
+                {drafts.length > 1 && (
+                  <p className="text-xs font-semibold text-content-faint">
+                    {t('sequencePreview.emailLabel', { index: email.position })}
+                    {email.subject ? ` · ${email.subject}` : ''}
+                  </p>
+                )}
+                {/* Prefilled with what was generated so a rewrite is an edit,
+                    not a retype — an empty box gets skipped. */}
+                <textarea
+                  className={`${inputClass} min-h-28 font-sans`}
+                  value={email.body}
+                  onChange={(e) => updateDraft(email.position, e.target.value)}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className={btnXsPrimary} onClick={() => submit(true)}>
+              {t('feedback.saveCorrection')}
+            </button>
+            <button type="button" className={btnXsSecondary} onClick={onClose}>
+              {t('feedback.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

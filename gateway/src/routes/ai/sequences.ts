@@ -25,6 +25,7 @@ import {
   persistBrief,
   proofMetricFor,
 } from '../../services/generation-evidence.service.js';
+import { saveGeneratedEmail } from '../../services/generated-email.service.js';
 import { validateSequence, violationsToRepairHint, firstNameOf } from '../../services/output-validation.service.js';
 import { sequenceLanguageInstruction } from '../../services/ai/language-instruction.js';
 
@@ -43,6 +44,9 @@ const schema = z.object({
   senderTitle: z.string().optional(),
   campaignId: z.string().uuid().optional(),
   language: z.string().default('en'),
+  // The draft this request was asked to replace. Verified against the caller's
+  // own history before it is stored, so a forged id links nothing.
+  regeneratedFromId: z.string().uuid().optional(),
 });
 
 const MAX_EMAILS = 5;
@@ -312,11 +316,43 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
       model: aiResponse.model,
     });
 
+    // One row for the whole sequence: the seller judges the sequence, not touch
+    // three, so a vote has one thing to attach to.
+    const generationId = await saveGeneratedEmail({
+      tenantId: tenant.id,
+      userId: user.id,
+      feature: 'sequences',
+      emails: sequence.sequence.map((email) => ({
+        position: email.email,
+        sendDay: email.sendDay,
+        type: email.type,
+        subject: email.subject,
+        body: email.body,
+      })),
+      messageBriefId: briefId,
+      campaignId: body.campaignId,
+      researchRunId: body.researchRunId,
+      signalId: evidence.signalCtx.signalId,
+      // No framework, for the reason persistBrief states: a fabricated 'D' made
+      // every sequence look like a framework-D single email.
+      language: body.language,
+      prospectName: body.prospectName,
+      prospectTitle: body.prospectTitle,
+      prospectCompany: body.prospectCompany,
+      prospectEmail: body.prospectEmail,
+      model: aiResponse.model,
+      promptKey: 'sequences_system',
+      admissionStatus: admission.status,
+      evidenceLevel: admission.evidenceLevel,
+      regeneratedFromId: body.regeneratedFromId,
+    });
+
     return reply.send({
       sequence: sequence.sequence,
       model: aiResponse.model,
       admission,
       briefId,
+      generationId,
       notices: evidence.notices,
       guidance: evidence.guidance,
       capabilityName: evidence.capabilityName,

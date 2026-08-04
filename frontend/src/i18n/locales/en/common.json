@@ -40,6 +40,7 @@
     "dashboard": "Dashboard",
     "train": "Train",
     "generate": "Generate",
+    "generateHistory": "Email history",
     "campaigns": "Campaigns",
     "research": "Research",
     "reports": "Reports",

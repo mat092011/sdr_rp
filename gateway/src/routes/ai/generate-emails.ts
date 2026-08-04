@@ -20,6 +20,7 @@ import {
   persistBrief,
   proofMetricFor,
 } from '../../services/generation-evidence.service.js';
+import { saveGeneratedEmail } from '../../services/generated-email.service.js';
 import { validateSingle, violationsToRepairHint, firstNameOf } from '../../services/output-validation.service.js';
 import { variantCountFor, selectVariants } from '../../services/candidate-selection.service.js';
 import { emailLanguageInstruction } from '../../services/ai/language-instruction.js';
@@ -40,6 +41,9 @@ const schema = z.object({
   senderTitle: z.string().optional(),
   campaignId: z.string().uuid().optional(),
   language: z.string().default('en'),
+  // The draft this request was asked to replace. Verified against the caller's
+  // own history before it is stored, so a forged id links nothing.
+  regeneratedFromId: z.string().uuid().optional(),
 });
 
 export async function generateEmailsRoutes(fastify: FastifyInstance) {
@@ -243,6 +247,33 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
       model: aiResponse.model,
     });
 
+    // The copy itself, kept for every generation rather than only the ones that
+    // named a campaign. This is what a later review reads; campaign_emails below
+    // stays as it was, because it is what the campaign screens read.
+    const primary = selection.kept[0]?.body ?? aiResponse.content;
+    const generationId = await saveGeneratedEmail({
+      tenantId: tenant.id,
+      userId: user.id,
+      feature: 'generate',
+      emails: [{ position: 1, body: primary }],
+      alternatives: selection.kept.slice(1).map((variant, i) => ({ position: i + 2, body: variant.body })),
+      messageBriefId: briefId,
+      campaignId: body.campaignId,
+      researchRunId: body.researchRunId,
+      signalId: evidence.signalCtx.signalId,
+      framework: body.framework,
+      language: body.language,
+      prospectName: body.prospectName,
+      prospectTitle: body.prospectTitle,
+      prospectCompany: body.prospectCompany,
+      prospectEmail: body.prospectEmail,
+      model: aiResponse.model,
+      promptKey: 'generate_system',
+      admissionStatus: admission.status,
+      evidenceLevel: admission.evidenceLevel,
+      regeneratedFromId: body.regeneratedFromId,
+    });
+
     if (campaign) {
       try {
         await saveCampaignEmail(tenant.id, campaign.id, {
@@ -260,11 +291,14 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
     return reply.send({
       // The primary stays in `content` so existing clients are unaffected;
       // alternatives are additive and absent when only one variant survived.
-      content: selection.kept[0]?.body ?? aiResponse.content,
+      content: primary,
       alternatives: selection.kept.slice(1).map((variant) => variant.body),
       framework: body.framework,
       model: aiResponse.model,
       briefId,
+      // Null when the history write failed; the client then hides the vote
+      // buttons rather than posting a vote that has nowhere to land.
+      generationId,
       admission,
       // Advisory only. The seller gets the copy either way; these say what it
       // rests on, so a thin capability match or missing proof is visible instead

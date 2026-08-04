@@ -1,107 +1,148 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { aiApi } from '../../api/gateway';
-import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
-import type { AdmissionDecision } from '../../types';
+import { qk } from '../../api/queryKeys';
+import { DislikeFeedbackPopover } from './DislikeFeedbackPopover';
+import type { GeneratedEmailContent } from '../../types';
 
 interface Props {
   feature: 'generate' | 'sequences';
-  campaignId?: string;
-  researchRunId?: string;
-  signalId?: string;
-  framework?: string;
-  admission?: AdmissionDecision;
-  /** Ties the action to the exact evidence decision that produced the copy. */
-  briefId?: string;
+  /** The saved generation. Without one there is nothing to attach a vote to. */
+  generationId?: string | null;
+  /** The copy itself, so a rejection can be corrected in place. */
+  emails: GeneratedEmailContent[];
+  /** Current verdict, when this bar is rendered over stored history. */
+  liked?: boolean | null;
+  /** Re-runs the same request. Omitted where there is no form to re-run. */
+  onRegenerate?: () => void;
 }
 
 /**
- * Asks whether the seller actually used the output.
+ * Like, dislike, regenerate.
  *
- * This is the only measurement in the pipeline reflecting a human judgement about
- * usefulness — validator pass rates and admission decisions are all
- * pre-production. Without it, "quality" can only be assessed by the system that
- * produced the copy.
+ * This is the only measurement in the pipeline reflecting a human judgement
+ * about usefulness — validator pass rates and admission decisions are all the
+ * system assessing itself. It replaced a "used it / discarded it" pair, which
+ * asked about an outcome the app cannot see and got answered before the seller
+ * knew: the question a reader can answer immediately is whether the copy is any
+ * good.
  *
- * Discarding prompts for a reason because that free text is the most useful
- * field in the dataset; it is optional because a required one would just get
- * filled with noise.
+ * The vote is a real request, not fire-and-forget telemetry: it has visible
+ * state and lands in the dataset, so a failure is shown rather than swallowed.
+ * Regeneration is recorded separately — a chain of three attempts says the first
+ * two were not good enough, which no single vote captures.
  */
-export function FeedbackBar({ feature, campaignId, researchRunId, signalId, framework, admission, briefId }: Props) {
+export function FeedbackBar({ feature, generationId, emails, liked, onRegenerate }: Props) {
   const { t } = useTranslation('generate');
-  const [submitted, setSubmitted] = useState<'accepted' | 'discarded' | null>(null);
-  const [askingReason, setAskingReason] = useState(false);
-  const [reason, setReason] = useState('');
+  const queryClient = useQueryClient();
+  const [vote, setVote] = useState<boolean | null>(liked ?? null);
+  const [asking, setAsking] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  const send = (action: 'accepted' | 'discarded', withReason?: string): void => {
-    setSubmitted(action);
-    setAskingReason(false);
-    // Deliberately not awaited and errors swallowed: this is telemetry, and a
-    // failed insert must not present as a failed user action.
+  // Nothing was saved, so there is nothing to vote on. Regeneration still works.
+  const canVote = !!generationId;
+
+  const send = (
+    liked: boolean,
+    payload: { reason?: string; correctedEmails?: GeneratedEmailContent[] } = {},
+  ): void => {
+    if (!generationId) return;
+    setVote(liked);
+    setAsking(false);
+    setFailed(false);
     void aiApi
-      .generationFeedback({
-        feature,
-        action,
-        campaignId,
-        researchRunId,
-        signalId,
-        framework,
-        admissionStatus: admission?.status,
-        evidenceLevel: admission?.evidenceLevel,
-        messageBriefId: briefId,
-        reason: withReason?.trim() || undefined,
+      .voteGeneratedEmail(generationId, { liked, ...payload })
+      .then(() => {
+        void queryClient.invalidateQueries({ queryKey: qk.generatedEmails() });
+        void queryClient.invalidateQueries({ queryKey: qk.generatedEmail(generationId) });
       })
-      .catch(() => {});
+      .catch(() => {
+        // Put the buttons back rather than leaving a verdict on screen that no
+        // review will ever see.
+        setVote(null);
+        setFailed(true);
+      });
   };
 
-  if (submitted) {
-    return <p className="text-xs text-content-faint mt-3">{t(`feedback.thanks.${submitted}`)}</p>;
-  }
+  const regenerate = (): void => {
+    if (!onRegenerate) return;
+    if (generationId) {
+      void aiApi
+        .generationFeedback({ feature, action: 'regenerated', generatedEmailId: generationId })
+        .catch(() => {});
+    }
+    onRegenerate();
+  };
 
-  if (askingReason) {
-    return (
-      <div className="mt-3 space-y-2">
-        <p className="text-xs text-content-muted">{t('feedback.reasonPrompt')}</p>
-        <input
-          autoFocus
-          className={inputClass}
-          placeholder={t('feedback.reasonPlaceholder')}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') send('discarded', reason);
-          }}
-        />
-        <div className="flex gap-2">
-          <button className={btnXsPrimary} onClick={() => send('discarded', reason)}>
-            {t('feedback.submitReason')}
-          </button>
-          {/* Skipping still records the discard — the action matters more than
-              the explanation, and forcing one would cost us the action too. */}
-          <button className={btnXsSecondary} onClick={() => send('discarded')}>
-            {t('feedback.skipReason')}
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const voteButtonStyle = (active: boolean) =>
+    active
+      ? {
+          background: 'rgb(var(--brand-rgb) / 0.15)',
+          border: '1px solid rgb(var(--brand-rgb) / 0.35)',
+          color: 'rgb(var(--brand-600-rgb))',
+        }
+      : { border: '1px solid rgb(var(--brand-rgb) / 0.15)' };
 
   return (
-    <div className="mt-3 flex items-center gap-3 flex-wrap">
-      <p className="text-xs text-content-faint">{t('feedback.question')}</p>
-      <button
-        className="text-xs font-medium text-content-muted hover:text-content-primary"
-        onClick={() => send('accepted')}
-      >
-        {t('feedback.used')}
-      </button>
-      <span className="text-content-faint">·</span>
-      <button
-        className="text-xs font-medium text-content-muted hover:text-content-primary"
-        onClick={() => setAskingReason(true)}
-      >
-        {t('feedback.discarded')}
-      </button>
+    <div className="mt-3">
+      <div className="flex items-center gap-2 flex-wrap">
+        <p className="text-xs text-content-faint mr-1">{t('feedback.question')}</p>
+
+        {canVote && (
+          <>
+            <button
+              type="button"
+              onClick={() => send(true)}
+              aria-pressed={vote === true}
+              className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
+              style={voteButtonStyle(vote === true)}
+            >
+              {t('feedback.like')}
+            </button>
+
+            {/* `relative` anchors the popover to this button rather than to the
+                page, so the question appears where the click happened. */}
+            <span className="relative">
+              <button
+                type="button"
+                onClick={() => setAsking((open) => !open)}
+                aria-pressed={vote === false}
+                aria-expanded={asking}
+                className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
+                style={voteButtonStyle(vote === false)}
+              >
+                {t('feedback.dislike')}
+              </button>
+              {asking && (
+                <DislikeFeedbackPopover
+                  emails={emails}
+                  onSubmit={(payload) => send(false, payload)}
+                  onClose={() => setAsking(false)}
+                />
+              )}
+            </span>
+          </>
+        )}
+
+        {onRegenerate && (
+          <button
+            type="button"
+            onClick={regenerate}
+            className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
+            style={{ border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+          >
+            {t('feedback.regenerate')}
+          </button>
+        )}
+      </div>
+
+      {vote !== null && !failed && (
+        <p className="text-xs text-content-faint mt-2">
+          {t(`feedback.thanks.${vote ? 'liked' : 'disliked'}`)}
+        </p>
+      )}
+      {failed && <p className="text-xs text-red-300 mt-2">{t('feedback.voteFailed')}</p>}
     </div>
   );
 }

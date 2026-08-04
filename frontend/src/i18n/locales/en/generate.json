@@ -134,16 +134,25 @@
     }
   },
   "feedback": {
-    "question": "Did you use this?",
-    "used": "Used it",
-    "discarded": "Discarded it",
+    "question": "How was this draft?",
+    "like": "Like",
+    "dislike": "Dislike",
+    "regenerate": "Regenerate",
     "reasonPrompt": "What was wrong with it? This is the most useful thing you can tell us.",
     "reasonPlaceholder": "e.g. wrong problem for this role, made a claim we cannot back",
     "submitReason": "Send",
     "skipReason": "Skip",
+    "cancel": "Cancel",
+    "correctionHint": "Rewrite it as it should have been written. This is what teaches the system what good looks like.",
+    "saveCorrection": "Save correction",
+    "voteFailed": "Could not save that. Please try again.",
+    "tabs": {
+      "feedback": "Feedback",
+      "correction": "Corrected email"
+    },
     "thanks": {
-      "accepted": "Noted — thanks.",
-      "discarded": "Noted — thanks."
+      "liked": "Noted — thanks.",
+      "disliked": "Noted — thanks."
     }
   },
   "preflight": {
@@ -191,5 +200,31 @@
     "capability_skipped_needs_proof": "“{{detail}}” was left out because it needs a customer result behind it and none is approved yet.",
     "proof_reused": "This proof has been used {{count}} times recently. Rotating it keeps you from looking like you have one customer story.",
     "account_recently_contacted": "Your team has written {{count}} draft(s) to this company in the last two weeks. Check you are not crowding the account."
+  },
+  "history": {
+    "title": "Email history",
+    "subtitle": "Every draft you generated, and what you made of it.",
+    "empty": "You have not generated anything yet.",
+    "error": "Could not load your history.",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "filters": {
+      "all": "All",
+      "liked": "Liked",
+      "disliked": "Disliked",
+      "unvoted": "Not rated"
+    },
+    "badge": {
+      "liked": "Liked",
+      "disliked": "Disliked",
+      "unvoted": "Not rated",
+      "corrected": "Corrected"
+    },
+    "feature": {
+      "generate": "Single email",
+      "sequences": "Sequence"
+    },
+    "reason": "Reason: {{reason}}",
+    "noProspect": "No prospect recorded"
   }
 }

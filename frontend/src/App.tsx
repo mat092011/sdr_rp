@@ -36,6 +36,7 @@ const LoginPage = lazy(() => import('./features/auth/LoginPage').then(m => ({ de
 const ResetPasswordPage = lazy(() => import('./features/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const AcceptInvitePage = lazy(() => import('./features/auth/AcceptInvitePage').then(m => ({ default: m.AcceptInvitePage })));
 const GeneratePage = lazy(() => import('./features/generate/GeneratePage').then(m => ({ default: m.GeneratePage })));
+const GenerateHistoryPage = lazy(() => import('./features/generate/HistoryPage').then(m => ({ default: m.HistoryPage })));
 const ResearchPage = lazy(() => import('./features/research/ResearchPage').then(m => ({ default: m.ResearchPage })));
 const TrainPage = lazy(() => import('./features/train/TrainPage').then(m => ({ default: m.TrainPage })));
 const ReportPage = lazy(() => import('./features/report/ReportPage').then(m => ({ default: m.ReportPage })));
@@ -81,6 +82,7 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/campaigns/:id/chat', element: <CampaignChatPage /> },
   { path: '/campaigns/:id', element: <CampaignDetailPage /> },
   { path: '/generate', element: <GeneratePage /> },
+  { path: '/generate/history', element: <GenerateHistoryPage /> },
   { path: '/sequences', element: <Navigate to="/generate" replace /> },
   { path: '/research', element: <ResearchPage /> },
   { path: '/train', element: <TrainPage /> },

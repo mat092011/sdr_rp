@@ -1,4 +1,17 @@
-export type AiProviderId = 'openai' | 'openai-compatible' | 'cartesia';
+// 'mock' answers text requests from a fixture instead of a network call, for the
+// local end-to-end loop. config.ts refuses it when NODE_ENV=production, and it is
+// never a valid value for AiCredentialProvider — no credential row can name it.
+export type AiProviderId = 'openai' | 'openai-compatible' | 'cartesia' | 'mock';
+/**
+ * Providers a stored credential may name.
+ *
+ * Must stay in sync with the provider CHECK in
+ * `db/migrations/0004_cartesia_provider_credentials.sql` and with
+ * `AiCredentialProvider` in types/db.ts. 'mock' is excluded on purpose: it
+ * authenticates against nothing, and a row naming it would be a credential the
+ * database rejects.
+ */
+export type AiCredentialProviderId = Exclude<AiProviderId, 'mock'>;
 export type AiCapability = 'text' | 'research' | 'transcription' | 'speech' | 'realtime';
 
 export interface AiMessage {

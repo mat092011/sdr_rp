@@ -13,7 +13,7 @@ import { config } from '../config.js';
 import { validateProviderBaseUrl } from './ai/endpoint-security.js';
 import { platformKeyAvailable } from './ai/credentials.js';
 import { countConsecutiveTtsFallbacks, tenantsWithRecentTtsFallback } from './usage.service.js';
-import type { AiProviderId } from './ai/contracts.js';
+import type { AiCredentialProviderId } from './ai/contracts.js';
 import type { Selectable, Updateable } from 'kysely';
 import type { TenantTable, UserTable } from '../types/db.js';
 import type { TenantPlan, TenantSettings, UserRole } from '../types/index.js';
@@ -576,7 +576,7 @@ export async function removeUserFromTenant(tenantId: string, userId: string) {
 export async function setTenantAiKeys(
   tenantId: string,
   keys: {
-    providers?: Array<{ provider: AiProviderId; apiKey?: string | null; baseUrl?: string | null }>;
+    providers?: Array<{ provider: AiCredentialProviderId; apiKey?: string | null; baseUrl?: string | null }>;
     apolloKey?: string | null;
   },
 ) {

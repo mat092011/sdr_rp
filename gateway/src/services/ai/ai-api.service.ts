@@ -12,11 +12,14 @@ import { isHdVoiceUnavailable, resolveCartesiaVoiceId, resolveOpenAiVoice } from
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
 import { OpenAiCompatibleAdapter } from './adapters/openai-compatible.adapter.js';
 import { CartesiaAdapter } from './adapters/cartesia.adapter.js';
+import { MockAdapter } from './adapters/mock.adapter.js';
 
 const adapters = new Map<AiProviderId, AiProviderAdapter>([
   ['openai', new OpenAiAdapter()],
   ['openai-compatible', new OpenAiCompatibleAdapter()],
   ['cartesia', new CartesiaAdapter()],
+  // Selectable only via AI_TEXT_PROVIDER=mock, which config.ts refuses in production.
+  ['mock', new MockAdapter()],
 ]);
 
 const capabilityProviders: Record<AiCapability, AiProviderId> = {

@@ -41,6 +41,8 @@ type GenerateResult =
       };
       admission?: AdmissionDecision;
       briefId?: string | null;
+      /** The saved history row; null when the history write failed. */
+      generationId?: string | null;
       notices?: EvidenceNotice[];
       guidance?: EvidenceGuidance[];
       capabilityName?: string | null;
@@ -52,6 +54,8 @@ type GenerateResult =
       alternatives?: string[];
       admission?: AdmissionDecision;
       briefId?: string | null;
+      /** The saved history row; null when the history write failed. */
+      generationId?: string | null;
       notices?: EvidenceNotice[];
       guidance?: EvidenceGuidance[];
       capabilityName?: string | null;
@@ -124,9 +128,22 @@ export function GeneratePage() {
   // it. Held in a ref rather than state: it must not trigger a re-render.
   const lastFrameworkRef = useRef<string | undefined>(undefined);
 
+  // What produced the current result, so Regenerate can re-run it verbatim.
+  // Re-reading the form would pick up edits made while the draft was on screen,
+  // and a "regenerate" that quietly changed the inputs is not a second attempt
+  // at the same thing.
+  const lastFormRef = useRef<ProspectFormData | null>(null);
+
   const generateMutation = useMutation({
-    mutationFn: async (data: ProspectFormData): Promise<GenerateResult> => {
+    mutationFn: async ({
+      form: data,
+      regeneratedFromId,
+    }: {
+      form: ProspectFormData;
+      regeneratedFromId?: string;
+    }): Promise<GenerateResult> => {
       lastFrameworkRef.current = data.option === 'sequence' ? undefined : data.option;
+      lastFormRef.current = data;
       // Reference the researched signal only while the user has left it as-is.
       // The gateway prefers the reference over the free text, so sending it
       // after an edit would silently discard what they typed.
@@ -146,6 +163,7 @@ export function GeneratePage() {
         senderName: data.senderName || undefined,
         senderTitle: data.senderTitle || undefined,
         language: data.language,
+        ...(regeneratedFromId ? { regeneratedFromId } : {}),
       };
 
       if (data.option === 'sequence') {
@@ -165,6 +183,7 @@ export function GeneratePage() {
               },
               admission: res.admission,
               briefId: res.briefId,
+              generationId: res.generationId,
               notices: res.notices,
               guidance: res.guidance,
               capabilityName: res.capabilityName,
@@ -180,6 +199,7 @@ export function GeneratePage() {
             alternatives: res.alternatives,
             admission: res.admission,
             briefId: res.briefId,
+            generationId: res.generationId,
             notices: res.notices,
             guidance: res.guidance,
             capabilityName: res.capabilityName,
@@ -189,6 +209,7 @@ export function GeneratePage() {
     onSuccess: (data) => {
       setResult(data);
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+      void queryClient.invalidateQueries({ queryKey: qk.generatedEmails() });
     },
   });
 
@@ -200,7 +221,18 @@ export function GeneratePage() {
 
   const handleSubmit = (data: ProspectFormData) => {
     setResult(null);
-    generateMutation.mutate(data);
+    generateMutation.mutate({ form: data });
+  };
+
+  // A second attempt at the same request. It spends a demo slot like any other
+  // generation — enforceDemoLimit does not know the difference, and a free retry
+  // would be a way around the limit.
+  const handleRegenerate = (): void => {
+    const form = lastFormRef.current;
+    if (!form) return;
+    const previousId = result && result.kind !== 'suppressed' ? result.generationId : null;
+    setResult(null);
+    generateMutation.mutate({ form, ...(previousId ? { regeneratedFromId: previousId } : {}) });
   };
 
   return (
@@ -329,16 +361,23 @@ export function GeneratePage() {
                 ))}
 
               {/* Only ask about output that exists — a suppressed request has
-                  nothing to accept or discard. */}
+                  nothing to judge. */}
               {result.kind !== 'suppressed' && (
                 <FeedbackBar
                   feature={result.kind === 'sequence' ? 'sequences' : 'generate'}
-                  campaignId={campaignId}
-                  researchRunId={researchRef.current?.runId}
-                  signalId={researchRef.current?.signalId}
-                  framework={result.kind === 'single' ? lastFrameworkRef.current : undefined}
-                  admission={result.admission}
-                  briefId={result.briefId ?? undefined}
+                  generationId={result.generationId}
+                  emails={
+                    result.kind === 'sequence'
+                      ? result.sequence.map((email) => ({
+                          position: email.email,
+                          sendDay: email.sendDay,
+                          type: email.type,
+                          subject: email.subject,
+                          body: email.body,
+                        }))
+                      : [{ position: 1, body: result.content }]
+                  }
+                  onRegenerate={handleRegenerate}
                 />
               )}
             </>

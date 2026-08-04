@@ -4,18 +4,18 @@ import { logger } from '../../lib/logger.js';
 import { createTtlCache } from '../../lib/cache.js';
 import { PLATFORM_TENANT_ID } from '../../lib/constants.js';
 import { decrypt } from '../encryption.js';
-import type { AiProviderCredentials, AiProviderId } from './contracts.js';
+import type { AiCredentialProviderId, AiProviderCredentials, AiProviderId } from './contracts.js';
 import { AiProviderError } from './contracts.js';
 
 interface CredentialRow {
-  provider: AiProviderId;
+  provider: AiCredentialProviderId;
   api_key_enc: string;
   base_url: string | null;
 }
 
 const cache = createTtlCache<string, AiProviderCredentials>(5 * 60_000);
 
-function envPlatformCredentials(provider: AiProviderId): AiProviderCredentials | null {
+function envPlatformCredentials(provider: AiCredentialProviderId): AiProviderCredentials | null {
   if (provider === 'openai') {
     return config.AI_OPENAI_API_KEY ? { apiKey: config.AI_OPENAI_API_KEY } : null;
   }
@@ -31,7 +31,7 @@ function envPlatformCredentials(provider: AiProviderId): AiProviderCredentials |
 // The shared platform key, read from the dedicated `platform` tenant's stored credential
 // (encrypted at rest like any tenant key — no secret ever lives in the gateway env or on
 // disk). Managed via the super-admin Keys modal on that tenant.
-async function platformTenantCredentials(provider: AiProviderId): Promise<AiProviderCredentials | null> {
+async function platformTenantCredentials(provider: AiCredentialProviderId): Promise<AiProviderCredentials | null> {
   let data: { api_key_enc: string; base_url: string | null } | null;
   try {
     data = await getDb()
@@ -55,13 +55,13 @@ async function platformTenantCredentials(provider: AiProviderId): Promise<AiProv
 
 // Shared platform fallback: prefer the `platform` tenant's stored key, then the optional
 // env key (intentionally unset in prod). Used only for tenants a super-admin opted in.
-async function platformCredentials(provider: AiProviderId): Promise<AiProviderCredentials | null> {
+async function platformCredentials(provider: AiCredentialProviderId): Promise<AiProviderCredentials | null> {
   return (await platformTenantCredentials(provider)) ?? envPlatformCredentials(provider);
 }
 
 // Whether a shared platform key exists at all (platform-tenant-stored or env) — used by the
 // key-status endpoint so the admin badge shows `platform` only when it will actually resolve.
-export async function platformKeyAvailable(provider: AiProviderId): Promise<boolean> {
+export async function platformKeyAvailable(provider: AiCredentialProviderId): Promise<boolean> {
   return (await platformCredentials(provider)) !== null;
 }
 
@@ -83,6 +83,12 @@ async function tenantAllowsPlatformKey(tenantId: string): Promise<boolean> {
 }
 
 export async function resolveProviderCredentials(tenantId: string, provider: AiProviderId): Promise<AiProviderCredentials> {
+  // The mock adapter authenticates against nothing, and no credential row may
+  // name it — `tenant_ai_provider_credentials.provider` has a CHECK that
+  // excludes it. Short-circuiting here also keeps the local loop working for a
+  // tenant that never opted into the platform key.
+  if (provider === 'mock') return { apiKey: 'mock' };
+
   const cacheKey = `${tenantId}:${provider}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;

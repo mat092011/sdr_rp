@@ -36,6 +36,10 @@ export interface FeedbackInput {
   messageBriefId?: string | null;
   /** Which alternative was chosen; 1-based, null/0 for the primary. */
   variantIndex?: number | null;
+  /** The stored copy this event is about. */
+  generatedEmailId?: string | null;
+  /** A superadmin's rewrite, flattened. The row keeps the structured version. */
+  correctedText?: string | null;
 }
 
 /**
@@ -112,6 +116,8 @@ export async function recordFeedback(input: FeedbackInput): Promise<void> {
         reason: input.reason ?? null,
         message_brief_id: input.messageBriefId ?? null,
         variant_index: input.variantIndex ?? null,
+        generated_email_id: input.generatedEmailId ?? null,
+        corrected_text: input.correctedText ?? null,
       })
       .execute();
   } catch (err) {
@@ -170,6 +176,9 @@ export function summarizeFeedback(rows: FeedbackRow[]): FeedbackSummary {
     if (!action) continue;
     summary.total += 1;
     summary.byAction[action] = (summary.byAction[action] ?? 0) + 1;
+    // 'accepted' only, deliberately: 'liked' replaced it in the UI but means a
+    // slightly weaker thing (approved, not necessarily sent), and folding the
+    // two would put a step change in a series meant to be read across months.
     if (action === 'accepted') summary.acceptedUnchanged += 1;
 
     const ratio = row.edit_ratio === null || row.edit_ratio === undefined ? null : Number(row.edit_ratio);
@@ -189,6 +198,7 @@ export function summarizeFeedback(rows: FeedbackRow[]): FeedbackSummary {
         action === 'edited' ||
         action === 'sent' ||
         action === 'copied' ||
+        action === 'liked' ||
         action === 'alternative_selected')
     ) {
       summary.keptDespiteBlockingStatus += 1;
