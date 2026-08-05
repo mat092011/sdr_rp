@@ -39,12 +39,16 @@ the rep falling silent to the prospect being audible: **≈ 3.9 s** on a 5 s utt
 > mid-call completion is reasoning** — text that cannot be spoken, streamed or shown. The dominant
 > term in the chain is a parameter nobody set.
 
-> ⚠️ **Live regression, found 2026-08-05 while baselining `C7`.** Chat TTFT tripled between 07-31 and
-> 08-03 (p50 1 523 → 3 912 ms) and **25 % of Train turns now return nothing at all**, missing the
-> 5 000 ms TTFB budget, which is not retried by design. Prompt size, reply length and the endpoint are
-> ruled out; the window brackets the `v2026.08.01-x` prompt release. `C7` is the fix attempt and the
-> experiment that discriminates the cause —
-> [§4.4](measurements.md#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05).
+> **A live regression was found and fixed the same day, 2026-08-05.** Chat TTFT had tripled between
+> 07-31 and 08-03 (p50 1 523 → 3 912 ms) and **25 % of Train turns were returning nothing at all**,
+> missing the 5 000 ms TTFB budget, which is not retried by design — a real user's call on 08-03 lost
+> its first turn to it. What *started* the drift is not settled (see §4.4: the prompt release is ruled
+> out, but a near-exhausted OpenAI account and a vendor-side reasoning change both remain open). What
+> is settled is that **hidden reasoning was the mechanism**: `C7` pinned it and TTFT went p50
+> **1 028 ms**, failures **0 %**, output tokens −75 %
+> ([§4.4](measurements.md#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05),
+> [§4.5](measurements.md#45-c7-after--reasoning-pinned-to-none-2026-08-05)). The harness scorecard is
+> still owed before `P2-C7` can be signed off.
 
 **STT is moving to Deepgram Nova-3 streaming and Web Speech is being removed** (owner decision,
 2026-08-04) — one measured path instead of two unmeasurable ones, and provider-side endpointing that
@@ -115,6 +119,8 @@ The factual delivery record. Every row is backed by a merged commit, a test repo
 | 2026-07-29 | **Sequence generation grounded in the real prompts.** `routes/ai/sequences.ts` stopped building its prompts in TypeScript and now reads `sequences_system` / `sequences_user_template` at request time. *Logged retroactively 2026-08-04* — this is the change that made the "dead code" claim in `R8` false | `a5ccf31` |
 | 2026-08-04 | **Mock text adapter.** `AI_TEXT_PROVIDER=mock` answers from a fixture, refused when `NODE_ENV=production`; makes the Generate loop testable without a provider call. **Not valid for latency work** | `5eea6f0`, `config.ts` |
 | 2026-08-04 | **Evidence corrections + Deepgram decision recorded.** The dead-air chain gained its missing 1200 ms endpointing term (2.7–4.9 s → 3.9–6.1 s), the rendered prompt was recounted (2 560 → 4 382–6 742 tokens), `R8` closed, `C7`/`B9`/`C1e`/`B10`/`E12` filed, and the `B6` realism pack promoted to its own section | docs only |
+| 2026-08-05 | **`E13` — Train gets its own text credential slot.** `openai-compatible-train` (migration `0018`) on the same Compatible adapter, so a model bake-off for email generation can no longer re-engine live calls. An empty slot inherits the shared credential, so it is inert until filled. Adds `metadata.credentialSlot` and a model/endpoint mismatch alarm — the two things whose absence let the 08-04 change go unnoticed. Keys modal regrouped by what each credential drives | [`E13`](roadmap.md#e13--train-has-no-provider-of-its-own-so-a-generate-experiment-silently-re-engines-live-calls), [operations §2.2](operations.md#22-train-has-its-own-text-credential--setting-it-up) |
+| 2026-08-05 | **`C7` — reasoning pinned off on the Train turn.** `reasoningEffort` carried on `AiTextOptions` and applied in `generateText`/`streamText` on both adapters, opt-in so every other text call site is byte-identical; set only on the two Train routes, kill switch `AI_TRAIN_REASONING_EFFORT` (default `none`). **TTFT p50 2 816 → 1 028 ms, turn failures 25 % → 0 %, `tokensOut` −75 %, cost/turn −45 %**, quality 0 breaks / 0 warmth-flat. Recovered a live regression whose cause was an **upstream** rise in default reasoning | PR #72, [report](test-reports/2026-08-05-phase2-latency-benchmark-report.md), row `P2-C7` |
 | 2026-08-05 | **`M2` instrumentation + answer.** `cachedTokensIn` / `reasoningTokens` read from `prompt_tokens_details` / `completion_tokens_details` in both text adapters and recorded on every `call_turn` row, non-stream and streaming. Measured same day on prod (n = 40): reasoning is **62–74 % of every mid-call completion** → `C7` confirmed; cache A automatic at 93–98 %, cache B 0 % novel / ~100 % repeated → **`B8` re-scoped to `low`** and re-gated on the new `M8` | PR #71, [§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05) |
 | 2026-08-04 | **`B10` deep research — shortlist reversed.** [§11](measurements.md#11-brain-engine-candidates-b10) rebuilt around **time to first *answer* token**: `gpt-oss-120b` dropped (no `reasoning_effort: none`, 1.66 s on Cerebras vs our 1.38 s), `gemma-4-31b` kept research-only, `gemini-3.5-flash-lite` and `qwen3-30b-a3b-instruct-2507` added, cost shown to be settled (≈$0.011/call with `B8`), aggregator-vs-direct resolved as *OpenRouter for the bake-off, direct in production* | docs only — this change |
 

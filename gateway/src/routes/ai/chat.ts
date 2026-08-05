@@ -1,7 +1,8 @@
 import { PassThrough } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { aiApi } from '../../services/ai/ai-api.service.js';
+import { aiApi, trainTextProvider } from '../../services/ai/ai-api.service.js';
+import { trainCredentialSlot } from '../../services/ai/credentials.js';
 import { track } from '../../services/usage.service.js';
 import { enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
@@ -66,6 +67,17 @@ function usageDetails(usage: TokenDetails) {
   };
 }
 
+/**
+ * E13: which credential slot served this turn — `train` (its own key) or `shared` (inherited from the
+ * text credential). `usage_events.ai_provider` cannot answer this: it stores the *adapter* id, which
+ * reads `openai-compatible` whether the endpoint is OpenAI or OpenRouter, which is exactly why a
+ * live re-engining of Train went unnoticed for a day.
+ */
+function credentialSlot(tenantId: string) {
+  const slot = trainCredentialSlot(tenantId);
+  return slot ? { credentialSlot: slot } : {};
+}
+
 export async function chatRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
     await enforceTokenBudget(request, reply);
@@ -77,14 +89,15 @@ export async function chatRoutes(fastify: FastifyInstance) {
     const prompts = getTrainPrompts();
     const messages = buildChatPromptParts(body, prompts);
 
-    const provider = aiApi.providerFor('text');
+    // E13: Train resolves its own credential slot, not the shared text provider.
+    const provider = trainTextProvider();
     let retryCount = 0;
     const t0 = Date.now();
     let aiResponse;
     try {
       aiResponse = await generateWithRetry(
         () =>
-          aiApi.generateText(tenant.id, messages, {
+          aiApi.generateTextWithProvider(tenant.id, provider, messages, {
             temperature: 0.8,
             maxTokens: 300,
             model: config.AI_TRAIN_MODEL,
@@ -137,6 +150,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language,
         llmTotalMs, warmthParsed: warmthMatch !== null, retryCount,
         ...usageDetails(aiResponse),
+        ...credentialSlot(tenant.id),
       },
     });
 
@@ -167,7 +181,9 @@ export async function chatRoutes(fastify: FastifyInstance) {
     let costUsd: number | undefined;
     let tokenDetails: TokenDetails = {};
     let model = '';
-    let provider = aiApi.providerFor('text');
+    // E13: Train resolves its own credential slot. Reassigned from the stream's `done` event, which
+    // reports the adapter that actually answered.
+    let provider = trainTextProvider();
     let clientGone = false;
     let warmthParsed = false;
     let retryCount = 0;
@@ -179,7 +195,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     try {
       for await (const event of streamWithRetry(
         () =>
-          aiApi.streamText(tenant.id, messages, {
+          aiApi.streamTextWithProvider(tenant.id, provider, messages, {
             temperature: 0.8,
             maxTokens: 300,
             model: config.AI_TRAIN_MODEL,
@@ -237,6 +253,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
           turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language,
           llmTtfbMs, llmTotalMs, warmthParsed, retryCount,
           ...usageDetails(tokenDetails),
+          ...credentialSlot(tenant.id),
         },
       });
     } catch (err) {
@@ -263,6 +280,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
           turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language,
           llmTtfbMs, llmTotalMs: Date.now() - t0, warmthParsed, retryCount, turnFailed: true,
           ...usageDetails(tokenDetails),
+          ...credentialSlot(tenant.id),
         },
       });
     } finally {

@@ -25,6 +25,14 @@ const configSchema = z.object({
   AI_OPENAI_API_KEY: z.string().trim().optional(),
   AI_OPENAI_COMPATIBLE_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
   AI_OPENAI_COMPATIBLE_API_KEY: z.string().trim().optional(),
+  // E13: the Train call simulator's own text credential, so an experiment aimed at email generation
+  // cannot re-engine live calls. Both are optional and have **no default** — a default base URL would
+  // make the slot look configured and divert Train on a fresh install. Unset means Train inherits the
+  // shared AI_OPENAI_COMPATIBLE_* credential, which is the pre-E13 behaviour.
+  // Prefer the admin panel (encrypted at rest); these exist for staging, where the Compatible key has
+  // historically lived in env rather than in the database.
+  AI_TRAIN_COMPATIBLE_BASE_URL: z.string().url().optional(),
+  AI_TRAIN_COMPATIBLE_API_KEY: z.string().trim().optional(),
   // 'mock' answers from a fixture instead of calling a provider — the local
   // end-to-end loop for Generate, where the interesting behaviour is what lands
   // in the database. Refused when NODE_ENV=production (see the refine below).

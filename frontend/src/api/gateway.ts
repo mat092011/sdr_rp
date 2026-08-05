@@ -281,7 +281,7 @@ export const tenantApi = {
     tenantId: string,
     keys: {
       providers?: Array<{
-        provider: 'openai' | 'openai-compatible' | 'cartesia';
+        provider: 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia';
         apiKey?: string | null;
         baseUrl?: string | null;
       }>;
@@ -296,10 +296,11 @@ export const tenantApi = {
   getAiKeyStatus: (tenantId: string) =>
     gatewayFetch<{
       providers: Array<{
-        provider: 'openai' | 'openai-compatible' | 'cartesia';
+        provider: 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia';
         baseUrl: string | null;
         keySet: boolean;
-        source: 'tenant' | 'platform' | 'missing';
+        // 'inherited' is the Train slot only: no key of its own, so it uses the shared text credential.
+        source: 'tenant' | 'platform' | 'missing' | 'inherited';
       }>;
       apollo: { keySet: boolean };
       // Consecutive TTS turns served by the fallback engine. Non-zero means the primary engine is

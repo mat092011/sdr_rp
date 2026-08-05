@@ -33,6 +33,27 @@ test('a clean key passes through unchanged', () => {
   expect(parse('sk_car_realkeyvalue')).toBe('sk_car_realkeyvalue');
 });
 
+// E13: Train's own credential slot rides the same wire body. It is a `openai-compatible` endpoint, so
+// it must carry a base_url — the DB CHECK rejects the row otherwise.
+test('the Train credential slot is accepted with its endpoint', () => {
+  const body = aiKeysBodySchema.parse({
+    providers: [{ provider: 'openai-compatible-train', apiKey: ' sk-train-key ', baseUrl: 'https://api.openai.com/v1' }],
+  });
+  const provider = normalizeAiKeysBody(body).providers?.[0];
+  expect(provider?.provider).toBe('openai-compatible-train');
+  expect(provider?.apiKey).toBe('sk-train-key');
+  expect(provider?.baseUrl).toBe('https://api.openai.com/v1');
+});
+
+test('a blank Train endpoint clears it, which is how Train goes back to inheriting', () => {
+  const body = aiKeysBodySchema.parse({ providers: [{ provider: 'openai-compatible-train', baseUrl: '' }] });
+  expect(normalizeAiKeysBody(body).providers?.[0]?.baseUrl).toBeNull();
+});
+
+test('an unknown provider is still rejected', () => {
+  expect(() => aiKeysBodySchema.parse({ providers: [{ provider: 'openai-compatible-coach' }] })).toThrow();
+});
+
 test('apolloKey is trimmed too, and blank still clears it', () => {
   const trimmed = normalizeAiKeysBody(aiKeysBodySchema.parse({ apolloKey: ' apollo-key-value ' }));
   expect(trimmed.apolloKey).toBe('apollo-key-value');
