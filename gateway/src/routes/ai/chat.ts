@@ -8,6 +8,7 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getTrainPrompts } from '../../services/train-prompts.service.js';
 import { config } from '../../config.js';
 import { buildChatPromptParts } from '../../services/train-prompt-builder.js';
+import type { AiUsage } from '../../services/ai/contracts.js';
 import { AiProviderError } from '../../services/ai/contracts.js';
 import { AI_RETRY_AFTER_SECONDS } from '../../lib/constants.js';
 import { generateWithRetry, isProviderTimeout, streamWithRetry } from './chat-resilience.js';
@@ -49,6 +50,21 @@ const schema = z.object({
   campaignContext: campaignContextSchema,
   campaignId: z.string().uuid().optional(),
 });
+
+type TokenDetails = Pick<AiUsage, 'cachedTokensIn' | 'reasoningTokens'>;
+
+/**
+ * M2: forward the provider's cached-prompt and reasoning token counts onto the `call_turn` row —
+ * but only the ones it actually reported. An absent key reads as "not reported" and a 0 reads as
+ * "reported zero"; the measurement that gates `C7` and `B8` turns on that difference, so a plain
+ * spread of undefined values would erase the answer.
+ */
+function usageDetails(usage: TokenDetails) {
+  return {
+    ...(usage.cachedTokensIn !== undefined ? { cachedTokensIn: usage.cachedTokensIn } : {}),
+    ...(usage.reasoningTokens !== undefined ? { reasoningTokens: usage.reasoningTokens } : {}),
+  };
+}
 
 export async function chatRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
@@ -113,7 +129,11 @@ export async function chatRoutes(fastify: FastifyInstance) {
       costUsd: aiResponse.costUsd,
       aiProvider: aiResponse.provider,
       aiModel: aiResponse.model,
-      metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTotalMs, warmthParsed: warmthMatch !== null, retryCount },
+      metadata: {
+        turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language,
+        llmTotalMs, warmthParsed: warmthMatch !== null, retryCount,
+        ...usageDetails(aiResponse),
+      },
     });
 
     return reply.send({ prospectResponse, warmthDelta, model: aiResponse.model });
@@ -141,6 +161,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
     let tokensIn = 0;
     let tokensOut = 0;
     let costUsd: number | undefined;
+    let tokenDetails: TokenDetails = {};
     let model = '';
     let provider = aiApi.providerFor('text');
     let clientGone = false;
@@ -178,6 +199,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
           tokensIn = event.tokensIn;
           tokensOut = event.tokensOut;
           costUsd = event.costUsd;
+          tokenDetails = { cachedTokensIn: event.cachedTokensIn, reasoningTokens: event.reasoningTokens };
           model = event.model;
           provider = event.provider;
         }
@@ -203,7 +225,11 @@ export async function chatRoutes(fastify: FastifyInstance) {
         costUsd,
         aiProvider: provider,
         aiModel: model,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTtfbMs, llmTotalMs, warmthParsed, retryCount },
+        metadata: {
+          turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language,
+          llmTtfbMs, llmTotalMs, warmthParsed, retryCount,
+          ...usageDetails(tokenDetails),
+        },
       });
     } catch (err) {
       if (!clientGone) {
@@ -225,7 +251,11 @@ export async function chatRoutes(fastify: FastifyInstance) {
         costUsd,
         aiProvider: provider,
         aiModel: model || config.AI_TRAIN_MODEL,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTtfbMs, llmTotalMs: Date.now() - t0, warmthParsed, retryCount, turnFailed: true },
+        metadata: {
+          turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language,
+          llmTtfbMs, llmTotalMs: Date.now() - t0, warmthParsed, retryCount, turnFailed: true,
+          ...usageDetails(tokenDetails),
+        },
       });
     } finally {
       sseStream.end();

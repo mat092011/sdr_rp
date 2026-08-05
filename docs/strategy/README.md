@@ -4,8 +4,10 @@
 **Last consolidated:** 2026-08-01.
 
 > **Where work stopped:** Phase D Wave 1 (the three call-breaking defects) is merged to `main`.
-> **Wave 2 — the latency and dead-air work — is scoped but not started.** Its first task is `M2`,
-> the kill-switch measurement for `B8`. See [roadmap.md](roadmap.md#wave-2--the-latency-and-the-dead-air).
+> **Wave 2 — the latency and dead-air work — is scoped but not started.** Its first task is now `C7`
+> (`reasoning_effort` never reaches the Train hot path), then `M2`, which is the shared kill-switch
+> measurement for both `C7` and `B8`. `R8` no longer blocks `B8`.
+> See [roadmap.md](roadmap.md#wave-2--the-latency-and-the-dead-air).
 
 ---
 
@@ -18,11 +20,28 @@ Written so this folder can be read cold.
 engine it replaced. Streaming and whole-clip REST are indistinguishable at per-sentence granularity.
 
 **The bottleneck is the language model and speech-to-text.** Chat time-to-first-token is
-**1.6–2.2 s**, roughly an order of magnitude above TTS TTFB, and STT costs a further **810 ms fixed
-+ 26.6 ms per second of audio**, all of it dead time because nothing overlaps it. End to end, from
-the rep falling silent to the prospect being audible: **≈ 2.7 s** on a 5 s utterance, **≈ 4.9 s** on
-a 45 s one. Everything a user calls "slow" lives there. Numbers and provenance:
+**1.6–2.2 s**, roughly an order of magnitude above TTS TTFB. Before that, auto mode waits **1200 ms of
+silence** to decide the rep has finished, and on the fallback path STT costs a further **810 ms fixed
++ 26.6 ms per second of audio** — all dead time, because nothing overlaps any of it. End to end, from
+the rep falling silent to the prospect being audible: **≈ 3.9 s** on a 5 s utterance, **≈ 6.1 s** on a
+45 s one. Everything a user calls "slow" lives there. Numbers and provenance:
 [measurements.md](measurements.md).
+
+> **Two corrections landed 2026-08-04, both of which had been shaping decisions.** The chain above was
+> recorded as 2.7–4.9 s — the 1200 ms endpointing wait fell between two definitions and was counted by
+> nobody. And `reasoning_effort` is never sent on the Train path (`C7`), so the standing conclusion
+> that chat TTFT is "a provider-side floor with no gateway lever left" is withdrawn pending one
+> measurement. Separately: the STT figures describe the **fallback** path — Web Speech is primary
+> today, so a Chrome turn pays ≈ 0 for transcription and nothing records which source served a turn.
+
+**STT is moving to Deepgram Nova-3 streaming and Web Speech is being removed** (owner decision,
+2026-08-04) — one measured path instead of two unmeasurable ones, and provider-side endpointing that
+retires the 1200 ms wait. **The brain engine is under review** (`B10`) — but the 2026-08-04 deep
+research reversed its shortlist. Measured on the metric that matters here, **time to first *answer*
+token**, no open-weight candidate beats what we already run: `gpt-oss-120b` cannot disable
+chain-of-thought and reaches its first answer token at 1.66 s even on Cerebras, against our 1380 ms.
+The first move is therefore `C7` — `gpt-5.6-luna` supports `reasoning_effort: 'none'` — which may
+settle `B10` without a migration at all.
 
 **Three ways a call could break outright were fixed on 2026-08-01** (Wave 1: `E8` credential
 hygiene, `E6` streaming fallback, `E7` idle clock) and verified live on staging. **Two audible
@@ -80,6 +99,11 @@ The factual delivery record. Every row is backed by a merged commit, a test repo
 | 2026-08-01 | **Wave 1 — the three call-breaking defects.** `E8` (trim + verify + redact + fallback alert), `E6` (socket-constructor throw wrapped as `AiProviderError`), `E7` (idle clock held while the rep speaks). 126 gateway + 68 frontend tests; all three verified live on staging | PR #64, rows `P3-E6`/`P3-E7`/`P3-E8` |
 | 2026-08-01 | **Measurement probes promoted into the harness.** `tts-matrix.js`, `pipeline-probe.js` (+ mid-call mode), new `stt-sweep.js` in `.agents/skills/train-eval/scripts/` | `B5c` items 1–3 |
 | 2026-08-01 | **M1, M5, M6 answered.** STT cost model, call-completion counts, and the exact blast radius of the `E8` outage | [measurements.md](measurements.md) |
+| 2026-07-19 | **`B6.7` — `interpolate()` warns on unresolved tokens.** *Logged retroactively 2026-08-04*; it was shipped and covered by tests but never entered here, which is why `B6.7` read as open work for two weeks | `6ff9752`, PR #37; `gateway/test/interpolate.test.ts` |
+| 2026-07-29 | **Sequence generation grounded in the real prompts.** `routes/ai/sequences.ts` stopped building its prompts in TypeScript and now reads `sequences_system` / `sequences_user_template` at request time. *Logged retroactively 2026-08-04* — this is the change that made the "dead code" claim in `R8` false | `a5ccf31` |
+| 2026-08-04 | **Mock text adapter.** `AI_TEXT_PROVIDER=mock` answers from a fixture, refused when `NODE_ENV=production`; makes the Generate loop testable without a provider call. **Not valid for latency work** | `5eea6f0`, `config.ts` |
+| 2026-08-04 | **Evidence corrections + Deepgram decision recorded.** The dead-air chain gained its missing 1200 ms endpointing term (2.7–4.9 s → 3.9–6.1 s), the rendered prompt was recounted (2 560 → 4 382–6 742 tokens), `R8` closed, `C7`/`B9`/`C1e`/`B10`/`E12` filed, and the `B6` realism pack promoted to its own section | docs only |
+| 2026-08-04 | **`B10` deep research — shortlist reversed.** [§11](measurements.md#11-brain-engine-candidates-b10) rebuilt around **time to first *answer* token**: `gpt-oss-120b` dropped (no `reasoning_effort: none`, 1.66 s on Cerebras vs our 1.38 s), `gemma-4-31b` kept research-only, `gemini-3.5-flash-lite` and `qwen3-30b-a3b-instruct-2507` added, cost shown to be settled (≈$0.011/call with `B8`), aggregator-vs-direct resolved as *OpenRouter for the bake-off, direct in production* | docs only — this change |
 
 ### Explicitly not met, and closed as such
 

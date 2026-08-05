@@ -8,6 +8,7 @@ import { AiProviderError } from '../contracts.js';
 import { validateProviderBaseUrl } from '../endpoint-security.js';
 import { compatibleTokenLimit, supportsTemperature, usesReasoningEffort } from '../model-parameters.js';
 import { isOpenRouter, openRouterBodyExtras, openRouterHeaders, readCost } from '../openrouter.js';
+import { readUsageDetails } from '../usage-details.js';
 
 // Fail fast instead of hanging on a slow/stuck compatible endpoint. The OpenAI SDK default
 // is a 10-minute timeout, which surfaces to Train as a long freeze before the error.
@@ -101,6 +102,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
         tokensIn: response.usage?.prompt_tokens ?? 0,
         tokensOut: response.usage?.completion_tokens ?? 0,
         costUsd: readCost(response.usage),
+        ...readUsageDetails(response.usage),
         // OpenRouter answers with whichever model actually served the request, so a fallback that
         // fired is visible in usage_events rather than silently attributed to the primary.
         model: response.model,
@@ -160,6 +162,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       let tokensIn = 0;
       let tokensOut = 0;
       let costUsd: number | undefined;
+      let details: ReturnType<typeof readUsageDetails> = {};
       let model = options.model;
       for await (const chunk of stream) {
         const text = chunk.choices[0]?.delta?.content ?? '';
@@ -169,10 +172,13 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
           tokensOut = chunk.usage.completion_tokens;
           // OpenRouter carries the cost on the same final chunk as the token counts.
           costUsd = readCost(chunk.usage);
+          // M2: the cached/reasoning breakdown rides the same final usage payload — but only if the
+          // endpoint sends one, which is itself part of what M2 measures.
+          details = readUsageDetails(chunk.usage);
         }
         if (chunk.model) model = chunk.model;
       }
-      yield { type: 'done' as const, tokensIn, tokensOut, costUsd, model, provider: this.id };
+      yield { type: 'done' as const, tokensIn, tokensOut, costUsd, ...details, model, provider: this.id };
     } catch (error) {
       throw failure(error, { method: 'streamText', model: options.model });
     }

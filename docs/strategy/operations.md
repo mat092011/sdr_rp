@@ -44,7 +44,9 @@ curl -fsS https://api.neurobound.tech/health
 Read `promptsVersion`, `promptsSource` and `lastPromptLoad`. **`promptsSource: "bundled"` means the
 environment is not running the prompts you think it is** — the deployed artifact was rejected and the
 gateway fell back to the `baseline.json` compiled into the build; `lastPromptLoad.errors` says why.
-See the [`R8` risk](roadmap.md#r8-in-detail), which is the reason this is currently the case on staging.
+The [`R8` divergence](roadmap.md#r8-in-detail--closed-and-what-it-got-wrong) that caused this was
+**resolved on 2026-08-04**, so a release can land again — but an environment stays `bundled` until one
+is actually deployed to it. Check the field rather than assuming either way.
 
 Reload prompts after an artifact lands: `pm2 sendSignal SIGHUP gateway` — a signal, not a route.
 
@@ -203,6 +205,7 @@ environment, and several need a human with ears.
 | **Channel leak / TTL reclaim** | Kill a tab mid-call → the channel is counted free within ~90 s **and the draft is still resumable** (status is deliberately never rewritten) | `P3-E3` |
 | **Idle lifecycle by ear, en/de/ru/uk** | Stop speaking → check-in at ~45 s in the prospect's voice on the pinned engine → sign-off + `completed` + channel released at ~90 s. Confirm the ru/uk lines sound right for **both** prospect genders | `P3-E4` |
 | **Standard-pinned asset packs** | A Standard-pinned call must play Standard-voiced opener *and* fillers — no timbre jump into the live reply | `P3-E1` |
+| **Clean latency run, fillers off** (once [`C1e`](roadmap.md#c1e--the-filler-has-no-off-switch-so-no-clean-latency-figure-exists) ships) | Set `settings.features.trainFillers: false` on a test tenant — same mechanism as `streamingTts` above, so no restart and no redeploy. Run n ≥ 10 voice-to-voice turns and record the dead air **without** the filler masking it, then flip it back on and record the same turns for comparison. This is the only way to get a real "before" for `C1c`. **Do not run it on `AI_TEXT_PROVIDER=mock`** — that removes the LLM term, which is the largest one | `P3-E2E` |
 | **TTS naturalness audition** | Blind, ≥ 2 raters, per language × difficulty, target ≥ 4/5 with no language regression. **Never run** — the engine shipped on latency evidence alone | `P15-TTS` |
 | **Cross-browser audio smoke** | Safari and speakers-not-headphones for echo/barge-in; only Chrome headless has been exercised | `P1-A0c`, `P2-C1b` |
 

@@ -150,3 +150,86 @@ test('OpenAI adapter conditionally maps Realtime audio and reasoning options', a
     type: 'semantic_vad', interrupt_response: true, eagerness: 'high', idle_timeout_ms: 8000,
   });
 });
+
+// M2: the Train turn's cached-prompt and reasoning spend has to reach usage_events, on both the
+// non-stream route and — the one that actually serves production — the streaming route, where the
+// counts arrive in a separate final payload rather than on the response body.
+// The first test in this file already covers the other half: its usage object carries no details
+// and its toEqual asserts the result gains no keys.
+
+test('OpenAI adapter surfaces cached and reasoning token counts from generateText', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({
+      id: 'chatcmpl-test',
+      object: 'chat.completion',
+      created: 1,
+      model: 'gpt-5.6-luna',
+      choices: [{ index: 0, message: { role: 'assistant', content: 'hello' }, finish_reason: 'stop' }],
+      usage: {
+        prompt_tokens: 5000,
+        completion_tokens: 40,
+        total_tokens: 5040,
+        prompt_tokens_details: { cached_tokens: 4608 },
+        completion_tokens_details: { reasoning_tokens: 128 },
+      },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+  try {
+    const result = await new OpenAiAdapter().generateText!(
+      { apiKey: 'test-key-usage-details' },
+      [{ role: 'user', content: 'Hi' }],
+      { model: 'gpt-5.6-luna', maxTokens: 300 },
+    );
+    expect(result.cachedTokensIn).toBe(4608);
+    expect(result.reasoningTokens).toBe(128);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('OpenAI adapter carries the usage breakdown on the streamText done event', async () => {
+  const originalFetch = globalThis.fetch;
+  const chunk = (payload: Record<string, unknown>) =>
+    `data: ${JSON.stringify({ id: '1', object: 'chat.completion.chunk', created: 1, model: 'gpt-5.6-luna', ...payload })}\n\n`;
+  const sse =
+    chunk({ choices: [{ index: 0, delta: { content: 'hello' }, finish_reason: null }] }) +
+    chunk({
+      choices: [],
+      usage: {
+        prompt_tokens: 5000,
+        completion_tokens: 40,
+        total_tokens: 5040,
+        prompt_tokens_details: { cached_tokens: 4608 },
+        completion_tokens_details: { reasoning_tokens: 128 },
+      },
+    }) +
+    'data: [DONE]\n\n';
+
+  globalThis.fetch = async () =>
+    new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+
+  try {
+    const events = [];
+    for await (const event of new OpenAiAdapter().streamText!(
+      { apiKey: 'test-key-usage-stream' },
+      [{ role: 'user', content: 'Hi' }],
+      { model: 'gpt-5.6-luna', maxTokens: 300 },
+    )) {
+      events.push(event);
+    }
+
+    expect(events[0]).toEqual({ type: 'token', text: 'hello' });
+    expect(events.at(-1)).toEqual({
+      type: 'done',
+      tokensIn: 5000,
+      tokensOut: 40,
+      cachedTokensIn: 4608,
+      reasoningTokens: 128,
+      model: 'gpt-5.6-luna',
+      provider: 'openai',
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

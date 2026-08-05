@@ -31,6 +31,12 @@ Server-side, 7 days of production traffic, via `select * from latency_stats(7);`
 | `llmTotalMs` (`gpt-5.6-luna`) | 1505 ms | 2649 ms | 494 |
 | `ttsTtfbMs` (`gpt-4o-mini-tts` + A4 cache, 11.9 % hits) | 871 ms | 1616 ms | 807 |
 
+> **On the `sttMs` row.** "Fallback path" is load-bearing, not a caveat: these 174 samples are only
+> the turns where Web Speech produced nothing. Turns it served are absent from the table entirely, so
+> this is **not** a per-turn average. After `C6` it becomes the only path — which is what finally makes
+> it the legitimate "before" for a Deepgram comparison. Until then, the honest comparison for a Chrome
+> user is Deepgram against ≈ 0, not against 808 ms.
+
 Non-voice reference points from the same query: email generation `aiMs` p50 5.0 s / p95 13.5 s
 (n = 133); research `aiMs` p50 24.3 s (n = 2, web-search Responses call); coach `call_completed`
 `aiMs` p50 2.4 s / p95 8.4 s (n = 11).
@@ -126,6 +132,13 @@ the wait (≈ 940 ms at 5 s vs ≈ 2010 ms at 45 s). The operator's report that 
 longer is confirmed in direction but not in magnitude — sizing `C6` as "long phrases are slow" would
 chase the smaller half, and 628 ms of the 810 ms intercept is provider-side, not upload.
 
+**Whose turns this describes.** The sweep replays clips straight into `/ai/transcribe`, so it measures
+the **fallback** path — the one a Chrome user with working Web Speech never takes (§4.2). Two
+consequences for `C6`'s business case: the per-turn saving is large for Safari/Firefox/failure turns
+and near-zero for Chrome turns, and the *cost* moves the other way, since Web Speech is free and
+Deepgram is metered. `M7` sizes both, and it cannot be sized from this table alone — the missing number
+is what share of production turns Web Speech actually serves.
+
 ---
 
 ## 4. The perceived-latency chain
@@ -159,13 +172,27 @@ from the moment the rep stops speaking to the moment the prospect is audible:
 
 | Term | 5 s utterance | 45 s utterance |
 |---|---|---|
+| **Endpointing — silence wait before submit (auto mode)** | **1200 ms** | **1200 ms** |
 | STT (client-observed, §3.1) | ~940 ms | ~2010 ms |
 | Chat time-to-first-token (§4.1) | 1612 ms | 2202 ms |
 | First sentence complete + TTS TTFB (§2.1, §4.1) | ~150 ms | ~650 ms |
-| **Total dead air** | **≈ 2.7 s** | **≈ 4.9 s** |
+| **Total dead air** | **≈ 3.9 s** | **≈ 6.1 s** |
 
-Chat TTFT is still the largest term, but **STT is 25–40 % of the chain and 100 % dead time** —
-nothing overlaps it today.
+> **Corrected 2026-08-04 — a term was missing entirely.** This table previously totalled ≈ 2.7 s /
+> ≈ 4.9 s. In `auto` mode (the default, `TrainPage.tsx:128`) the recorder stops only after **1200 ms of
+> continuous silence** (`recording/useSilenceDetector.ts`, RMS 0.015, polled every 100 ms), and
+> transcription starts after that. The table is framed "from the moment the rep stops speaking" but
+> took STT from the moment of *submit* — so this term fell between the two definitions and appeared in
+> no figure. It is the second-largest term at 5 s.
+
+**Which path this describes.** The STT row is the **fallback** path. Web Speech is the primary
+transcript source (`useAudioRecorder.ts:110-120`; `preTranscript` wins in `submitStreamingTurn`), so a
+Chrome turn where it answers pays ≈ 0 for STT and never calls `/ai/transcribe`. Nothing records which
+source served a turn, so the *aggregate* STT cost is unmeasurable today — `C6` collapses this to one
+measured path, which is a large part of its value independent of latency.
+
+Chat TTFT is still the largest term. **Endpointing plus STT is 30–55 % of the chain and 100 % dead
+time** — nothing overlaps either today, and for a Chrome user the endpointing is most of it.
 
 ### 4.3 Perceived first sound (filler on)
 
@@ -176,6 +203,12 @@ nothing overlaps it today.
 
 Production confirmation of the 17 ms figure has not been taken.
 
+> **Read the 17 ms with its clock in mind.** It is measured from **turn-submit**, and in auto mode
+> turn-submit happens **1200 ms after the rep stops talking** (§4.2). The rep's *felt* time to first
+> sound is therefore ≈ 1.2 s, not 17 ms. The figure is correct for what it measures — how fast the
+> filler starts once the turn begins — but it is the most easily misread number in this folder, and
+> `C1e` exists so the honest version can be measured on the real client.
+
 ---
 
 ## 5. Filler coverage
@@ -184,8 +217,15 @@ Production confirmation of the 17 ms figure has not been taken.
 |---|---|---|
 | Filler clip duration (en male, 9 clips) | 0.696 – 1.104 s (median 0.768 s) | `ffprobe` on `gateway/assets/fillers/cartesia/en/male/*.mp3` |
 | Hard cap on filler playback | 1200 ms — **never binds**, the longest clip is 1.104 s | `FILLER_MAX_MS`, `frontend/src/features/train/useTtsQueue.ts:23` |
-| Gap it must mask (full chain, §4.2) | 2.7 – 4.9 s | derived |
+| **Silence *before* the filler starts (auto mode)** | **1200 ms** | §4.2 — the filler cannot mask this |
+| Gap it must mask (chain from submit, §4.2 minus endpointing) | 2.7 – 4.9 s | derived |
 | **Uncovered silence after the filler ends** | **≈ 1.6 – 4.2 s** | derived |
+
+> **The 1200 ms is deliberately *not* folded into "gap it must mask".** The filler is seeded inside
+> `runStream` (`useStreamingTurn.ts:97`), which runs only after the silence detector has fired and the
+> blob has been handed over — so the endpointing wait is **pre-filler** silence. Adding it to the
+> masked gap would relabel front-loaded dead air as post-filler dead air and hand `C1c` a target it
+> physically cannot hit. `C1c` owns the 1.6–4.2 s; `C6` owns the 1200 ms.
 
 The filler is seeded in `runStream` **before** transcription
 (`frontend/src/features/train/useStreamingTurn.ts:97`), so it is already meant to cover the whole
@@ -224,6 +264,8 @@ slots play on a bare `<audio>` element at default volume.
 Measured 2026-07-31 against the deployed bundle (`gateway/src/prompts/baseline.json`, byte-identical
 to `sdr_rp_prompts/generated/prompts.json`), prompts **`v2026.07.31-6`**.
 
+### 7.1 The template — as authored
+
 | Quantity | Value |
 |---|---|
 | `chat_system` template | 10 252 chars ≈ **2 560 tokens** |
@@ -233,10 +275,84 @@ to `sdr_rp_prompts/generated/prompts.json`), prompts **`v2026.07.31-6`**.
 | Contiguous static span (chars 230 → 9974) | 9 744 chars ≈ **2 436 tokens** |
 | `campaignNote` | appended *outside* `interpolate` (`train-prompt-builder.ts:48`) — already a suffix |
 
-The prompt is one identity header (chars 0–230), then ~2 400 tokens of static rules, then a difficulty
-block and a trailing name reference. The prefix is large enough for automatic caching to be worth
-attempting. **Re-run this count before building `B8`** — prompts deploy independently of the app, so
-these figures are pinned to that release, not to an app SHA.
+### 7.2 The rendered prompt — what the model actually receives
+
+> **Corrected 2026-08-04.** §7 measured the **template**, before substitution, and the figure was
+> recorded as done in `B8`'s validation checklist. `{{difficultyPrompt}}` at offset 9974 is replaced by
+> a `chat_matrix_*` cell of **6 708–16 148 chars**, so the real prompt is roughly **twice** the
+> recorded size. The error mattered: `B8` was scoped as a two-block split that would have left the
+> largest block in the variable half.
+
+Rendered by substituting each of the 15 `chat_matrix_*` cells plus a representative
+`chat_personality_*` overlay. **n = 15 renders**, prompts **`v2026.07.31-6`**, same 4 chars/token
+method as §7.1, 2026-08-04.
+
+| Matrix cell | Matrix chars | Rendered prompt | ≈ tokens |
+|---|---|---|---|
+| `discovery_realistic` (max) | 16 148 | 26 968 | **6 742** |
+| `cold_call_realistic` | 13 211 | 24 031 | 6 008 |
+| `demo_realistic` (median) | 8 649 | 19 469 | **4 867** |
+| `closing_brutal` (min) | 6 708 | 17 528 | **4 382** |
+
+**Range 4 382 – 6 742 tokens, median 4 867** — against the 2 560 previously recorded, an understatement
+of **1.9 ×**. History is not included and is uncapped (`B4`), so a 20-turn call carries roughly 7 300
+input tokens by its last turn.
+
+### 7.3 Block inventory — the evidence behind `B8`'s four-block split
+
+| Order | Block | Chars | Distinct values | Changes with |
+|---|---|---|---|---|
+| 1 | Static rules, output contract, warmth semantics (chars 230–9974) | 9 744 | 1 | nothing |
+| 2 | `{{difficultyPrompt}}` matrix cell | 6 708–16 148 | **15** | call type × difficulty |
+| 3 | `{{personalityNote}}` overlay | 589–828 | **5** | persona personality |
+| 4 | Identity header (chars 0–230), trailing `{{name}}`, `campaignNote` | ~230 + suffix | unbounded | every call |
+
+Blocks 1–3 are identical for any two calls sharing a cell and a personality — **80–95 % of the
+prompt**, tiered so that all Train traffic shares block 1, same-cell traffic shares 1+2, and
+same-cell-same-personality shares 1+2+3. The 15 and 5 counts are the `PROMPT_KEYS` vocabulary itself
+(5 call types × 3 difficulties; 5 personalities), so the split maps 1:1 onto existing keys.
+
+**Re-run 7.2 and 7.3 before building `B8`** — prompts deploy independently of the app, so these
+figures are pinned to `promptsVersion`, not to an app SHA.
+
+### 7.4 Two caches, not one — which one `B8` buys
+
+Derived 2026-08-05 from the offsets above; no new provider call. Prefix caching matches the longest
+identical **leading** token sequence from position 0, in 128-token increments, and only once the match
+reaches 1 024 tokens ([§11.5](#115-prompt-caching-is-not-one-feature)). One differing byte at position
+N discards everything after N, static text included. Two independent caches follow from that, and
+`B8` moves only one of them.
+
+| | **Cache A** — within one call, turn over turn | **Cache B** — across calls |
+|---|---|---|
+| Why the prefix matches | messages are appended, so turn N+1 is a strict prefix-extension of turn N, and the interpolated system prompt is byte-identical for every turn of one call | different calls share the static rules text of block 1 |
+| Status today | **probably already served automatically** — the rendered prompt is 4 382–6 742 tokens (§7.2), over the 1 024 floor, and nothing ahead of it varies within a call | **exactly zero** — `{{name}}` at char 8 caps the shared prefix at ~2 tokens (§7.1), far under the floor |
+| Share of a 20-turn call's input | **≈ 94 %** | **≈ 4 %** |
+| Moved by `B8` | no | yes |
+
+Shares derived from the 120 140-token, 20-turn call of [§11.4](#114-cost-against-our-own-prompt):
+cache A cannot serve turn 1's system prompt (4 867) or each turn's new user message (~120 × 20),
+leaving ≈ 112 900 of 120 140. Cache B serves at most one system prompt per call, 4 867 of 120 140.
+
+**So `B8`'s headline — lift the cacheable prefix from ~2 400 tokens to 80–95 % of the prompt — is a
+statement about cache B, which is ~4 % of input tokens.** The other ~94 % may already be free.
+`M2` settles it with one number — `cachedTokensIn` on turn 1 versus turn 5 of the same call — and
+that is the reason it is sequenced ahead of `B8`.
+
+**Placement rule for volatile content.** Anything that is not constant across all calls belongs after
+everything that is:
+
+- **Per-call** values — persona identity, campaign note, and a materialised `SESSION STATE` — leave
+  cache A intact wherever they sit, because they do not change during the call. Put them last anyway,
+  so cache B survives too. This is what `B8` block 4 already does.
+- **Per-turn** values **must not sit in the system message at all.** History follows the system
+  message, so a system message that differs each turn diverges the prefix ahead of history and costs
+  cache A as well as cache B — ≈ 94 %, not ≈ 4 %. The only safe home is the end of the message array,
+  where the warmth note already sits (`B8` root cause, roadmap).
+
+`SESSION STATE` (char 469, ~117 tokens in; 1 077 chars ≈ 269 tokens) is static instruction text today,
+so it falls inside block 1. It leaves block 1 the moment the state is generated per call instead of
+being chosen by the model — see `B6.2`.
 
 ---
 
@@ -294,7 +410,45 @@ the parser bug, **not** a prompt-compliance rate: pre-fix, the regex counted eve
 miss. Re-measure on post-`8ffdaca` traffic only (`created_at` after the 2026-07-19 deploy). Target
 < 1 %.
 
----
+### 8.5 Prospect reply length — the dispersion behind `B6.1`
+
+Measured 2026-08-05 over every `type: "turn"` record in
+`.agents/skills/train-eval/runs/*/*.ndjson`: **n = 199 replies, 4 runs, 10 transcript files,
+2026-07-16 → 2026-07-20**. Openers (`turnIndex 0`) excluded. Words counted as `\w`-runs; a call is
+one (file × scenario) pair.
+
+| Quantity | Value |
+|---|---|
+| Mean / median words | 22.4 / 23 |
+| Standard deviation, coefficient of variation | 8.0 · **CV 0.36** |
+| Replies of 16–30 words | **67.3 %** |
+| Replies of 1 word | **0** |
+| Replies of ≤ 3 words | **2 (1.0 %)** — `"Make it quick."`, `"Go ahead."` |
+| Within-call CV, median across 28 calls | **0.21** (min 0.08, max 0.46) |
+| Consecutive turns differing by ≤ 5 words | **49 %** (n = 161 pairs) |
+| Variance split | between-call **47 %** · within-call **53 %** |
+
+**The finding is the missing lower tail, not the average.** Two thirds of everything the prospect
+says lands inside one 15-word band, half of all consecutive turns are within five words of each
+other, and in 199 replies there is **not one backchannel** — the two shortest are commands
+(`"Make it quick."`), not acknowledgements. Human phone speech carries a large mass of minimal turns;
+this corpus has none. That is the concrete, measured form of "it reads as written, not spoken".
+
+**Two things this measurement did *not* support**, recorded so they are not repeated:
+
+- *"The variance sits between call types rather than within a call."* **False.** Within-call variance
+  is 53 % of the total — the larger half. Reply length does move during a call; it moves inside a
+  narrow band.
+- *"Roughly two thirds of replies are exactly two sentences."* **True only of one run.** The
+  two-sentence share is 71 % in `20260720-113957` (n = 152, which dominates the pooled figure), but
+  42 % in `20260716-160352` and 30 % in `20260719-122125`. Sentence count is not the stable signal;
+  word-band concentration is.
+
+**Limits, and they are real.** The corpus is **English-only** — 0 of 199 replies contain Cyrillic, so
+ru/uk dispersion is unmeasured and `B6.1`'s per-language half rests on nothing yet. The seller side is
+itself generated by persona agents, so this is not a human-baseline comparison, and a harness seller
+may simply never produce the utterance that would invite a backchannel. Runs span three prompt
+versions. Re-measure per language before writing per-language rules.
 
 ## 9. Operational counts
 
@@ -337,7 +491,16 @@ real concurrent-stream limit is lower. Filed as [`E11`](roadmap.md#e11--the-hd-c
 | `main` → `gateway/src/lib/prompt-contract.ts` (what prod **and** staging run) | `38330fbdf4375ebe` |
 | `sdr_rp_prompts` → `contract/contract.json` (what new releases build against) | `98c857881fd5cb9b` |
 
-See [roadmap.md → risk register](roadmap.md#risk-register) for what this breaks and how to fix it.
+> **Resolved 2026-08-04.** The hashes above are measured figures and stay as recorded. What changed is
+> `main`: `gateway/src/lib/prompt-contract.ts` now carries `sequences_system: vars ['tenantContext']`
+> and `sequences_user_template: vars ['context', 'sequenceLength']`, so a new prompt release is no
+> longer rejected. **Before declaring parity, re-read `promptContractHash` from `GET /health` on
+> staging and prod** — this table records a divergence that existed, not the current state.
+>
+> One claim attached to this measurement was wrong: the two prompts were described as dead code. They
+> are read at `routes/ai/sequences.ts:152,178`, and have been since `a5ccf31` (2026-07-29). The blast
+> radius was therefore sequence generation, not two unused keys. See
+> [roadmap.md → `R8` in detail](roadmap.md#r8-in-detail--closed-and-what-it-got-wrong).
 
 ---
 
@@ -347,11 +510,16 @@ The scorecard. Record measured values with **n** and **date**; compare to **befo
 
 | Metric | Source | Before (baseline) | Target | Latest measured | n | Date |
 |---|---|---|---|---|---|---|
-| Chat `llmTtfbMs` p95 | Latency tab | p50 1380 / p95 2428 ms (2026-07-19) | ≤ 1 s | **2428 ms — above target**; provider-side floor, no gateway lever left. `B8` is the next attempt | 102 | 2026-07-19 |
+| Chat `llmTtfbMs` p95 | Latency tab | p50 1380 / p95 2428 ms (2026-07-19) | ≤ 1 s | **2428 ms — above target.** The "provider-side floor, no gateway lever left" reading is **withdrawn 2026-08-04**: `reasoning_effort` is never sent on the Train path (`C7`), so this may be a configuration nobody chose. `C7` → then `B8` | 102 | 2026-07-19 |
+| Reasoning tokens per Train turn | `usage_events` | — | 0, or a deliberate non-zero | **not instrumented** — `M2` adds it; `C7`'s kill switch | — | — |
+| Silence-to-submit, auto mode | client instrumentation | **1200 ms** (code-derived, not sampled) | set by `C6`; ≤ 400 ms end-of-speech → transcript | 1200 ms, unchanged since it was written | — | 2026-08-04 |
+| Rendered `chat_system` tokens | `§7.2` | 4867 median (4382–6742) | a cacheable prefix ≥ block 1 (~2 436 tokens) | 4867 | 15 renders | 2026-08-04 |
+| Voice-to-voice, fillers **off** | `P3-E2E` | — | 0.8–1.2 s band | **never measured** — impossible until `C1e` | — | — |
 | Chat `llmTotalMs` p50 | Latency tab | p50 1505 / p95 2649 ms | — (watch) | 1505 ms server-side | 494 | 2026-07-19 |
 | Chat time-to-first-token, client-observed | `pipeline-probe.js` | — | material improvement from `B8`, or `B8` closed | **1612–2202 ms** | 2 | 2026-07-31 |
 | `ttsTtfbMs` p50 | `tts-matrix.js` | 1246 ms client (OpenAI, 2026-07-16) | ~40–150 ms (streaming class) | **155 ms** (Cartesia HD, REST, all cells) | 6 | 2026-07-31 |
-| `sttMs`, client-observed | `stt-sweep.js` | 808 ms p50 server-side (2026-07-19) | attack both intercept and slope (`C6`) | **810 ms + 26.6 ms/s** | 20 | 2026-08-01 |
+| `sttMs`, client-observed | `stt-sweep.js` | 808 ms p50 server-side (2026-07-19) | attack intercept, slope **and** the 1200 ms endpointing — Deepgram Nova-3 (`C6`) | **810 ms + 26.6 ms/s** — fallback path only; Chrome turns on Web Speech pay ≈ 0 | 20 | 2026-08-01 |
+| Share of turns served by Web Speech | `usage_events` | — | measurable at all | **unmeasurable** — no turn records its transcript source. Sizes `C6`'s real saving *and* its cost (`M7`) | — | — |
 | Turn-submit → first audible sound | instrumented UI | ≈ 3.8 s | ≤ 0.5 s | **≈ 17 ms** (local; prod unconfirmed) | 1 | 2026-07-18 |
 | Uncovered silence after the filler | derived | — | p50 ≤ 200 ms (`C1c`) | **≈ 1.6–4.2 s** | — | 2026-08-01 |
 | Text-before-audio lead | `pipeline-probe.js` | — | \|lead\| ≤ 150 ms p50 (`D3`) | **419–647 ms** (best case) | 2 | 2026-07-31 |
@@ -363,4 +531,181 @@ The scorecard. Record measured values with **n** and **date**; compare to **befo
 | Abandoned-call rate | `usage_events` | — | measurable at all (`E10`) | **unmeasurable** — 4 completions in 30 days, 0 with `abandoned` | 1146 | 2026-08-01 |
 | Turn-hang rate | `retryCount`/`turnFailed` | unmeasured | < 0.5 % | needs steady-state prod traffic; exclude the 2026-07-19 legacy-key window (~27 %) | — | — |
 | Voice realism (blind, 1–5) | audition | ~2 | ≥ 4 | **never run** — the audition is still open | — | — |
-| AI cost per 5-min call | `usage_events` | ~$0.02 | ≤ $0.15 | not measured since the Cartesia cutover | — | — |
+| AI cost per 5-min call | `usage_events` | ~$0.02 | ≤ $0.15 | not measured since the Cartesia cutover — **and must be re-baselined after `C6`**, which moves STT from free (Web Speech) to metered | — | — |
+
+---
+
+## 11. Brain engine candidates (`B10`)
+
+Desk research, **re-done 2026-08-04** against vendor rate cards, the OpenRouter endpoint API and
+Artificial Analysis. **None of this is our measurement** — every latency figure is a vendor or
+third-party claim on someone else's prompt, and `M7` exists to replace them with harness numbers on
+our prompts and our four languages. The first pass of this section (same day, earlier) is superseded;
+the corrections are called out inline because they reverse the recommendation.
+
+> **Correction, 2026-08-04.** The earlier draft of this section named `gpt-oss-120b` on Cerebras the
+> primary candidate. That was measured against the wrong metric. On the metric this pipeline actually
+> pays — **time to first *answer* token** — `gpt-oss-120b` is **slower than the engine we already
+> run**, on every provider including Cerebras. See §11.2.
+
+### 11.1 The metric that decides this
+
+Two figures get conflated. Artificial Analysis publishes both, and for reasoning models they differ
+by seconds:
+
+- **Time to first token** — the first byte of *anything*, including chain-of-thought.
+- **Time to first answer token** — the first byte of the reply the user will hear.
+
+**Only the second one matters here.** Reasoning tokens cannot be sent to TTS; the caller hears silence
+for the whole of it. Our own `llmTtfbMs` (1380 ms p50, §1) is already a first-*answer*-token figure,
+because the OpenAI adapter streams the content channel only — so it is directly comparable to the
+right column below and not to the left one.
+
+Throughput is close to irrelevant: TTS consumes text sentence by sentence, so a 10× output-speed gain
+buys ≈ 100 ms of the chain (§4.2). A vendor's headline tok/s is only interesting as a *divisor* — it
+is what determines how fast a model burns through its own chain-of-thought.
+
+### 11.2 Published latency, `gpt-oss-120b`
+
+Artificial Analysis, `gpt-oss-120b` at **low** reasoning effort, read 2026-08-04. Rolling 72-hour
+window, 8 samples/day, test server in GCP `us-central1-a` — so these carry US network latency, not
+ours.
+
+| Provider | Output tok/s | Time to first token | **Time to first answer token** |
+|---|---|---|---|
+| Cerebras | 1 760 | 0.53 s | **1.66 s** |
+| SambaNova | 710 | — | 3.82 s |
+| Groq | 478 | 0.70 s | **4.88 s** |
+| Nebius | 277 | 1.02 s | — |
+| DeepInfra (Turbo) | 235 | 0.62 s | — |
+| Baseten | 204 | **0.26 s** | — |
+| Fireworks | 118 | 0.75 s | — |
+| *`gpt-5.6-luna`, ours, measured* | *—* | *—* | ***1.38 s p50*** *(§1, n = 40)* |
+
+Three things follow, and they are the whole finding:
+
+1. **`gpt-oss-120b` cannot stop reasoning.** The published effort values are `low` / `medium` / `high`;
+   there is no `none`. At `high` the same table reads 1.53 s on Cerebras and 4.84 s on Groq — i.e.
+   effort barely moves it, because even `low` still emits roughly 2 000–3 000 thinking tokens.
+2. **Cerebras's speed is what makes it survivable, not what makes it fast.** 1 760 tok/s is why its
+   chain-of-thought costs 1.1 s instead of Groq's 4.2 s. It is paying down a self-inflicted cost.
+3. **1.66 s is worse than the 1.38 s we already have.** Migrating Train to `gpt-oss-120b` on the
+   fastest inference hardware in the world would make the product *slower*, before any other change.
+
+### 11.3 Rate card
+
+Prices per 1M tokens, read 2026-08-04 from vendor pricing pages and the OpenRouter endpoint API
+(`/api/v1/models/{id}/endpoints`).
+
+| Engine | Host | In | Out | Cached in | Status | Reasoning | Context |
+|---|---|---|---|---|---|---|---|
+| **`gpt-5.6-luna`** (incumbent) | OpenAI | 0.20 | 1.20 | **0.02** | GA | effort `none`…`max` — **`none` is supported** | 1.05 M |
+| `gpt-oss-120b` | Cerebras | 0.35 | 0.75 | *no discount* | GA | cannot disable; default `medium` | 131 k |
+| `gpt-oss-120b` | Groq | 0.15 | 0.60 | 0.075 | GA | as above | 131 k |
+| `gpt-oss-120b` | CoreWeave / DeepInfra | 0.03–0.037 | 0.17 | 0.03 | GA | as above | 131 k |
+| `gemma-4-31b` | Cerebras | 0.99 | 1.49 | **unsupported** | **preview, "limited time"** | **off by default** | 131 k |
+| `gemini-3.5-flash-lite` | Google | 0.30 | 2.50 | 0.03 | GA | effort supported | 1.05 M |
+| `gemini-3.6-flash` | Google | 1.50 | 7.50 | 0.15 | GA | — | — |
+| `claude-haiku-4.5` | Anthropic | 1.00 | 5.00 | 0.10 | GA | — | 200 k |
+| `qwen3.7-flash` | Alibaba | 0.03 | 0.13 | 0.006 | GA | hybrid | 1 M |
+| `qwen3-30b-a3b-instruct-2507` | multi | 0.048 | 0.19 | — | GA | **none — pure instruct** | 262 k |
+| `llama-3.3-70b` | Groq | 0.59 | 0.79 | — | GA | none | 131 k |
+| `qwen3.6-27b` | Groq | 0.60 | 3.00 | — | preview | — | 131 k |
+
+> **Correction, 2026-08-04.** The earlier draft listed `qwen-3-235b-a22b-instruct` on Cerebras at
+> 0.60 / 1.20 and `qwen3-32b` on Groq at 0.29 / 0.59. Neither is on either vendor's public rate card
+> today: Cerebras's public roster is `gpt-oss-120b` (GA), `gemma-4-31b` (preview) and `zai-glm-4.7`
+> (deprecating 2026-08-17); Qwen on Cerebras is dedicated-endpoint only. Groq's Qwen listing is now
+> `qwen3.6-27b`, preview, at 5× the output price. **Cerebras has no GA non-reasoning model.**
+
+### 11.4 Cost against our own prompt
+
+Method: system prompt 4 867 tokens (§7.2 median), history +120 tokens/turn, 100 output tokens/turn,
+20 turns → 120 140 input + 2 000 output tokens per call.
+
+| Engine | 20-turn call, no cache | 20-turn call, static prefix cached (`B8`) |
+|---|---|---|
+| `gpt-oss-120b` (CoreWeave) | $0.004 | $0.004 |
+| `qwen3.7-flash` | $0.004 | — |
+| `gpt-oss-120b` (Groq) | $0.019 | **$0.012** |
+| **`gpt-5.6-luna`** | $0.026 | **$0.011** |
+| `gemini-3.5-flash-lite` | $0.041 | $0.016 |
+| `gpt-oss-120b` (Cerebras) | $0.044 | $0.044 — *cache gives latency only, never a discount* |
+| `gemma-4-31b` (Cerebras) | $0.122 | $0.122 |
+| `claude-haiku-4.5` | $0.130 | — |
+
+**Cost has stopped being a deciding axis.** The budget is ≤ $0.15 per call including TTS and the coach
+report; every credible candidate except Haiku 4.5 and `gemma-4-31b` lands under $0.05, and the
+incumbent with `B8` lands at ~$0.011. Choosing on price now optimises a term worth cents against a
+term worth seconds.
+
+### 11.5 Prompt caching is not one feature
+
+`B8` (a stable cacheable prefix) pays out differently per vendor, and on one of them not at all:
+
+- **OpenAI** — automatic, prefixes ≥ 1 024 tokens, 30-minute TTL on the 5.6 generation, **10× cheaper
+  reads** ($0.02 vs $0.20) and lower latency. Cache *writes* cost 1.25× on 5.6+. Requires static
+  content first, dynamic last — which is exactly the four-block ordering `B8` specifies.
+- **Groq** — 50 % discount on cached input.
+- **Cerebras** — automatic, 128-token blocks, TTL guaranteed 5 min (up to 1 h), **latency benefit
+  only: "input tokens, whether served from cache or processed fresh, are billed at the standard input
+  token rate."** Supported on `gpt-oss-120b` and `zai-glm-4.7` **only** — not on `gemma-4-31b`.
+- **Google** — implicit caching free, explicit caching 10× cheaper reads plus $1.00 per 1M tokens per
+  hour of storage.
+
+### 11.6 ru/uk quality — what is known and what is not
+
+**Not known, and it decides this.** No figure in this folder measures any candidate on Russian or
+Ukrainian, and no public benchmark answers the question we actually have. The public instruments
+(MERA for Russian, the lang-uk leaderboard for Ukrainian, FLORES-200 / Belebele / ZNO-Eval) score
+translation, comprehension and exam accuracy. None of them scores whether a model sounds like a
+person answering a cold call in Kyiv.
+
+The one piece of published work pointing at our own symptom — *"often it feels like an AI"* — is the
+naturalness literature on multilingual LLMs, which documents that models produce fluent but
+translated-sounding output in non-English languages even when accuracy is high. If that is part of
+what our users hear, it is a property of the **engine**, and no amount of `B6.x` prompt work removes
+it — which is a second, independent reason to run `M7` in all four languages rather than in English
+and assuming the rest follows.
+
+Priors worth carrying into the bake-off, not conclusions: the Qwen 3 line is the strongest open-weight
+multilingual family (≈36 T training tokens across 119 languages) and is the candidate to beat on ru/uk;
+Gemini Flash and the GPT-5.6 line are the strongest closed multilingual options.
+
+### 11.7 Aggregator vs direct provider
+
+Facts, read 2026-08-04 from OpenRouter's own documentation:
+
+| | OpenRouter | Direct |
+|---|---|---|
+| Token price | **pass-through, no markup** | list price |
+| Platform fee | 5.5 % on credit purchase (Stripe), 5 % crypto; BYOK free to 1M req/month then 5 % | none |
+| Added latency | ~15 ms claimed by OpenRouter; 25–70 ms in third-party measurements | none |
+| Failover | automatic across providers; `allow_fallbacks: false` to opt out | none |
+| Provider control | `only` / `ignore` / `order`, `sort: latency\|throughput\|price`, `zdr: true` | n/a |
+| Key management | Management API mints per-key credentials with spend caps + per-key usage reporting | one key per vendor |
+| Default routing | **sorted by price** | n/a |
+
+**The default routing is actively wrong for this pipeline.** Price-sorted routing for
+`gpt-oss-120b` lands on CoreWeave or DeepInfra at 49–235 tok/s — the bottom of the §11.2 table. Using
+OpenRouter safely here means `only: ["cerebras"]` plus `allow_fallbacks: false`, at which point the
+routing benefit is gone and the 25–70 ms hop remains.
+
+**Where it does earn its place:** `M7` itself. One key reaches every candidate with no per-vendor
+commercial onboarding, and `sort: latency` plus the per-endpoint stats make the bake-off cheap to run.
+There is also a real architectural fit worth weighing separately from latency — the platform stores
+credentials per tenant per provider, so today an engine change is a per-tenant key migration; one
+OpenRouter credential per tenant, minted through the Management API with a spend cap, would make an
+engine change invisible to tenants. That trade is a **product** decision about key ownership, not a
+latency one, and it belongs with the existing per-tenant-key policy rather than inside `B10`.
+
+### 11.8 Shortlist for `M7`
+
+| Rank | Candidate | Why |
+|---|---|---|
+| **0** | **`gpt-5.6-luna` with `reasoning_effort: 'none'`** | Not a migration at all — it is `C7`. Supported by the model, one line, reversible, keeps caching at $0.02 and the four shipped languages already validated. **Must be measured before any candidate**, because it may remove the reason to migrate |
+| 1 | `gemini-3.5-flash-lite` | Fastest published TTFT class of any GA closed model, 10× cache discount, strong multilingual. Costs $0.016/call with `B8` |
+| 2 | `qwen3-30b-a3b-instruct-2507` | The open-weight challenger that is *not* a reasoning model — no CoT to burn, accepts `temperature` (see `B9`), strongest open multilingual family for ru/uk |
+| 3 | `gemma-4-31b` on Cerebras | **Reasoning is off by default here**, at 1 850 tok/s — the one Cerebras route that is not gated on chain-of-thought. Blocked by preview status, no prompt caching, $0.99/$1.49, and 300 RPM / 500 K input TPM (≈ 83 turns/min platform-wide at ~6 k tokens/turn) |
+| — | `gpt-oss-120b`, any host | **Dropped.** Cannot disable reasoning; 1.66 s to first answer token on the best host is worse than the incumbent's 1.38 s |
+| — | `claude-haiku-4.5` | Dropped on price: $0.130/call against a $0.15 all-in budget |
