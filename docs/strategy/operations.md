@@ -74,6 +74,33 @@ Reload with `pm2 reload gateway --update-env` (or `gateway-staging`).
 `AI_CARTESIA_VOICE_ID`. Consulted **only** for personas *not* listed in
 `AI_CARTESIA_UNSUPPORTED_PERSONAS`.
 
+### 2.1 The three credential slots are independent — do not consolidate them
+
+Verified on production 2026-08-05. One tenant (`Platform`) holds every credential; every other tenant
+falls back to it, so these three rows serve the whole platform:
+
+| Row | Capability | What breaks if it is removed |
+|---|---|---|
+| `cartesia` | `speech` (HD) | HD voices; calls fall back to Standard — degraded, not broken |
+| `openai` | **`transcription`, `research`, `realtime`, and the TTS fallback** | STT, research, and **every ru/uk female reply** |
+| `openai-compatible` | `text` — Train chat, Generate, sequences, campaign chat, coach | all text generation |
+
+> ⚠️ **Removing the `openai` row is the dangerous one, and the damage is not obvious from the Keys
+> modal**, where the three rows look like three interchangeable options. It is the only row that is
+> load-bearing for a path with **no further fallback**: `female:ru` and `female:uk` never attempt
+> Cartesia at all (see the warning above), so the Standard engine is not their backup — it is their
+> only engine. They would fail **100 % of the time, not intermittently**, and STT and research would go
+> with them.
+>
+> The tempting mistake is "Train and Generate both run through OpenRouter now, so why keep a second
+> OpenAI key". Because `text` is the *only* capability OpenRouter serves here: research needs the
+> OpenAI Responses API `web_search_preview` tool, and STT/Realtime are OpenAI-only.
+>
+> Note also that `usage_events.ai_provider` records the **adapter** id, not the endpoint — an
+> `openai-compatible` row reads identically whether its `base_url` is `api.openai.com` or
+> `openrouter.ai`. To see which endpoint actually served a period, read `cost_usd`: only OpenRouter
+> reports a price. See [§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05).
+
 > ⚠️ **`AI_CARTESIA_UNSUPPORTED_PERSONAS` is required, not optional.** Cartesia ships no female Russian
 > or Ukrainian voice. Without the declaration, the global `AI_CARTESIA_VOICE_ID` silently substitutes a
 > wrong-language, wrong-gender HD voice for those personas. Declared, they route to the Standard engine

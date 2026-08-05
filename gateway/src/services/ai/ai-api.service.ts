@@ -223,6 +223,7 @@ export class AiApi {
         expectJson: options.expectJson ?? false,
         timeoutMs: options.timeoutMs,
         maxRetries: options.maxRetries,
+        reasoningEffort: options.reasoningEffort,
       });
     } catch (error) {
       rethrowProviderFailure(tenantId, provider, error);
@@ -263,6 +264,7 @@ export class AiApi {
         expectJson: false,
         timeoutMs: options.timeoutMs,
         maxRetries: options.maxRetries,
+        reasoningEffort: options.reasoningEffort,
       });
     } catch (error) {
       rethrowProviderFailure(tenantId, provider, error);

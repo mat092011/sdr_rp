@@ -52,6 +52,15 @@ function providerFailure(error: unknown, context: { method: string; model: strin
   return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The OpenAI request failed.', 'openai', error);
 }
 
+// C7: `reasoning_effort`, only when the caller asked for one and the model is a reasoning model.
+// Emits nothing otherwise, so every existing call site keeps sending a byte-identical body. The cast
+// is the same one chatCompleteWithTools has always used: the SDK types the field as
+// 'low' | 'medium' | 'high' and does not know about 'none', which the gpt-5.x line accepts.
+function reasoningEffortField(options: AiTextOptions) {
+  if (!options.reasoningEffort || !usesReasoningEffort(options.model)) return {};
+  return { reasoning_effort: options.reasoningEffort as unknown as 'low' };
+}
+
 // SDK per-request overrides (2nd argument of create()) — only for callers that opted in.
 function requestOptions(options: AiTextOptions) {
   return {
@@ -71,6 +80,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
       const response = await clientFor(credentials, this.fetchImpl).chat.completions.create({
         model: options.model,
         messages: messagesForSdk(messages),
+        ...reasoningEffortField(options),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         max_completion_tokens: options.maxTokens ?? 2048,
         ...(options.expectJson ? { response_format: { type: 'json_object' as const } } : {}),
@@ -124,6 +134,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
       const stream = await clientFor(credentials, this.fetchImpl).chat.completions.create({
         model: options.model,
         messages: messagesForSdk(messages),
+        ...reasoningEffortField(options),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         max_completion_tokens: options.maxTokens ?? 2048,
         stream: true,
