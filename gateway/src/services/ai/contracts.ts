@@ -75,6 +75,10 @@ export interface AiTextOptions {
   // undefined keeps the SDK/client defaults for every other caller.
   timeoutMs?: number;
   maxRetries?: number;
+  // C7: reasoning budget for this call. Opt-in — left undefined the request body is byte-identical to
+  // before, so only the call site that sets it (the Train chat turn) changes behaviour. Adapters also
+  // gate on usesReasoningEffort(), so a non-reasoning model never receives it.
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
 }
 
 export type AiStreamEvent =

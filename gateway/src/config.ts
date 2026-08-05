@@ -38,6 +38,14 @@ const configSchema = z.object({
   AI_REALTIME_PROVIDER: z.literal('openai').default('openai'),
   AI_DEFAULT_TEXT_MODEL: z.string().default('gpt-5.6-luna'),
   AI_TRAIN_MODEL: z.string().default('gpt-5.6-luna'),
+  // C7: reasoning effort for the Train chat turn only — the one call where hidden reasoning is pure
+  // dead air, because it cannot be spoken, streamed or shown. Measured 2026-08-05 at 62–74 % of every
+  // completion (measurements.md §7.5), which is also why a turn can miss AI_CHAT_TTFB_BUDGET_MS
+  // entirely. Applied only when the model is a reasoning model (usesReasoningEffort); every other
+  // text call site — coach, research, emails, sequences, campaign chat — is untouched.
+  // An env var rather than a literal so the before/after comparison and any rollback are a restart,
+  // not a deploy. This is the kill switch: set it to `low` to restore a thinking Train turn.
+  AI_TRAIN_REASONING_EFFORT: z.enum(['none', 'low', 'medium', 'high']).default('none'),
   AI_COACH_MODEL: z.string().default('gpt-5.6-luna'),
   AI_RESEARCH_MODEL: z.string().default('gpt-5.6-terra'),
   AI_TRANSCRIPTION_MODEL: z.string().default('gpt-4o-mini-transcribe'),

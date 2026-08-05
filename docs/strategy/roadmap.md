@@ -4,8 +4,11 @@
 > [measurements.md](measurements.md); test rows live in
 > [testing-and-acceptance.md](testing-and-acceptance.md).
 
-**State on 2026-08-01:** Wave 1 is merged. **Wave 2 is scoped and not started.** Its first task is
-`M2` — the measurement that tells you whether `B8` is worth building at all.
+**State on 2026-08-05:** Wave 1 is merged. **Wave 2 has started.** `M2` is answered
+([§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)) and its
+instrumentation is in production. It confirmed `C7` — 62–74 % of every mid-call completion is
+unspeakable reasoning — and re-scoped `B8`, whose cache-B premise turns out to be already satisfied
+for the default persona. **The next task is `C7`.**
 
 **How to read an item.** *Severity* is operational impact, not effort. *Size* is t-shirt: **S** ≈
 hours, **M** ≈ a day, **L** ≈ multi-day or needs a decision first. Task IDs are the workstream letter
@@ -54,11 +57,12 @@ Do not re-litigate these without new evidence. Each states what it rests on and 
 
 ## Wave 2 — the latency and the dead air
 
-**Order: `M2` → `C7` → `C6` → `B8` → `C1e` → `C1c` → `D3`.** `C5` is appended only if `F2·hold` is
-lifted.
+**Order: ~~`M2`~~ ✅ → `C7` → `C6` → `B8` → `C1e` → `C1c` → `D3`.** `C5` is appended only if `F2·hold`
+is lifted.
 
 The sequencing is deliberate. **`C7` leads because it is one line, reversible, and changes what every
-later measurement means** — if the Train turn has been paying for reasoning tokens all along, every
+later measurement means** — the Train turn *has* been paying for reasoning tokens all along
+([§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05), 2026-08-05), so every
 TTFT figure in this file describes a configuration nobody chose. `C6` and `B8` then attack the two
 terms that dominate the chain (STT and 1.6–2.2 s TTFT). `C1e` precedes `C1c` because you cannot size a
 filler against a gap you can only measure with the filler switched on. `C1c` and `D3` are *shaped by*
@@ -73,9 +77,9 @@ observed".
 
 | ID | Item | Severity | Size | Test ID | Depends on |
 |---|---|---|---|---|---|
-| C7 | `reasoning_effort` never reaches the Train hot path | high | S | `P2-C7` | `M2` (same instrumentation) |
+| C7 | `reasoning_effort` never reaches the Train hot path | high | S | `P2-C7` | `M2` ✅ — **confirmed, next up** |
 | C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta |
-| B8 | Chat system prompt is not cache-prefix friendly | medium | L | `P2-B8` | `M2`, `B10` (cache support is engine-dependent), harness run |
+| B8 | Chat system prompt is not cache-prefix friendly | **low (was medium)** | L | `P2-B8` | `M2` ✅ — **re-scoped**; now blocked on the novel-prefix share, not on `M2` |
 | B11 | Prompts order interruptions the half-duplex lane cannot perform, so they arrive as non-sequiturs | medium | S | `P15-B11` | nothing — option 1 is available today; harness run |
 | C1e | Filler audio has no off switch, so no clean latency figure exists | medium | S | `P2-C1e` | — |
 | C1c | Filler covers a fifth to a third of the silence it masks | medium | M | `P2-C1c` | `C1e`, `B8`, `C6` (they set its target) |
@@ -117,9 +121,30 @@ spread already used in `chatCompleteWithTools` to `streamText` and `generateText
 the call site so coach, research, emails, sequences and campaign chat — which share those seams —
 are untouched. Set it only on the Train chat route.
 
-**Validation.** `M2` first: log `reasoningTokens` and `cachedTokensIn` on `call_turn`. If reasoning
-tokens are zero, **close this item** — the prompt is then the whole story and `B8` carries the weight.
-If they are not, measure TTFT p50 with **`pipeline-probe.js`** over `n ≥ 20` turns before and after,
+**`M2` answered this, 2026-08-05 — the item stands and is larger than written above.** Measured on
+production over `n = 40` turns
+([§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)): `reasoningTokens` is
+non-zero on every substantive turn, p50 61–139, and it is **62–74 % of `tokensOut`**. Since reasoning
+tokens are counted inside the completion, the Train turn is spending two thirds to three quarters of
+its output budget on text that can never be spoken, streamed or displayed. The "92 % of generation
+elapses before the first token" shape in [§1](measurements.md#1-locked-baselines-2026-07-19) is
+explained by this, not by prefill.
+
+**It is now also the candidate fix for a live regression, and that raises the stakes.** Chat TTFT
+tripled between 2026-07-31 and 2026-08-03 (p50 1 523 → 3 912 ms) and **25 % of turns now produce no
+reply at all**, missing the 5 000 ms TTFB budget — which is deliberately not retried, so those are
+dead turns the rep sees ([§4.4](measurements.md#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05)).
+Prompt size, reply length and the endpoint are all ruled out as causes; the window brackets the
+`v2026.08.01-x` prompt release. `C7` suppresses hidden reasoning at the API level regardless of what
+induced it, so it is simultaneously the fix attempt and the discriminating experiment. **If it does
+not recover the time, the next test is redeploying prompts `v2026.07.31-14`** — 15 s, no app build.
+Success criteria therefore gain a second term: the turn-failure rate must go to ~0, not just TTFT.
+
+**Validation.** ~~`M2` first~~ ✅ done. **"Before" taken 2026-08-05** — TTFT p50 2 816 / p95 4 312 ms,
+25 % failures, `n = 20` ([§4.4](measurements.md#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05)).
+The "after" must use the **identical** probe and protocol; the baseline ran back-to-back on a cached
+prefix, and a differently-paced "after" would not be comparable. Measure TTFT p50 with
+**`pipeline-probe.js`** over `n ≥ 20` turns before and after,
 same scenario mix and time of day — use its **mid-call mode**, since the default `turnIndex: 0` path
 elicits a short opener and is not representative. Then run the harness: reply quality on a roleplay
 model is exactly what reasoning is supposed to buy, so "faster" is only a win if the scorecard holds
@@ -260,6 +285,22 @@ the prompt**, against the ~2 400 tokens (under half) the two-block split would h
 > **≈ 4 %** — the first turn of each call, shared across calls. Worth having, and it also cuts turn-1
 > prefill latency, but this is an M-sized win on a 4 % base, not the L-sized one the item was written
 > against. **`M2` reports which of the two caches is live before any of this is built.**
+
+> **Scoped down again, 2026-08-05 — `M2` answered, and the 4 % is not the right number either.**
+> [§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05), `n = 40` on
+> production. Cache A is confirmed live and automatic (93–98 % of input from turn 2 on), so the
+> paragraph above is right that this item cannot touch it. But cache B is **not** a flat 4 %: it is
+> **0 % for a prefix the provider has not seen and ~100 % for one it has**, and the default Train path
+> repeats its prefix — `openers.ts` fixes the prospect name per (language × gender) and the setup
+> screen defaults `title`/`company` to `VP of Sales`/`Prospect Corp`. A default-persona call in a
+> repeated matrix cell **already gets cache B in full, and `B8` would buy it nothing.**
+>
+> **What is left of this item:** calls whose persona or matrix cell is novel, where re-ordering would
+> move block 1 (~2 436 tokens) from uncached to cached. **Severity drops to `low` and the blocker
+> changes.** It is no longer gated on `M2`; it is gated on **the share of production calls that carry a
+> novel prefix**, which is one `usage_events` query away now that `cachedTokensIn` is recorded —
+> filed as **`M8`** in [Open measurements](#open-measurements). Do not build `B8` before `M8`: if that
+> share is small, this item closes.
 
 **Two placement rules follow, and they outlive the split** ([§7.4](measurements.md#74-two-caches-not-one--which-one-b8-buys)):
 
@@ -988,8 +1029,9 @@ authorise or cancel.
 
 | # | Unknown | Why it matters | How to close it | Gates |
 |---|---|---|---|---|
-| **M2** | Does the provider report cached tokens for `gpt-5.6-luna` — and **does the Train turn spend reasoning tokens?** | `B8`'s entire value rests on the first half; `C7`'s on the second. The prompt-shape measurement only proves the prompt is *shaped* wrongly | The gateway records neither today, and reading them otherwise means decrypting a tenant credential to call the provider directly. **Track `cachedTokensIn` *and* `reasoningTokens` on `call_turn` as the first task of Wave 2** — one instrumentation change, two kill switches, permanently useful. Read `prompt_tokens_details` / `completion_tokens_details` from the usage payload | **`B8` and `C7` — kill switch for both** |
+| ~~**M2**~~ | ~~Does the provider report cached tokens — and does the Train turn spend reasoning tokens?~~ | — | **Answered 2026-08-05** — [§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05). Both are reported, on both routes. Reasoning is **62–74 % of every mid-call completion** → `C7` confirmed. Cache A is automatic (93–98 %); cache B is **0** on a novel prefix and ~100 % on a repeated one → `B8` re-scoped | `C7` ✅ · `B8` re-scoped |
 | **M7** | Which brain engine wins on quality, latency and cost **together**? | `B10` cannot be decided without it, and two of the three axes have never been measured at all: no open-weight model has been evaluated on ru/uk here, and AI cost per call has not been measured since the Cartesia cutover | One bake-off on staging per candidate — `AI_TEXT_PROVIDER=openai-compatible` plus a base URL, so no code change. Point that base URL at **OpenRouter** for the bake-off only: one key reaches every candidate with no per-vendor onboarding, but pin `only: [<provider>]` and `allow_fallbacks: false`, because its default routing sorts by **price** and would silently measure the slowest host. Full harness matrix in **all four languages**, `pipeline-probe.js` in mid-call mode for TTFT p50/p95 — recorded as **time to first *answer* token**, since reasoning tokens are unspeakable dead air — and cost per 20-turn call from `usage_events`. **Run `C7` first** or every candidate is measured with reasoning silently on. Include the STT cost delta from `C6b`, since Web Speech was free and its share of turns is unknown. Cost is a **gate, not a ranking**: [§11.4](measurements.md#114-cost-against-our-own-prompt) puts every credible candidate under $0.05 against a $0.15 budget | **`B10`**, and the `C6b` cost question |
+| **M8** | What share of production Train turns carry a **novel** prompt prefix? | It is the whole of what `B8` has left. A call whose persona and matrix cell repeat already gets cache B in full ([§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)); `B8` only helps the rest. If the share is small, `B8` closes rather than gets built | One `usage_events` query, no new instrumentation — `M2` already records `cachedTokensIn`, so `turnIndex = 0` rows with `cachedTokensIn = 0` are exactly the novel-prefix calls. Needs a window of real traffic, not harness turns, so it waits for organic Train usage. Report as a share of calls and cross-tabulate against `callType`, since the matrix cell is half the prefix | **`B8`** |
 | M3 | TTFB from a browser on a real consumer network | The TTFB matrix was measured from one client; consumer last-mile RTT is not in it | Re-run `tts-matrix.js` from 2–3 rep locations | confidence in `F5` |
 | M4 | Does Cartesia now ship female ru/uk voices? | Retires the permanent half of `A5` | Catalogue lookup | `A6`, `A5` scope |
 | ~~M1~~ | ~~STT latency vs utterance length~~ | — | **Answered 2026-08-01** — [§3.1](measurements.md#31-cost-model--measured-2026-08-01-m1) | `C6` ✅ |

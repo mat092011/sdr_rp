@@ -151,6 +151,66 @@ test('OpenAI adapter conditionally maps Realtime audio and reasoning options', a
   });
 });
 
+// C7: `reasoning_effort` has to reach generateText and streamText — the two seams the Train turn
+// runs through, and the two that never carried it. The negative cases are the load-bearing half:
+// coach, research, emails, sequences and campaign chat share these seams and must keep sending a
+// byte-identical body, which they do by simply not setting the option.
+
+test('OpenAI adapter sends reasoning_effort on generateText only when asked', async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies: Record<string, unknown>[] = [];
+  globalThis.fetch = async (_input, init) => {
+    bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+    return new Response(JSON.stringify({
+      id: 'chatcmpl-test', object: 'chat.completion', created: 1, model: 'gpt-5.6-luna',
+      choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  try {
+    const adapter = new OpenAiAdapter();
+    const messages = [{ role: 'user' as const, content: 'Hi' }];
+
+    await adapter.generateText!({ apiKey: 'k-c7-set' }, messages, { model: 'gpt-5.6-luna', reasoningEffort: 'none' });
+    await adapter.generateText!({ apiKey: 'k-c7-unset' }, messages, { model: 'gpt-5.6-luna' });
+    // A non-reasoning model must not receive the field even when a caller asks for it.
+    await adapter.generateText!({ apiKey: 'k-c7-legacy' }, messages, { model: 'gpt-4o-mini', reasoningEffort: 'none' });
+
+    expect(bodies[0]?.reasoning_effort).toBe('none');
+    expect('reasoning_effort' in (bodies[1] ?? {})).toBe(false);
+    expect('reasoning_effort' in (bodies[2] ?? {})).toBe(false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('OpenAI adapter sends reasoning_effort on the streaming Train path', async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies: Record<string, unknown>[] = [];
+  const sse =
+    `data: ${JSON.stringify({ id: '1', object: 'chat.completion.chunk', created: 1, model: 'gpt-5.6-luna', choices: [{ index: 0, delta: { content: 'ok' }, finish_reason: null }] })}\n\n` +
+    'data: [DONE]\n\n';
+  globalThis.fetch = async (_input, init) => {
+    bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+    return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  };
+
+  try {
+    const adapter = new OpenAiAdapter();
+    const messages = [{ role: 'user' as const, content: 'Hi' }];
+
+    for await (const _ of adapter.streamText!({ apiKey: 'k-c7-stream-set' }, messages, { model: 'gpt-5.6-luna', reasoningEffort: 'low' })) { /* drain */ }
+    for await (const _ of adapter.streamText!({ apiKey: 'k-c7-stream-unset' }, messages, { model: 'gpt-5.6-luna' })) { /* drain */ }
+
+    expect(bodies[0]?.reasoning_effort).toBe('low');
+    expect(bodies[0]?.stream).toBe(true);
+    expect('reasoning_effort' in (bodies[1] ?? {})).toBe(false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 // M2: the Train turn's cached-prompt and reasoning spend has to reach usage_events, on both the
 // non-stream route and — the one that actually serves production — the streaming route, where the
 // counts arrive in a separate final payload rather than on the response body.

@@ -88,6 +88,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
             temperature: 0.8,
             maxTokens: 300,
             model: config.AI_TRAIN_MODEL,
+            // C7: the only call site that sets this. Reasoning on a Train turn is dead air —
+            // it cannot be spoken, streamed or shown, and it was measured at 62–74 % of every
+            // completion (measurements.md §7.5).
+            reasoningEffort: config.AI_TRAIN_REASONING_EFFORT,
             timeoutMs: config.AI_CHAT_TOTAL_BUDGET_MS,
             maxRetries: 0,
           }),
@@ -179,6 +183,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
             temperature: 0.8,
             maxTokens: 300,
             model: config.AI_TRAIN_MODEL,
+            // C7: the only call site that sets this. Reasoning on a Train turn is dead air —
+            // it cannot be spoken, streamed or shown, and it was measured at 62–74 % of every
+            // completion (measurements.md §7.5).
+            reasoningEffort: config.AI_TRAIN_REASONING_EFFORT,
             timeoutMs: config.AI_CHAT_TOTAL_BUDGET_MS,
             maxRetries: 0,
           }),

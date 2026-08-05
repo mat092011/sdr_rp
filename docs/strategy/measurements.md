@@ -209,6 +209,59 @@ Production confirmation of the 17 ms figure has not been taken.
 > filler starts once the turn begins — but it is the most easily misread number in this folder, and
 > `C1e` exists so the honest version can be measured on the real client.
 
+### 4.4 The `C7` "before" baseline — and a live TTFT regression, 2026-08-05
+
+Taken as `C7`'s required "before", on production, `pipeline-probe.js` in **mid-call** mode,
+`cold_call × realistic × en`, **n = 20 attempts**, ~19:38–20:05 UTC. Server-side figures from
+`usage_events`, so failed turns are included — a probe-side average would have hidden them.
+
+| Quantity | Value |
+|---|---|
+| **Turns that produced no reply at all** | **5 / 20 — 25 %** |
+| `llmTtfbMs` p50, surviving turns | **2 816 ms** |
+| `llmTtfbMs` p95 | 4 312 ms |
+| range | 1 811 – 4 806 ms |
+| `reasoningTokens` p50 | 57 — **66.2 % of `tokensOut`** |
+
+**The 25 % is not probe flake, it is the product failing.** `AI_CHAT_TTFB_BUDGET_MS` is 5 000 ms and a
+timeout is **deliberately not retried** (`chat-resilience.ts` — "retrying a slow provider doubles the
+wait"), so a turn whose first token misses the budget is a dead turn the rep sees. The failed rows
+carry `turnFailed: true`, `llmTotalMs` 5 001–5 003, zero tokens.
+
+**This is a regression, and it is bracketed.** Same query over 21 days of `call_turn`:
+
+| Day | Endpoint | Model id | Prompts | n | Failed | `llmTtfbMs` p50 |
+|---|---|---|---|---|---|---|
+| 2026-07-16 | api.openai.com | `gpt-5.6-luna` | — | 45 | 0 | **962 ms** |
+| 2026-07-19 | api.openai.com | `gpt-5.6-luna` | — | 359 | 63 | 1 497 ms — the legacy-key 401 window (§8.2) |
+| 2026-07-20 | api.openai.com | `gpt-5.6-luna` | — | 589 | 0 | **842 ms** |
+| 2026-07-31 | api.openai.com | `gpt-5.6-luna` | `v2026.07.31-*` | 27 | 0 | **1 523 ms** |
+| *2026-08-01 18:15 UTC* | — | — | **`v2026.08.01-3` released** | — | — | — |
+| 2026-08-03 | api.openai.com | `gpt-5.6-luna` | `v2026.08.01-3` | 7 | 1 | **3 912 ms** |
+| *2026-08-04 15:05 UTC* | **→ openrouter.ai** | — | — | — | — | — |
+| 2026-08-05 | openrouter.ai | `openai/gpt-5.6-luna` | `v2026.08.01-3` | 63 | 5 | **3 018 ms** |
+
+**What the table rules out.** Prompt *size* did not grow — mean `tokensIn` is 5 659 (07-31) → 5 518
+(08-03) → 5 580 (08-05); reply length is flat at 92–120 `tokensOut`. And **the switch to OpenRouter is
+not the cause**: 08-03 was still on the direct OpenAI key and is the *slowest* reading in the table.
+Moving Train back to a direct endpoint would therefore not recover the ~2 s — we were already there.
+
+**What is left.** The regression is bracketed by the **`v2026.08.01-x` prompt release** (08-01 18:15
+UTC, between the last fast day and the first slow one). A plausible and now-testable mechanism is that
+the new prompt induces more deliberation — more reasoning tokens, so a later first token. It cannot be
+confirmed retrospectively: reasoning was not instrumented until 2026-08-05, so there is no "before" for
+the 66 % figure. An upstream serving change is not excluded either.
+
+**Why `C7` is the right next move regardless of which it is.** `reasoning_effort: 'none'` suppresses
+the mechanism at the API level whatever induced it, so it is simultaneously the fix attempt and the
+discriminating experiment: if TTFT returns to the ~1 s class, the cause was reasoning; if it does not,
+the prompt hypothesis is tested next by redeploying `v2026.07.31-14` — 15 s, no app build.
+
+**Caveats.** `n = 7` on 08-03 is thin, and it is the only "direct OpenAI, new prompts" cell. The 20
+baseline attempts were fired back-to-back with identical mid-call history, so every request after the
+first ran on a fully cached prefix — that is a *best case* for prefill, which makes the measured TTFT
+if anything flattering. The same protocol must be used for the "after" or the comparison is void.
+
 ---
 
 ## 5. Filler coverage
@@ -326,7 +379,7 @@ N discards everything after N, static text included. Two independent caches foll
 | | **Cache A** — within one call, turn over turn | **Cache B** — across calls |
 |---|---|---|
 | Why the prefix matches | messages are appended, so turn N+1 is a strict prefix-extension of turn N, and the interpolated system prompt is byte-identical for every turn of one call | different calls share the static rules text of block 1 |
-| Status today | **probably already served automatically** — the rendered prompt is 4 382–6 742 tokens (§7.2), over the 1 024 floor, and nothing ahead of it varies within a call | **exactly zero** — `{{name}}` at char 8 caps the shared prefix at ~2 tokens (§7.1), far under the floor |
+| Status today | **Confirmed 2026-08-05 (§7.5)** — served automatically, 93–98 % of input from turn 2 on | **Confirmed zero 2026-08-05 (§7.5)** on a prefix the provider has not seen — but ~100 % when the persona and matrix cell repeat, which the default path does |
 | Share of a 20-turn call's input | **≈ 94 %** | **≈ 4 %** |
 | Moved by `B8` | no | yes |
 
@@ -336,8 +389,11 @@ leaving ≈ 112 900 of 120 140. Cache B serves at most one system prompt per cal
 
 **So `B8`'s headline — lift the cacheable prefix from ~2 400 tokens to 80–95 % of the prompt — is a
 statement about cache B, which is ~4 % of input tokens.** The other ~94 % may already be free.
-`M2` settles it with one number — `cachedTokensIn` on turn 1 versus turn 5 of the same call — and
-that is the reason it is sequenced ahead of `B8`.
+
+> **Settled 2026-08-05 by `M2` — [§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05).**
+> The other ~94 % *is* already free, and cache B is zero only for a prefix that has not been seen. The
+> derivation above holds; what it could not know is that production's default persona repeats, so a
+> large share of calls already get cache B without `B8`.
 
 **Placement rule for volatile content.** Anything that is not constant across all calls belongs after
 everything that is:
@@ -353,6 +409,105 @@ everything that is:
 `SESSION STATE` (char 469, ~117 tokens in; 1 077 chars ≈ 269 tokens) is static instruction text today,
 so it falls inside block 1. It leaves block 1 the moment the state is generated per call instead of
 being chosen by the model — see `B6.2`.
+
+### 7.5 M2 — cached and reasoning tokens, measured 2026-08-05
+
+The instrumentation `M2` asked for shipped the same day (`cachedTokensIn` / `reasoningTokens` on every
+`call_turn` row) and this is its first read. **Production**, model `openai/gpt-5.6-luna` reached
+through the `openai-compatible` adapter on **OpenRouter**, prompts **`v2026.08.01-3`**,
+`promptContractHash 98c857881fd5cb9b`. **n = 40 turns** — 37 on `/ai/chat`, 3 on `/ai/chat/stream`.
+Source: `run-call.js` (7-turn `cold_call × realistic × en` call, repeated) + `pipeline-probe.js`
+mid-call + one novel-persona control.
+
+**The provider reports both counts, on both routes.** That was not a given — streaming usage arrives
+in a separate final payload — and it is the half of `M2` that had to be true before anything else
+could be read.
+
+> **Which route this was measured on, and since when.** Train chat has **no provider of its own**: it
+> shares the `text` capability with Generate, sequences, campaign chat and the coach, all of which
+> resolve `AI_TEXT_PROVIDER`. What *is* Train-specific is the **model** — `AI_TRAIN_MODEL` is pinned at
+> the call site, so the runtime model override in the super-admin panel does not move it. Provider
+> shared, model separate; it is easy to remember it the other way round.
+>
+> **The endpoint behind that provider changed on 2026-08-04 at 15:05 UTC** — the `openai-compatible`
+> credential's `base_url` went from `https://api.openai.com/v1` to `https://openrouter.ai/api/v1`.
+> **`usage_events.ai_provider` cannot show this**: it records the *adapter* id, which is
+> `openai-compatible` on both sides of the switch. The reliable marker is `cost_usd`, which only
+> OpenRouter reports — it is NULL for every Train row before 2026-08-05 and populated for every row
+> after. Read the date, not the adapter column, or you will conclude the route has always been what it
+> is today.
+
+| Turn | n | `tokensIn` | `cachedTokensIn` | Cached share | `reasoningTokens` p50 (min–max) | Reasoning share of `tokensOut` |
+|---|---|---|---|---|---|---|
+| 0 | 6 | 5 485 | 0 … 5 482 | 83.3 % | **0** (0–38) | 11.7 % |
+| 1 | 5 | 5 514 | 0 … 5 511 | 80.0 % | 83 (36–127) | **72.1 %** |
+| 2 | 8 | 5 558–5 568 | 5 393 … 5 565 | 98.1 % | 74 (58–118) | **70.1 %** |
+| 3 | 5 | 5 609–5 629 | 5 393 | 96.0 % | 70 (38–78) | 63.9 % |
+| 4 | 5 | 5 655–5 677 | 5 393 | 95.2 % | 61 (57–129) | 62.4 % |
+| 5 | 5 | 5 714–5 743 | 5 393 | 94.2 % | 102 (90–134) | **72.4 %** |
+| 6 | 5 | 5 776–5 800 | 5 393 | 93.2 % | 139 (127–176) | **74.2 %** |
+
+The `0` in the turn-0 and turn-1 cached columns is one row each — the **first** call of the session,
+before any identical prefix existed. It is a natural control, not an anomaly, and it is the same
+reading as the deliberate control below.
+
+#### The `C7` half — reasoning is 62–74 % of every substantive completion
+
+**`reasoningTokens` is non-zero on every turn that carries a real reply, so `C7` does not close — it
+is confirmed.** Turn 0 is the exception at a p50 of 0, and it is not evidence of anything: its user
+message is `[CALL_CONNECTED]`, which elicits a two-word brush-off ("Yeah.").
+
+The magnitude is larger than `C7` assumed. `reasoningTokens` counts *inside* `tokensOut`, so on a
+mid-call turn **roughly two thirds to three quarters of the completion the gateway pays for is
+reasoning the caller can never hear** — 139 of 180 tokens on turn 6. Nothing downstream can consume
+it: it is not text, so it cannot be sentence-split, cannot be sent to TTS, and cannot appear on
+screen. It is silence, billed at the output rate.
+
+**This independently explains the shape [§1](#1-locked-baselines-2026-07-19) recorded and could not
+account for** — `llmTtfbMs` p50 1 380 ms against `llmTotalMs` p50 1 505 ms, i.e. 92 % of generation
+elapsing before the first token, for a reply capped at 300 tokens. That was read as prefill or a
+provider floor. It is the model thinking, and `reasoning_effort` has never reached this path.
+
+#### The `B8` half — cache A is live, cache B is exactly zero
+
+Both halves of [§7.4](#74-two-caches-not-one--which-one-b8-buys)'s derivation are confirmed as
+measured facts:
+
+- **Cache A is served automatically** — 93–98 % of input from turn 2 onward, without anyone asking
+  for it. Note the shape: `cachedTokensIn` **pins at exactly 5 393** while `tokensIn` grows
+  5 558 → 5 800 across turns 2–6. The cache serves the static system prompt; the growing history tail
+  is re-processed every turn. So cache A covers the large constant, not the increment.
+- **Cache B is zero on a prefix the provider has not seen.** The deliberate control: one turn-0
+  request with a never-used persona (`Priya Raghunathan` / `Director of Revenue Operations` /
+  `Quillstone Bioanalytics`) in a different matrix cell (`discovery × brutal`) →
+  **`tokensIn` 4 781, `cachedTokensIn` 0**. One differing byte at char 8 discards the entire prefix,
+  exactly as [§7.1](#71-the-template--as-authored) predicts.
+
+**But the same table shows cache B reaching ~100 % whenever the prefix does repeat** — turn 0 of a
+repeat call cached 5 482 of 5 485. The harness produced that by using an identical persona, which is
+an artifact of the run. It is **also** what production does on the default path: `openers.ts` fixes
+the prospect name per (language × gender) and the setup screen defaults `title` to `VP of Sales` and
+`company` to `Prospect Corp` (see `docs/polish-stage.md` §1). So a default-persona call in a repeated
+matrix cell is **already** getting cache B in full, and `B8` would buy it nothing.
+
+**What `B8` is therefore worth, stated precisely.** Not "lift the cacheable prefix from ~2 400 tokens
+to 80–95 %" — that headline is now measured to be about a cache that is already full for repeat
+prefixes and empty for novel ones. `B8`'s remaining value is confined to calls whose persona **or**
+matrix cell has not been seen recently, where it would move block 1 (9 744 chars ≈ 2 436 tokens) from
+0 % cached to cached. **The missing number is the share of production calls with a novel prefix**, and
+it is now the only thing standing between `B8` and a decision — see
+[`B8` in roadmap.md](roadmap.md#b8--the-chat-system-prompt-is-not-cache-prefix-friendly).
+
+#### Limits of this reading
+
+- **`n = 40` turns from one seller script, one language, two matrix cells, one tenant, one hour.** It
+  answers two yes/no questions about provider behaviour. It is **not** a latency baseline and must not
+  be quoted as one.
+- The turn-by-turn cache figures come from repeated runs of the *same* call, so they measure cache A
+  and cache B on top of each other. The novel-persona control is what separates them, and it is
+  **n = 1**.
+- OpenRouter is the endpoint. A direct-OpenAI or different-vendor endpoint may report these fields
+  differently or not at all; `M7` should re-read them per candidate rather than assume.
 
 ---
 
@@ -469,6 +624,12 @@ versions. Re-measure per language before writing per-language rules.
 - The other 31 `openai` rows are `noHdVoice` (female ru/uk), exactly as designed — which is why the
   fallback alert keys on `fellBack` alone.
 
+> **No recurrence, checked 2026-08-05.** Across every `tts_generated` row there is **not one
+> `fellBack` since 2026-07-31 18:23:57 UTC** — the last row of the outage itself. All fallback traffic
+> since is `noHdVoice`: 23 uk + 12 ru, most recent 2026-08-05, i.e. the permanent capability gap
+> behaving normally. The two-flag split is doing the job it was built for — one number answers "is the
+> HD engine down" without the ru/uk female traffic drowning it.
+
 ### 9.2 Call completions (M5, 2026-08-01)
 
 Over the last 30 days, production recorded **1146 `call_turn` events, of which 1142 are per-turn rows
@@ -510,13 +671,14 @@ The scorecard. Record measured values with **n** and **date**; compare to **befo
 
 | Metric | Source | Before (baseline) | Target | Latest measured | n | Date |
 |---|---|---|---|---|---|---|
-| Chat `llmTtfbMs` p95 | Latency tab | p50 1380 / p95 2428 ms (2026-07-19) | ≤ 1 s | **2428 ms — above target.** The "provider-side floor, no gateway lever left" reading is **withdrawn 2026-08-04**: `reasoning_effort` is never sent on the Train path (`C7`), so this may be a configuration nobody chose. `C7` → then `B8` | 102 | 2026-07-19 |
-| Reasoning tokens per Train turn | `usage_events` | — | 0, or a deliberate non-zero | **not instrumented** — `M2` adds it; `C7`'s kill switch | — | — |
+| Chat `llmTtfbMs` p95 | Latency tab | p50 1380 / p95 2428 ms (2026-07-19) | ≤ 1 s | **2428 ms — above target.** The "provider-side floor" reading was withdrawn 2026-08-04 and is now **disproved**: [§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05) measures 62–74 % of each completion as unspeakable reasoning. `C7` first, then re-measure | 102 | 2026-07-19 |
+| Reasoning tokens per Train turn | `usage_events` | — | 0, or a deliberate non-zero | **p50 61–139 per mid-call turn — 62–74 % of every completion** ([§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)). Nobody chose this; `C7` is confirmed, not closed | 40 | 2026-08-05 |
+| Cached input tokens per Train turn | `usage_events` | — | observe; decides `B8` | **93–98 % of input from turn 2 on** (cache A, automatic). Cache B **0** on a novel prefix, ~100 % on a repeated one ([§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)) | 40 | 2026-08-05 |
 | Silence-to-submit, auto mode | client instrumentation | **1200 ms** (code-derived, not sampled) | set by `C6`; ≤ 400 ms end-of-speech → transcript | 1200 ms, unchanged since it was written | — | 2026-08-04 |
 | Rendered `chat_system` tokens | `§7.2` | 4867 median (4382–6742) | a cacheable prefix ≥ block 1 (~2 436 tokens) | 4867 | 15 renders | 2026-08-04 |
 | Voice-to-voice, fillers **off** | `P3-E2E` | — | 0.8–1.2 s band | **never measured** — impossible until `C1e` | — | — |
 | Chat `llmTotalMs` p50 | Latency tab | p50 1505 / p95 2649 ms | — (watch) | 1505 ms server-side | 494 | 2026-07-19 |
-| Chat time-to-first-token, client-observed | `pipeline-probe.js` | — | material improvement from `B8`, or `B8` closed | **1612–2202 ms** | 2 | 2026-07-31 |
+| Chat time-to-first-token, client-observed | `pipeline-probe.js` | — | material improvement from `B8`, or `B8` closed | **1954–5147 ms** — regressed from the 1612–2202 ms recorded on 2026-07-31; server-side p50 2 816 ms ([§4.4](#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05)) | 20 | 2026-08-05 |
 | `ttsTtfbMs` p50 | `tts-matrix.js` | 1246 ms client (OpenAI, 2026-07-16) | ~40–150 ms (streaming class) | **155 ms** (Cartesia HD, REST, all cells) | 6 | 2026-07-31 |
 | `sttMs`, client-observed | `stt-sweep.js` | 808 ms p50 server-side (2026-07-19) | attack intercept, slope **and** the 1200 ms endpointing — Deepgram Nova-3 (`C6`) | **810 ms + 26.6 ms/s** — fallback path only; Chrome turns on Web Speech pay ≈ 0 | 20 | 2026-08-01 |
 | Share of turns served by Web Speech | `usage_events` | — | measurable at all | **unmeasurable** — no turn records its transcript source. Sizes `C6`'s real saving *and* its cost (`M7`) | — | — |
@@ -529,7 +691,7 @@ The scorecard. Record measured values with **n** and **date**; compare to **befo
 | WARMTH parse-miss rate | `usage_events` | 56.31 % (pre-fix artifact) | < 1 % | not re-measured post-fix | 444 | 2026-07-19 |
 | Asset loudness spread across engines | `ffmpeg volumedetect` | — | within ±1.5 dB mean, no peak above −1.0 dB (`A5`) | **≈ 8 dB apart** | 9 | 2026-07-31 |
 | Abandoned-call rate | `usage_events` | — | measurable at all (`E10`) | **unmeasurable** — 4 completions in 30 days, 0 with `abandoned` | 1146 | 2026-08-01 |
-| Turn-hang rate | `retryCount`/`turnFailed` | unmeasured | < 0.5 % | needs steady-state prod traffic; exclude the 2026-07-19 legacy-key window (~27 %) | — | — |
+| Turn-hang rate | `retryCount`/`turnFailed` | unmeasured | < 0.5 % | **25 % — 5 of 20 turns produced no reply**, missing the 5 000 ms TTFB budget, which is not retried by design ([§4.4](#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05)). Far outside target; `C7` is the fix attempt | 20 | 2026-08-05 |
 | Voice realism (blind, 1–5) | audition | ~2 | ≥ 4 | **never run** — the audition is still open | — | — |
 | AI cost per 5-min call | `usage_events` | ~$0.02 | ≤ $0.15 | not measured since the Cartesia cutover — **and must be re-baselined after `C6`**, which moves STT from free (Web Speech) to metered | — | — |
 

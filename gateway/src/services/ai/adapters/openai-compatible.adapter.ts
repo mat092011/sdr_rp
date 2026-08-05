@@ -69,6 +69,15 @@ function failure(error: unknown, context: { method: string; model: string }) {
   return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The OpenAI-compatible request failed.', 'openai-compatible', error);
 }
 
+// C7: `reasoning_effort`, only when the caller asked for one and the model is a reasoning model.
+// Emits nothing otherwise, so every existing call site keeps sending a byte-identical body. The cast
+// is the same one chatCompleteWithTools has always used: the SDK types the field as
+// 'low' | 'medium' | 'high' and does not know about 'none', which the gpt-5.x line accepts.
+function reasoningEffortField(options: AiTextOptions) {
+  if (!options.reasoningEffort || !usesReasoningEffort(options.model)) return {};
+  return { reasoning_effort: options.reasoningEffort as unknown as 'low' };
+}
+
 // SDK per-request overrides (2nd argument of create()) — only for callers that opted in. The
 // cached client keeps timeout 60s / maxRetries 2 for everyone else; the Train chat turn passes
 // maxRetries 0 so the gateway's own retry doesn't stack on the SDK's.
@@ -88,6 +97,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       const body = {
         model: options.model,
         messages: messages.map((message) => ({ role: message.role, content: message.content })),
+        ...reasoningEffortField(options),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
         ...(options.expectJson ? { response_format: { type: 'json_object' as const } } : {}),
@@ -152,6 +162,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       const body = {
         model: options.model,
         messages: messages.map((message) => ({ role: message.role, content: message.content })),
+        ...reasoningEffortField(options),
         ...(supportsTemperature(options.model) && options.temperature !== undefined ? { temperature: options.temperature } : {}),
         ...compatibleTokenLimit(options.model, options.maxTokens ?? 2048),
         stream: true,
