@@ -8,6 +8,7 @@ import type {
 } from '../contracts.js';
 import { AiProviderError } from '../contracts.js';
 import { supportsTemperature, usesReasoningEffort } from '../model-parameters.js';
+import { readUsageDetails } from '../usage-details.js';
 
 const clients = createTtlCache<string, OpenAI>(5 * 60_000);
 
@@ -78,6 +79,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
         content: response.choices[0]?.message?.content ?? '',
         tokensIn: response.usage?.prompt_tokens ?? 0,
         tokensOut: response.usage?.completion_tokens ?? 0,
+        ...readUsageDetails(response.usage),
         model: response.model,
         provider: this.id,
       };
@@ -129,6 +131,7 @@ export class OpenAiAdapter implements AiProviderAdapter {
       }, requestOptions(options));
       let tokensIn = 0;
       let tokensOut = 0;
+      let details: ReturnType<typeof readUsageDetails> = {};
       let model = options.model;
       for await (const chunk of stream) {
         const text = chunk.choices[0]?.delta?.content ?? '';
@@ -136,10 +139,12 @@ export class OpenAiAdapter implements AiProviderAdapter {
         if (chunk.usage) {
           tokensIn = chunk.usage.prompt_tokens;
           tokensOut = chunk.usage.completion_tokens;
+          // M2: the cached/reasoning breakdown rides the same final usage payload as the counts.
+          details = readUsageDetails(chunk.usage);
         }
         if (chunk.model) model = chunk.model;
       }
-      yield { type: 'done' as const, tokensIn, tokensOut, model, provider: this.id };
+      yield { type: 'done' as const, tokensIn, tokensOut, ...details, model, provider: this.id };
     } catch (error) {
       throw providerFailure(error, { method: 'streamText', model: options.model });
     }

@@ -123,6 +123,12 @@ export interface UsageEventMetadata {
   retryCount?: number;
   turnFailed?: boolean;
   bargeInCount?: number;
+  // ─── Wave 2 / M2 ───
+  // Prompt tokens the provider served from its cache, and completion tokens it spent on hidden
+  // reasoning. Written on `call_turn` only. **Absent means the provider reported nothing** — a
+  // reported 0 is a different fact, and M2 reads the difference (see services/ai/usage-details.ts).
+  cachedTokensIn?: number;
+  reasoningTokens?: number;
   // ─── Generate quality telemetry ───
   // Which prompt actually governed the request, whether the context the copy
   // depends on was present, and whether the output survived validation. Without

@@ -23,8 +23,10 @@ Do not re-litigate these without new evidence. Each states what it rests on and 
 |---|---|---|---|
 | **F5** | **Browser-direct Cartesia streaming (the old "Phase D") — NO-GO** | Client-observed TTS TTFB in production is **~155 ms end to end** (browser → EU gateway → Cartesia US → first byte), already inside the target band for provider streaming. The whole gateway detour is bounded by a margin smaller than the run-to-run spread of a single route, while a browser-direct path would forfeit the Standard-engine fallback, the server-side TTS cache, usage attribution and the server-side engine pin | Only if a measurement isolates the browser→gateway leg and shows it dominating TTFB. Nothing measured so far does |
 | **F2·hold** | **Phase C streaming stays dark** (`settings.features.streamingTts` unset) | Functionally correct in production and now safe to enable (`E6` shipped 2026-08-01), but **not meaningfully faster than REST at per-sentence granularity** — one context per sentence with `continue:false` hands Cartesia the whole sentence either way. Its win would come from cross-sentence streaming | If cross-sentence streaming is picked up — which is itself deferred until `B8`/`C6` move the bottleneck off the LLM |
-| — | **Do not migrate STT to Cartesia Ink** | Ink streaming is **English-only**; the product ships en/de/ru/uk. Adopting it would regress three of four languages or fork the STT path for no coverage gain. Today's Web-Speech-primary + `gpt-4o-mini-transcribe` fallback covers all four | If Ink gains de/ru/uk, or as a narrow English-only turn-detection spike decided inside `F1`. For a *streaming multilingual* STT the candidate is OpenAI `gpt-realtime-whisper` (GA, $0.017/min), not Ink |
-| **B1b** | **No model A/B; `gpt-5.6-luna` stays** | Both triggers for the comparison are gone: the 06-01 collapse modes do not reproduce on the current default (0 breaks across the 07-16, 07-19, 07-20 and 07-31 runs, including the elite seller track), and warmth-flat was a gateway parser bug, not model capacity | Only as "a cheaper model for demo-plan tenants", i.e. a unit-economics question, not a quality one |
+| — | **Do not migrate STT to Cartesia Ink** | Ink streaming is **English-only**; the product ships en/de/ru/uk. Adopting it would regress three of four languages or fork the STT path for no coverage gain | If Ink gains de/ru/uk, or as a narrow English-only turn-detection spike. The *streaming multilingual* vendor question is closed by the row below |
+| **C6·vendor** | **STT migrates to Deepgram Nova-3 streaming, and Web Speech is removed entirely** | Nova-3 covers all four shipped languages (en/de/ru/uk) and streams at sub-300 ms. The win is **not** faster transcription — it is that `speech_final` arrives with the transcript already complete, so the 1200 ms client silence detector **and** the 810 ms + 26.6 ms/s batch call collapse into one provider-side value of ≈250–400 ms that does not grow with utterance length. Web Speech goes rather than staying as a fallback: it is an unconfigurable, untelemetered dependency on Google, absent in Firefox, and two transcript sources means tuning endpointing twice. Owner decision, 2026-08-04 | Nova-3 drops a shipped language, or measured ru/uk WER fails the harness |
+| **D3·mode** | **Transcript becomes a toggle, not a removal; prospect text renders in step with its audio; a non-text liveness cue carries the pause; `auto` becomes the only input mode** | Answers the product question `D3` posed — *call simulator or coached transcript?* — with **both, per user**. Reading ahead is what makes a call read as a chat, but non-native reps train in en/de and rely on reading, so the fix is option 2 (sentence-by-sentence reveal) plus a switch, **not** withholding. The warmth meter and coach hints **stay** — only the transcript is in scope. With text gone the screen has no liveness signal at all, hence the cue. `auto`-only follows from the same metaphor: hold-to-talk is a walkie-talkie, not a phone. Owner decision, 2026-08-05 | Measured evidence that the reveal-in-step version still reads as a chat, or that `auto` false-cut rate stays unacceptable after `C6c` |
+| **B1b** | **No model A/B; `gpt-5.6-luna` stays** | Both triggers for the comparison are gone: the 06-01 collapse modes do not reproduce on the current default (0 breaks across the 07-16, 07-19, 07-20 and 07-31 runs, including the elite seller track), and warmth-flat was a gateway parser bug, not model capacity | **Reopened on the other axis, 2026-08-04, as [`B10`](#b10--choose-the-train-brain-engine)** — latency and unit economics, which this row explicitly left open. `B1b` stays closed on *quality*: nothing here is re-litigated |
 | — | **The ≤ 300 ms TTS TTFB target is dead** | Physically unreachable on request/response HTTP with `gpt-4o-mini-tts` — the floor was provider generation time, independent of text length and request shape | Superseded outright: Cartesia measures ~155 ms |
 | — | **The HTTP component pipeline stays the default lane; OpenAI Realtime stays a flagged premium lane** | Realtime *is* the LLM — the speech-to-speech loop runs on OpenAI's own model, so it cannot host a per-tenant text provider and preserves warmth only via the `report_warmth` function tool. The per-tenant brain is the differentiator the strategy protects | Never for the default lane. Realtime remains available behind `features.realtimeTrain`, with HTTP as its fallback |
 | — | **No WebRTC orchestrator (LiveKit / Pipecat) — build in place, adopt on a trigger** | An orchestrator would be a *third* transport lane whose only unique value is full-duplex **and** the per-tenant brain together. Latency is not the argument: the dominant term is the LLM, which no transport can fix | Only when **both** hold: full-duplex with the per-tenant brain becomes a priority, **and** Realtime's OpenAI-model-only limit blocks key tenants. If triggered, prefer LiveKit Agents (Node) over Pipecat (Python) |
@@ -34,6 +36,12 @@ Do not re-litigate these without new evidence. Each states what it rests on and 
 
 ### Explicitly not doing
 
+- **Keeping a second, browser-side transcript source.** Two sources means two accuracy profiles, two
+  endpointing behaviours to tune, and an STT term that cannot be measured in aggregate because nothing
+  records which source served a turn — which is precisely why
+  [§1](measurements.md#1-locked-baselines-2026-07-19)'s baseline has to be labelled "fallback path".
+  The cost is real and is stated in `C6`: Chrome turns go from free to metered, and a Deepgram outage
+  takes Train down where today it would silently degrade (`R9`).
 - **Browser-direct streaming** (`F5` above).
 - **Cross-sentence streaming with `continue:true`** — Phase C's only remaining upside, but it needs a
   browser→gateway push channel and there is nothing to win while the bottleneck is the LLM rather than
@@ -46,12 +54,16 @@ Do not re-litigate these without new evidence. Each states what it rests on and 
 
 ## Wave 2 — the latency and the dead air
 
-**Order: `M2` → `C6` → `B8` → `C1c` → `D3`.** `C5` is appended only if `F2·hold` is lifted.
+**Order: `M2` → `C7` → `C6` → `B8` → `C1e` → `C1c` → `D3`.** `C5` is appended only if `F2·hold` is
+lifted.
 
-The sequencing is deliberate. `C6` and `B8` attack the two terms that dominate the chain (STT and
-1.6–2.2 s TTFT). `C1c` and `D3` are *shaped by* their outcome — both the filler's target gap and the
-text lead shrink if `B8` lands, and building `C1c` against today's numbers risks a filler that
-overruns the reply once the gap closes.
+The sequencing is deliberate. **`C7` leads because it is one line, reversible, and changes what every
+later measurement means** — if the Train turn has been paying for reasoning tokens all along, every
+TTFT figure in this file describes a configuration nobody chose. `C6` and `B8` then attack the two
+terms that dominate the chain (STT and 1.6–2.2 s TTFT). `C1e` precedes `C1c` because you cannot size a
+filler against a gap you can only measure with the filler switched on. `C1c` and `D3` are *shaped by*
+all of the above — both the filler's target gap and the text lead shrink if `C7` and `B8` land, and
+building `C1c` against today's numbers risks a filler that overruns the reply once the gap closes.
 
 **Buys:** the largest perceived-quality win available. TTS (155 ms) is not the target here.
 **Exit:** re-measured [§4.1](measurements.md#41-from-the-chat-request--production-2026-07-31) and
@@ -61,11 +73,57 @@ observed".
 
 | ID | Item | Severity | Size | Test ID | Depends on |
 |---|---|---|---|---|---|
-| C6 | STT costs ~0.8 s flat + ~27 ms/s, all dead time | medium | L | `P2-C6` | `M1` ✅ |
-| B8 | Chat system prompt is not cache-prefix friendly | medium | L | `P2-B8` | `M2`, contract ships first, harness run |
-| C1c | Filler covers a fifth to a third of the silence it masks | medium | M | `P2-C1c` | `B8`, `C6` (they set its target) |
+| C7 | `reasoning_effort` never reaches the Train hot path | high | S | `P2-C7` | `M2` (same instrumentation) |
+| C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta |
+| B8 | Chat system prompt is not cache-prefix friendly | medium | L | `P2-B8` | `M2`, `B10` (cache support is engine-dependent), harness run |
+| B11 | Prompts order interruptions the half-duplex lane cannot perform, so they arrive as non-sequiturs | medium | S | `P15-B11` | nothing — option 1 is available today; harness run |
+| C1e | Filler audio has no off switch, so no clean latency figure exists | medium | S | `P2-C1e` | — |
+| C1c | Filler covers a fifth to a third of the silence it masks | medium | M | `P2-C1c` | `C1e`, `B8`, `C6` (they set its target) |
 | D3 | Prospect text renders before its audio | medium (product decision) | M | `P2-D3` | a product decision; `B5c` item 2 ✅ |
 | C5 | Cold Cartesia WebSocket costs ≈ 450 ms on a call's first sentence | medium | S | `P2-C5` | only if `F2·hold` is lifted |
+
+### C7 — `reasoning_effort` never reaches the Train hot path
+
+**Evidence.** The codebase classifies `gpt-5.6-luna` as a reasoning model — `usesReasoningEffort()`
+matches `/^gpt-5(\.|-|$)/i` (`services/ai/model-parameters.ts:7`) — and sets
+`reasoning_effort: 'none'` accordingly. But it does so **only in `chatCompleteWithTools`**
+(`adapters/openai-compatible.adapter.ts:109`, `adapters/openai.adapter.ts:80`). The Train turn runs
+through `streamText` (and `generateText` on the non-stream path), and **neither passes the parameter
+at all**. Both adapters behave identically, so the provider choice does not mask it.
+
+**Supporting signal, not proof.** `llmTtfbMs` p50 1380 ms against `llmTotalMs` p50 1505 ms
+([§1](measurements.md#1-locked-baselines-2026-07-19)) — **92 % of generation elapses before the first
+token**, for a reply capped at 300 tokens. That is the shape of hidden reasoning or heavy prefill, not
+of network. The rendered prompt is 4382–6742 tokens ([§7](measurements.md#7-prompt-shape-the-b8-pre-check)),
+which explains part of it but implausibly all of it. The two figures come from different samples
+(n = 102 and n = 494), which is exactly why `M2` measures both on the same rows.
+
+**Why this is `high` severity at size `S`.** The strategy has recorded chat TTFT as a "provider-side
+floor, no gateway lever left" ([§10](measurements.md#10-master-metric-tracking)). If this is the
+cause, that conclusion is wrong and has been shaping the roadmap: `B8` exists largely to work around a
+number that a one-line change may move.
+
+**It may also settle `B10` without a migration.** `gpt-5.6-luna` supports `reasoning_effort: 'none'`
+(OpenAI reasoning guide, read 2026-08-04), and no candidate engine beats the incumbent's 1380 ms once
+that engine's own chain-of-thought is counted — the fastest open-weight route, `gpt-oss-120b` on
+Cerebras, reaches its first *answer* token at 1.66 s
+([§11.2](measurements.md#112-published-latency-gpt-oss-120b)). So `C7` is not merely a prerequisite
+for `B10`; run it first and `B10` may have nothing left to decide. At minimum, every reasoning-capable
+candidate defaults to a non-zero effort, so a bake-off measured before this fix compares
+configurations nobody intended.
+
+**Proposed fix.** Carry `reasoningEffort` as an optional field on `AiTextOptions` and apply the same
+spread already used in `chatCompleteWithTools` to `streamText` and `generateText`. Keep it opt-in at
+the call site so coach, research, emails, sequences and campaign chat — which share those seams —
+are untouched. Set it only on the Train chat route.
+
+**Validation.** `M2` first: log `reasoningTokens` and `cachedTokensIn` on `call_turn`. If reasoning
+tokens are zero, **close this item** — the prompt is then the whole story and `B8` carries the weight.
+If they are not, measure TTFT p50 with **`pipeline-probe.js`** over `n ≥ 20` turns before and after,
+same scenario mix and time of day — use its **mid-call mode**, since the default `turnIndex: 0` path
+elicits a short opener and is not representative. Then run the harness: reply quality on a roleplay
+model is exactly what reasoning is supposed to buy, so "faster" is only a win if the scorecard holds
+against the 06-01 baseline.
 
 ### C6 — STT costs ~0.8 s flat plus ~27 ms per second of audio
 
@@ -76,14 +134,80 @@ STT is **810 ms fixed + 26.6 ms per second of audio** (n = 5 per length, four le
 **Why the framing matters.** At the utterance lengths a real call produces, **the fixed cost is the
 larger term**. A fix aimed purely at "long phrases are slow" would chase the smaller half.
 
-**Proposed fix.** Segment audio on silence boundaries and transcribe incrementally, or move to an STT
-that streams. This is the only approach that attacks **both** terms — overlapping transcription with
-speech removes the slope, and starting before the utterance ends removes most of the intercept. It
-also shortens the window in which `E7` can misfire.
+**A third term the measurement never counted.** Auto mode — the default — stops recording only after
+**1200 ms of continuous silence** (`TrainPage.tsx:128`, `recording/useSilenceDetector.ts`, RMS
+threshold 0.015, polled every 100 ms), and transcription starts after that. `measurements.md §4.2`
+frames the chain as "from the moment the rep stops speaking" but takes STT from the moment of
+*submit*, so this 1200 ms fell between the two definitions and appears in no figure. Real dead air is
+**3.9–6.1 s**, not the 2.7–4.9 s the strategy has been quoting. See
+[§4.2](measurements.md#42-the-full-chain-including-stt).
+
+**Read this before quoting a saving.** The 810 ms + 26.6 ms/s model describes the **fallback path
+only**. Web Speech is the *primary* transcript source today — `useAudioRecorder.ts:110-120` returns
+the captured transcript and `submitStreamingTurn` lets `preTranscript` win, so **a Chrome turn where
+Web Speech answers pays ≈ 0 for STT** and never calls `/ai/transcribe`. The honest framing of `C6` is
+therefore **not** "everyone saves 940 ms". It is:
+
+- **Safari, Firefox and every Web-Speech failure** save the full 810 ms + 26.6 ms/s.
+- **Chrome turns** trade ≈ 0 ms of transcription for a metered provider call, and win only the
+  1200 ms endpointing (`C6b` below) and the accuracy/telemetry the current path cannot give.
+- **Everyone** gains one measurable path. Today the STT term is unmeasurable in aggregate because
+  which source served a turn is not recorded — which is why [§1](measurements.md#1-locked-baselines-2026-07-19)
+  labels its own baseline "fallback path".
+
+**The fix — Deepgram Nova-3 streaming**, per the [vendor decision](#decisions-already-made). It is the
+only approach that attacks all three terms at once: transcription overlaps speech (kills the slope),
+the transcript is complete when speech ends (kills most of the intercept), and provider-side
+endpointing replaces the client detector (kills the 1200 ms). It also shortens the window in which
+`E7` can misfire and unblocks `F3`.
+
+Three sub-items, sequenced:
+
+**`C6a` — adapter and transport.** A `deepgram` adapter behind the existing `transcribe` seam, plus the
+browser→gateway WebSocket channel that `F1` describes — **`C6a` is how `F1` gets executed**; the two
+have always been the same fix from different angles. Widen the `AiProviderId` union and
+`AI_TRANSCRIPTION_PROVIDER`, which is `z.literal('openai')` today (`config.ts:30`). A migration widens
+the `provider` CHECK on `tenant_ai_provider_credentials` — copy
+`db/migrations/0004_cartesia_provider_credentials.sql`, which did exactly this for Cartesia, and add
+the Deepgram row to the admin Keys modal the same way.
+
+**`C6b` — retire Web Speech and the silence detector.** Delete `recording/useWebSpeech.ts`,
+`recording/useWhisperInterim.ts` and `recording/useSilenceDetector.ts`; `useAudioRecorder` takes
+`speech_final` as the end-of-turn signal instead of `MediaRecorder.onstop`, and
+`submitStreamingTurn`'s `preTranscript` argument loses its second source. **This changes unit
+economics:** Web Speech was free and currently carries an unmeasured share of turns, so every turn
+becomes billable. Size it before shipping — the query is in `M7`.
+
+**`C6b` also carries the `auto`-only decision (`D3·mode`), and the ordering is not optional.** Dropping
+`walkie` and `hold` is nearly free to build — `handsFreeOnly` already exists and
+`ActiveCallScreen.tsx:170` hides the mode switcher when it is set, because the Realtime lane already
+runs hands-free. The cost is elsewhere: `TrainPage.tsx:128` arms the 1200 ms detector **only** in
+`auto` (`silenceTimeoutMs: inputMode === 'auto' ? 1200 : null`), so today a rep who hits false cuts
+can escape to hold-to-talk. Shipping `auto`-only **before** provider-side endpointing removes that
+escape hatch and makes every call pay the full 1200 ms — a latency regression for anyone currently on
+`hold`, with no recovery path. **Ship `auto`-only after `C6c` has a measured false-cut rate, not
+before**, and delete `HoldToRecordButton` in the same change rather than leaving it unreachable.
+
+**`C6c` — endpointing and keyterm tuning.** Trigger on `speech_final`, keep `UtteranceEnd`
+(`utterance_end_ms`, min 1000 ms, needs `interim_results=true`) as the fallback for noisy rooms, since
+the audio VAD is the half that fails on background noise. Tune the `endpointing` value against
+measured false-cut rate, not by ear. Separately, seed **Keyterm Prompting** — up to 100 terms, and
+supported in ru/uk — per call from the persona `name`/`title`/`company` and
+`campaignContext.productName`. Those are precisely the proper nouns the current STT mangles, and they
+are already in the request the gateway builds.
+
+**A lever this item opens but does not claim — speculative generation.** Partials give the gateway
+sight of the rep's speech *while it is still happening*, so the model call could start on a
+stabilised partial rather than on `speech_final`. That is latency, not realism, and it is not in
+`C6`'s scope as written — recorded here only so the option is not lost when the partials arrive. The
+cost is real and must be measured before adopting: a partial that changes after the call fires means a
+discarded generation, paid for in tokens and possibly in a wrong reply if the abort races. Treat it as
+a follow-on experiment gated on `C6c`'s measured partial-stability, never as part of the migration.
 
 **Validation.** Re-run `stt-sweep.js` at the same four lengths, `n ≥ 5`, and compare **both** numbers
 against 26.6 ms/s and 810 ms. Flattening the slope while leaving the intercept intact is a near-miss,
-not a win.
+not a win. Add a third check the old framing did not need: **end-of-speech → transcript available**
+must land ≤ 400 ms, which is the term that replaces the 1200 ms detector.
 
 ### B8 — The chat system prompt is not cache-prefix friendly
 
@@ -108,16 +232,73 @@ per-turn warmth note is a *second* `system` message that sits after history, so 
 prefix — that was fixed back in Phase 1. And `difficultyLabel` is never substituted into the template;
 it only selects the `chat_matrix_*` key.)
 
-**Proposed fix.** Split the system prompt into two messages: (1) the static rules, output contract and
-warmth semantics (chars 230–9974, unchanged for every call and every tenant); (2) the persona identity
-header, difficulty block, personality overlay and campaign context. The first block becomes a stable
-shared prefix across all Train traffic.
+**The prompt is twice the size this item was scoped against.** `§7` measured the *template* —
+10 252 chars ≈ 2 560 tokens. But `{{difficultyPrompt}}` at offset 9974 is replaced by a matrix cell of
+**6.7–16.1 KB**, so the prompt that actually reaches the model is **4 382–6 742 tokens, median 4 867**
+([§7](measurements.md#7-prompt-shape-the-b8-pre-check), recount 2026-08-04). That is more cacheable
+material than assumed, and it changes the shape of the fix.
 
-**The risk this carries is larger than a re-ordering.** The identity line is currently the *first*
-thing the model reads ("You are {{name}}, {{title}} at {{company}}…"). The split moves it behind
-~2 400 tokens of rules. For a roleplay prompt that is a behavioural change, and the trailing
-`{{name}}` at char 10 167 has to be reconciled with wherever identity ends up. Treat "no behaviour
-change" as a hypothesis the harness must falsify, not as a given.
+**Proposed fix — four blocks by change frequency, not two.** The two-block split this item originally
+proposed leaves the matrix cell — the single largest block — inside the variable half, which throws
+away most of the available prefix. Order the system content by how often each part changes:
+
+| Order | Block | Distinct values | Shared across |
+|---|---|---|---|
+| 1 | Static rules, output contract, warmth semantics (chars 230–9974) | 1 | all Train traffic, all tenants |
+| 2 | `{{difficultyPrompt}}` matrix cell | 15 (5 call types × 3 difficulties) | every call of that cell |
+| 3 | `{{personalityNote}}` overlay | 5 | every call with that personality |
+| 4 | Persona identity, campaign context | unbounded | one call |
+
+Blocks 1–3 are a stable prefix for any two calls sharing a cell and personality — **roughly 80–95 % of
+the prompt**, against the ~2 400 tokens (under half) the two-block split would have reached.
+
+> **Scoped down, 2026-08-05.** That 80–95 % is a share of *one system prompt*, not of a call's input
+> tokens, and the two are not the same thing.
+> [§7.4](measurements.md#74-two-caches-not-one--which-one-b8-buys) separates them: within a call the
+> prompt is already byte-identical turn over turn, so **≈ 94 % of a 20-turn call's input may already
+> be cached automatically, with no change to this item**. Re-ordering the blocks buys the remaining
+> **≈ 4 %** — the first turn of each call, shared across calls. Worth having, and it also cuts turn-1
+> prefill latency, but this is an M-sized win on a 4 % base, not the L-sized one the item was written
+> against. **`M2` reports which of the two caches is live before any of this is built.**
+
+**Two placement rules follow, and they outlive the split** ([§7.4](measurements.md#74-two-caches-not-one--which-one-b8-buys)):
+
+1. **Per-call** content goes in block 4 — already the design.
+2. **Per-turn content must never enter the system message.** History is appended after it, so a
+   system message that differs each turn diverges the prefix *ahead of history* and forfeits the
+   ≈ 94 %, not the ≈ 4 %. Today's warmth note is correct precisely because it is a second `system`
+   message placed after history. Anything added later that varies within a call — an evolving
+   `SESSION STATE`, a per-turn hint, a retrieved snippet — belongs in that same tail position.
+
+**Engine-dependent, so `B10` sequences first.** This whole item pays out only if the provider does
+automatic prefix caching. On Cerebras that is true for `gpt-oss-120b` and **false for
+`gemma-4-31b`** — and Cerebras bills cached tokens at the full input rate regardless, so there the
+payout is latency only, never cost. Confirm the engine before building.
+
+**Take `B4` in the same pass.** The four blocks above are the *system* prompt only; history is appended
+after it and is **capped by nothing**, so input tokens grow linearly with call length and a 20-turn
+call carries roughly 7 300 input tokens by its last turn ([§7.2](measurements.md#72-the-rendered-prompt--what-the-model-actually-receives)).
+A stable prefix in front of an unbounded suffix still leaves the suffix growing. `B4` (cap history at
+~16 turns plus a short generated summary of the call opening) is listed in the
+[backlog](#longer-horizon-backlog) and is the natural other half of this work — and on any per-token
+engine from `B10` it stops being an optimisation and becomes a unit-economics precondition.
+
+**How `B4` caps matters more than that it caps.** A *sliding* window — drop the oldest message every
+turn once the cap is reached — rewrites the prefix immediately after the system prompt on **every**
+turn, so it forfeits cache A's history portion permanently, which is the ≈ 94 % term of
+[§7.4](measurements.md#74-two-caches-not-one--which-one-b8-buys). Dropping in **chunks** (over the
+cap → discard the oldest half at once) takes the same miss once every several turns instead. The
+generated summary has the same property: regenerate it per turn and it behaves like a sliding window;
+write it once when the window slides and it does not. Two implementations of one backlog line, with
+most of `B8`'s value sitting between them.
+
+**The risk this carries is larger than a re-ordering, and larger than first assessed.** The identity
+line is currently the *first* thing the model reads ("You are {{name}}, {{title}} at {{company}}…").
+The four-block split moves it behind **4 200–6 500 tokens** — rules *and* the matrix cell *and* the
+personality overlay — not the ~2 400 the two-block version assumed. For a roleplay prompt that is a
+behavioural change, and the trailing `{{name}}` at char 10 167 has to be reconciled with wherever
+identity ends up. Treat "no behaviour change" as a hypothesis the harness must falsify, not as a
+given, and check persona identity fidelity explicitly (`R3`).
 
 **Prerequisites.** Splitting the `chat_system` key in the **`sdr_rp_prompts`** repo plus a
 `prompt-contract.ts` change — and per the root `CLAUDE.md` the **contract ships first**
@@ -127,8 +308,11 @@ substituted bodies get rescanned. Per [AGENTS.md](AGENTS.md#3-testing-required-n
 prompt change and is **gated by a train-eval harness run before it ships**.
 
 **Validation.**
-1. ~~Count tokens~~ — **done** ([§7](measurements.md#7-prompt-shape-the-b8-pre-check)): ~2 560 tokens,
-   threshold cleared. Re-run against the live `promptsVersion` before building.
+1. ~~Count tokens~~ — **re-done 2026-08-04**
+   ([§7.2](measurements.md#72-the-rendered-prompt--what-the-model-actually-receives)): **4 382–6 742
+   tokens rendered, median 4 867**. The earlier "~2 560 tokens, threshold cleared" entry measured the
+   *template* and was wrong by 1.9 ×; it is the reason this item was scoped as a two-block split.
+   Re-run against the live `promptsVersion` before building — prompts deploy independently.
 2. Confirm the provider actually reports cache reads: cached-token counts in the response usage
    metadata must rise from ~0. **If they do not rise, stop** — the rest of the task is worthless. This
    is `M2`.
@@ -137,10 +321,36 @@ prompt change and is **gated by a train-eval harness run before it ships**.
    cooperative breaks, 0 fake-call breaks, 0 warmth-flat, 0 leakage — and specifically check persona
    identity fidelity (right name, no drift), since that is what the re-ordering puts at risk.
 
+### C1e — The filler has no off switch, so no clean latency figure exists
+
+**Severity** medium · **Size** S · **Test ID** `P2-C1e`
+
+**Evidence.** The filler is seeded before transcription (`useStreamingTurn.ts:97`) on every HTTP-lane
+turn, and nothing can disable it. Every end-to-end number this strategy holds is therefore either
+measured with audio deliberately covering the gap, or measured on a probe path that bypasses the UI
+entirely — never the real client with the mask removed.
+
+**Why it blocks `C1c`.** `C1c`'s whole job is to size a filler against a gap. Sizing it against a gap
+you can only observe *through* the filler is circular, and the 07-18 "≈ 17 ms to first audible sound"
+figure measures the filler's own start, not the silence behind it.
+
+**Proposed fix.** A per-tenant flag `settings.features.trainFillers`, default `true`, read by
+`useFillerAudio` alongside the existing `streamingTts` / `realtimeTrain` flags — same shape, same
+place, no new mechanism. Off means `useFillerAudio` seeds nothing and issues no `GET /ai/filler`.
+
+Per-tenant rather than env, deliberately: it makes the measurement reproducible on **staging and
+production** on a test tenant without a PM2 restart or a redeploy, and it doubles as the kill switch
+for `R4` — the risk that `C1c`'s filler starts overrunning the reply once `C7`/`C6` close the gap.
+
+**Validation.** With the flag off: zero `GET /ai/filler` on a call start, and the call still runs
+end to end. Then the measurement it exists for — see `P3-E2E`.
+
 ### C1c — The filler covers a fifth to a third of the silence it masks
 
 **Evidence.** [measurements.md §5](measurements.md#5-filler-coverage). Clips are 0.70–1.10 s, the
-1200 ms cap never binds, and the chain the filler is seeded to cover runs 2.7–4.9 s — leaving
+1200 ms cap never binds, and the chain the filler is seeded to cover runs 2.7–4.9 s (the from-submit
+chain — the 1200 ms endpointing happens *before* the filler is seeded and is `C6`'s, not `C1c`'s,
+per [§5](measurements.md#5-filler-coverage)) — leaving
 ≈ 1.6–4.2 s uncovered.
 
 **Proposed fix**, cheapest first:
@@ -181,6 +391,38 @@ token** (`useStreamingTurn.ts:65`) while `ttsQueue.enqueue` fires only once `spl
 **The decision to put to the product owner, in one line:** *is Train a call simulator (the rep should
 only know what they have heard) or a coached transcript (reading ahead is a feature)?* Option 2 answers
 "call simulator", option 3 answers it harder, option 1 refuses to answer.
+
+> **Decided 2026-08-05 (`D3·mode`): option 2, plus a visibility toggle.** Both readings are legitimate
+> for different users, so the answer is a switch rather than a removal. Three things ship with it.
+
+**1. Reveal in step with playback.** `useTtsQueue` already knows when a slot starts, so the hook is a
+subscription, not new machinery. **Two safety details decide whether this is shippable:**
+
+- **Text must never be hostage to audio.** If a slot errors, falls back to `/ai/tts`, or is muted, the
+  sentence still has to appear — otherwise a TTS outage becomes a blank screen and the call looks
+  frozen. Render on `slot started` **or** a timeout, whichever comes first.
+- **Nothing gets faster.** This drives the `D3` metric to ~0 by construction without touching latency;
+  it removes a *perception* defect. Do not let the improved number read as a latency win in a report.
+
+**2. The toggle is finer-grained than "transcript on/off".** Two different texts are on screen and only
+one of them is the defect:
+
+- the **prospect's** reply — the read-ahead problem, and what the switch hides;
+- the rep's **own interim transcript** — mic-and-STT confirmation, no read-ahead at all. Under
+  `auto`-only there is no held button either, so this is the **only** evidence the rep has that they
+  are being heard. Hiding it is a different and larger risk; keep it, or replace it with an explicit
+  "I hear you" state in the cue below.
+
+**3. A non-text liveness cue** — an animated glow on the prospect avatar. `SpeakingIndicator` today has
+exactly two states, `user` and `prospect`, so the 3.9–6.1 s gap between them renders as **both chips
+inactive**, i.e. indistinguishable from a dead call. The missing third state — *thinking* — is already
+computed as `isProcessingState` (`ActiveCallScreen.tsx:70-80`) and merely rendered as words. Drive the
+cue from that same flag and from the filler-audio state (`B6.1a`), so the visual and the audio cannot
+disagree about whether the prospect is thinking.
+
+**Consequence — filler audio stops being optional.** With the prospect's text hidden, audio is the only
+proof the call is alive. `C1c` ("the filler covers a fifth to a third of the silence") moves from an
+improvement to a requirement, and `C1e`'s off switch stays a *measurement* tool, not a product state.
 
 **Validation.** Instrument `textShownAt` and `audioStartedAt` per sentence; require |lead| ≤ 150 ms at
 p50. Use `pipeline-probe.js` **in its mid-call mode** so the first sentence is representative — the
@@ -252,17 +494,379 @@ past it, which is exactly the class of fault `E8` was about.
 **Validation.** Re-run the force-overflow test (`P3-E1`) against the corrected cap: the call past the
 cap pins Standard rather than failing, and no `fellBack` events appear at the boundary.
 
-### R8 — Merge the prompt-contract change to `main`
+### ~~R8 — Merge the prompt-contract change to `main`~~ — RESOLVED 2026-08-04
 
-**Severity** high for prompt work · **Size** S
+`gateway/src/lib/prompt-contract.ts` on `main` now carries `sequences_system: vars ['tenantContext']`
+and `sequences_user_template: vars ['context', 'sequenceLength']`, with a comment recording why they
+were declared ahead of the route change. The hashes no longer diverge and **`B8` is no longer blocked
+by it.**
 
-The two repos' contract hashes have diverged
-([measurements.md §9.4](measurements.md#94-prompt-contract-divergence-r8-2026-08-01)), so **the next
-prompt release will be rejected wholesale** — all 42 prompts — over two prompts that are dead code.
-Detail and the fix are in the [risk register](#risk-register) below. **`B8` cannot ship until this is
-resolved**, since `B8` is itself a contract change.
+**Two claims this item made were wrong and are retracted**, because both survive in other files and
+would mislead a future cleanup:
+
+1. **`sequences_system` / `sequences_user_template` are not dead code.**
+   `routes/ai/sequences.ts:152,178` interpolates both at request time — since `a5ccf31`
+   (2026-07-29), which *predates* this item being written. The route stopped building its prompts in
+   TypeScript; the roadmap did not notice.
+2. **The blast radius was never "two dead prompts".** Because the route reads them, a rejected bundle
+   takes sequence generation down with it, not just the other 40 prompts.
+
+Follow-up, filed as part of [`E12`](#e12--dead-code-and-stale-claims-a-swept-inventory): the same
+false claim survives as a code comment at `gateway/src/lib/prompt-keys.ts:62` ("dead: routes/ai/
+sequences.ts builds its prompt in code and never reads these"). That comment is now the most dangerous
+copy of it, since it sits next to the keys someone would delete.
+
+### B9 — `temperature` is silently dropped, so replies are less varied than intended
+
+**Severity** medium · **Size** S · **Test ID** `P15-B9`
+
+**Evidence.** `routes/ai/chat.ts` asks for `temperature: 0.8` on every Train turn — deliberately, for
+variety — at **both** call sites, `:72` (non-stream) and `:157` (stream).
+`supportsTemperature('gpt-5.6-luna')` returns `false` (`services/ai/model-parameters.ts:1-3`), so both
+adapters omit the parameter entirely and the model runs at its default.
+`test/ai-model-parameters.test.ts` pins this as expected behaviour.
+
+**Nothing here is a bug** — `gpt-5.6` genuinely rejects `temperature`. The defect is that a deliberate
+product decision is discarded between layers **with no signal**: the route reads as though variety was
+configured, and nobody looking at it would know otherwise. It is a plausible contributor to the
+owner's "it often feels like an AI" report, since identical openings produce near-identical replies.
+
+**Probe before fixing.** `supportsTemperature` excludes `gpt-5.6` deliberately. One probe call with
+`temperature` set decides the branch: a 400 means the exclusion is right and the fix is *deletion*; a
+200 means the regex is too broad and the fix is narrowing it. **Do not "fix" this by sending a
+parameter the provider rejects** — that breaks every Train turn, which is the one outcome worse than
+the status quo.
+
+**Proposed fix.** Pick one and make it visible, do not leave the current silent state:
+1. Drop both arguments and put the reason in a comment (honest, zero behaviour change).
+2. Narrow `supportsTemperature` — only if the probe returns 200.
+3. Express the variety requirement in prompt text instead, where the current engine can act on it —
+   fold into `B6.1`.
+4. Resolve it via `B10`. **Confirmed 2026-08-04:** `gpt-5.6-luna` does not list `temperature` among
+   its supported parameters, so `supportsTemperature()` is correct and option 2 is dead — but
+   `qwen3-30b-a3b-instruct-2507` accepts `temperature`, `top_p`, `top_k` and `min_p`, so on that
+   candidate the two existing lines start working with no code change. **Check this before spending
+   effort on 1–3.**
+
+If the parameter starts taking effect, this becomes a model-behaviour change and is harness-gated.
+
+**Validation.** Same opening turn × `n ≥ 10` on a fixed persona; replies must differ materially, not
+just in punctuation. Run it before and after so the "before" is on record — no such measurement exists.
+
+### B10 — Choose the Train brain engine
+
+**Severity** medium · **Size** L (mostly evaluation) · **Test ID** `P3-B10` · **Gated on** `M7`, and
+`C7` **must ship first**
+
+**Why this is open when `B1b` closed the model question.** `B1b` closed a *quality* comparison: the
+06-01 collapse modes stopped reproducing and warmth-flat turned out to be a parser bug, so neither
+trigger survived. It explicitly left the other axis open — "a cheaper model for demo-plan tenants,
+i.e. a unit-economics question". `B10` is that axis plus latency, which `B1b` never examined.
+
+**Evidence.** Chat TTFT is 1380 ms p50 / 2428 ms p95 and dominates the chain. The full candidate
+comparison — rate card, published latency, cache semantics, cost against *this product's* real
+4867-token prompt, and the aggregator-vs-direct question — is
+[§11](measurements.md#11-brain-engine-candidates-b10), re-done 2026-08-04.
+
+**Read the framing before comparing anything.** The metric is **time to first *answer* token**, not
+time to first token and not throughput. Reasoning tokens cannot be sent to TTS, so the caller hears
+silence for the whole of the chain-of-thought; and because TTS consumes text sentence by sentence, a
+10× output-speed gain buys ≈100 ms. Vendor headline tok/s figures matter only as the divisor that
+says how fast a model burns through its own thinking. Our 1380 ms is already a first-*answer*-token
+figure — the adapter streams the content channel only — so it compares directly with the right-hand
+column of [§11.2](measurements.md#112-published-latency-gpt-oss-120b).
+
+> **Shortlist reversed, 2026-08-04.** This section previously named `gpt-oss-120b` on Cerebras the
+> primary candidate. Re-checked against time to first *answer* token, that recommendation was wrong
+> and is withdrawn: `gpt-oss-120b` has no `reasoning_effort: none`, so it always emits
+> chain-of-thought, and it reaches its first answer token in **1.66 s on Cerebras and 4.88 s on
+> Groq** — against the **1.38 s we already measure**. Cerebras's 1 760 tok/s is what makes that
+> survivable, not what makes it fast. The engine is dropped, not deferred.
+
+**Candidate shortlist**, in the order `M7` should take them:
+
+1. **`gpt-5.6-luna` with `reasoning_effort: 'none'` — which is `C7`, not a migration.** The value is
+   supported on this model. If the incumbent's 1380 ms is mostly hidden reasoning, one line recovers
+   it while keeping the $0.02 cached-input rate, the 1.05 M context and four languages already
+   validated in production. **Measure this before any candidate**: it may remove the reason to run the
+   rest of `B10`.
+2. **`gemini-3.5-flash-lite`** — fastest published TTFT class among GA closed models, 10× cache
+   discount, strong multilingual, $0.016 per 20-turn call with `B8`.
+3. **`qwen3-30b-a3b-instruct-2507`** — the open-weight challenger that is *not* a reasoning model, so
+   there is no chain-of-thought to burn. It also accepts `temperature`, which the incumbent does not
+   (see [`B9`](#b9--temperature-is-silently-dropped-so-replies-are-less-varied-than-intended)), and
+   the Qwen 3 line is the strongest
+   open-weight family on ru/uk.
+4. **`gemma-4-31b` on Cerebras — research only.** It is the one Cerebras route not gated on
+   chain-of-thought (reasoning is **off by default**, enabled by opting in) at 1 850 tok/s. It stays
+   research-only because Cerebras ships it "in public preview for a limited time", it is the most
+   expensive candidate at $0.99/$1.49, it is excluded from Cerebras prompt caching, and its 300 RPM /
+   500 K input TPM cap is ≈ 83 Train turns per minute across the whole platform. The prospect brain is
+   the product's stated differentiator; it does not go on a preview model.
+
+**Three traps.**
+- **`C7` first, or the bake-off is void.** Every reasoning-capable candidate defaults to a non-zero
+  effort — `gpt-oss-120b` to `medium`, and our own is unset. Measuring candidates before `C7`
+  compares configurations nobody chose.
+- **`B8`'s value is engine-dependent.** Cerebras supports prompt caching on `gpt-oss-120b` but not on
+  `gemma-4-31b`, and **bills cached tokens at the full input rate either way — the benefit there is
+  latency only, never price.** OpenAI gives 10× and Groq 50 %. Sequence `B10` before finishing `B8`,
+  and treat `B4` (cap the history window) as a precondition rather than an optimisation on any
+  per-token engine.
+- **Cost is no longer a deciding axis; do not let it act like one.** With `B8` the incumbent costs
+  ≈ $0.011 per 20-turn call against a $0.15 all-in budget ([§11.4](measurements.md#114-cost-against-our-own-prompt)).
+  Every candidate except `claude-haiku-4.5` and `gemma-4-31b` lands under $0.05. Choosing on price
+  optimises cents against a term worth seconds.
+
+**Aggregator or direct.** OpenRouter passes provider prices through with no markup and charges 5.5 %
+on credit purchase, adding 25–70 ms. Its **default routing sorts by price**, which for
+`gpt-oss-120b` lands on the 49–235 tok/s tail of [§11.2](measurements.md#112-published-latency-gpt-oss-120b)
+— actively wrong for this pipeline. Use it **for `M7`**, where one key reaches every candidate with no
+per-vendor onboarding; keep the production lane **direct**. The separate question it raises — one
+OpenRouter credential per tenant, minted with a spend cap, so an engine change stops being a
+per-tenant key migration — is a key-ownership decision that belongs with the per-tenant-key policy,
+not inside `B10`.
+
+**Validation.** Per `M7`: full harness matrix in all four languages per candidate — ru/uk quality is
+the unknown that decides this, and no open-weight model has ever been measured on it here —
+`pipeline-probe.js` in mid-call mode for **time to first *answer* token** p50/p95, and cost per
+20-turn call from `usage_events`. A candidate that wins on latency and loses on the 06-01 baseline
+does not win.
+
+**One thing `M7` should not expect published benchmarks to answer.** MERA (ru) and the lang-uk
+leaderboard (uk) score translation, comprehension and exam accuracy. Neither scores whether a model
+sounds like a person answering a cold call, and the naturalness literature on multilingual LLMs
+documents fluent-but-translated-sounding output in non-English languages even at high accuracy. If
+part of what users hear as "it feels like an AI" is that, it is a property of the **engine** and no
+amount of `B6.x` prompt text removes it — which is the second reason the bake-off runs in all four
+languages rather than in English on the assumption the rest follows. See
+[§11.6](measurements.md#116-ruuk-quality--what-is-known-and-what-is-not).
+
+### E12 — Dead code and stale claims: a swept inventory
+
+**Severity** low · **Size** M if taken as one pass, S per group · **Test ID** none (`typecheck` +
+`build` green is the whole gate for the delete-only groups)
+
+Swept 2026-08-04 across `gateway/src` and `frontend/src`, each candidate verified by symbol grep,
+whole-repo case-insensitive grep, and an explicit hunt for template-literal composition. Recorded here
+so it is triaged deliberately rather than found again. `E9` (`audioTier` rendered nowhere) is the
+already-filed instance of group 4 — **do not duplicate it**.
+
+| # | Group | Contents |
+|---|---|---|
+| 1 | **Correctness fix — do first** | `lib/prompt-keys.ts:62` comment claims `sequences_*` are dead. It is false (see `R8` above) and sits next to the keys a cleanup would delete |
+| 2 | **Delete-only, zero risk** | Whole files: `dashboard/components/FeatureCard.tsx`, `dashboard/components/StatCard.tsx`, `campaigns/components/SummaryView.tsx`. Symbols: `Spinner.tsx` → `LoadingBlock` (+ its barrel re-export), `Reveal.tsx` → `RevealGroup`, `i18n/index.ts` → `BRAND_LOWER`, `types/index.ts` → `AiResponse`, `SequenceResponse`, `prompt-contract.ts:42` → `PromptContractEntry.deprecated` |
+| 3 | **Delete or adopt — a decision each** | `plugins/guards.ts:18` `requireFeature()` is unused while two sites hand-roll the same check (`routes/ai/sequences.ts:170`, `generation-evidence.service.ts:297`) — adopt it or drop it. Also `lib/prompt-validation.ts:9` `promptTextSchema`, `services/usage.service.ts:133` `getDailyUsage`, `services/auth-users.service.ts:94` `newUserId` (whose doc comment claims a caller that does not exist), `hd-channels.service.ts:224` `forgetSessionEngine` (claims "used by tests"; no test uses it) |
+| 4 | **Plumbed to the client, rendered nowhere** | `ttsEngine` — computed, persisted and returned but never read by any component, the same defect as `E9` and in the **same reservation payload**; triage the two together. Then `QualitySummary.byFeature`, `reviewedBy`/`reviewedAt`, `screenshotPath`, `gateEnabled`, `likedAt`/`correctedAt` |
+| 5 | **Unfinished feature, not cruft** | `capabilityApi.updateProof` + `PATCH /proof-units/:id` + `updateProofUnit` form a complete unreachable path, because `ProofLibrary.tsx:87` omits `update` and `helpers.ts:73` hides the edit button on that basis. **Product decision — finish it or remove all three**, don't delete one end |
+| 6 | **Schema, needs a migration** | Insert-only columns: `message_briefs.{owner_fit,capability_fit,proof_fit,allowed_sequence_length}` (a redundant second copy of what `usage_events.metadata` already carries), `generation_feedback.{variant_index,generated_email_id,corrected_text}` (the second has an index nothing queries), `generated_emails.corrected_by`. Never-written-at-all: `tenant_capabilities.source_context_version`. Pre-migration leftovers: `tenant_ai_keys.{openai_key_enc,chat_base_url,chat_api_key_enc}` |
+| 7 | **Blocked on group 3** | `usage_events.ai_model` is written but readable only through `GET /usage/events`, which has no client. It becomes live again the moment anyone wires that route up — decide the route first |
+
+**Explicitly checked and NOT dead**, so nobody re-litigates: all 27 prompt keys (13 are composed at
+runtime, e.g. `chat_matrix_${callType}_${difficultyLabel}`), every `config.ts` var (the 10
+`AI_CARTESIA_VOICE_ID_*` keys resolve by template lookup in `tts-voices.ts:60`), all 33 route plugins,
+all 26 frontend hooks, and all 7 assistant tools.
 
 ---
+
+### B11 — The prompts instruct interruptions the pipeline cannot perform
+
+**Evidence.** At least six places across the matrix and personality prompts order the prospect to cut
+the rep off:
+
+```
+chat_matrix_demo_realistic:67       VP: interrupts when explanation runs 3+ sentences without a question.
+chat_matrix_demo_realistic:68       C-suite: after 2 sentences if no specific outcome named.
+chat_matrix_cold_call_realistic:44  VP interrupts after 2 meandering sentences; C-suite after 1 long explanation.
+chat_matrix_discovery_realistic:170 VP: interrupts when explanation runs 3+ sentences without a question.
+chat_matrix_cold_call_brutal:159    …interruptions stop for one exchange
+chat_personality_busy:9             Short sentences. Clipped. You interrupt preamble: "Get to it."
+```
+
+**Root cause.** The HTTP lane is half-duplex: the model is not called until the rep's turn is complete,
+so there is no point in time at which it *could* interrupt. The model therefore satisfies the
+instruction the only way the transport allows — by emitting the interruption as its next turn, which
+arrives **after** the rep finished and after 3.9–6.1 s of silence
+([§4.2](measurements.md#42-the-full-chain-including-stt)).
+
+**Why this is worse than having no rule.** An interruption delivered after a pause is not an
+interruption; it is a non-sequitur. `"Get to it."` four seconds after the rep stopped talking reads as
+the prospect answering a different question. The instruction does not fail silently — it manufactures
+the artefact. And it is not even producing short turns: [§8.5](measurements.md#85-prospect-reply-length--the-dispersion-behind-b61)
+finds 0 backchannels and 67 % of replies inside one 15-word band.
+
+**Fix — a decision, not an implementation.** Either
+
+1. **Remove or reframe** every interruption instruction until the transport can execute one, restating
+   the intent in terms the lane *can* honour ("answer in one clipped sentence and stop" rather than
+   "interrupt"). This also shrinks the matrix cells, which is the largest block in `B8`; or
+2. **Keep them and record this as a known artefact**, so the next reader does not rediscover it.
+
+Option 1 is available today and depends on nothing. **It is not part of the `B6` pack** and should not
+wait for Wave 2 — the pack adds realism, this removes an anti-realism instruction, and the two have
+different risk profiles.
+
+**Scope note — three different capabilities get conflated here, and only one is `C6`'s:**
+
+| Capability | Status |
+|---|---|
+| **Rep interrupts prospect** | **Shipped, crude.** `useBargeIn.ts` aborts playback after 6 frames ≈ 100 ms above RMS 0.06. Coughs trigger it; `F3` is the refinement via STT partials |
+| **Prospect interrupts rep** | **Not built, and `C6` does not deliver it.** Partials give the gateway sight of speech in progress; they do not give an interrupt *decision* nor audio playback while the mic is open |
+| **Prospect backchannels over the rep** | Needs full duplex. The pseudo-version — an acknowledgement token in the pause — is `B6.1a`, size S |
+
+**The real blocker is a closed decision, not a missing feature.** Full duplex on the default lane is
+governed by the ["no WebRTC orchestrator"](#decisions-already-made) row, whose trigger is *both*
+"full duplex with the per-tenant brain becomes a priority" **and** "Realtime's OpenAI-model-only limit
+blocks key tenants". So sizing this as engineering work is a category error: it is deferred by
+decision, and reopening that row is the move.
+
+Worth stating plainly in the same breath: **the Realtime lane already does full duplex.** The most
+lifelike lane in the product is the one deliberately kept off by default, because it cannot host the
+per-tenant brain that the strategy protects. That is an accepted trade, not a defect — but a realism
+section that does not name it is incomplete.
+
+---
+
+## The realism pack — `B6` (prompt work, runs after Wave 2)
+
+**Order: `B6.1` → `B6.6` → `B6.2` → `B6.3` → `B6.4`, with `B6.5` independent. `B6.7` already shipped.**
+
+**Recover the two drafts before starting.** `B6.5` and `B6.6` were written once already, as
+`supabase/migrations/0042_*.sql` and `0043_*.sql`, back when prompts were database rows. `supabase/`
+is no longer in the tree, so that text survives **only in git history** — `git show e6da0d5` and
+`git show 74aca6d`. Port it into `sdr_rp_prompts`; do not rewrite from scratch.
+
+**Buys:** the thing the owner actually reports — "it is stable, but it often feels like an AI".
+**Exit:** a full-matrix harness run at or better than the 06-01 baseline on every existing counter,
+**plus** `P15-B6a` (speech-likeness) passing by ear in all four languages.
+
+### Why this is a *realism* pack and not a *fix the prospect* pack
+
+**The model's behaviour is not the problem, and the evidence is unambiguous.** Every run since
+2026-07-16 scores **0 cooperative breaks, 0 fake-call breaks, 0 markdown or stage-direction leaks, 0
+wrong-language replies, 0 length violations** ([§8.2](measurements.md#82-harness-scorecards)). The
+06-01 collapse modes do not reproduce. Whatever makes a call read as artificial is not the prospect
+losing character — it is everything around the words.
+
+**So the ordering matters more than the contents.** A 3.9–6.1 s pause before every reply
+([§4.2](measurements.md#42-the-full-chain-including-stt)) reads to a human as *the machine is
+thinking*. Shipping speech-likeness rules into that gap buys less than it looks like it should, and
+worse, it spends the harness budget that Wave 2 will need. **Do Wave 2 first.** This section is
+written now so the work is scoped, not so it starts now.
+
+### The items
+
+`B6.1`–`B6.7` are already declared in use in [AGENTS.md §5](AGENTS.md#5-numbering--naming) but were
+never defined anywhere — these are those numbers, claimed.
+
+| ID | Item | Note |
+|---|---|---|
+| `B6.1` | **Speech-likeness rules** | Measured, not assumed — see [§8.5](measurements.md#85-prospect-reply-length--the-dispersion-behind-b61) and the sub-section below. The gap is the **missing lower tail**: 0 backchannels in n = 199 replies. Split into `B6.1a`/`B6.1b`/`B6.1c` before scheduling |
+| `B6.2` | **Hidden persona backstory** that stays consistent across turns | `SESSION STATE` already picks silent defaults (mood, budget context, prep level); this extends them into facts the prospect can be *caught* contradicting |
+| `B6.3` | **Anti-drift turn pressure** | Warmth must not climb unearned on long calls. 07-20 found warmth "over-generous on the upside" — that is the failure this targets |
+| `B6.4` | **Few-shot exemplars in the weakest matrix cells** | Sizing note: the matrix already contributes 6.7–16.1 KB to a 4382–6742-token prompt ([§7](measurements.md#7-prompt-shape-the-b8-pre-check)). Exemplars make that worse, and `B8` is trying to make it better. Coordinate, or spend the tokens only where a cell measurably fails |
+| `B6.5` | **`coach_system` rewrite** | **Draft exists**, in git history only (`e6da0d5`, as `supabase/migrations/0043_coach_system_v2.sql`). The 07-19 run is its clean baseline; the `{raw:…}` truncation bug is tagged `B6.5` in `train-eval/SKILL.md` |
+| `B6.6` | **Personality-overlay rewrites** | `champion`'s "you want to help the rep succeed" contradicts the anti-coaching frame the rest of the prompt enforces. Highest-certainty defect in the pack — fix it early. **Draft exists**, in git history only (`74aca6d`, as `supabase/migrations/0042_personality_overlays_v2.sql`, from the era when prompts lived in the DB). This is a **port**, not a rewrite |
+| ~~`B6.7`~~ | ~~`interpolate()` warns on unresolved tokens~~ | **SHIPPED 2026-07-19** (`6ff9752`, merged in PR #37). Live at `services/train-prompts.service.ts:53-62`, covered by `gateway/test/interpolate.test.ts`. It was never entered in the delivery log, which is why it looked open |
+
+### `B6.1` in detail — what the corpus actually shows
+
+**`STYLE` was described wrongly in this section's first draft.** It is five lines, and it governs the
+*match between length and engagement*, not length itself. Length is the most heavily regulated
+quantity in the corpus, but the rules live in the 15 `chat_matrix_*` cells and the 5
+`chat_personality_*` overlays ("One sentence or less per answer", "Keep most answers to 1-2
+sentences", "Short sentences. Clipped."). And one speech-likeness rule does exist:
+`chat_matrix_cold_call_realistic:16`, **"C-suite: fragments over sentences"** — one rule, one cell,
+one seniority level.
+
+**What [§8.5](measurements.md#85-prospect-reply-length--the-dispersion-behind-b61) establishes.**
+67 % of replies fall in a single 15-word band, 49 % of consecutive turns differ by ≤ 5 words, and
+**0 of 199 replies is a backchannel**. The defect is the absent lower tail, not the mean.
+
+**Two structural blockers, both of which will silently defeat a rule written into `STYLE`:**
+
+- **The Non-Empty Reply Rule forbids the most human turns.** `chat_system` requires "at least one
+  short in-character sentence before `WARMTH_DELTA`" on every non-opening turn, plus the mandatory
+  `WARMTH_DELTA: <int>` line. A grunt, a single word, or a deliberate near-silence is therefore
+  out of contract. The rule is correct — it exists to stop empty replies — but it is also a
+  realism ceiling, and `B6.1` meets it immediately.
+- **`EXECUTION PRIORITY` ranks "Microreactions and style" 6th of 6.** Style loses every conflict by
+  instruction, and conflict is certain ("be clipped" against "emit a full sentence"). Rules added to
+  `STYLE` are placed where they are designed to be dropped first.
+
+**So `B6.1` is three items with different costs, not one M:**
+
+| | Item | Size | Note |
+|---|---|---|---|
+| `B6.1a` | **Acknowledgement tokens in the filler bank** | **S** | Not prompt work at all — see the sub-section below. Highest payoff per unit of effort in the whole pack |
+| `B6.1b` | **Spoken form of numbers, dates and money** | S | Narrow, language-robust, no structural conflict |
+| `B6.1c` | **Per-language speech markers** | **L**, not M | Four rule sets, not one: contractions are an en/de phenomenon, while ru/uk realism runs on particles, ellipsis and inversion. Needs both blockers above resolved, per-engine audition, and a per-language re-run of §8.5 first |
+
+### `B6.1a` — the filler bank is the delivery vehicle, and it costs no latency
+
+A backchannel is realistic because it is *immediate*. Emitted as the model's own turn it costs a full
+round trip — today 3.9–6.1 s of silence to deliver one word, which reads worse than saying nothing.
+Emitted as **filler audio it lands during the pause**, ahead of the substantive reply, which is the
+real structure of a spoken turn.
+
+That bank already exists: `gateway/scripts/generate-fillers.ts` (`PHRASES`, `BUCKET_WARMTH`),
+3 variants × 3 warmth buckets × 4 languages × 2 genders, regenerated by the train-eval skill's
+`generate-assets.mjs`. Its current content is **non-verbal only** — `['Hmm…', 'Mm-hm.', 'So…']`,
+`['Хм-м.', 'Мм-м.', 'Так.']` — and the generator already carries a scar from that choice: *"ultra-short
+interjections like `Хм…` render as ~0.12 s near-silence"*, worked around with a doubled vowel. Real
+words do not have that failure mode, so this change **also retires a known TTS defect**.
+
+Scope: ~12 strings plus one asset regeneration per engine. No prompt, no contract, no code, no
+harness gate.
+
+**Two constraints on the wording, and the first is the actual cost of this item:**
+
+- **A filler is spoken before the reply exists, so it can contradict it.** Today's tokens are
+  semantically empty and therefore cannot. Words that commit — "Интересно", "Понятно" — can be
+  followed a second later by "Sorry, what?", and the rep hears both. Prefer tokens that acknowledge
+  receipt and promise nothing ("Ага", "Так", "Got it"), and **keep the `cold` bucket non-verbal**,
+  where a contradicting reply is likeliest.
+- **No question/statement classification is needed.** The warmth bucket already carries the signal,
+  and detecting an interrogative from the transcript is unreliable — STT punctuation is unstable, and
+  a Russian question is often marked by intonation alone, which STT flattens.
+
+**The prompt-side version of this idea — the prospect sometimes answering with only an acknowledgement
+— is deferred to after Wave 2**, and it is gated on latency, not on prompt work: it only becomes an
+improvement once the pause is near 1 s. It also needs the dice roll in the gateway rather than in the
+model (same failure as `SESSION STATE`, `B6.2`) and, being per-turn, must sit in the message-array
+tail, never in the system prompt ([§7.4](measurements.md#74-two-caches-not-one--which-one-b8-buys)).
+
+### Two realism defects that are not prompt text
+
+Recorded here so the pack is not mistaken for the whole answer:
+
+- **Every call opens with one of eight byte-identical recordings.** `OPENER_IDENTITY`
+  (`frontend/src/features/train/openers.ts:20`) fixes one name and one line per (language × gender),
+  and the audio is pre-recorded — so every English male cold call in the product's history has opened
+  `"Hello, this is James."` with the same waveform. Cheapest realism win available: generate several
+  variants per cell and rotate, exactly as the filler bank already does.
+- **One voice per (gender × language).** Every male English prospect is the same Cartesia voice, so
+  personas cannot sound like different people. Related to `A2` in the test register, which has never
+  been run.
+
+Neither is prompt text, so neither is harness-gated — but both change the *first three seconds* of
+every call, which is where "this is an AI" is decided.
+
+### Gate
+
+Every `B6.x` item except `B6.7` is prompt text in **`sdr_rp_prompts`** and is
+**harness-gated** ([AGENTS.md §3](AGENTS.md#3-testing-required-not-optional)): a scorecard on the
+affected cells before it ships, no exceptions. Two specific traps for this pack:
+
+- `chat_matrix_*` and `chat_personality_*` carry the `noPlaceholders` contract rule. `B6.6` edits
+  personality overlays directly — a `{{token}}` introduced there reaches the model literally.
+- The full-matrix baseline still does not exist. Every run since 07-16 has been mostly `cold_call`, so
+  "no regression" currently means "no regression in one call type". `B6.3` and `B6.4` are exactly the
+  items that would regress a *different* cell. Run the full matrix once before the pack, not after.
+- **Do not ship this pack in the same release as `B8`** (`R10`). `B8` restructures `chat_system` into
+  four blocks; `B6.x` rewrites the content inside those blocks. Together, a scorecard drop has two
+  candidate causes and no way to bisect — and the usual response is reverting both, losing the good
+  change with the bad. Structure first, then content.
 
 ## Wave 3 — audio quality
 
@@ -344,11 +948,18 @@ late to be seeded.
 concurrency cap gets no indication of why the voice changed. (For the record: the "Стандартний" chip
 visible in smoke tests is `modeBadge`, the HTTP-vs-Realtime lane indicator, unrelated to `audioTier`.)
 
-**Fix.** Either render the badge (needs en + ru + uk strings) or drop the unused field and its type.
-**Do not leave it half-wired** — an unrendered field is how a reader concludes a feature exists when it
-does not. **Validation:** force overflow with `settings.hdAudio.concurrency: 0` on a test tenant → the
-call starts, pins Standard, and the UI says so. If the "drop it" branch is chosen, `typecheck` green
-after removing the field from `useCallSession`, `gateway.ts` and `TrainPage` is the whole validation.
+**It has a sibling — fix them together.** `ttsEngine` rides in the *same* reservation payload
+(`routes/ai/call-sessions.ts:154,162`), is computed and persisted server-side
+(`hd-channels.service.ts:103,118`), is typed on the client (`api/gateway.ts:996`) — and is never read
+at all, not even into state. Whatever this item decides for `audioTier` applies to it. Found in the
+[`E12`](#e12--dead-code-and-stale-claims-a-swept-inventory) sweep.
+
+**Fix.** Either render the badge (needs en + ru + uk strings) or drop both unused fields and their
+types. **Do not leave it half-wired** — an unrendered field is how a reader concludes a feature exists
+when it does not. **Validation:** force overflow with `settings.hdAudio.concurrency: 0` on a test
+tenant → the call starts, pins Standard, and the UI says so. If the "drop it" branch is chosen,
+`typecheck` green after removing both fields from `useCallSession`, `gateway.ts` and `TrainPage` is the
+whole validation.
 
 ### B5c items 4–5 — harness hygiene
 
@@ -377,7 +988,8 @@ authorise or cancel.
 
 | # | Unknown | Why it matters | How to close it | Gates |
 |---|---|---|---|---|
-| **M2** | Does the provider actually report cached tokens for `gpt-5.6-luna`? | `B8`'s entire value rests on it; the prompt-shape measurement only proves the prompt is *shaped* wrongly | The gateway does not record `cached_tokens` today and reading it otherwise means decrypting a tenant credential to call the provider directly. **Track `cachedTokensIn` in `usage_events` as the first task of Wave 2** — it is `B8`'s kill switch and is useful permanently, unlike a throwaway probe | **`B8` — kill switch** |
+| **M2** | Does the provider report cached tokens for `gpt-5.6-luna` — and **does the Train turn spend reasoning tokens?** | `B8`'s entire value rests on the first half; `C7`'s on the second. The prompt-shape measurement only proves the prompt is *shaped* wrongly | The gateway records neither today, and reading them otherwise means decrypting a tenant credential to call the provider directly. **Track `cachedTokensIn` *and* `reasoningTokens` on `call_turn` as the first task of Wave 2** — one instrumentation change, two kill switches, permanently useful. Read `prompt_tokens_details` / `completion_tokens_details` from the usage payload | **`B8` and `C7` — kill switch for both** |
+| **M7** | Which brain engine wins on quality, latency and cost **together**? | `B10` cannot be decided without it, and two of the three axes have never been measured at all: no open-weight model has been evaluated on ru/uk here, and AI cost per call has not been measured since the Cartesia cutover | One bake-off on staging per candidate — `AI_TEXT_PROVIDER=openai-compatible` plus a base URL, so no code change. Point that base URL at **OpenRouter** for the bake-off only: one key reaches every candidate with no per-vendor onboarding, but pin `only: [<provider>]` and `allow_fallbacks: false`, because its default routing sorts by **price** and would silently measure the slowest host. Full harness matrix in **all four languages**, `pipeline-probe.js` in mid-call mode for TTFT p50/p95 — recorded as **time to first *answer* token**, since reasoning tokens are unspeakable dead air — and cost per 20-turn call from `usage_events`. **Run `C7` first** or every candidate is measured with reasoning silently on. Include the STT cost delta from `C6b`, since Web Speech was free and its share of turns is unknown. Cost is a **gate, not a ranking**: [§11.4](measurements.md#114-cost-against-our-own-prompt) puts every credible candidate under $0.05 against a $0.15 budget | **`B10`**, and the `C6b` cost question |
 | M3 | TTFB from a browser on a real consumer network | The TTFB matrix was measured from one client; consumer last-mile RTT is not in it | Re-run `tts-matrix.js` from 2–3 rep locations | confidence in `F5` |
 | M4 | Does Cartesia now ship female ru/uk voices? | Retires the permanent half of `A5` | Catalogue lookup | `A6`, `A5` scope |
 | ~~M1~~ | ~~STT latency vs utterance length~~ | — | **Answered 2026-08-01** — [§3.1](measurements.md#31-cost-model--measured-2026-08-01-m1) | `C6` ✅ |
@@ -392,12 +1004,8 @@ Real work, not yet sequenced into a wave. Each carries its own evidence.
 
 **Brain / prompts (`B`)**
 
-- **`B6` — prompt-content realism pack.** Speech-likeness rules, hidden persona backstory, anti-drift
-  turn pressure, few-shot matrix cells, a `coach_system` rewrite, personality-overlay rewrites (notably
-  `champion`, whose "you want to help the rep succeed" contradicts the anti-coaching frame), and an
-  `interpolate()` warning on unresolved tokens. All of it is prompt text in the **`sdr_rp_prompts`**
-  repo and all of it is **harness-gated**. The 06-01 collapse modes no longer reproduce, so this is now
-  a *realism* pack rather than a *fix a broken prospect* pack — size it accordingly.
+- **`B6` — prompt-content realism pack.** **Promoted out of this backlog** into its own section with
+  `B6.1`–`B6.7` defined: [the realism pack](#the-realism-pack--b6-prompt-work-runs-after-wave-2).
 - **`B4` — history window.** Cap history at ~16 turns with a zod `.max()`, plus a short generated
   summary of the call opening so early context is not lost. Input tokens currently grow linearly with
   call length. Needs a harness no-regression run.
@@ -422,10 +1030,17 @@ Real work, not yet sequenced into a wave. Each carries its own evidence.
 
 **Transport (`F`)**
 
-- **`F1` — WebSocket audio channel + streaming STT**, and **`F3` — true barge-in on STT partials**
-  (confirm speech vs cough via a partial before aborting). `F1` is also the natural home of `C6`: the
-  two describe the same fix from different angles. Vendor decision deferred to `F1` itself;
-  `gpt-realtime-whisper` is multilingual and GA at $0.017/min, Deepgram is the alternative.
+- **`F1` — WebSocket audio channel + streaming STT.** **Promoted into Wave 2 and executed by
+  [`C6a`](#c6--stt-costs-08-s-flat-plus-27-ms-per-second-of-audio)**; the vendor question is closed by
+  the [Deepgram decision](#decisions-already-made). It is `C6`'s *prerequisite*, not its sibling:
+  [AGENTS.md §2](AGENTS.md#2-while-you-work--project-guardrails) requires AI calls to originate in the
+  gateway, so a gateway-proxied Deepgram socket needs a browser→gateway audio uplink — which is F1's
+  definition. The only alternative is a browser-direct provider connection on an ephemeral key, a
+  second Realtime-shaped exception the same guardrail refuses to widen.
+- **`F3` — true barge-in on STT partials** (confirm speech vs cough via a partial before aborting).
+  **Unblocked by `C6a`** — it was waiting on there being partials at all, and Deepgram's interim
+  results supply them. Note that `useBargeIn.ts` references `SpeechRecognition` today, so `C6b` touches
+  it; carry that in `C6b`'s scope rather than discovering it mid-implementation.
 
 **Observability**
 
@@ -449,34 +1064,47 @@ Real work, not yet sequenced into a wave. Each carries its own evidence.
 
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| **R8** | **The prompt contract has diverged between the two repos, so any new prompt release is rejected on `main`** | **certain — already true** | A prompt release deploys "successfully" and changes nothing; the environment silently serves the `baseline.json` compiled into the build | See below |
+| ~~R8~~ | ~~The prompt contract has diverged between the two repos~~ | — | — | **Closed 2026-08-04** — the contract change is on `main`. See [`R8`](#r8--merge-the-prompt-contract-change-to-main--resolved-2026-08-04) for the two claims it made that were wrong |
+| **R9** | **Removing Web Speech makes Deepgram a single point of failure for transcription** | medium | A Deepgram outage takes Train down entirely, where today a Chrome user would keep working on the browser's own recogniser | Accepted deliberately (see [Explicitly not doing](#explicitly-not-doing)) — a silent second source is what makes the STT term unmeasurable. Mitigate with an explicit, *visible* degradation path in `C6a`, not a hidden fallback: the rep is told transcription is unavailable rather than served a worse transcript without knowing |
+| **R10** | **`B8`'s structural split and `B6.x`'s content rewrites ship together, so a harness regression cannot be attributed to either** | medium — both target `chat_system` | A scorecard drop with two candidate causes and no way to bisect; the likely response is reverting both and losing a good change | Sequence them: `B8` restructures the blocks, `B6.x` rewrites the content inside them. The wave order already separates them — this row exists so nobody "saves a harness run" by combining them |
 | R2 | The Cartesia key that reached the PM2 logs is exfiltrated | low | Provider account compromise, billed usage | **Accepted exposure** — the owner declined rotation (free-tier test key). Redaction shipped, so the leak path is closed for any future key. Historical prod log lines still hold the old value |
-| R3 | `B8`'s re-ordering changes prospect behaviour (name drift, tone) | medium — identity moves behind ~2 400 tokens | Silent quality regression in the core product | Harness run against the 06-01 baseline with explicit identity-fidelity checks; contract ships first; roll back by reverting one prompt release (~15 s) |
+| R3 | `B8`'s re-ordering changes prospect behaviour (name drift, tone) | medium-high — identity now moves behind **4 400–6 700** tokens, not the ~2 400 first estimated | Silent quality regression in the core product | Harness run against the 06-01 baseline with explicit identity-fidelity checks; contract ships first; roll back by reverting one prompt release (~15 s) |
 | R4 | `C1c` is built against today's gap, then `B8`/`C6` close it → the filler overruns the reply | medium if the "longer clips" option is chosen | Re-introduces the exact defect `FILLER_MAX_MS` was added to prevent | Prefer the adaptive options; assert `fillerEndedAt ≤ firstRealAudioAt` on every turn |
 | R5 | The measurements go stale (Cartesia region, gateway region, TTS model, prompt release) | certain over time | The decisions above quietly stop being justified | Every figure carries `n` + date; re-measure on any of those four changes |
 | R6 | Run artifacts are lost (`.gitignore:44`) | high | The "before" for every comparison disappears | Already mitigated: every number is inlined in [measurements.md](measurements.md), and `B5c` promoted the probes so the measurement is *repeatable*, not merely recorded |
 | R7 | A silent fallback hides the next `E8`-class fault | was high — mechanism now instrumented | Another day of degraded audio nobody reports | **Shipped 2026-08-01**: consecutive-fallback counting on `fellBack` only, surfaced as an amber warning in the Keys modal at ≥ 5 and an amber badge on the tenants row |
 | ~~R1~~ | ~~`streamingTts` is enabled before `E6` ships → HTTP 500 on every HD sentence~~ | — | — | **Closed 2026-08-01** — `E6` shipped and was verified live on staging. Enabling the flag now degrades gracefully |
 
-### R8 in detail
+### R8 in detail — closed, and what it got wrong
 
-The divergence is one unmerged change: on `staging/generate-quality-merge`, `sequences_system` and
-`sequences_user_template` are widened from "no variables" to `vars: ['tenantContext']` and
-`vars: ['context','sequenceLength']`. Release `v2026.08.01-1` uses those placeholders, so under `main`'s
-contract it fails validation and **the whole 42-prompt bundle is rejected** — over two prompts that are
-dead code (`routes/ai/sequences.ts` builds its prompt inline and never reads them).
+**What happened.** `sequences_system` and `sequences_user_template` were widened from "no variables" to
+`vars: ['tenantContext']` and `vars: ['context','sequenceLength']` on a feature branch. Release
+`v2026.08.01-1` used those placeholders, so under `main`'s older contract it failed validation and **the
+whole 42-prompt bundle was rejected**. Production was unaffected only because its `PROMPTS_DIR` still
+pointed at `v2026.07.31-6`, which predates the divergence.
 
-Production is unaffected only because its `PROMPTS_DIR` still points at `v2026.07.31-6`, which predates
-the divergence. **The next prompt release will hit this on prod too.**
+**Closed 2026-08-04:** the contract change is on `main`. The hashes match and a prompt release can land.
 
-The `promptContractHash` pre-flight does not prevent it: it compares the artifact against the app at
-*prompt-deploy* time, which protects against prompts running ahead of code. Here the artifact stayed put
-and the **app moved backwards** underneath it. There is no guard for that direction — an inherent cost
-of independent deploys.
+**The mechanism is worth keeping** even though this instance is closed. The `promptContractHash`
+pre-flight compares the artifact against the app at *prompt-deploy* time, which protects against prompts
+running ahead of code. Here the artifact stayed put and the **app moved backwards** underneath it —
+there is no guard for that direction, and that is an inherent cost of independent deploys. Treat
+`promptsSource: "bundled"` on `/health` as "this environment is not running the prompts you think it
+is".
 
-**Fix:** merge the `prompt-contract.ts` change to `main` before the next prompt release, per the
-contract-first rule in the root `CLAUDE.md`. Until then, treat `promptsSource: "bundled"` on `/health`
-as "this environment is not running the prompts you think it is".
+**What this item asserted and got wrong.** It called the two prompts "dead code
+(`routes/ai/sequences.ts` builds its prompt inline and never reads them)". That stopped being true at
+`a5ccf31` (2026-07-29) — the route reads both via `interpolate` at `sequences.ts:152,178` — which is
+*before* this item was written. Two consequences worth carrying forward:
+
+- The blast radius was understated. A rejected bundle takes **sequence generation** down, not merely 40
+  unrelated prompts.
+- The same false claim survives as a code comment at `lib/prompt-keys.ts:62`, where it is more dangerous
+  than it ever was here. Filed as group 1 of
+  [`E12`](#e12--dead-code-and-stale-claims-a-swept-inventory).
+
+The general lesson, which is why this stays in the register rather than being deleted: **"dead code" is
+a claim with a shelf life.** This one was stale within a week and was repeated across three files.
 
 ---
 
@@ -493,7 +1121,9 @@ In addition to the general [Definition of Done](AGENTS.md#4-when-you-finish-a-ta
 - [ ] Add a row to the delivery log in [README.md](README.md#2-what-shipped-and-when).
 - [ ] Full run or benchmark → a report in [test-reports/](test-reports/README.md), then headline numbers
       copied back into [measurements.md](measurements.md).
-- [ ] Prompt or model change (**`B8`**, **`B6`**) → train-eval harness scorecard before it ships, and
-      record `promptsVersion` from `GET /health` — the app git SHA no longer pins prompt behaviour.
+- [ ] Prompt or model change (**`B8`**, **`B6.x`**, **`B9`**, **`B10`**, and **`C7`**) → train-eval
+      harness scorecard before it ships, and record `promptsVersion` from `GET /health` — the app git
+      SHA no longer pins prompt behaviour. **`C7` and `B9` count**: a model *parameter* change is a
+      model change, and `reasoning_effort` in particular alters exactly what the harness measures.
 - [ ] User-facing strings (**`E9`**, possibly **`D3`**) ship in en + ru + uk.
 - [ ] `lint` / `typecheck` / `build` green; `graphify update .` if code changed.

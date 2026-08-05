@@ -42,7 +42,7 @@ example of a thorough write-up.
 
 | Date | Report | Type | What it established |
 |---|---|---|---|
-| 2026-06-01 | [behaviour stress test](2026-06-01-phase1.5-behavior-stress-test-report.md) | behavior-stress-test, 90 calls | **The quality baseline.** 8 cooperative/host breaks + 4 fake-call breaks; 74/90 warmth-flat (later shown to be a parser artifact). Still the comparison target for any prompt change |
+| 2026-06-01 | [behaviour stress test](2026-06-01-phase1.5-behavior-stress-test-report.md) | behavior-stress-test, 90 calls | **The quality baseline.** 8 cooperative/host breaks + **3** fake-call breaks; 74/90 warmth-flat (later shown to be a parser artifact). Still the comparison target for any prompt change. *(Corrected 2026-08-04: this row said 4. The source report's own break matrix sums to 3 — see [measurements.md §8.1](../measurements.md#81-the-06-01-baseline).)* |
 | 2026-07-16 | [phase1.5 stress test](2026-07-16-phase1.5-stress-test-report.md) | stress-test, TTS-focused, live | **The first measured TTS baseline** (74 probes): client p50 1246 / p95 1948 ms. Killed the ≤ 300 ms target; showed tone `instructions` are latency-free; found chat, not TTS, to be the fragile piece |
 | 2026-07-18 | [phase2 resilience](2026-07-18-phase2-resilience-report.md) | resilience, local fault-injection | Filler → first sound ≈ 17 ms; A4 cache miss 821 ms → hit 7–12 ms; 10/10 fault-injection checks; `bargeInCount` instrumentation |
 | 2026-07-19 | [phase2 stress test](2026-07-19-phase2-stress-test-report.md) | stress-test, live | Root-caused **both** long-standing defects: the warmth `+N` parser bug and the "502s" that were really upstream 401s from a legacy user-owned key. See its §Resolution |

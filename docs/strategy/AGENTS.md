@@ -94,6 +94,9 @@ These are load-bearing; violating them breaks things silently.
   [measurements.md](measurements.md).
 - **Always record sample size `n` and date.** A figure without them does not go into
   [measurements.md](measurements.md).
+- A test that needs a text provider but not a *real* one can run on `AI_TEXT_PROVIDER=mock` (refused
+  when `NODE_ENV=production`). **Never for latency work** — it removes the term being measured. Details
+  in [testing-and-acceptance.md](testing-and-acceptance.md#test-environment).
 - Quality gates before sign-off: `bun run lint`, `bun run typecheck`, `bun run build` — all green.
 
 ## 4. When you finish a task — Definition of Done
@@ -124,8 +127,12 @@ Tick every box that applies:
   **Reuse the existing ID — never renumber.** A new task takes the next free number in its letter.
   - **Workstream letters:** `A` = TTS/voice · `B` = brain/prompts/harness · `C` = latency ·
     `D` = audio · `E` = governance/resilience · `F` = real-time transport.
-  - In use: `A0`–`A6` · `B1a`–`B8` (incl. `B5c`, `B6.1`–`B6.7`) · `C1`–`C6` (incl. `C1a`–`C1d`) ·
-    `D1`–`D3` · `E1`–`E11` · `F1`–`F5` · `TTS-audition`.
+  - In use: `A0`–`A6` · `B1a`–`B11` (incl. `B5c`, `B6.1`–`B6.7`, `B6.1a`–`B6.1c`) · `C1`–`C7` (incl. `C1a`–`C1e`) ·
+    `D1`–`D3` · `E1`–`E12` · `F1`–`F5` · `TTS-audition`.
+  - **An ID listed here must be defined in [roadmap.md](roadmap.md).** `B6.1`–`B6.7` sat in this list
+    for weeks with no definition anywhere, so the numbers were reserved but their meaning was not —
+    which is how a shipped item (`B6.7`) went on looking like open work. If you reserve a number here,
+    write its row there in the same change.
 - **Test IDs:** `P<phase>-<task><seq>` → `P1-A0a`, `P15-B5b`, `P2-C1c`, `P3-E8`. The phase numbers
   (`0`, `1`, `1.5`, `2`, `3`) survive **only** as groupings in
   [testing-and-acceptance.md](testing-and-acceptance.md), because they are baked into committed reports

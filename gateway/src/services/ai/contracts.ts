@@ -27,6 +27,11 @@ export interface AiUsage {
   // USD the provider charged for this request. Only OpenRouter reports one; OpenAI direct, Cartesia
   // and mock leave it undefined, which is why `usage_events.cost_usd` is nullable.
   costUsd?: number;
+  // M2: how many prompt tokens the provider served from its cache, and how many completion tokens it
+  // spent on hidden reasoning. Undefined means the provider reported nothing — deliberately distinct
+  // from a reported 0, exactly like costUsd. See services/ai/usage-details.ts.
+  cachedTokensIn?: number;
+  reasoningTokens?: number;
 }
 
 export interface AiTextResult extends AiUsage {
