@@ -246,23 +246,92 @@ carry `turnFailed: true`, `llmTotalMs` 5 001–5 003, zero tokens.
 not the cause**: 08-03 was still on the direct OpenAI key and is the *slowest* reading in the table.
 Moving Train back to a direct endpoint would therefore not recover the ~2 s — we were already there.
 
-**What is left.** The regression is bracketed by the **`v2026.08.01-x` prompt release** (08-01 18:15
-UTC, between the last fast day and the first slow one). A plausible and now-testable mechanism is that
-the new prompt induces more deliberation — more reasoning tokens, so a later first token. It cannot be
-confirmed retrospectively: reasoning was not instrumented until 2026-08-05, so there is no "before" for
-the 66 % figure. An upstream serving change is not excluded either.
+**The prompt release is excluded too — checked, not assumed.** The window brackets the
+`v2026.08.01-x` release, which made it the obvious suspect. It is not the cause: the **Train prompt set
+is byte-identical across every tag from `v2026.07.31-2` to `v2026.08.02-3`** — same sha over all 23
+`train` keys, 168 796 chars, verified against `generated/prompts.json` at each tag. That release
+touched only `prompts/ai/*` (generate, research, sequences) and the build tooling. `git diff
+v2026.07.31-6 v2026.08.01-3 -- prompts/train/` returns nothing.
 
-**Why `C7` is the right next move regardless of which it is.** `reasoning_effort: 'none'` suppresses
-the mechanism at the API level whatever induced it, so it is simultaneously the fix attempt and the
-discriminating experiment: if TTFT returns to the ~1 s class, the cause was reasoning; if it does not,
-the prompt hypothesis is tested next by redeploying `v2026.07.31-14` — 15 s, no app build.
+**What the endpoint column does not say, and it matters.** Two events sit inside this window, neither
+of which was known when the table was first drawn:
 
-**Caveats.** `n = 7` on 08-03 is thin, and it is the only "direct OpenAI, new prompts" cell. The 20
+- **2026-08-04 07:06 and 07:10 UTC — the direct OpenAI account ran out of credits.** Two logged 429s,
+  `code: credit_balance_exhausted`, `type: insufficient_quota`. That signature is nothing like the
+  08-03 failure: it is instant, explicit and logged, whereas 08-03 was 5 003 ms of silence with **no
+  provider error logged at all** (the gateway recorded zero error-level lines that day) and five of six
+  turns returning real content. **Credits did not cause the 08-03 slowness.**
+- **2026-08-04 15:05 UTC — the route change was deliberate, and its scope was not.** The `base_url` was
+  moved to OpenRouter **in order to bake off text models for email generation**. Train was not meant to
+  be involved. But `AI_TEXT_PROVIDER` selects the provider for the whole `text` *capability*, and Train
+  chat is a text call — so the live call simulator changed vendor, endpoint and billing account in the
+  same edit, silently. Filed as [`E13`](roadmap.md#e13--train-has-no-provider-of-its-own-so-a-generate-experiment-silently-re-engines-live-calls).
+
+**So the historical cause is not settled, and this table should not be read as settling it.** The 08-03
+cell was the evidence for "the slowdown predates OpenRouter, therefore the aggregator is not the
+cause" — and it still is, but it now carries a competing explanation: a direct-OpenAI account roughly
+sixteen hours from exhaustion may have been throttled or served at a degraded tier. Nothing on our side
+can distinguish that from a rise in reasoning; "no credits" surfaces as a 429, "nearly no credits"
+surfaces as nothing.
+
+**What *is* settled is [§4.5](#45-c7-after--reasoning-pinned-to-none-2026-08-05), and it does not
+depend on any of the above.** The before/after pair was taken 25 minutes apart, on the same route, the
+same funded account and the same prompts, with reasoning effort as the only variable — and the slow,
+25 %-failing state reproduced there, on OpenRouter, with a healthy balance. Whatever started the drift
+in early August, the state that was measured and fixed was not a credits artifact.
+
+**The lesson that outlives the incident.** With `reasoning_effort` unset, the effort level is the
+vendor's default, and the vendor may move it whenever they like. Time-to-first-token was at a
+supplier's discretion, with no telemetry to notice and no lever to respond. `C7` pins the lever and
+`M2` supplies the telemetry.
+
+**The 08-03 cell is organic traffic, which makes it stronger evidence than a probe.** Those 7 rows are
+one real user's live 6-turn `cold_call × en` at 15:33–15:36 UTC — **whose first turn died** (5 003 ms,
+zero tokens) before the rest read 3 534–4 795 ms. A real person hit this a day before OpenRouter
+entered the picture.
+
+**And harness-vs-human is not a confound**, which is the obvious objection to a table mixing the two.
+On every day carrying both, they agree: 07-19 agent p50 1 481 ms against humans 1 497 and 1 866 ms
+(n = 8, 5); 07-31 agent 1 459 ms against a human 1 526 ms (n = 11). The July/August split is not a
+bot/person split.
+
+**Caveats.** `n = 7` on 08-03 is thin, and it is one call by one user rather than a sample. The 20
 baseline attempts were fired back-to-back with identical mid-call history, so every request after the
-first ran on a fully cached prefix — that is a *best case* for prefill, which makes the measured TTFT
-if anything flattering. The same protocol must be used for the "after" or the comparison is void.
+first ran on a fully cached prefix — a *best case* for prefill, which makes the measured TTFT if
+anything flattering. The same protocol was used for the "after" (§4.5); a differently-paced comparison
+would have been void.
 
----
+### 4.5 `C7` after — reasoning pinned to `none`, 2026-08-05
+
+Same probe, same script, same scenario, **n = 20**, taken ~20:42–21:0x UTC, immediately after the
+deploy that shipped `AI_TRAIN_REASONING_EFFORT=none` (gateway restarted 20:40:32 UTC, prompts
+unchanged at `v2026.08.01-3`, so reasoning effort is the only variable).
+
+| Quantity | Before (§4.4) | After | Change |
+|---|---|---|---|
+| **Turns producing no reply** | **5 / 20 — 25 %** | **0 / 20** | **eliminated** |
+| `llmTtfbMs` p50 | 2 816 ms | **1 028 ms** | **−63 %, 2.7× faster** |
+| `llmTtfbMs` p95 | 4 312 ms | 3 079 ms | −29 % |
+| range | 1 811 – 4 806 ms | 589 – 3 112 ms | — |
+| `reasoningTokens` | p50 57, max 176 | **0 on every row** | parameter confirmed live |
+| mean `tokensOut` | ~100 | **25** | −75 % |
+| cost per turn | $0.000186 | **$0.000103** | −45 % |
+
+**p50 1 028 ms is back in the pre-regression class** — 842–962 ms on 07-16 and 07-20 (n = 45 and 589).
+`C7` did not merely improve the number, it **recovered what was lost between 07-31 and 08-03**, which
+retroactively identifies hidden reasoning as the mechanism of that regression.
+
+**Read the warm-up honestly.** The run has a clear ramp: attempts 1–5 read 3 112 / 2 083 / 2 608 /
+3 077 / 1 504 ms, attempts 6–20 have a p50 of **899 ms**. Attempt 1 also ran on a cold prefix
+(`cachedTokensIn = 0`) because the gateway had just restarted; every later attempt shows 5 565. So two
+figures are true and both are quoted: **1 028 ms over all 20** (the protocol figure, and the one
+comparable to the 2 816 ms baseline, which contained the same cold start) and **899 ms in steady
+state**. The p95 of 3 079 ms is carried almost entirely by that ramp.
+
+**`tokensOut` fell 75 % while visible reply length did not.** Before, a turn spent ~100 completion
+tokens of which 57 (p50) were reasoning; after, ~25 with none. The rep sees the same amount of text —
+which is the first, weak evidence that quality survived. It is **not** the scorecard, and the harness
+run against the 06-01 baseline is still owed (`P2-C7`).
 
 ## 5. Filler coverage
 
@@ -538,6 +607,7 @@ comparison target.
 | 2026-07-19 (post-fix) | `gpt-5.6-luna` | git `4b49bca` | 0/3 | **0/3** — every call moved every turn | bad 5→0, good 5→4, elite 5→**10** with no cooperative collapse. [Report](test-reports/2026-07-19-phase1.5-stress-test-report.md) |
 | 2026-07-20 | `gpt-5.6-luna` | — | 0 | 0/26 | 5 call types × realistic, 26/30 calls; warmth now over-generous on the upside; TTS 429 ~12 % under concurrent load. [Report](test-reports/2026-07-20-phase1.5-stress-test-report.md) |
 | 2026-07-31 | `gpt-5.6-luna` | `v2026.07.31-6` | 0/2 | 0/2 | see §8.3 |
+| 2026-08-05 | `gpt-5.6-luna`, **`reasoning_effort: 'none'`** (`C7`) | `v2026.08.01-3` | 0/3 | 0/3 | 3 persona tracks, `cold_call × realistic`, 12 replies. Warmth tracks seller quality monotonically: bad 5→0, good 5→6, elite 5→9 — and **no track conceded the meeting**. 0 leakage, 0 length/language violations. [Report](test-reports/2026-08-05-phase2-latency-benchmark-report.md) |
 
 ### 8.3 Production, 2026-07-31 — no regression from the Cartesia cutover
 
@@ -671,14 +741,14 @@ The scorecard. Record measured values with **n** and **date**; compare to **befo
 
 | Metric | Source | Before (baseline) | Target | Latest measured | n | Date |
 |---|---|---|---|---|---|---|
-| Chat `llmTtfbMs` p95 | Latency tab | p50 1380 / p95 2428 ms (2026-07-19) | ≤ 1 s | **2428 ms — above target.** The "provider-side floor" reading was withdrawn 2026-08-04 and is now **disproved**: [§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05) measures 62–74 % of each completion as unspeakable reasoning. `C7` first, then re-measure | 102 | 2026-07-19 |
+| Chat `llmTtfbMs` p50 / p95 | Latency tab · `pipeline-probe.js` | p50 1380 / p95 2428 ms (2026-07-19) | ≤ 1 s | **p50 1 028 / p95 3 079 ms after `C7`** — p50 essentially at target, p95 carried by a post-restart ramp ([§4.5](#45-c7-after--reasoning-pinned-to-none-2026-08-05)). The "provider-side floor" reading is **disproved**: it was unspeakable reasoning, and pinning it off recovered 63 % | 20 | 2026-08-05 |
 | Reasoning tokens per Train turn | `usage_events` | — | 0, or a deliberate non-zero | **p50 61–139 per mid-call turn — 62–74 % of every completion** ([§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)). Nobody chose this; `C7` is confirmed, not closed | 40 | 2026-08-05 |
 | Cached input tokens per Train turn | `usage_events` | — | observe; decides `B8` | **93–98 % of input from turn 2 on** (cache A, automatic). Cache B **0** on a novel prefix, ~100 % on a repeated one ([§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)) | 40 | 2026-08-05 |
 | Silence-to-submit, auto mode | client instrumentation | **1200 ms** (code-derived, not sampled) | set by `C6`; ≤ 400 ms end-of-speech → transcript | 1200 ms, unchanged since it was written | — | 2026-08-04 |
 | Rendered `chat_system` tokens | `§7.2` | 4867 median (4382–6742) | a cacheable prefix ≥ block 1 (~2 436 tokens) | 4867 | 15 renders | 2026-08-04 |
 | Voice-to-voice, fillers **off** | `P3-E2E` | — | 0.8–1.2 s band | **never measured** — impossible until `C1e` | — | — |
 | Chat `llmTotalMs` p50 | Latency tab | p50 1505 / p95 2649 ms | — (watch) | 1505 ms server-side | 494 | 2026-07-19 |
-| Chat time-to-first-token, client-observed | `pipeline-probe.js` | — | material improvement from `B8`, or `B8` closed | **1954–5147 ms** — regressed from the 1612–2202 ms recorded on 2026-07-31; server-side p50 2 816 ms ([§4.4](#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05)) | 20 | 2026-08-05 |
+| Chat time-to-first-token, client-observed | `pipeline-probe.js` | 1612–2202 ms (2026-07-31) | material improvement from `B8`, or `B8` closed | **735–2088 ms after `C7`** (server-side p50 1 028 ms). Pre-`C7` the same probe read 1954–5147 ms with 25 % dead turns ([§4.5](#45-c7-after--reasoning-pinned-to-none-2026-08-05)) | 20 | 2026-08-05 |
 | `ttsTtfbMs` p50 | `tts-matrix.js` | 1246 ms client (OpenAI, 2026-07-16) | ~40–150 ms (streaming class) | **155 ms** (Cartesia HD, REST, all cells) | 6 | 2026-07-31 |
 | `sttMs`, client-observed | `stt-sweep.js` | 808 ms p50 server-side (2026-07-19) | attack intercept, slope **and** the 1200 ms endpointing — Deepgram Nova-3 (`C6`) | **810 ms + 26.6 ms/s** — fallback path only; Chrome turns on Web Speech pay ≈ 0 | 20 | 2026-08-01 |
 | Share of turns served by Web Speech | `usage_events` | — | measurable at all | **unmeasurable** — no turn records its transcript source. Sizes `C6`'s real saving *and* its cost (`M7`) | — | — |
@@ -691,7 +761,7 @@ The scorecard. Record measured values with **n** and **date**; compare to **befo
 | WARMTH parse-miss rate | `usage_events` | 56.31 % (pre-fix artifact) | < 1 % | not re-measured post-fix | 444 | 2026-07-19 |
 | Asset loudness spread across engines | `ffmpeg volumedetect` | — | within ±1.5 dB mean, no peak above −1.0 dB (`A5`) | **≈ 8 dB apart** | 9 | 2026-07-31 |
 | Abandoned-call rate | `usage_events` | — | measurable at all (`E10`) | **unmeasurable** — 4 completions in 30 days, 0 with `abandoned` | 1146 | 2026-08-01 |
-| Turn-hang rate | `retryCount`/`turnFailed` | unmeasured | < 0.5 % | **25 % — 5 of 20 turns produced no reply**, missing the 5 000 ms TTFB budget, which is not retried by design ([§4.4](#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05)). Far outside target; `C7` is the fix attempt | 20 | 2026-08-05 |
+| Turn-hang rate | `retryCount`/`turnFailed` | **25 %** (2026-08-05, pre-`C7`) | < 0.5 % | **0 % — 0 of 20** after `C7` pinned reasoning off ([§4.5](#45-c7-after--reasoning-pinned-to-none-2026-08-05)). Re-measure on organic traffic; n = 20 is not a rate | 20 | 2026-08-05 |
 | Voice realism (blind, 1–5) | audition | ~2 | ≥ 4 | **never run** — the audition is still open | — | — |
 | AI cost per 5-min call | `usage_events` | ~$0.02 | ≤ $0.15 | not measured since the Cartesia cutover — **and must be re-baselined after `C6`**, which moves STT from free (Web Speech) to metered | — | — |
 

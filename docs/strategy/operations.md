@@ -101,6 +101,71 @@ falls back to it, so these three rows serve the whole platform:
 > `openrouter.ai`. To see which endpoint actually served a period, read `cost_usd`: only OpenRouter
 > reports a price. See [§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05).
 
+### 2.2 Train has its own text credential — setting it up
+
+Since [`E13`](roadmap.md#e13--train-has-no-provider-of-its-own-so-a-generate-experiment-silently-re-engines-live-calls)
+there is a **fourth slot**, `openai-compatible-train`, so a model bake-off aimed at email generation can
+no longer move the live call simulator. It is a second credential on the *same* Compatible adapter, not
+a second vendor.
+
+**An empty slot changes nothing.** With no Train credential, Train inherits the shared
+`openai-compatible` one exactly as before — the badge in the Keys modal reads `inherited`, and
+`usage_events.metadata.credentialSlot` reads `shared`.
+
+#### Production — admin panel
+
+1. Super-admin → the tenant (in practice `Platform`) → **AI Configuration**.
+2. In the **Train — call simulator** group, set the endpoint and paste the key. Encrypted at rest like
+   every other credential; the save path verifies the key against the provider before storing it.
+3. **In the same window, make `AI_TRAIN_MODEL` match the endpoint.** The two live apart — a database
+   row and a gateway env var — and a mismatch is an HTTP 400 on *every* Train turn:
+
+   | Train endpoint | `AI_TRAIN_MODEL` |
+   |---|---|
+   | `https://openrouter.ai/api/v1` | `openai/gpt-5.6-luna` (vendor-prefixed) |
+   | `https://api.openai.com/v1` | `gpt-5.6-luna` (bare) |
+
+   The gateway logs an `error` line naming the exact fix on the first turn after a mismatch — grep
+   `AI_TRAIN_MODEL` in `pm2 logs gateway`.
+4. Verify: run one Train turn, then
+
+   ```sql
+   select ai_model, cost_usd, metadata->>'credentialSlot' as slot
+   from usage_events
+   where feature = 'train' and event_type = 'call_turn'
+   order by created_at desc limit 1;
+   ```
+
+   `slot` must read `train`. On a direct-OpenAI endpoint `cost_usd` is **NULL by design** — only
+   OpenRouter reports a price, so Train spend stops being tracked when it leaves the aggregator.
+
+#### Staging — two paths, and the premise is not what it looks like
+
+Checked 2026-08-05: staging's `AI_OPENAI_API_KEY` and `AI_CARTESIA_API_KEY` do live in
+`/home/deploy/sdr_rp-staging/gateway/.env` — **but the Compatible key does not**. It is a database row
+on staging's own `Platform` tenant. So "staging keys are only in `.env`" is half true, and both paths
+work:
+
+- **Admin panel** — same as production, on `staging.neurobound.tech`. Encrypted with **staging's**
+  `ENCRYPTION_KEY`.
+- **Env** — add to `/home/deploy/sdr_rp-staging/gateway/.env`, then
+  `pm2 reload gateway-staging --update-env`:
+
+  ```
+  AI_TRAIN_COMPATIBLE_BASE_URL=https://api.openai.com/v1
+  AI_TRAIN_COMPATIBLE_API_KEY=sk-...
+  ```
+
+  **Both are required** — a key without an endpoint resolves to nothing and Train silently keeps
+  inheriting. This path is the shared *platform* fallback, so it only reaches a tenant carrying
+  `settings.features.usePlatformAiKey`.
+
+> ⚠️ **Prefer env on staging.** A `-f reset=true` staging deploy drops the schema and reseeds from
+> prod, so database-stored keys do not survive it. Worse, reseeded rows carry **prod-encrypted** keys:
+> if staging runs a different `ENCRYPTION_KEY` they fail to decrypt **silently** — `credentials.ts`
+> logs a warning, returns null, and the request falls through to "no credential configured". If Train
+> stops working right after a reset, that is the first thing to check.
+
 > ⚠️ **`AI_CARTESIA_UNSUPPORTED_PERSONAS` is required, not optional.** Cartesia ships no female Russian
 > or Ukrainian voice. Without the declaration, the global `AI_CARTESIA_VOICE_ID` silently substitutes a
 > wrong-language, wrong-gender HD voice for those personas. Declared, they route to the Standard engine

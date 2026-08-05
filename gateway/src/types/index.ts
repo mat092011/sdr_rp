@@ -129,6 +129,10 @@ export interface UsageEventMetadata {
   // reported 0 is a different fact, and M2 reads the difference (see services/ai/usage-details.ts).
   cachedTokensIn?: number;
   reasoningTokens?: number;
+  // E13: which credential slot served a Train turn — `train` (its own key) or `shared` (inherited from
+  // the text credential). `ai_provider` stores the *adapter* id, identical either way, which is why a
+  // live endpoint change went unnoticed for a day.
+  credentialSlot?: 'train' | 'shared';
   // ─── Generate quality telemetry ───
   // Which prompt actually governed the request, whether the context the copy
   // depends on was present, and whether the output survived validation. Without

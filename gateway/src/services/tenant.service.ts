@@ -366,26 +366,32 @@ export async function getTenantAiKeyStatus(tenantId: string) {
   // The platform key is only a real fallback for a tenant the super-admin has opted in,
   // and only when a shared key actually exists (stored on the `platform` tenant, or env).
   const shareEnabled = tenantData?.settings?.features?.usePlatformAiKey === true;
-  const [platformOpenAi, platformCompatible, platformCartesia] = shareEnabled
+  const [platformOpenAi, platformCompatible, platformTrain, platformCartesia] = shareEnabled
     ? await Promise.all([
         platformKeyAvailable('openai'),
         platformKeyAvailable('openai-compatible'),
+        platformKeyAvailable('openai-compatible-train'),
         platformKeyAvailable('cartesia'),
       ])
-    : [false, false, false];
-  const platformByProvider: Record<'openai' | 'openai-compatible' | 'cartesia', boolean> = {
+    : [false, false, false, false];
+  const platformByProvider: Record<AiCredentialProviderId, boolean> = {
     openai: platformOpenAi,
     'openai-compatible': platformCompatible,
+    'openai-compatible-train': platformTrain,
     cartesia: platformCartesia,
   };
   return {
-    providers: (['openai', 'openai-compatible', 'cartesia'] as const).map((provider) => {
+    providers: (['openai', 'openai-compatible', 'openai-compatible-train', 'cartesia'] as const).map((provider) => {
       const row = byProvider.get(provider);
+      // E13: the Train slot has a fourth state the others cannot have. With no key of its own it does
+      // not fail — it inherits the shared text credential, so reporting `missing` beside a working
+      // Train would be worse than saying nothing.
+      const fallback = provider === 'openai-compatible-train' ? 'inherited' as const : 'missing' as const;
       return {
         provider,
         baseUrl: row?.base_url ?? (provider === 'openai-compatible' ? config.AI_OPENAI_COMPATIBLE_BASE_URL : null),
         keySet: !!row,
-        source: row ? 'tenant' as const : platformByProvider[provider] ? 'platform' as const : 'missing' as const,
+        source: row ? 'tenant' as const : platformByProvider[provider] ? 'platform' as const : fallback,
       };
     }),
     apollo: { keySet: !!apolloData?.apollo_key_enc },

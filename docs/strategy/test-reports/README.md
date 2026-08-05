@@ -51,5 +51,7 @@ example of a thorough write-up.
 | 2026-07-27 | [phase3 latency benchmark](2026-07-27-phase3-latency-benchmark-report.md) | latency-benchmark, staging | **Cartesia Phase A gate PASS.** Client p50 313 / p95 527 ms vs 1246/1948 (~4×), server p50 95 ms, 24/24 clean — decisive even before WebSocket streaming |
 | 2026-07-31 | [phase1.5 stress test / Phase D go-no-go](2026-07-31-phase1.5-stress-test-report.md) | stress-test + go/no-go, prod | **Phase D NO-GO.** TTS TTFB ~155 ms from a browser, so the gateway hop costs nothing. Found the prod Cartesia key stored with a trailing space (the engine had never run in prod), the WS constructor `TypeError` escaping the fallback, the idle nudge firing mid-utterance, the ~8 dB loudness gap and the text-before-audio lead. Chat quality 2/2 PASS |
 
+| 2026-08-05 | [phase2 latency benchmark](2026-08-05-phase2-latency-benchmark-report.md) | latency-benchmark + scorecard, prod | **`C7` PASS.** TTFT p50 2 816 → **1 028 ms**, turn failures **25 % → 0 %**, `tokensOut` −75 %, cost/turn −45 %; quality 0 breaks / 0 warmth-flat over 3 tracks. Found and fixed a live regression whose cause was an **upstream** rise in default reasoning — prompt bytes, prompt size, endpoint and model id were all proven unchanged |
+
 > A 2026-07-18 phase1.5 draft was removed during the 2026-08-01 consolidation: its matrix was never
 > completed and it was superseded the next day by the 07-19 runs. It remains in git history.

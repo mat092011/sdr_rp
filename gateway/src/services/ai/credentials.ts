@@ -23,9 +23,29 @@ function envPlatformCredentials(provider: AiCredentialProviderId): AiProviderCre
     // No base_url — Cartesia's endpoint/version live in config, not the credential (plan §3.5).
     return config.AI_CARTESIA_API_KEY ? { apiKey: config.AI_CARTESIA_API_KEY } : null;
   }
+  if (provider === 'openai-compatible-train') {
+    // E13: both halves are required. A key without an endpoint cannot reach a Compatible provider, and
+    // silently borrowing the shared endpoint would reintroduce the coupling this slot exists to break.
+    return config.AI_TRAIN_COMPATIBLE_API_KEY && config.AI_TRAIN_COMPATIBLE_BASE_URL
+      ? { apiKey: config.AI_TRAIN_COMPATIBLE_API_KEY, baseUrl: config.AI_TRAIN_COMPATIBLE_BASE_URL }
+      : null;
+  }
   const apiKey = config.AI_OPENAI_COMPATIBLE_API_KEY ??
     (config.AI_OPENAI_COMPATIBLE_BASE_URL === 'https://api.openai.com/v1' ? config.AI_OPENAI_API_KEY : undefined);
   return apiKey ? { apiKey, baseUrl: config.AI_OPENAI_COMPATIBLE_BASE_URL } : null;
+}
+
+/**
+ * E13: which slot actually served the Train turn, for `usage_events.metadata.credentialSlot`.
+ *
+ * `ai_provider` stores the *adapter* id, which reads `openai-compatible` whether the endpoint is
+ * OpenAI or OpenRouter — that is exactly why the 2026-08-04 re-engining of live calls left no trace.
+ * Written on resolution, so it costs one Map entry and no extra query.
+ */
+const trainSlotSources = createTtlCache<string, 'train' | 'shared'>(5 * 60_000);
+
+export function trainCredentialSlot(tenantId: string): 'train' | 'shared' | undefined {
+  return trainSlotSources.get(tenantId);
 }
 
 // The shared platform key, read from the dedicated `platform` tenant's stored credential
@@ -124,9 +144,18 @@ export async function resolveProviderCredentials(tenantId: string, provider: AiP
       source = 'env';
     }
   }
+  // E13: an unconfigured Train slot inherits the shared text credential, so adding the slot changed
+  // nothing for anyone who has not filled it in. This is the line that makes the feature opt-in.
+  if (!credentials && provider === 'openai-compatible-train') {
+    const inherited = await resolveProviderCredentials(tenantId, 'openai-compatible');
+    trainSlotSources.set(tenantId, 'shared');
+    cache.set(cacheKey, inherited);
+    return inherited;
+  }
   if (!credentials) {
     throw new AiProviderError('AI_PROVIDER_NOT_CONFIGURED', `No ${provider} credential is configured for this tenant.`, provider);
   }
+  if (provider === 'openai-compatible-train') trainSlotSources.set(tenantId, 'train');
   // E8: defensive trim covering all three sources at once. The write path normalizes too, but rows
   // stored before that fix — and any key set outside this app — would still carry stray whitespace,
   // which makes an illegal HTTP header value and takes the provider down silently.
@@ -139,5 +168,9 @@ export async function resolveProviderCredentials(tenantId: string, provider: AiP
 export function invalidateProviderCredentials(tenantId: string): void {
   cache.delete(`${tenantId}:openai`);
   cache.delete(`${tenantId}:openai-compatible`);
+  // E13: must be dropped alongside the shared slot — an inherited credential is cached under this key
+  // too, so leaving it would keep serving the old endpoint after a Train key is pasted.
+  cache.delete(`${tenantId}:openai-compatible-train`);
   cache.delete(`${tenantId}:cartesia`);
+  trainSlotSources.delete(tenantId);
 }

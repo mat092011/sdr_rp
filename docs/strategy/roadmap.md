@@ -134,11 +134,25 @@ explained by this, not by prefill.
 tripled between 2026-07-31 and 2026-08-03 (p50 1 523 → 3 912 ms) and **25 % of turns now produce no
 reply at all**, missing the 5 000 ms TTFB budget — which is deliberately not retried, so those are
 dead turns the rep sees ([§4.4](measurements.md#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05)).
-Prompt size, reply length and the endpoint are all ruled out as causes; the window brackets the
-`v2026.08.01-x` prompt release. `C7` suppresses hidden reasoning at the API level regardless of what
-induced it, so it is simultaneously the fix attempt and the discriminating experiment. **If it does
-not recover the time, the next test is redeploying prompts `v2026.07.31-14`** — 15 s, no app build.
-Success criteria therefore gain a second term: the turn-failure rate must go to ~0, not just TTFT.
+Prompt size, reply length, the endpoint **and the prompt release** are all ruled out — the Train prompt
+set is byte-identical across every tag from `v2026.07.31-2` to `v2026.08.02-3`, and the 08-03 cell is a
+real user's call on the direct OpenAI key. **What started the drift is not settled** — two candidates
+survive: a vendor-side change in `gpt-5.6-luna` (more reasoning, or the same reasoning generated far
+slower), and a direct-OpenAI account that ran out of credits the next morning and may have been
+degraded before it did. Neither is separable retrospectively, since reasoning was uninstrumented before
+2026-08-05. **What is settled is the mechanism**, because the before/after pair below was taken on one
+route with a funded account and reasoning as the only variable.
+
+**Shipped 2026-08-05 and it worked**
+([§4.5](measurements.md#45-c7-after--reasoning-pinned-to-none-2026-08-05)): TTFT p50 2 816 → **1 028 ms**,
+turn failures 25 % → **0 %**, `tokensOut` −75 %, cost per turn −45 %, `reasoningTokens` 0 on every row.
+p50 is back in the pre-regression class, which retroactively identifies reasoning as the mechanism.
+
+**The durable lesson is not the speed-up.** With `reasoning_effort` unset, the effort level is the
+vendor's default and the vendor can move it silently — so time-to-first-token was at a supplier's
+discretion, with no telemetry to notice and no lever to pull. `C7` pins it and `M2` makes a future
+drift visible. **Still owed:** the harness scorecard against the 06-01 baseline — reasoning is exactly
+what a roleplay model would spend on quality, so "faster" is not a pass on its own.
 
 **Validation.** ~~`M2` first~~ ✅ done. **"Before" taken 2026-08-05** — TTFT p50 2 816 / p95 4 312 ms,
 25 % failures, `n = 20` ([§4.4](measurements.md#44-the-c7-before-baseline--and-a-live-ttft-regression-2026-08-05)).
@@ -682,6 +696,65 @@ part of what users hear as "it feels like an AI" is that, it is a property of th
 amount of `B6.x` prompt text removes it — which is the second reason the bake-off runs in all four
 languages rather than in English on the assumption the rest follows. See
 [§11.6](measurements.md#116-ruuk-quality--what-is-known-and-what-is-not).
+
+### E13 — Train has no provider of its own, so a Generate experiment silently re-engines live calls
+
+**Severity** high · **Size** S · **Test ID** `P2-E13` · **Depends on** nothing
+
+**What happened, 2026-08-04.** The `openai-compatible` credential's `base_url` was changed from
+`https://api.openai.com/v1` to `https://openrouter.ai/api/v1` at 15:05 UTC, **deliberately, in order to
+bake off text models for email generation**. Nobody intended to touch Train. But `AI_TEXT_PROVIDER`
+selects the provider for the whole `text` **capability**, and Train chat is a text call, so the Train
+call simulator — the live, customer-facing one — moved to a different vendor, a different endpoint and
+a different billing account in the same edit. It was discovered a day later, by accident, while
+baselining `C7`.
+
+**Why the mental model was reasonable.** Train genuinely *is* insulated on one axis: `AI_TRAIN_MODEL`
+is pinned at the call site, so the runtime text-model override in the super-admin panel does not move
+it, and root `CLAUDE.md` says so explicitly ("Train and the coach report … are unaffected by design").
+That sentence is about the **model**. The **provider** is shared and nothing says so. Model separate,
+provider shared, is a distinction nobody should have to hold in their head while running an
+experiment.
+
+**Blast radius.** An experiment scoped to Generate can change, for every live Train call: the vendor,
+the network path, the credential and the billing account, the reported model id (`gpt-5.6-luna` →
+`openai/gpt-5.6-luna`), and whether `cost_usd` is reported at all. It cannot change the model, which is
+what makes the change so easy to miss — Train keeps *claiming* the same model.
+
+**Fix — the pattern already exists in this codebase.** TTS solved exactly this with
+`TtsSynthesisOptions.engine` (Phase E): a per-request override resolved as
+`options.engine ?? capabilityProviders.speech`, so the pinned engine beats the global setting. Mirror
+it for text:
+
+- `AI_TRAIN_TEXT_PROVIDER` in `config.ts`, empty meaning "inherit `AI_TEXT_PROVIDER`" — so the default
+  behaviour is unchanged and nothing has to be set to keep working.
+- `ai-api.service.ts`: `streamText` takes an explicit provider the way `generateTextWithProvider`
+  already does — that seam exists on the non-stream path and is simply missing on the streaming one.
+- `routes/ai/chat.ts` passes it.
+
+**One coupling this creates, and it must be documented at the same time:** the model id format is
+provider-specific. OpenRouter wants `openai/gpt-5.6-luna`, direct OpenAI rejects it. So
+`AI_TRAIN_TEXT_PROVIDER` and `AI_TRAIN_MODEL` become a pair that has to move together, and getting it
+wrong is a 400 on every Train turn. Note also that pinning Train to direct OpenAI **costs the cost
+telemetry** — only OpenRouter reports `cost_usd`.
+
+**Do not treat this as a decision about which provider is better.** It is about blast radius: whichever
+provider Train should use, moving it must be a deliberate act, not a side effect of an unrelated
+experiment.
+
+**Built 2026-08-05.** `openai-compatible-train` is a fourth credential slot on the *same*
+`OpenAiCompatibleAdapter` instance (migration `0018`), selected by `trainTextProvider()` only when the
+global text provider is already Compatible — so `AI_TEXT_PROVIDER=mock` and any future direct-`openai`
+global are untouched. `streamText` gained the explicit-provider twin `generateTextWithProvider` already
+had. **An empty slot inherits the shared credential**, so the change is inert until someone fills it in.
+Two additions make a repeat visible: `metadata.credentialSlot` (`train` | `shared`) on every
+`call_turn`, and an `error`-level log when `AI_TRAIN_MODEL`'s shape does not match the slot's endpoint.
+The Keys modal is now grouped by *what each credential drives*, with `inherited` as a first-class badge
+state. Setup for both environments: [operations.md §2.2](operations.md#22-train-has-its-own-text-credential--setting-it-up).
+
+**Accepted cost, stated once:** with Train on a direct-OpenAI endpoint, `cost_usd` is NULL for Train —
+only OpenRouter reports a price. Train spend stops being tracked, which is the price of leaving the
+aggregator and was chosen knowingly.
 
 ### E12 — Dead code and stale claims: a swept inventory
 

@@ -18,6 +18,8 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const queryClient = useQueryClient();
   const [chatBaseUrl, setChatBaseUrl] = useState('');
   const [chatApiKey, setChatApiKey] = useState('');
+  const [trainBaseUrl, setTrainBaseUrl] = useState('');
+  const [trainApiKey, setTrainApiKey] = useState('');
   const [openaiApiKey, setOpenaiApiKey] = useState('');
   const [cartesiaApiKey, setCartesiaApiKey] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
@@ -42,6 +44,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
         // null = delete the stored credential (gateway removes the row and busts its caches);
         // undefined = leave untouched.
         { provider: 'openai-compatible', baseUrl: chatBaseUrl || undefined, apiKey: clearKeys.chat ? null : chatApiKey || undefined },
+        { provider: 'openai-compatible-train', baseUrl: trainBaseUrl || undefined, apiKey: clearKeys.train ? null : trainApiKey || undefined },
         { provider: 'openai', apiKey: clearKeys.openai ? null : openaiApiKey || undefined },
         { provider: 'cartesia', apiKey: clearKeys.cartesia ? null : cartesiaApiKey || undefined },
       ],
@@ -54,17 +57,63 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   });
   const toggleShow = (id: string) => setShowKeys((previous) => ({ ...previous, [id]: !previous[id] }));
   const compatibleStatus = status?.providers.find((entry) => entry.provider === 'openai-compatible');
+  const trainStatus = status?.providers.find((entry) => entry.provider === 'openai-compatible-train');
   const openAiStatus = status?.providers.find((entry) => entry.provider === 'openai');
   const cartesiaStatus = status?.providers.find((entry) => entry.provider === 'cartesia');
-  const fields = [
-    { id: 'chat', label: 'Compatible Chat API Key', value: chatApiKey, set: setChatApiKey, placeholder: 'API key', isSet: compatibleStatus?.keySet },
-    { id: 'openai', label: 'Official OpenAI API Key', value: openaiApiKey, set: setOpenaiApiKey, placeholder: 'sk-...', isSet: openAiStatus?.keySet },
-    { id: 'cartesia', label: 'Cartesia (HD audio) API Key', value: cartesiaApiKey, set: setCartesiaApiKey, placeholder: 'platform-provisioned key', isSet: cartesiaStatus?.keySet },
+
+  // E13: grouped by what each credential actually drives. Ungrouped, "Compatible Chat" read as
+  // "the chat feature" and nothing said it also powered the Train call simulator — which is how an
+  // endpoint change meant for email generation silently re-engined live calls.
+  const sections = [
+    {
+      id: 'chat',
+      title: 'Text & generation',
+      description: 'Email generation, sequences, campaign chat and the coach report.',
+      source: compatibleStatus?.source ?? 'missing',
+      endpoint: {
+        label: 'Endpoint',
+        value: chatBaseUrl,
+        set: setChatBaseUrl,
+        placeholder: compatibleStatus?.baseUrl ?? 'https://api.openai.com/v1',
+        hint: 'Leave endpoint and key blank to use the platform fallback.',
+      },
+      key: { label: 'API key', value: chatApiKey, set: setChatApiKey, placeholder: 'API key', isSet: compatibleStatus?.keySet },
+    },
+    {
+      id: 'train',
+      title: 'Train — call simulator',
+      description: 'Used only by Train. Leave both blank and Train inherits the endpoint above.',
+      source: trainStatus?.source ?? 'inherited',
+      endpoint: {
+        label: 'Endpoint',
+        value: trainBaseUrl,
+        set: setTrainBaseUrl,
+        placeholder: trainStatus?.baseUrl ?? 'inherits the endpoint above',
+        hint: 'The model id must match this endpoint: OpenRouter wants vendor/model, a direct OpenAI endpoint rejects the prefix.',
+      },
+      key: { label: 'API key', value: trainApiKey, set: setTrainApiKey, placeholder: 'API key', isSet: trainStatus?.keySet },
+    },
+    {
+      id: 'openai',
+      title: 'Official OpenAI',
+      description: 'Speech-to-text, research web search, Realtime, and the TTS fallback — including every ru/uk female voice.',
+      source: openAiStatus?.source ?? 'missing',
+      endpoint: null,
+      key: { label: 'API key', value: openaiApiKey, set: setOpenaiApiKey, placeholder: 'sk-...', isSet: openAiStatus?.keySet },
+    },
+    {
+      id: 'cartesia',
+      title: 'Cartesia — HD audio',
+      description: 'High-resolution voice engine, with OpenAI as the automatic fallback.',
+      source: cartesiaStatus?.source ?? 'missing',
+      endpoint: null,
+      key: { label: 'API key', value: cartesiaApiKey, set: setCartesiaApiKey, placeholder: 'platform-provisioned key', isSet: cartesiaStatus?.keySet },
+    },
   ];
 
   return (
     <Modal onClose={onClose} title="AI Configuration" subtitle={tenant.name} size="lg" zIndex={50}>
-      <p className="text-xs text-content-muted mb-5">Chat uses an OpenAI-compatible endpoint. Research web search and audio use the official OpenAI API. Cartesia (HD audio) is the platform-provisioned high-resolution voice engine, with OpenAI as the automatic fallback. Credentials are encrypted at rest.</p>
+      <p className="text-xs text-content-muted mb-5">Each group below is an independent credential — changing one does not affect the others. Train has its own slot on purpose, so an endpoint swap made for email generation cannot move live call simulations. Credentials are encrypted at rest.</p>
       <FormError message={errorMessage} className="mb-4" />
       {(status?.ttsFallbackRun ?? 0) >= FALLBACK_ALERT_THRESHOLD && (
         <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-amber-100 text-amber-800">
@@ -92,30 +141,39 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
             <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${platformKey ? 'translate-x-5' : 'translate-x-0.5'}`} />
           </button>
         </div>
-        <div>
-          <div className="flex items-center justify-between mb-1"><label className="text-sm font-medium text-content-muted">Compatible Chat Endpoint</label><Badge className="bg-gray-100 text-gray-500">{compatibleStatus?.source ?? 'missing'}</Badge></div>
-          <input type="url" value={chatBaseUrl} onChange={(event) => setChatBaseUrl(event.target.value)} placeholder={compatibleStatus?.baseUrl ?? 'https://api.openai.com/v1'} className={`w-full ${inputClass} font-mono`} />
-          <p className="text-xs text-content-faint mt-1">Leave endpoint and key blank to use platform fallback.</p>
-        </div>
-        {fields.map(({ id, label, value, set, placeholder, isSet }) => (
-          <div key={id}>
+        {sections.map(({ id, title, description, source, endpoint, key }) => (
+          <div key={id} className="rounded-lg border border-brand/15 px-3 py-3">
+            <div className="flex items-start justify-between gap-3 mb-2">
+              <div>
+                <p className="text-sm font-medium text-content-primary">{title}</p>
+                <p className="text-xs text-content-faint mt-0.5">{description}</p>
+              </div>
+              <Badge className={source === 'inherited' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}>{source}</Badge>
+            </div>
+            {endpoint && (
+              <div className="mb-3">
+                <label className="text-xs font-medium text-content-muted">{endpoint.label}</label>
+                <input type="url" value={endpoint.value} onChange={(event) => endpoint.set(event.target.value)} placeholder={endpoint.placeholder} className={`w-full mt-1 ${inputClass} font-mono`} />
+                <p className="text-xs text-content-faint mt-1">{endpoint.hint}</p>
+              </div>
+            )}
             <div className="flex items-center justify-between mb-1">
-              <label className="text-sm font-medium text-content-muted">{label}</label>
+              <label className="text-xs font-medium text-content-muted">{key.label}</label>
               <div className="flex items-center gap-2">
-                {isSet && (
+                {key.isSet && (
                   <button
                     type="button"
-                    onClick={() => { set(''); setClearKeys((previous) => ({ ...previous, [id]: !previous[id] })); }}
+                    onClick={() => { key.set(''); setClearKeys((previous) => ({ ...previous, [id]: !previous[id] })); }}
                     className="text-xs text-red-600 hover:underline"
                   >
                     {clearKeys[id] ? 'Undo' : 'Clear'}
                   </button>
                 )}
-                <Badge className={clearKeys[id] ? 'bg-amber-100 text-amber-700' : isSet ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}>{clearKeys[id] ? 'Removed on save' : isSet ? 'Key set' : 'Not set'}</Badge>
+                <Badge className={clearKeys[id] ? 'bg-amber-100 text-amber-700' : key.isSet ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}>{clearKeys[id] ? 'Removed on save' : key.isSet ? 'Key set' : 'Not set'}</Badge>
               </div>
             </div>
             <div className="relative">
-              <input type={showKeys[id] ? 'text' : 'password'} value={value} onChange={(event) => set(event.target.value)} disabled={clearKeys[id]} placeholder={clearKeys[id] ? 'key will be removed' : isSet ? '••••••••••••••••' : placeholder} className={`w-full ${inputClass} pr-10 font-mono disabled:opacity-50`} />
+              <input type={showKeys[id] ? 'text' : 'password'} value={key.value} onChange={(event) => key.set(event.target.value)} disabled={clearKeys[id]} placeholder={clearKeys[id] ? 'key will be removed' : key.isSet ? '••••••••••••••••' : key.placeholder} className={`w-full ${inputClass} pr-10 font-mono disabled:opacity-50`} />
               <button type="button" onClick={() => toggleShow(id)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary">{showKeys[id] ? 'Hide' : 'Show'}</button>
             </div>
           </div>

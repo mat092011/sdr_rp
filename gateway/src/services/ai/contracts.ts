@@ -3,12 +3,17 @@ import type { OpenRouterRouting } from './openrouter.js';
 // 'mock' answers text requests from a fixture instead of a network call, for the
 // local end-to-end loop. config.ts refuses it when NODE_ENV=production, and it is
 // never a valid value for AiCredentialProvider — no credential row can name it.
-export type AiProviderId = 'openai' | 'openai-compatible' | 'cartesia' | 'mock';
+// 'openai-compatible-train' (E13) is a second *credential slot* on the same adapter, not a second
+// vendor: ai-api.service.ts maps it to the same OpenAiCompatibleAdapter instance. It exists because
+// the credential table is UNIQUE (tenant_id, provider), so Train cannot hold its own Compatible
+// endpoint without its own provider value — and until it could, an experiment aimed at email
+// generation silently re-engined live calls.
+export type AiProviderId = 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia' | 'mock';
 /**
  * Providers a stored credential may name.
  *
  * Must stay in sync with the provider CHECK in
- * `db/migrations/0004_cartesia_provider_credentials.sql` and with
+ * `db/migrations/0018_train_text_credentials.sql` and with
  * `AiCredentialProvider` in types/db.ts. 'mock' is excluded on purpose: it
  * authenticates against nothing, and a row naming it would be a credential the
  * database rejects.

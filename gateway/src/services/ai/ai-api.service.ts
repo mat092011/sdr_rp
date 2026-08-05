@@ -8,6 +8,8 @@ import type {
 import { AiProviderError } from './contracts.js';
 import { resolveProviderCredentials, invalidateProviderCredentials } from './credentials.js';
 import { resolveTextModel } from './model-config.js';
+import { bareModelId } from './model-parameters.js';
+import { isOpenRouter } from './openrouter.js';
 import { captureForCache, captureGeneratorForCache, ttsCache, ttsCacheKey } from './tts-cache.js';
 import { isHdVoiceUnavailable, resolveCartesiaVoiceId, resolveOpenAiVoice } from './tts-voices.js';
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
@@ -15,9 +17,14 @@ import { OpenAiCompatibleAdapter } from './adapters/openai-compatible.adapter.js
 import { CartesiaAdapter } from './adapters/cartesia.adapter.js';
 import { MockAdapter } from './adapters/mock.adapter.js';
 
+// E13: Train's slot shares this instance deliberately. The adapter holds no per-provider state — it
+// caches OpenAI clients per `baseURL:apiKey`, so two credentials on one instance get two clients.
+const openAiCompatibleAdapter = new OpenAiCompatibleAdapter();
+
 const adapters = new Map<AiProviderId, AiProviderAdapter>([
   ['openai', new OpenAiAdapter()],
-  ['openai-compatible', new OpenAiCompatibleAdapter()],
+  ['openai-compatible', openAiCompatibleAdapter],
+  ['openai-compatible-train', openAiCompatibleAdapter],
   ['cartesia', new CartesiaAdapter()],
   // Selectable only via AI_TEXT_PROVIDER=mock, which config.ts refuses in production.
   ['mock', new MockAdapter()],
@@ -30,6 +37,47 @@ const capabilityProviders: Record<AiCapability, AiProviderId> = {
   speech: config.AI_TTS_PROVIDER,
   realtime: config.AI_REALTIME_PROVIDER,
 };
+
+/**
+ * E13: which credential slot the Train chat turn uses.
+ *
+ * Only diverts when the global text provider is already `openai-compatible`, because the Train slot is
+ * itself a Compatible endpoint — that keeps `AI_TEXT_PROVIDER=mock` (the local loop) and any future
+ * direct-`openai` global working untouched. When the slot holds no credential, credentials.ts falls
+ * back to the shared `openai-compatible` row, so an unconfigured slot is a no-op.
+ */
+export function trainTextProvider(): AiProviderId {
+  return capabilityProviders.text === 'openai-compatible' ? 'openai-compatible-train' : capabilityProviders.text;
+}
+
+/**
+ * E13: warn when the Train model id does not match the shape its endpoint accepts.
+ *
+ * OpenRouter wants `<vendor>/<model>`; a direct OpenAI endpoint rejects the prefix outright. The two
+ * settings live apart — a credential row in the database and `AI_TRAIN_MODEL` in env — so they can
+ * drift, and the symptom is a 400 on every single Train turn with nothing pointing at the cause.
+ *
+ * Deliberately non-fatal: the request already fails on its own, and refusing to start would turn a
+ * misconfiguration into an outage. This just makes one log line say what to change.
+ */
+export function trainModelMatchesEndpoint(baseUrl: string | undefined, model: string): boolean {
+  return model.includes('/') === isOpenRouter(baseUrl);
+}
+
+function warnOnTrainModelMismatch(baseUrl: string | undefined, model: string): void {
+  if (trainModelMatchesEndpoint(baseUrl, model)) return;
+  const router = isOpenRouter(baseUrl);
+  logger.error(
+    {
+      baseUrl,
+      model,
+      expected: router ? `a vendor-prefixed id, e.g. openai/${model}` : `a bare id, e.g. ${bareModelId(model)}`,
+    },
+    router
+      ? 'AI_TRAIN_MODEL has no vendor prefix but the Train endpoint is OpenRouter — the provider will reject it'
+      : 'AI_TRAIN_MODEL carries a vendor prefix but the Train endpoint is not OpenRouter — the provider will reject it',
+  );
+}
 
 function adapterFor(capability: AiCapability, provider = capabilityProviders[capability]): AiProviderAdapter {
   const adapter = adapters.get(provider);
@@ -216,8 +264,11 @@ export class AiApi {
   ) {
     const adapter = adapterFor('text', provider);
     try {
-      return await adapter.generateText!(await resolveProviderCredentials(tenantId, provider), messages, {
-        ...(await this.textPlan(options)),
+      const credentials = await resolveProviderCredentials(tenantId, provider);
+      const plan = await this.textPlan(options);
+      if (provider === 'openai-compatible-train') warnOnTrainModelMismatch(credentials.baseUrl, plan.model);
+      return await adapter.generateText!(credentials, messages, {
+        ...plan,
         temperature: options.temperature ?? 0.7,
         maxTokens: options.maxTokens ?? 2048,
         expectJson: options.expectJson ?? false,
@@ -254,11 +305,26 @@ export class AiApi {
   }
 
   async *streamText(tenantId: string, messages: AiMessage[], options: Partial<AiTextOptions> = {}) {
-    const provider = capabilityProviders.text;
+    yield* this.streamTextWithProvider(tenantId, capabilityProviders.text, messages, options);
+  }
+
+  /**
+   * E13: the streaming twin of `generateTextWithProvider`. That seam existed on the non-stream path
+   * and was simply missing here, which is why the Train turn had no way to name its own credential.
+   */
+  async *streamTextWithProvider(
+    tenantId: string,
+    provider: AiProviderId,
+    messages: AiMessage[],
+    options: Partial<AiTextOptions> = {},
+  ) {
     const adapter = adapterFor('text', provider);
     try {
-      yield* adapter.streamText!(await resolveProviderCredentials(tenantId, provider), messages, {
-        ...(await this.textPlan(options)),
+      const credentials = await resolveProviderCredentials(tenantId, provider);
+      const plan = await this.textPlan(options);
+      if (provider === 'openai-compatible-train') warnOnTrainModelMismatch(credentials.baseUrl, plan.model);
+      yield* adapter.streamText!(credentials, messages, {
+        ...plan,
         temperature: options.temperature ?? 0.7,
         maxTokens: options.maxTokens ?? 2048,
         expectJson: false,
