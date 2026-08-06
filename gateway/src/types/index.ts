@@ -104,6 +104,13 @@ export interface UsageEventMetadata {
   // ─── Phase 0 latency metrics (all in ms; see docs/phase0-latency-metrics-plan.md) ───
   sttMs?: number;
   audioBytes?: number;
+  // C6a: which transcript source served the turn — `batch` (POST /ai/transcribe) or
+  // `deepgram-stream` (the WebSocket uplink). Nothing recorded this before, so the STT term could not
+  // be measured in aggregate and measurements.md §1 had to label its own baseline "fallback path".
+  sttSource?: 'batch' | 'deepgram-stream';
+  // End of speech → first transcript, on the streaming path only. The term that replaces the 1200 ms
+  // client silence detector, and what `P2-C6c` is acceptance-tested against (≤ 400 ms).
+  speechFinalMs?: number | null;
   llmTtfbMs?: number;
   llmTotalMs?: number;
   ttsTtfbMs?: number;

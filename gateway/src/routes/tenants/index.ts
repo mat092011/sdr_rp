@@ -378,7 +378,7 @@ export async function adminUserRoutes(fastify: FastifyInstance) {
 // leaves the process and the TTS fallback makes it sound like mere slowness.
 export const aiKeysBodySchema = z.object({
   providers: z.array(z.object({
-    provider: z.enum(['openai', 'openai-compatible', 'openai-compatible-train', 'cartesia']),
+    provider: z.enum(['openai', 'openai-compatible', 'openai-compatible-train', 'cartesia', 'deepgram']),
     apiKey: z.string().trim().optional().nullable(),
     baseUrl: z.string().trim().optional().nullable(),
   })).optional(),

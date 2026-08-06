@@ -22,6 +22,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const [trainApiKey, setTrainApiKey] = useState('');
   const [openaiApiKey, setOpenaiApiKey] = useState('');
   const [cartesiaApiKey, setCartesiaApiKey] = useState('');
+  const [deepgramApiKey, setDeepgramApiKey] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [clearKeys, setClearKeys] = useState<Record<string, boolean>>({});
   const [saved, flashSaved] = useTransientFlag(3000);
@@ -47,6 +48,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
         { provider: 'openai-compatible-train', baseUrl: trainBaseUrl || undefined, apiKey: clearKeys.train ? null : trainApiKey || undefined },
         { provider: 'openai', apiKey: clearKeys.openai ? null : openaiApiKey || undefined },
         { provider: 'cartesia', apiKey: clearKeys.cartesia ? null : cartesiaApiKey || undefined },
+        { provider: 'deepgram', apiKey: clearKeys.deepgram ? null : deepgramApiKey || undefined },
       ],
     }),
     onSuccess: () => {
@@ -60,6 +62,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   const trainStatus = status?.providers.find((entry) => entry.provider === 'openai-compatible-train');
   const openAiStatus = status?.providers.find((entry) => entry.provider === 'openai');
   const cartesiaStatus = status?.providers.find((entry) => entry.provider === 'cartesia');
+  const deepgramStatus = status?.providers.find((entry) => entry.provider === 'deepgram');
 
   // E13: grouped by what each credential actually drives. Ungrouped, "Compatible Chat" read as
   // "the chat feature" and nothing said it also powered the Train call simulator — which is how an
@@ -108,6 +111,14 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
       source: cartesiaStatus?.source ?? 'missing',
       endpoint: null,
       key: { label: 'API key', value: cartesiaApiKey, set: setCartesiaApiKey, placeholder: 'platform-provisioned key', isSet: cartesiaStatus?.keySet },
+    },
+    {
+      id: 'deepgram',
+      title: 'Deepgram — streaming speech-to-text',
+      description: 'Live transcription for Train. Leave blank and Train transcribes on the official OpenAI key instead.',
+      source: deepgramStatus?.source ?? 'missing',
+      endpoint: null,
+      key: { label: 'API key', value: deepgramApiKey, set: setDeepgramApiKey, placeholder: 'platform-provisioned key', isSet: deepgramStatus?.keySet },
     },
   ];
 

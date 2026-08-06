@@ -4,9 +4,12 @@
 **Last consolidated:** 2026-08-01.
 
 > **Where work stopped:** Phase D Wave 1 (the three call-breaking defects) is merged to `main`.
-> **Wave 2 — the latency and dead-air work — has started.** `M2`, the shared kill-switch measurement,
-> is **answered** (2026-08-05) and its instrumentation is live in production. It confirmed `C7` and
-> re-scoped `B8` down to `low`. **The next task is `C7`.**
+> **Wave 2 — the latency and dead-air work — is under way.** `M2` is **answered** (2026-08-05) and its
+> instrumentation is live in production; it confirmed `C7` and re-scoped `B8` down to `low`.
+> **`C7` shipped 2026-08-05 and passed** — TTFT p50 2 816 → 1 028 ms, turn failures 25 % → 0 %.
+> **`C6` is in progress:** `C6a` (Deepgram adapter + browser→gateway audio uplink) is **built as of
+> 2026-08-06 and ships dark**, pending a Deepgram key; `C6b`/`C6c` are open, and the roadmap holds
+> `C6b` until `C6c` has a measured false-cut rate.
 > See [roadmap.md](roadmap.md#wave-2--the-latency-and-the-dead-air).
 
 ---
@@ -122,6 +125,7 @@ The factual delivery record. Every row is backed by a merged commit, a test repo
 | 2026-08-05 | **`E13` — Train gets its own text credential slot.** `openai-compatible-train` (migration `0018`) on the same Compatible adapter, so a model bake-off for email generation can no longer re-engine live calls. An empty slot inherits the shared credential, so it is inert until filled. Adds `metadata.credentialSlot` and a model/endpoint mismatch alarm — the two things whose absence let the 08-04 change go unnoticed. Keys modal regrouped by what each credential drives | [`E13`](roadmap.md#e13--train-has-no-provider-of-its-own-so-a-generate-experiment-silently-re-engines-live-calls), [operations §2.2](operations.md#22-train-has-its-own-text-credential--setting-it-up) |
 | 2026-08-05 | **`C7` — reasoning pinned off on the Train turn.** `reasoningEffort` carried on `AiTextOptions` and applied in `generateText`/`streamText` on both adapters, opt-in so every other text call site is byte-identical; set only on the two Train routes, kill switch `AI_TRAIN_REASONING_EFFORT` (default `none`). **TTFT p50 2 816 → 1 028 ms, turn failures 25 % → 0 %, `tokensOut` −75 %, cost/turn −45 %**, quality 0 breaks / 0 warmth-flat. Recovered a live regression whose cause was an **upstream** rise in default reasoning | PR #72, [report](test-reports/2026-08-05-phase2-latency-benchmark-report.md), row `P2-C7` |
 | 2026-08-05 | **`M2` instrumentation + answer.** `cachedTokensIn` / `reasoningTokens` read from `prompt_tokens_details` / `completion_tokens_details` in both text adapters and recorded on every `call_turn` row, non-stream and streaming. Measured same day on prod (n = 40): reasoning is **62–74 % of every mid-call completion** → `C7` confirmed; cache A automatic at 93–98 %, cache B 0 % novel / ~100 % repeated → **`B8` re-scoped to `low`** and re-gated on the new `M8` | PR #71, [§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05) |
+| 2026-08-06 | **`C6a` — Deepgram adapter + the browser→gateway audio uplink (this is also `F1`).** `GET /ai/transcribe/stream` on the existing Fastify app via `@fastify/websocket`, so the upgrade request passes through `authPlugin`/`tenantPlugin` and Caddy needs no new block; `deepgram` as a fifth credential slot (migration `0019`) on an adapter serving both the prerecorded and the streaming seam. **Ships dark** behind `AI_STT_STREAMING_ENABLED` + `features.streamingStt`, so with either off the Train turn keeps MediaRecorder → `/ai/transcribe` unchanged. Adds `usage_events.metadata.sttSource` on **both** paths — the field whose absence is why [§1](measurements.md#1-locked-baselines-2026-07-19) has to call its own STT baseline "fallback path". No Deepgram account yet: the provider leg is verified end to end against `gateway/scripts/deepgram-stub.ts`, and every latency figure is still owed | [`C6`](roadmap.md#c6--stt-costs-08-s-flat-plus-27-ms-per-second-of-audio), rows `P2-C6a`/`P3-F1`, [operations §2.3](operations.md#23-streaming-stt--setting-it-up) |
 | 2026-08-04 | **`B10` deep research — shortlist reversed.** [§11](measurements.md#11-brain-engine-candidates-b10) rebuilt around **time to first *answer* token**: `gpt-oss-120b` dropped (no `reasoning_effort: none`, 1.66 s on Cerebras vs our 1.38 s), `gemma-4-31b` kept research-only, `gemini-3.5-flash-lite` and `qwen3-30b-a3b-instruct-2507` added, cost shown to be settled (≈$0.011/call with `B8`), aggregator-vs-direct resolved as *OpenRouter for the bake-off, direct in production* | docs only — this change |
 
 ### Explicitly not met, and closed as such

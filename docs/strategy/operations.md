@@ -166,6 +166,64 @@ work:
 > logs a warning, returns null, and the request falls through to "no credential configured". If Train
 > stops working right after a reset, that is the first thing to check.
 
+### 2.3 Streaming STT — setting it up
+
+Since [`C6a`](roadmap.md#c6--stt-costs-08-s-flat-plus-27-ms-per-second-of-audio) there is a **fifth
+slot**, `deepgram`, and a browser→gateway audio uplink at `GET /ai/transcribe/stream`. It carries **no
+endpoint** — `AI_DEEPGRAM_BASE_URL` / `AI_DEEPGRAM_WS_URL` own that, like Cartesia — so rotating the
+key never restates it.
+
+**It ships dark, and two switches must both be on.** Either one off and the route refuses the upgrade
+while the client constructs no socket at all, so the Train turn keeps today's MediaRecorder →
+`POST /ai/transcribe` path unchanged:
+
+| Switch | Where | Default |
+|---|---|---|
+| `AI_STT_STREAMING_ENABLED` | gateway env | `false` |
+| `settings.features.streamingStt` | tenant row | unset |
+
+Selecting the provider is separate again: `AI_TRANSCRIPTION_PROVIDER=deepgram` moves **both** the
+streaming and the batch route. That is deliberate — one provider per capability is what keeps
+"which source served this turn" answerable — but it means the prerecorded path changes vendor at the
+same moment, so do not flip it without a key in place.
+
+#### Either environment
+
+1. Super-admin → the tenant (in practice `Platform`) → **AI Configuration** → the **Deepgram —
+   streaming speech-to-text** group → paste the key. Encrypted at rest; the save path verifies it
+   against Deepgram's project list before storing (spends no transcription minutes).
+   *Or* set `AI_DEEPGRAM_API_KEY` in the gateway env — the shared platform fallback, so it reaches
+   only tenants carrying `settings.features.usePlatformAiKey`.
+2. Set `AI_TRANSCRIPTION_PROVIDER=deepgram` and `AI_STT_STREAMING_ENABLED=true`, then restart
+   (`pm2 reload gateway-staging --update-env`, or `gateway` on prod).
+3. Turn on `settings.features.streamingStt` for the tenant.
+4. Verify: run one Train turn, then
+
+   ```sql
+   select ai_model,
+          metadata->>'sttSource'     as source,
+          metadata->>'speechFinalMs' as speech_final_ms,
+          metadata->>'sttMs'         as stt_ms
+   from usage_events
+   where feature = 'train' and event_type = 'transcription'
+   order by created_at desc limit 5;
+   ```
+
+   `source` must read `deepgram-stream`; `batch` means a switch is off or the socket failed and the
+   turn fell back — which is the designed behaviour, not an outage. `speech_final_ms` is the term that
+   replaces the 1200 ms client silence detector and is what `P2-C6c` is tested against (≤ 400 ms).
+
+> ⚠️ **The same staging reset warning as §2.2 applies**: a `-f reset=true` deploy drops the schema and
+> reseeds from prod, so a DB-stored Deepgram key does not survive it and a reseeded prod-encrypted row
+> fails to decrypt **silently**. On staging, prefer the env path.
+
+**No Caddy change is needed.** `reverse_proxy` passes WebSocket upgrades through unmodified, and the
+uplink runs on the gateway's existing port — there is no second listener and no new route to add.
+
+**Working without an account.** `bun gateway/scripts/deepgram-stub.ts` serves the real frame shapes on
+`ws://127.0.0.1:3098/v1/listen`; point `AI_DEEPGRAM_WS_URL` at it to exercise the whole chain locally.
+It does not transcribe — it replays a canned line — so it proves transport, not accuracy.
+
 > ⚠️ **`AI_CARTESIA_UNSUPPORTED_PERSONAS` is required, not optional.** Cartesia ships no female Russian
 > or Ukrainian voice. Without the declaration, the global `AI_CARTESIA_VOICE_ID` silently substitutes a
 > wrong-language, wrong-gender HD voice for those personas. Declared, they route to the Standard engine

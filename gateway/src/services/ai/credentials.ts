@@ -23,6 +23,11 @@ function envPlatformCredentials(provider: AiCredentialProviderId): AiProviderCre
     // No base_url — Cartesia's endpoint/version live in config, not the credential (plan §3.5).
     return config.AI_CARTESIA_API_KEY ? { apiKey: config.AI_CARTESIA_API_KEY } : null;
   }
+  if (provider === 'deepgram') {
+    // No base_url either — AI_DEEPGRAM_BASE_URL / AI_DEEPGRAM_WS_URL own the endpoint, so rotating
+    // the key never has to restate it.
+    return config.AI_DEEPGRAM_API_KEY ? { apiKey: config.AI_DEEPGRAM_API_KEY } : null;
+  }
   if (provider === 'openai-compatible-train') {
     // E13: both halves are required. A key without an endpoint cannot reach a Compatible provider, and
     // silently borrowing the shared endpoint would reintroduce the coupling this slot exists to break.
@@ -172,5 +177,6 @@ export function invalidateProviderCredentials(tenantId: string): void {
   // too, so leaving it would keep serving the old endpoint after a Train key is pasted.
   cache.delete(`${tenantId}:openai-compatible-train`);
   cache.delete(`${tenantId}:cartesia`);
+  cache.delete(`${tenantId}:deepgram`);
   trainSlotSources.delete(tenantId);
 }

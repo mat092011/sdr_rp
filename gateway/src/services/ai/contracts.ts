@@ -8,7 +8,7 @@ import type { OpenRouterRouting } from './openrouter.js';
 // the credential table is UNIQUE (tenant_id, provider), so Train cannot hold its own Compatible
 // endpoint without its own provider value — and until it could, an experiment aimed at email
 // generation silently re-engined live calls.
-export type AiProviderId = 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia' | 'mock';
+export type AiProviderId = 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia' | 'deepgram' | 'mock';
 /**
  * Providers a stored credential may name.
  *
@@ -113,6 +113,35 @@ export interface AiTranscriptionResult {
   provider: AiProviderId;
 }
 
+// C6a — incremental transcription. `interim` is unstable and exists only to render live text;
+// `final` is a settled segment. `speechFinal` is the one that matters: the provider's own
+// endpointing has decided the rep stopped talking, which is what replaces the 1200 ms client
+// silence detector (measurements.md §4.2). `utteranceEnd` is the noisy-room fallback — it fires from
+// word timings when the audio VAD never hears silence, so it must not be treated as a transcript.
+export type AiTranscriptEvent =
+  | { type: 'interim'; text: string }
+  | { type: 'final'; text: string; speechFinal: boolean }
+  | { type: 'utteranceEnd' };
+
+export interface AiTranscriptionStreamOptions {
+  model: string;
+  language?: string;
+  // Provider-side endpointing, in ms of trailing silence. C6c tunes these against a measured
+  // false-cut rate; the config defaults are Deepgram's documented starting points.
+  endpointingMs?: number;
+  utteranceEndMs?: number;
+}
+
+// A live transcription session. `send` takes raw container bytes exactly as the browser produced
+// them; `finish` half-closes so the provider flushes its last segment; `close` aborts. `events` is
+// the pull-side of the socket and completes after the provider closes.
+export interface AiTranscriptionStream {
+  send(chunk: Buffer): void;
+  finish(): void;
+  close(): void;
+  events: AsyncGenerator<AiTranscriptEvent>;
+}
+
 // Legacy 6 voices kept for back-compat; Phase B+ adds the current gpt-4o-mini-tts set (ash, ballad,
 // coral, sage, verse) and the recommended-best pair `marin`/`cedar`. `voiceId` carries a provider-native
 // voice reference (Cartesia UUID) that has no place in the OpenAI enum.
@@ -176,6 +205,10 @@ export interface AiProviderAdapter {
   streamText?(credentials: AiProviderCredentials, messages: AiMessage[], options: AiTextOptions): AsyncGenerator<AiStreamEvent>;
   research?(credentials: AiProviderCredentials, systemPrompt: string, userPrompt: string, options: AiResearchOptions): Promise<AiResearchResult>;
   transcribe?(credentials: AiProviderCredentials, audio: Buffer, filename: string, options: AiTranscriptionOptions): Promise<AiTranscriptionResult>;
+  // Optional streaming variant (C6a), feature-detected by the facade exactly like `streamSpeech`:
+  // `transcription` stays one capability, and a provider without a socket keeps working on the
+  // batch seam.
+  transcribeStream?(credentials: AiProviderCredentials, options: AiTranscriptionStreamOptions): AiTranscriptionStream;
   synthesizeSpeech?(credentials: AiProviderCredentials, text: string, options: AiSpeechOptions): Promise<AiSpeechResult>;
   // Optional streaming variant (Phase C). Not a separate AiCapability: the facade feature-detects the
   // method and degrades to whole-clip `synthesizeSpeech` when absent, so `speech` stays one capability.

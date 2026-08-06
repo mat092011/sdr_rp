@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../types';
 import { useAudioRecorder } from './useAudioRecorder';
+import { useSttStream } from './recording/useSttStream';
 import { useCallSession } from './useCallSession';
 import type { CallConfig, ResumePayload } from './useCallSession';
 import { useBargeIn } from './useBargeIn';
@@ -102,6 +103,12 @@ export function TrainPage() {
   // own kill switch and falls back to whole-clip MP3 per response, so this only gates the client path.
   const streamingTtsEnabled = tenant?.settings.features?.streamingTts === true
     && typeof AudioContext !== 'undefined';
+  // Streaming STT (C6a): mic audio to the gateway over a WebSocket, transcript events back, so
+  // transcription overlaps speech. The gateway has its own kill switch (AI_STT_STREAMING_ENABLED)
+  // and refuses the socket when either is off, in which case the recorder keeps today's
+  // MediaRecorder → /ai/transcribe path.
+  const streamingSttEnabled = tenant?.settings.features?.streamingStt === true
+    && typeof WebSocket !== 'undefined';
 
   // Input mode: 'auto' = hands-free (barge-in + silence auto-stop, button disabled),
   // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
@@ -113,6 +120,8 @@ export function TrainPage() {
     (blob: Blob) => aiApi.transcribe(blob, sessionRef.current.language).then((r) => r.text),
     [sessionRef],
   );
+
+  const sttStream = useSttStream({ enabled: streamingSttEnabled });
 
   const {
     isRecording,
@@ -127,6 +136,8 @@ export function TrainPage() {
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
     silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
     transcribeChunk,
+    sttStream,
+    sttLanguage: session.language,
   });
 
   // Voice is resolved server-side from persona { gender, language } (Cartesia HD UUID or OpenAI

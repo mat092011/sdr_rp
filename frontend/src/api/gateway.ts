@@ -281,7 +281,7 @@ export const tenantApi = {
     tenantId: string,
     keys: {
       providers?: Array<{
-        provider: 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia';
+        provider: 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia' | 'deepgram';
         apiKey?: string | null;
         baseUrl?: string | null;
       }>;
@@ -296,7 +296,7 @@ export const tenantApi = {
   getAiKeyStatus: (tenantId: string) =>
     gatewayFetch<{
       providers: Array<{
-        provider: 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia';
+        provider: 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia' | 'deepgram';
         baseUrl: string | null;
         keySet: boolean;
         // 'inherited' is the Train slot only: no key of its own, so it uses the shared text credential.
@@ -682,6 +682,11 @@ export const aiApi = {
     if (!res.ok) throw new GatewayError(res.status, 'TRANSCRIBE_ERROR', 'Transcription failed');
     return res.json() as Promise<{ text: string }>;
   },
+
+  // C6a — the streaming-STT uplink (ws/wss derived from the gateway origin). No token: the Better
+  // Auth session cookie is scoped to the parent domain, so the browser attaches it to the upgrade
+  // request the same way `credentials: 'include'` does for fetch.
+  transcribeStreamUrl: (): string => `${GATEWAY_URL.replace(/^http/, 'ws')}/ai/transcribe/stream`,
 
   tts: async (text: string, params: TtsParams, signal?: AbortSignal): Promise<Blob> => {
     const res = await fetch(`${GATEWAY_URL}/ai/tts`, {

@@ -52,9 +52,19 @@ test('the Train credential slot is accepted with its endpoint', () => {
 test('both Compatible slots store an endpoint, official and Train alike', () => {
   expect(providerRequiresBaseUrl('openai-compatible')).toBe(true);
   expect(providerRequiresBaseUrl('openai-compatible-train')).toBe(true);
-  // The other two must stay NULL — the same CHECK rejects a base_url on them.
+  // The others must stay NULL — the same CHECK rejects a base_url on them.
   expect(providerRequiresBaseUrl('openai')).toBe(false);
   expect(providerRequiresBaseUrl('cartesia')).toBe(false);
+  expect(providerRequiresBaseUrl('deepgram')).toBe(false);
+});
+
+// C6a: the Deepgram key rides the same wire body, and like Cartesia it carries no endpoint —
+// AI_DEEPGRAM_BASE_URL / AI_DEEPGRAM_WS_URL own that, so rotating a key never restates it.
+test('a Deepgram key is accepted and trimmed, with no endpoint', () => {
+  const body = aiKeysBodySchema.parse({ providers: [{ provider: 'deepgram', apiKey: ' dg-key-value \n' }] });
+  const provider = normalizeAiKeysBody(body).providers?.[0];
+  expect(provider?.provider).toBe('deepgram');
+  expect(provider?.apiKey).toBe('dg-key-value');
 });
 
 test('a blank Train endpoint clears it, which is how Train goes back to inheriting', () => {

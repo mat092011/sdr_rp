@@ -366,22 +366,24 @@ export async function getTenantAiKeyStatus(tenantId: string) {
   // The platform key is only a real fallback for a tenant the super-admin has opted in,
   // and only when a shared key actually exists (stored on the `platform` tenant, or env).
   const shareEnabled = tenantData?.settings?.features?.usePlatformAiKey === true;
-  const [platformOpenAi, platformCompatible, platformTrain, platformCartesia] = shareEnabled
+  const [platformOpenAi, platformCompatible, platformTrain, platformCartesia, platformDeepgram] = shareEnabled
     ? await Promise.all([
         platformKeyAvailable('openai'),
         platformKeyAvailable('openai-compatible'),
         platformKeyAvailable('openai-compatible-train'),
         platformKeyAvailable('cartesia'),
+        platformKeyAvailable('deepgram'),
       ])
-    : [false, false, false, false];
+    : [false, false, false, false, false];
   const platformByProvider: Record<AiCredentialProviderId, boolean> = {
     openai: platformOpenAi,
     'openai-compatible': platformCompatible,
     'openai-compatible-train': platformTrain,
     cartesia: platformCartesia,
+    deepgram: platformDeepgram,
   };
   return {
-    providers: (['openai', 'openai-compatible', 'openai-compatible-train', 'cartesia'] as const).map((provider) => {
+    providers: (['openai', 'openai-compatible', 'openai-compatible-train', 'cartesia', 'deepgram'] as const).map((provider) => {
       const row = byProvider.get(provider);
       // E13: the Train slot has a fourth state the others cannot have. With no key of its own it does
       // not fail — it inherits the shared text credential, so reporting `missing` beside a working

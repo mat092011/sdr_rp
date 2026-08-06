@@ -41,7 +41,10 @@ const configSchema = z.object({
   // the repair attempt and the 502 validation path can be exercised.
   AI_MOCK_MODE: z.enum(['valid', 'invalid']).default('valid'),
   AI_RESEARCH_PROVIDER: z.literal('openai').default('openai'),
-  AI_TRANSCRIPTION_PROVIDER: z.literal('openai').default('openai'),
+  // C6a: `deepgram` serves both transcription seams — the batch /ai/transcribe route and the
+  // streaming uplink. Switching this moves the batch route too, which is deliberate: one provider per
+  // capability keeps "which source served this turn" answerable (see metadata.sttSource).
+  AI_TRANSCRIPTION_PROVIDER: z.enum(['openai', 'deepgram']).default('openai'),
   AI_TTS_PROVIDER: z.enum(['openai', 'cartesia']).default('openai'),
   AI_REALTIME_PROVIDER: z.literal('openai').default('openai'),
   AI_DEFAULT_TEXT_MODEL: z.string().default('gpt-5.6-luna'),
@@ -111,6 +114,33 @@ const configSchema = z.object({
   AI_CARTESIA_WS_IDLE_CLOSE_MS: z.coerce.number().int().min(1000).default(60000),
   // Inert while contexts are sent whole (`continue: false`); reserved for cross-sentence streaming.
   AI_CARTESIA_MAX_BUFFER_DELAY_MS: z.coerce.number().int().min(0).max(5000).optional(),
+  // C6a — Deepgram streaming STT. All optional/defaulted so an OpenAI-only deployment is unaffected;
+  // read only when AI_TRANSCRIPTION_PROVIDER=deepgram. Prefer the admin panel for the key (encrypted
+  // at rest); this env var is the staging/platform fallback, like AI_CARTESIA_API_KEY.
+  AI_DEEPGRAM_API_KEY: z.string().trim().optional(),
+  AI_DEEPGRAM_BASE_URL: z.string().url().default('https://api.deepgram.com/v1'),
+  AI_DEEPGRAM_WS_URL: z.string().url().default('wss://api.deepgram.com/v1/listen'),
+  // Nova-3 is the only model that covers all four shipped languages (en/de/ru/uk) — the reason the
+  // vendor decision rejected Cartesia Ink, which streams English only (roadmap, C6·vendor).
+  AI_DEEPGRAM_STT_MODEL: z.string().default('nova-3'),
+  // The uplink kill switch. Paired with the per-tenant `settings.features.streamingStt`, like
+  // AI_TTS_STREAMING_ENABLED + `features.streamingTts` — both must be on for a socket to open, and
+  // with either off the Train turn takes today's MediaRecorder → /ai/transcribe path unchanged.
+  // Defaults to false: C6a ships dark until a Deepgram key exists and C6c has tuned the endpointing.
+  // z.coerce.boolean() would turn the string "false" into true; parse explicitly.
+  AI_STT_STREAMING_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  // Trailing silence before Deepgram calls a segment final, and the word-timing fallback for rooms
+  // where the audio VAD never hears silence. Deepgram's documented starting points; C6c tunes them
+  // against a measured mid-sentence cut-off rate, not by ear. utterance_end_ms has a 1000 ms floor
+  // and requires interim_results, which the client always sends.
+  AI_DEEPGRAM_ENDPOINTING_MS: z.coerce.number().int().min(0).default(300),
+  AI_DEEPGRAM_UTTERANCE_END_MS: z.coerce.number().int().min(1000).default(1000),
+  // No provider frame at all within this window → AI_PROVIDER_TIMEOUT and the socket is failed, so a
+  // dead upstream surfaces as an error instead of an indefinitely open turn.
+  AI_DEEPGRAM_WS_TIMEOUT_MS: z.coerce.number().int().min(500).default(10000),
   // Phase E — HD-audio channel admission control. The HD engine (Cartesia) has a hard concurrent-stream
   // cap per account; a call over the cap is served by the Standard engine instead of failing. The cap is
   // per tenant (`settings.hdAudio.concurrency`); this is the default when a tenant has no override.

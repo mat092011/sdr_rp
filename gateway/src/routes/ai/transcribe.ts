@@ -41,7 +41,10 @@ export async function transcribeRoutes(fastify: FastifyInstance) {
       feature: 'train',
       aiProvider: result.provider,
       aiModel: result.model,
-      metadata: { durationSeconds, sttMs, audioBytes: audioBuffer.length, language },
+      // C6: `sttSource` tells the batch path from the C6a streaming one. Without it the STT term is
+      // unmeasurable in aggregate — which is why measurements.md §1 has to label its own baseline
+      // "fallback path" — and `M7`'s cost delta cannot be answered.
+      metadata: { sttSource: 'batch', durationSeconds, sttMs, audioBytes: audioBuffer.length, language },
     });
 
     return reply.send({ text: result.text });
