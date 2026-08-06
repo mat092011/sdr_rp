@@ -579,6 +579,16 @@ export async function removeUserFromTenant(tenantId: string, userId: string) {
   return mapUser(user);
 }
 
+/**
+ * E13: both Compatible slots store their own endpoint — migration `0018` CHECKs `base_url IS NOT NULL`
+ * for `openai-compatible` *and* `openai-compatible-train`. Naming only the shared slot here forced the
+ * Train row to NULL, so every Train key save died on that CHECK as an opaque 500 ("Internal error" in
+ * production) and the admin saw a key that simply would not stick.
+ */
+export function providerRequiresBaseUrl(provider: AiCredentialProviderId): boolean {
+  return provider === 'openai-compatible' || provider === 'openai-compatible-train';
+}
+
 export async function setTenantAiKeys(
   tenantId: string,
   keys: {
@@ -600,9 +610,16 @@ export async function setTenantAiKeys(
       }
       continue;
     }
-    const baseUrl = providerInput.provider === 'openai-compatible'
-      ? await validateProviderBaseUrl(providerInput.baseUrl ?? '')
-      : null;
+    let baseUrl: string | null = null;
+    if (providerRequiresBaseUrl(providerInput.provider)) {
+      // A key with no endpoint cannot be stored at all, so say that instead of letting the blank fall
+      // through to the URL validator and surface as a 500. Going back to inheriting is Clear (null),
+      // which deletes the row — not a blank endpoint left beside a key.
+      if (!providerInput.baseUrl) {
+        throw createAppError('AI_ENDPOINT_REQUIRED', `${providerInput.provider} needs an endpoint alongside the API key.`, 400);
+      }
+      baseUrl = await validateProviderBaseUrl(providerInput.baseUrl);
+    }
     const encryptedApiKey = encrypt(providerInput.apiKey);
     const updatedAt = new Date();
     try {

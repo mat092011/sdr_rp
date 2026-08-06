@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { aiKeysBodySchema, normalizeAiKeysBody } from '../src/routes/tenants/index.js';
+import { providerRequiresBaseUrl } from '../src/services/tenant.service.js';
 
 // E8: a Cartesia key stored with a trailing space made every header value illegal, so the request never
 // left the process and the TTS fallback hid a total outage as mere slowness.
@@ -43,6 +44,17 @@ test('the Train credential slot is accepted with its endpoint', () => {
   expect(provider?.provider).toBe('openai-compatible-train');
   expect(provider?.apiKey).toBe('sk-train-key');
   expect(provider?.baseUrl).toBe('https://api.openai.com/v1');
+});
+
+// The wire body carried the endpoint correctly all along — setTenantAiKeys then dropped it, because it
+// named only the shared slot. The row went in with base_url NULL, migration 0018's CHECK rejected it,
+// and the admin modal reported nothing but a generic error: the key never saved.
+test('both Compatible slots store an endpoint, official and Train alike', () => {
+  expect(providerRequiresBaseUrl('openai-compatible')).toBe(true);
+  expect(providerRequiresBaseUrl('openai-compatible-train')).toBe(true);
+  // The other two must stay NULL — the same CHECK rejects a base_url on them.
+  expect(providerRequiresBaseUrl('openai')).toBe(false);
+  expect(providerRequiresBaseUrl('cartesia')).toBe(false);
 });
 
 test('a blank Train endpoint clears it, which is how Train goes back to inheriting', () => {
