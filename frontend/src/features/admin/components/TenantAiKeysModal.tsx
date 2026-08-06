@@ -112,7 +112,14 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   ];
 
   return (
-    <Modal onClose={onClose} title="AI Configuration" subtitle={tenant.name} size="lg" zIndex={50}>
+    <Modal
+      onClose={onClose}
+      title="AI Configuration"
+      subtitle={tenant.name}
+      size="lg"
+      zIndex={50}
+      footer={<><button type="button" onClick={onClose} className={btnSecondary}>Cancel</button><button onClick={() => mutate()} disabled={isPending} className={btnPrimary}>{isPending ? 'Saving...' : 'Save Configuration'}</button></>}
+    >
       <p className="text-xs text-content-muted mb-5">Each group below is an independent credential — changing one does not affect the others. Train has its own slot on purpose, so an endpoint swap made for email generation cannot move live call simulations. Credentials are encrypted at rest.</p>
       <FormError message={errorMessage} className="mb-4" />
       {(status?.ttsFallbackRun ?? 0) >= FALLBACK_ALERT_THRESHOLD && (
@@ -179,7 +186,6 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
           </div>
         ))}
       </div>
-      <div className="flex gap-3 mt-6"><button type="button" onClick={onClose} className={btnSecondary}>Cancel</button><button onClick={() => mutate()} disabled={isPending} className={btnPrimary}>{isPending ? 'Saving...' : 'Save Configuration'}</button></div>
     </Modal>
   );
 }

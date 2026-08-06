@@ -45,11 +45,11 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className={`bg-surface-card border border-brand/20 rounded-2xl shadow-xl w-full ${SIZES[size]} p-6 backdrop-blur-card`}
+        className={`bg-surface-card border border-brand/20 rounded-2xl shadow-xl w-full ${SIZES[size]} p-6 max-h-[85vh] flex flex-col backdrop-blur-card`}
         onClick={(e) => e.stopPropagation()}
       >
         {(title || subtitle) && (
-          <div className="flex items-start justify-between mb-4">
+          <div className="flex items-start justify-between mb-4 flex-shrink-0">
             <div>
               {title && <h2 className="text-lg font-semibold text-content-primary">{title}</h2>}
               {subtitle && <p className="text-sm text-content-muted">{subtitle}</p>}
@@ -61,8 +61,10 @@ export function Modal({
             </button>
           </div>
         )}
-        {children}
-        {footer && <div className="flex gap-3 mt-6">{footer}</div>}
+        {/* min-h-0 lets this shrink below its content height, which is what makes it scroll
+            instead of pushing the card past the viewport. */}
+        <div className="min-h-0 overflow-y-auto">{children}</div>
+        {footer && <div className="flex gap-3 mt-6 flex-shrink-0">{footer}</div>}
       </div>
     </div>
   );
