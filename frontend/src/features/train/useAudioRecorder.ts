@@ -78,13 +78,14 @@ export function useAudioRecorder(
     silenceDetector.stop();
     webSpeech.stop();
     whisperInterim.stop();
-    // Half-close, not close: the provider still owes the last segment of the turn.
-    sttStream?.stop();
+    // The uplink is half-closed in `onstop`, not here: `recorder.stop()` below is what makes
+    // MediaRecorder emit its final `dataavailable`, and half-closing before that chunk exists throws
+    // away the end of the utterance — the very thing the half-close is for.
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
-  }, [silenceDetector, webSpeech, whisperInterim, sttStream]);
+  }, [silenceDetector, webSpeech, whisperInterim]);
 
   const startRecording = useCallback(async () => {
     setError(null);
@@ -121,6 +122,10 @@ export function useAudioRecorder(
 
       recorder.onstop = () => {
         whisperInterim.stop();
+        // Half-close, not close: the provider still owes the last segment of the turn. Safe to send
+        // here and only here — the spec fires the final `dataavailable` before `stop`, so that chunk
+        // is already queued in the uplink and the half-close lands behind it.
+        sttStream?.stop();
         const rawBlob = new Blob(chunksRef.current, { type: mimeTypeRef.current });
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;

@@ -123,6 +123,27 @@ test('interim, final and speech_final frames map to transcript events', async ()
   ]);
 });
 
+test('a final carries where it ends on the audio timeline, when the provider says', async () => {
+  const { client, sockets } = harness();
+  const session = client.open('k', { model: 'nova-3' });
+  const socket = sockets[0];
+  socket.emit('open');
+
+  // start + duration is what separates transcription lag from the speaker's own pauses; without it
+  // the route can only report wall clock, which is how a 5 256 ms reading came to look like latency.
+  socket.message(results('thanks for taking', { is_final: true, speech_final: false, start: 0.5, duration: 1.25 }));
+  // A frame with no timing at all must not invent one — the route treats undefined as "no figure".
+  socket.message(results('my call', { is_final: true, speech_final: true }));
+
+  session.finish();
+  socket.emit('close');
+
+  expect(await collect(session.events)).toEqual([
+    { type: 'final', text: 'thanks for taking', speechFinal: false, audioEndSec: 1.75 },
+    { type: 'final', text: 'my call', speechFinal: true, audioEndSec: undefined },
+  ]);
+});
+
 test('an empty final is dropped unless it carries speech_final', async () => {
   const { client, sockets } = harness();
   const session = client.open('k', { model: 'nova-3' });

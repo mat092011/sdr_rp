@@ -9,9 +9,10 @@
 instrumentation is in production. It confirmed `C7` — 62–74 % of every mid-call completion was
 unspeakable reasoning — and re-scoped `B8`, whose cache-B premise turns out to be already satisfied
 for the default persona. **`C7` shipped 2026-08-05 and passed** (`P2-C7`: TTFT p50 2 816 → 1 028 ms,
-turn failures 25 % → 0 %). **`C6` is in progress: `C6a` is built** (2026-08-06) and ships dark
-pending a Deepgram key; `C6b` and `C6c` are open. `B8` is blocked on `M8`, which needs organic
-traffic.
+turn failures 25 % → 0 %). **`C6` is in progress: `C6a` is built** (2026-08-06), and its first live
+call on staging (2026-08-07, real key) found three uplink defects, fixed the same day — `P2-C6a` is
+awaiting a re-run on the fixed build. It still ships dark everywhere else; `C6b` and `C6c` are open.
+`B8` is blocked on `M8`, which needs organic traffic.
 
 **How to read an item.** *Severity* is operational impact, not effort. *Size* is t-shirt: **S** ≈
 hours, **M** ≈ a day, **L** ≈ multi-day or needs a decision first. Task IDs are the workstream letter
@@ -261,8 +262,8 @@ routed to them yet.
   behind the new `transcribeStream`. `AI_TRANSCRIPTION_PROVIDER` moves both together, deliberately:
   one provider per capability is what keeps "which source served this turn" answerable.
 - **The `sttSource` field is the point, not a detail.** `usage_events.metadata.sttSource`
-  (`batch` | `deepgram-stream`) is now written on **both** paths, plus `speechFinalMs` on the
-  streaming one. Until now nothing recorded which source served a turn — which is exactly why
+  (`batch` | `deepgram-stream`) is now written on **both** paths, plus `firstFinalMs` and
+  `speechFinalLagMs` on the streaming one. Until now nothing recorded which source served a turn — which is exactly why
   [§1](measurements.md#1-locked-baselines-2026-07-19) has to label its own STT baseline "fallback
   path" and why `M7`'s cost delta was unanswerable.
 - **Inert until switched on**, the same shape as `E13`'s empty credential slot: `AI_STT_STREAMING_ENABLED`
@@ -288,11 +289,44 @@ URL construction (no `encoding`), header auth, pre-handshake audio buffering, th
 half-close and the event mapping all hold. What that cannot cover is transcription itself — accuracy
 in en/de/ru/uk, and every latency figure. `P2-C6a` therefore stays open; see its row for the split.
 
+**The first live call found three defects — fixed 2026-08-07.** A key was entered and the branch went
+to staging; three turns produced one usable streamed transcript. What the stub could not have caught:
+
+1. **The browser dropped audio recorded before the handshake.** `useSttStream.sendChunk` returned
+   early unless the socket was already `OPEN`, and the socket is opened one statement before
+   `recorder.start(100)` — so chunk 0, the one carrying the **WebM EBML header**, routinely lost the
+   race. Deepgram then cannot decode the container and returns empty results for the whole turn. Two
+   of three turns transcribed nothing this way and silently fell back to `POST /ai/transcribe`,
+   paying for the turn twice. Byte accounting proved it: 35 061 B reached the gateway of a 36 189 B
+   blob. The gateway's provider client had buffered pre-handshake chunks since day one; the browser
+   side had not, and the test suite asserted the broken behaviour on the reasoning that the
+   gateway-side buffer covered it — it cannot cover a chunk that never left the browser.
+2. **The half-close overtook the last chunk.** `stopRecording` sent `stop` before `recorder.stop()`,
+   which is what makes MediaRecorder emit its final `dataavailable`. By then the gateway had written
+   `CloseStream` and `deepgram-ws.ts` discards audio after that, so the end of every utterance was
+   thrown away — precisely what half-closing exists to prevent.
+3. **`speechFinalMs` measured the wrong thing.** It was wall clock from session start to the first
+   final of any kind, presented as end-of-speech → transcript. Its 5 256 ms reading was a rep pausing
+   mid-sentence, not latency.
+
+The fix is one ordered outbound queue in `useSttStream` carrying audio *and* control frames (so
+neither can overtake the other), the half-close moved into `onstop`, and the metric recomputed against
+Deepgram's own audio timeline (`start + duration` on `Results`) as `speechFinalLagMs`, alongside an
+honestly-named `firstFinalMs`. The stub now fails loudly when the first binary frame lacks the EBML
+header, which is the only signal the real API gives for defect 1 short of an empty transcript.
+
+The lesson generalises past C6a: **a fallback designed to be silent hides the thing it falls back
+from.** Nothing in the UI, the logs or the health check said the uplink was failing — only the
+paired `batch`/`deepgram-stream` rows in `usage_events` did, and only because `C6` had added
+`sttSource` for a different reason.
+
 **Validation.** Re-run `stt-sweep.js` at the same four lengths, `n ≥ 5`, and compare **both** numbers
 against 26.6 ms/s and 810 ms. Flattening the slope while leaving the intercept intact is a near-miss,
 not a win. Add a third check the old framing did not need: **end-of-speech → transcript available**
 must land ≤ 400 ms, which is the term that replaces the 1200 ms detector — now readable directly as
-`usage_events.metadata.speechFinalMs` rather than needing a bespoke probe.
+`usage_events.metadata.speechFinalLagMs` rather than needing a bespoke probe. Read it only from rows
+written after 2026-08-07: before that the field was `speechFinalMs` and measured wall clock from
+session start, so a rep who paused mid-sentence logged the pause as latency.
 
 ### B8 — The chat system prompt is not cache-prefix friendly
 

@@ -196,22 +196,39 @@ same moment, so do not flip it without a key in place.
    only tenants carrying `settings.features.usePlatformAiKey`.
 2. Set `AI_TRANSCRIPTION_PROVIDER=deepgram` and `AI_STT_STREAMING_ENABLED=true`, then restart
    (`pm2 reload gateway-staging --update-env`, or `gateway` on prod).
-3. Turn on `settings.features.streamingStt` for the tenant.
+3. Turn on `settings.features.streamingStt` for the tenant. There is no UI for this flag — it is
+   deliberately SQL-only until `C6b` retires it, and it does **not** survive a `reset=true` staging
+   deploy (the reseed restores `tenants` from prod, and only `usePlatformAiKey` is re-applied):
+
+   ```sql
+   update tenants
+   set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{features,streamingStt}', 'true'::jsonb, true)
+   where id = '<tenant>';
+   ```
+
+   Tenants are cached in the gateway for 45 s, so allow a minute before the first call.
 4. Verify: run one Train turn, then
 
    ```sql
    select ai_model,
-          metadata->>'sttSource'     as source,
-          metadata->>'speechFinalMs' as speech_final_ms,
-          metadata->>'sttMs'         as stt_ms
+          metadata->>'sttSource'         as source,
+          metadata->>'firstFinalMs'      as first_final_ms,
+          metadata->>'speechFinalLagMs'  as speech_final_lag_ms,
+          metadata->>'sttMs'             as stt_ms
    from usage_events
    where feature = 'train' and event_type = 'transcription'
    order by created_at desc limit 5;
    ```
 
-   `source` must read `deepgram-stream`; `batch` means a switch is off or the socket failed and the
-   turn fell back — which is the designed behaviour, not an outage. `speech_final_ms` is the term that
-   replaces the 1200 ms client silence detector and is what `P2-C6c` is tested against (≤ 400 ms).
+   `source` must read `deepgram-stream`. A `batch` row **paired with** a `deepgram-stream` row of the
+   same size is the tell that the socket produced nothing and the turn fell back — the turn survived,
+   but it was transcribed and paid for twice. A `batch` row on its own means a switch is off.
+
+   `first_final_ms` is session start → first settled segment; a null there means the provider returned
+   nothing usable for the entire turn. It is not a latency — most of it is the rep still talking.
+   `speech_final_lag_ms` is the real end-of-speech → transcript figure, corrected against the
+   provider's audio timeline, and what `P2-C6c` is tested against (≤ 400 ms). Readings under ~100 ms
+   are noise: the first timeslice carries audio recorded before the gateway received it.
 
 > ⚠️ **The same staging reset warning as §2.2 applies**: a `-f reset=true` deploy drops the schema and
 > reseeds from prod, so a DB-stored Deepgram key does not survive it and a reseeded prod-encrypted row
@@ -222,7 +239,10 @@ uplink runs on the gateway's existing port — there is no second listener and n
 
 **Working without an account.** `bun gateway/scripts/deepgram-stub.ts` serves the real frame shapes on
 `ws://127.0.0.1:3098/v1/listen`; point `AI_DEEPGRAM_WS_URL` at it to exercise the whole chain locally.
-It does not transcribe — it replays a canned line — so it proves transport, not accuracy.
+It does not transcribe — it replays a canned line — so it proves transport, not accuracy. It does
+check one thing the real API only signals by returning nothing: whether the first binary frame opens
+with the WebM EBML header. `[stub] FAIL: first chunk has no EBML header` means the client dropped
+chunk 0, and every transcript for that turn will be empty against the real endpoint.
 
 > ⚠️ **`AI_CARTESIA_UNSUPPORTED_PERSONAS` is required, not optional.** Cartesia ships no female Russian
 > or Ukrainian voice. Without the declaration, the global `AI_CARTESIA_VOICE_ID` silently substitutes a

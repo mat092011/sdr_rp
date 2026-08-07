@@ -6,6 +6,16 @@ import { aiApi } from '@/api/gateway';
 // the recorded blob is still there and `/ai/transcribe` finishes the turn instead.
 const FINALIZE_TIMEOUT_MS = 1500;
 
+// Audio recorded before the handshake completes is held, not dropped. The first timeslice fires
+// ~100 ms after the rep starts talking and a TLS handshake takes about as long, and chunk 0 carries
+// the WebM EBML header — without it Deepgram cannot decode the container and returns empty results
+// for the whole turn. `deepgram-ws.ts` buffers on the gateway for the same reason; that buffer cannot
+// help a chunk the browser never put on the wire.
+//
+// The cap bounds a socket that never opens: past it the turn fails over to the recorded blob rather
+// than accumulating an utterance nobody will receive. ~2 MB is roughly two minutes of Opus.
+const MAX_BUFFERED_BYTES = 2 * 1024 * 1024;
+
 type SttStatus = 'idle' | 'connecting' | 'streaming' | 'failed';
 
 interface ServerFrame {
@@ -35,6 +45,10 @@ export interface SttStream {
  * `enabled` is false no socket is ever constructed and the recorder behaves exactly as before. That
  * is the invariant `useSttStream.test.tsx` pins.
  *
+ * Everything the socket sends goes through one ordered queue, so no audio is lost to the handshake
+ * and no control frame overtakes the audio in front of it. The first live call (2026-08-07) lost the
+ * WebM header to the handshake on two turns out of three and transcribed nothing.
+ *
  * Failure is not fatal by design. A dead socket resolves `finalize()` with '', the recorder reports
  * no pre-transcript, and `submitStreamingTurn` transcribes the recorded blob over `/ai/transcribe` —
  * the turn survives, it just costs today's latency.
@@ -56,6 +70,15 @@ export function useSttStream(options: {
   // Resolvers waiting on `finalize()`; settled by the `done` frame, an error, or the timeout.
   const waitersRef = useRef<((text: string) => void)[]>([]);
   const finalizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // One ordered outbound queue for the socket. Audio and control frames share it, so `stop` cannot
+  // overtake the last chunk of the turn — and that chunk is the whole point of half-closing.
+  const outboundRef = useRef<(ArrayBuffer | string)[]>([]);
+  const bufferedBytesRef = useRef(0);
+  // Blob→ArrayBuffer is async, so conversions are chained: a WebM cluster stream is order-dependent
+  // and two `.then()`s racing would interleave the audio.
+  const writeChainRef = useRef<Promise<void>>(Promise.resolve());
+  // Guards a chained write from a previous turn landing in this one's queue.
+  const sessionRef = useRef(0);
 
   const settle = useCallback(() => {
     if (finalizeTimerRef.current !== null) {
@@ -68,19 +91,49 @@ export function useSttStream(options: {
     for (const resolve of waiters) resolve(text);
   }, []);
 
-  const close = useCallback(() => {
+  // Drains the queue in order, and only once the socket can actually take it.
+  const flush = useCallback(() => {
     const socket = socketRef.current;
-    socketRef.current = null;
-    statusRef.current = 'idle';
-    if (socket) {
-      try {
-        socket.close();
-      } catch {
-        // Already closed.
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    const queued = outboundRef.current;
+    if (queued.length === 0) return;
+    outboundRef.current = [];
+    bufferedBytesRef.current = 0;
+    for (const frame of queued) socket.send(frame);
+  }, []);
+
+  const teardown = useCallback(
+    (status: SttStatus) => {
+      const socket = socketRef.current;
+      socketRef.current = null;
+      statusRef.current = status;
+      outboundRef.current = [];
+      bufferedBytesRef.current = 0;
+      if (socket) {
+        try {
+          socket.close();
+        } catch {
+          // Already closed.
+        }
       }
-    }
-    settle();
-  }, [settle]);
+      settle();
+    },
+    [settle],
+  );
+
+  const enqueue = useCallback(
+    (frame: ArrayBuffer | string) => {
+      if (typeof frame !== 'string') bufferedBytesRef.current += frame.byteLength;
+      outboundRef.current.push(frame);
+      flush();
+      // Still buffered after a flush means the socket never opened. Failing here resolves finalize()
+      // empty, which is how the recorder learns to transcribe the blob instead.
+      if (bufferedBytesRef.current > MAX_BUFFERED_BYTES) teardown('failed');
+    },
+    [flush, teardown],
+  );
+
+  const close = useCallback(() => teardown('idle'), [teardown]);
 
   const start = useCallback(
     (language?: string) => {
@@ -89,6 +142,10 @@ export function useSttStream(options: {
       finalsRef.current = [];
       interimRef.current = '';
       statusRef.current = 'connecting';
+      outboundRef.current = [];
+      bufferedBytesRef.current = 0;
+      writeChainRef.current = Promise.resolve();
+      sessionRef.current += 1;
 
       let socket: WebSocket;
       try {
@@ -102,7 +159,10 @@ export function useSttStream(options: {
 
       socket.onopen = () => {
         statusRef.current = 'streaming';
+        // Written directly, not queued: the gateway opens the provider session on this frame, so it
+        // has to precede the audio waiting behind it.
         socket.send(JSON.stringify({ type: 'start', language }));
+        flush();
       };
 
       socket.onmessage = (event: MessageEvent<string>) => {
@@ -143,28 +203,49 @@ export function useSttStream(options: {
 
       socket.onclose = () => {
         socketRef.current = null;
+        outboundRef.current = [];
+        bufferedBytesRef.current = 0;
         if (statusRef.current !== 'failed') statusRef.current = 'idle';
         settle();
       };
     },
-    [enabled, onInterim, onSpeechFinal, settle],
+    [enabled, flush, onInterim, onSpeechFinal, settle],
   );
 
-  const sendChunk = useCallback((chunk: Blob) => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return;
-    // Chunks are forwarded verbatim — the gateway relays the container bytes straight through, so
-    // there is nothing to decode or resample on either side.
-    void chunk.arrayBuffer().then((buffer) => {
-      if (socketRef.current === socket && socket.readyState === WebSocket.OPEN) socket.send(buffer);
-    });
-  }, []);
+  const sendChunk = useCallback(
+    (chunk: Blob) => {
+      if (!socketRef.current) return;
+      const session = sessionRef.current;
+      // Chunks are forwarded verbatim — the gateway relays the container bytes straight through, so
+      // there is nothing to decode or resample on either side.
+      writeChainRef.current = writeChainRef.current
+        .then(async () => {
+          const buffer = await chunk.arrayBuffer();
+          if (sessionRef.current !== session) return;
+          enqueue(buffer);
+        })
+        .catch(() => {
+          // A blob that will not convert costs this chunk, not the turn.
+        });
+    },
+    [enqueue],
+  );
 
   const stop = useCallback(() => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return;
-    socket.send(JSON.stringify({ type: 'stop' }));
-  }, []);
+    if (!socketRef.current) return;
+    const session = sessionRef.current;
+    // Queued behind the write chain on purpose: MediaRecorder's final chunk is still converting when
+    // stop() is called, and a half-close that overtakes it makes the gateway discard the tail of the
+    // utterance (deepgram-ws.ts refuses audio once CloseStream has gone out).
+    writeChainRef.current = writeChainRef.current
+      .then(() => {
+        if (sessionRef.current !== session) return;
+        enqueue(JSON.stringify({ type: 'stop' }));
+      })
+      .catch(() => {
+        // Nothing to half-close if the chain already failed.
+      });
+  }, [enqueue]);
 
   const finalize = useCallback(() => {
     if (!socketRef.current && statusRef.current !== 'streaming') {

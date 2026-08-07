@@ -5,7 +5,7 @@ import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { AiProviderError } from '../../services/ai/contracts.js';
-import type { AiTranscriptionStream } from '../../services/ai/contracts.js';
+import type { AiTranscriptEvent, AiTranscriptionStream } from '../../services/ai/contracts.js';
 
 // C6a — the browser→gateway audio uplink (this is also how `F1` is executed).
 //
@@ -26,6 +26,28 @@ import type { AiTranscriptionStream } from '../../services/ai/contracts.js';
 // Rough duration estimate from container bytes, matching what routes/ai/transcribe.ts does with the
 // batch blob so the two rows stay comparable in usage_events.
 const BYTES_PER_SECOND = 16000;
+
+/**
+ * How far behind real time the transcript is at the moment speech ends — the term that replaces the
+ * 1200 ms client silence detector, and what `P2-C6c` is acceptance-tested against (≤ 400 ms).
+ *
+ * `audioEndSec` is a position on the *audio* timeline, and MediaRecorder produces audio in real time,
+ * so `firstAudioAt + audioEndSec` is the wall-clock moment those words were spoken. Subtracting it
+ * removes the speaker's own pauses. Wall clock alone does not: the first live call's 5 256 ms reading
+ * was a person thinking mid-sentence, not latency.
+ *
+ * Readings below roughly one timeslice (100 ms) are noise — the first chunk carries audio recorded
+ * slightly before the gateway received it, which biases the figure low. Clamped at zero for that
+ * reason; a negative latency in a report would read as a broken metric rather than a fast one.
+ */
+export function speechFinalLagMsOf(
+  now: number,
+  firstAudioAt: number | null,
+  audioEndSec: number | undefined,
+): number | null {
+  if (firstAudioAt === null || audioEndSec === undefined) return null;
+  return Math.max(0, Math.round(now - firstAudioAt - audioEndSec * 1000));
+}
 
 interface StartFrame {
   type: 'start';
@@ -70,7 +92,9 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
       let language: string | undefined;
       let audioBytes = 0;
       let startedAt = 0;
+      let firstAudioAt: number | null = null;
       let firstFinalMs: number | null = null;
+      let speechFinalLagMs: number | null = null;
       let tracked = false;
 
       // One usage row per session, on the way out. Written even when the provider failed, because a
@@ -92,9 +116,12 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
             durationSeconds: Math.round(audioBytes / BYTES_PER_SECOND),
             audioBytes,
             sttMs: Date.now() - startedAt,
-            // End of speech → transcript, the term that replaces the 1200 ms client silence
-            // detector. This is the figure `P2-C6c` is acceptance-tested against.
-            speechFinalMs: firstFinalMs,
+            // Session start → the first settled segment. Useful for spotting a session that produced
+            // nothing at all (null here means the provider never returned a usable transcript), but
+            // it is not a latency: most of it is the rep still talking.
+            firstFinalMs,
+            // The real end-of-speech → transcript figure; see speechFinalLagMsOf above.
+            speechFinalLagMs,
             language,
           },
         });
@@ -115,13 +142,16 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
         }
       };
 
-      const pump = async (events: AsyncGenerator<{ type: string; text?: string; speechFinal?: boolean }>) => {
+      const pump = async (events: AsyncGenerator<AiTranscriptEvent>) => {
         try {
           for await (const event of events) {
             if (event.type === 'interim') send({ type: 'interim', text: event.text });
             else if (event.type === 'final') {
               if (firstFinalMs === null) firstFinalMs = Date.now() - startedAt;
-              send({ type: 'final', text: event.text, speechFinal: event.speechFinal === true });
+              if (event.speechFinal && speechFinalLagMs === null) {
+                speechFinalLagMs = speechFinalLagMsOf(Date.now(), firstAudioAt, event.audioEndSec);
+              }
+              send({ type: 'final', text: event.text, speechFinal: event.speechFinal });
             } else if (event.type === 'utteranceEnd') send({ type: 'utteranceEnd' });
           }
           send({ type: 'done' });
@@ -139,6 +169,8 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
         // an audio chunk from a control frame.
         if (isBinary) {
           if (!session) return;
+          // The wall clock the provider's audio timeline is measured against — see speechFinalLagMsOf.
+          if (firstAudioAt === null) firstAudioAt = Date.now();
           audioBytes += raw.length;
           session.send(raw);
           return;

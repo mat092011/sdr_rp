@@ -108,9 +108,15 @@ export interface UsageEventMetadata {
   // `deepgram-stream` (the WebSocket uplink). Nothing recorded this before, so the STT term could not
   // be measured in aggregate and measurements.md §1 had to label its own baseline "fallback path".
   sttSource?: 'batch' | 'deepgram-stream';
-  // End of speech → first transcript, on the streaming path only. The term that replaces the 1200 ms
-  // client silence detector, and what `P2-C6c` is acceptance-tested against (≤ 400 ms).
-  speechFinalMs?: number | null;
+  // Streaming path only. `firstFinalMs` is session start → first settled segment: a null means the
+  // provider returned nothing usable for the whole turn, which is the shape a broken uplink takes.
+  // It is not a latency — most of it is the rep still talking.
+  firstFinalMs?: number | null;
+  // End of speech → transcript, corrected against the provider's audio timeline. The term that
+  // replaces the 1200 ms client silence detector, and what `P2-C6c` is tested against (≤ 400 ms).
+  // Its predecessor `speechFinalMs` measured wall clock from session start and was retired on
+  // 2026-08-07 for reporting a speaker's pause as latency.
+  speechFinalLagMs?: number | null;
   llmTtfbMs?: number;
   llmTotalMs?: number;
   ttsTtfbMs?: number;
