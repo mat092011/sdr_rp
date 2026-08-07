@@ -4,11 +4,14 @@
 > [measurements.md](measurements.md); test rows live in
 > [testing-and-acceptance.md](testing-and-acceptance.md).
 
-**State on 2026-08-05:** Wave 1 is merged. **Wave 2 has started.** `M2` is answered
+**State on 2026-08-06:** Wave 1 is merged. **Wave 2 is under way.** `M2` is answered
 ([§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)) and its
-instrumentation is in production. It confirmed `C7` — 62–74 % of every mid-call completion is
+instrumentation is in production. It confirmed `C7` — 62–74 % of every mid-call completion was
 unspeakable reasoning — and re-scoped `B8`, whose cache-B premise turns out to be already satisfied
-for the default persona. **The next task is `C7`.**
+for the default persona. **`C7` shipped 2026-08-05 and passed** (`P2-C7`: TTFT p50 2 816 → 1 028 ms,
+turn failures 25 % → 0 %). **`C6` is in progress: `C6a` is built** (2026-08-06) and ships dark
+pending a Deepgram key; `C6b` and `C6c` are open. `B8` is blocked on `M8`, which needs organic
+traffic.
 
 **How to read an item.** *Severity* is operational impact, not effort. *Size* is t-shirt: **S** ≈
 hours, **M** ≈ a day, **L** ≈ multi-day or needs a decision first. Task IDs are the workstream letter
@@ -57,8 +60,8 @@ Do not re-litigate these without new evidence. Each states what it rests on and 
 
 ## Wave 2 — the latency and the dead air
 
-**Order: ~~`M2`~~ ✅ → `C7` → `C6` → `B8` → `C1e` → `C1c` → `D3`.** `C5` is appended only if `F2·hold`
-is lifted.
+**Order: ~~`M2`~~ ✅ → ~~`C7`~~ ✅ → `C6` ◐ → `B8` → `C1e` → `C1c` → `D3`.** `C5` is appended only if
+`F2·hold` is lifted.
 
 The sequencing is deliberate. **`C7` leads because it is one line, reversible, and changes what every
 later measurement means** — the Train turn *has* been paying for reasoning tokens all along
@@ -77,8 +80,8 @@ observed".
 
 | ID | Item | Severity | Size | Test ID | Depends on |
 |---|---|---|---|---|---|
-| C7 | `reasoning_effort` never reaches the Train hot path | high | S | `P2-C7` | `M2` ✅ — **confirmed, next up** |
-| C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta |
+| C7 | `reasoning_effort` never reaches the Train hot path | high | S | `P2-C7` | `M2` ✅ — **shipped 08-05, passed** |
+| C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta — **`C6a` built 08-06, dark; `C6b`/`C6c` open** |
 | B8 | Chat system prompt is not cache-prefix friendly | **low (was medium)** | L | `P2-B8` | `M2` ✅ — **re-scoped**; now blocked on the novel-prefix share, not on `M2` |
 | B11 | Prompts order interruptions the half-duplex lane cannot perform, so they arrive as non-sequiturs | medium | S | `P15-B11` | nothing — option 1 is available today; harness run |
 | C1e | Filler audio has no off switch, so no clean latency figure exists | medium | S | `P2-C1e` | — |
@@ -243,10 +246,53 @@ cost is real and must be measured before adopting: a partial that changes after 
 discarded generation, paid for in tokens and possibly in a wrong reply if the abort races. Treat it as
 a follow-on experiment gated on `C6c`'s measured partial-stability, never as part of the migration.
 
+**`C6a` built 2026-08-06 — and it ships dark.** The adapter and the transport are in; nothing is
+routed to them yet.
+
+- **Transport.** `GET /ai/transcribe/stream` on the *existing* Fastify app via `@fastify/websocket`,
+  not a second listener. That choice is load-bearing rather than cosmetic: @fastify/websocket runs the
+  full hook chain on the **upgrade** request, so `authPlugin`/`tenantPlugin` resolve the Better Auth
+  cookie exactly as on every other route — no second auth path, no token in the browser — and Caddy
+  needs no new block, because `reverse_proxy` passes upgrades through as-is. Verified under Bun before
+  anything was written on top of it.
+- **Provider.** `deepgram` is a fifth credential slot (migration `0019`, `base_url` NULL like
+  Cartesia — the endpoint lives in config so a key rotation never restates it) on a new adapter
+  implementing **both** seams: prerecorded REST behind the existing `transcribe`, and the socket
+  behind the new `transcribeStream`. `AI_TRANSCRIPTION_PROVIDER` moves both together, deliberately:
+  one provider per capability is what keeps "which source served this turn" answerable.
+- **The `sttSource` field is the point, not a detail.** `usage_events.metadata.sttSource`
+  (`batch` | `deepgram-stream`) is now written on **both** paths, plus `speechFinalMs` on the
+  streaming one. Until now nothing recorded which source served a turn — which is exactly why
+  [§1](measurements.md#1-locked-baselines-2026-07-19) has to label its own STT baseline "fallback
+  path" and why `M7`'s cost delta was unanswerable.
+- **Inert until switched on**, the same shape as `E13`'s empty credential slot: `AI_STT_STREAMING_ENABLED`
+  (default **false**) **and** tenant `settings.features.streamingStt`. With either off no socket is
+  constructed on the client and the route refuses the upgrade, so the Train turn keeps MediaRecorder →
+  `/ai/transcribe` byte for byte. A frontend test pins that.
+- **Failure is not fatal, by construction.** A dead socket resolves the client's `finalize()` with an
+  empty string, which means "no pre-transcript", which drops the turn onto the recorded blob and
+  `/ai/transcribe`. The turn survives; it just costs today's latency. That is also why the blob is
+  still assembled on the streaming path.
+
+**Two things `C6a` did not do, on purpose.** Web Speech, the 1200 ms silence detector,
+`useWhisperInterim` and `hold` mode are all untouched — that is `C6b`, and the sequencing note above
+holds it until `C6c` has a measured false-cut rate. And the audio format is the **existing**
+MediaRecorder `webm;codecs=opus` timeslice forwarded verbatim (Deepgram auto-detects containerized
+audio, so no `encoding` param and no new capture graph). Raw `linear16` over an AudioWorklet is the
+alternative if cluster-boundary buffering shows up in `C6c`'s numbers — recorded here so it is a
+measured decision later rather than a rebuild.
+
+**What is verified, and what is not.** There is no Deepgram account yet, so the provider leg was
+driven end to end against `gateway/scripts/deepgram-stub.ts`, which speaks the real frame shapes:
+URL construction (no `encoding`), header auth, pre-handshake audio buffering, the `CloseStream`
+half-close and the event mapping all hold. What that cannot cover is transcription itself — accuracy
+in en/de/ru/uk, and every latency figure. `P2-C6a` therefore stays open; see its row for the split.
+
 **Validation.** Re-run `stt-sweep.js` at the same four lengths, `n ≥ 5`, and compare **both** numbers
 against 26.6 ms/s and 810 ms. Flattening the slope while leaving the intercept intact is a near-miss,
 not a win. Add a third check the old framing did not need: **end-of-speech → transcript available**
-must land ≤ 400 ms, which is the term that replaces the 1200 ms detector.
+must land ≤ 400 ms, which is the term that replaces the 1200 ms detector — now readable directly as
+`usage_events.metadata.speechFinalMs` rather than needing a bespoke probe.
 
 ### B8 — The chat system prompt is not cache-prefix friendly
 
@@ -1145,7 +1191,9 @@ Real work, not yet sequenced into a wave. Each carries its own evidence.
 
 **Transport (`F`)**
 
-- **`F1` — WebSocket audio channel + streaming STT.** **Promoted into Wave 2 and executed by
+- **`F1` — WebSocket audio channel + streaming STT.** **Built 2026-08-06 as part of `C6a`** —
+  `GET /ai/transcribe/stream` on the main Fastify app, authenticated by the ordinary session cookie on
+  the upgrade request. **Promoted into Wave 2 and executed by
   [`C6a`](#c6--stt-costs-08-s-flat-plus-27-ms-per-second-of-audio)**; the vendor question is closed by
   the [Deepgram decision](#decisions-already-made). It is `C6`'s *prerequisite*, not its sibling:
   [AGENTS.md §2](AGENTS.md#2-while-you-work--project-guardrails) requires AI calls to originate in the

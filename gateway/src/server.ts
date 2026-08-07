@@ -4,6 +4,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';
+import websocket from '@fastify/websocket';
 import { config } from './config.js';
 import { closeDb } from './lib/db.js';
 import { logger } from './lib/logger.js';
@@ -22,6 +23,7 @@ import { chatRoutes } from './routes/ai/chat.js';
 import { coachRoutes } from './routes/ai/coach.js';
 import { callSessionRoutes } from './routes/ai/call-sessions.js';
 import { transcribeRoutes } from './routes/ai/transcribe.js';
+import { transcribeStreamRoutes } from './routes/ai/transcribe-stream.js';
 import { ttsRoutes } from './routes/ai/tts.js';
 import { ttsStreamRoutes } from './routes/ai/tts-stream.js';
 import { trainAssetRoutes } from './routes/ai/train-assets.js';
@@ -73,6 +75,13 @@ async function buildApp() {
       fileSize: 25 * 1024 * 1024, // 25MB max audio
     },
   });
+
+  // C6a — the browser→gateway audio uplink. Registered on the main app rather than a second
+  // Bun.serve listener so the upgrade request passes through authPlugin/tenantPlugin like any other
+  // request, and so Caddy needs no new route (reverse_proxy passes upgrades through as-is).
+  // maxPayload caps a single frame: MediaRecorder timeslices are a few KB, so anything near this is
+  // a client fault, not audio.
+  await fastify.register(websocket, { options: { maxPayload: 1024 * 1024 } });
 
   // Better Auth owns /api/auth/* (sign-in, sign-out, reset, magic link). It must be
   // registered before authPlugin's onRequest hook, which 401s anything unauthenticated.
@@ -135,6 +144,7 @@ async function buildApp() {
   await fastify.register(coachRoutes);
   await fastify.register(callSessionRoutes);
   await fastify.register(transcribeRoutes);
+  await fastify.register(transcribeStreamRoutes);
   await fastify.register(ttsRoutes);
   await fastify.register(ttsStreamRoutes);
   await fastify.register(trainAssetRoutes);

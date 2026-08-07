@@ -127,7 +127,7 @@ Tick every box that applies:
   **Reuse the existing ID — never renumber.** A new task takes the next free number in its letter.
   - **Workstream letters:** `A` = TTS/voice · `B` = brain/prompts/harness · `C` = latency ·
     `D` = audio · `E` = governance/resilience · `F` = real-time transport.
-  - In use: `A0`–`A6` · `B1a`–`B11` (incl. `B5c`, `B6.1`–`B6.7`, `B6.1a`–`B6.1c`) · `C1`–`C7` (incl. `C1a`–`C1e`) ·
+  - In use: `A0`–`A6` · `B1a`–`B11` (incl. `B5c`, `B6.1`–`B6.7`, `B6.1a`–`B6.1c`) · `C1`–`C7` (incl. `C1a`–`C1e`, `C6a`–`C6c`) ·
     `D1`–`D3` · `E1`–`E13` · `F1`–`F5` · `TTS-audition`.
   - **An ID listed here must be defined in [roadmap.md](roadmap.md).** `B6.1`–`B6.7` sat in this list
     for weeks with no definition anywhere, so the numbers were reserved but their meaning was not —

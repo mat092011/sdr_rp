@@ -3,6 +3,7 @@ import { trimSilence } from './audioUtils';
 import { useWebSpeech } from './recording/useWebSpeech';
 import { useSilenceDetector } from './recording/useSilenceDetector';
 import { useWhisperInterim } from './recording/useWhisperInterim';
+import type { SttStream } from './recording/useSttStream';
 
 interface AudioRecorderState {
   isRecording: boolean;
@@ -20,11 +21,16 @@ interface AudioRecorderActions {
 }
 
 /**
- * Captures mic audio and produces a final blob + best-effort live transcript. It composes three
+ * Captures mic audio and produces a final blob + best-effort live transcript. It composes four
  * independent subsystems over a single MediaRecorder:
+ *  - {@link useSttStream}      — C6a: streaming transcription over the gateway uplink, when enabled
  *  - {@link useWebSpeech}      — primary client-side transcription (low latency)
  *  - {@link useWhisperInterim} — server-side fallback when Web Speech yields nothing
  *  - {@link useSilenceDetector} — auto-stop after a quiet gap (auto mode only)
+ *
+ * `sttStream` is additive: when it is absent or its flag is off, every line below behaves exactly as
+ * it did before C6a. Retiring the other three sources is `C6b`, and the roadmap holds that until
+ * `C6c` has measured a false-cut rate.
  */
 export function useAudioRecorder(
   options: {
@@ -35,9 +41,14 @@ export function useAudioRecorder(
     // the growing audio is sent here every ~interimMs to show live-ish interim text.
     transcribeChunk?: (blob: Blob) => Promise<string>;
     interimMs?: number;
+    // C6a: the streaming-STT session. Inert unless its own `enabled` flag is on.
+    sttStream?: SttStream;
+    // The call language as a bare code (`en`/`de`/`ru`/`uk`) for the provider; `lang` is the
+    // BCP-47 tag Web Speech wants and the two are not interchangeable.
+    sttLanguage?: string;
   } = {},
 ): AudioRecorderState & AudioRecorderActions {
-  const { silenceTimeoutMs = 1200, lang = 'en-US', transcribeChunk, interimMs = 1200 } = options;
+  const { silenceTimeoutMs = 1200, lang = 'en-US', transcribeChunk, interimMs = 1200, sttStream, sttLanguage } = options;
 
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessingAudio, setIsProcessingAudio] = useState(false);
@@ -67,11 +78,13 @@ export function useAudioRecorder(
     silenceDetector.stop();
     webSpeech.stop();
     whisperInterim.stop();
+    // Half-close, not close: the provider still owes the last segment of the turn.
+    sttStream?.stop();
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
-  }, [silenceDetector, webSpeech, whisperInterim]);
+  }, [silenceDetector, webSpeech, whisperInterim, sttStream]);
 
   const startRecording = useCallback(async () => {
     setError(null);
@@ -98,7 +111,12 @@ export function useAudioRecorder(
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data.size > 0) {
+          chunksRef.current.push(e.data);
+          // The same timeslice feeds both paths: the blob is still assembled, so a streaming miss
+          // can always fall back to /ai/transcribe.
+          sttStream?.sendChunk(e.data);
+        }
       };
 
       recorder.onstop = () => {
@@ -106,6 +124,21 @@ export function useAudioRecorder(
         const rawBlob = new Blob(chunksRef.current, { type: mimeTypeRef.current });
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
+
+        // C6a: when the uplink is live it owns the transcript, and its last segment arrives *after*
+        // stop() — the provider flushes on half-close. Waiting for it here is what keeps the end of
+        // the utterance; `finalize()` is capped and resolves '' on failure, which drops the turn
+        // back onto the blob path below via a null preTranscript.
+        if (sttStream?.isActive()) {
+          setInterimTranscript('');
+          setIsProcessingAudio(true);
+          void sttStream.finalize().then((streamedText) => {
+            setIsProcessingAudio(false);
+            setTranscriptionResult(streamedText || null);
+            setAudioBlob(rawBlob);
+          });
+          return;
+        }
 
         const capturedTranscript = webSpeech.transcriptRef.current.trim() || null;
         setInterimTranscript('');
@@ -126,6 +159,10 @@ export function useAudioRecorder(
           setAudioBlob(blob);
         });
       };
+
+      // C6a: open the uplink before the first timeslice fires, so no audio is buffered on the
+      // client waiting for a socket that has not been asked for yet.
+      sttStream?.start(sttLanguage);
 
       recorder.start(100);
       setIsRecording(true);
@@ -165,7 +202,7 @@ export function useAudioRecorder(
         setError('MIC_UNEXPECTED');
       }
     }
-  }, [silenceTimeoutMs, lang, transcribeChunk, interimMs, isActive, webSpeech, silenceDetector, whisperInterim, stopRecording]);
+  }, [silenceTimeoutMs, lang, transcribeChunk, interimMs, isActive, webSpeech, silenceDetector, whisperInterim, stopRecording, sttStream, sttLanguage]);
 
   return {
     isRecording,

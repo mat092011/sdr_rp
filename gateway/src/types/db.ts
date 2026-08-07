@@ -57,7 +57,7 @@ export type CampaignOutcome = 'failed' | 'successful';
 export type ProblemReportCategory = 'ai_behavior' | 'language' | 'technical' | 'visual';
 // Must stay in sync with the provider CHECK in db/migrations/0018_train_text_credentials.sql (which
 // supersedes 0004's) and with AiProviderId in services/ai/contracts.ts.
-export type AiCredentialProvider = 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia';
+export type AiCredentialProvider = 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia' | 'deepgram';
 export type RegistryStatus = 'archived' | 'draft' | 'reviewed';
 export type ProofSourceType = 'customer_approved' | 'public_source' | 'tenant_supplied';
 export type GenerationFeature = 'generate' | 'sequences';

@@ -15,6 +15,7 @@ import { isHdVoiceUnavailable, resolveCartesiaVoiceId, resolveOpenAiVoice } from
 import { OpenAiAdapter } from './adapters/openai.adapter.js';
 import { OpenAiCompatibleAdapter } from './adapters/openai-compatible.adapter.js';
 import { CartesiaAdapter } from './adapters/cartesia.adapter.js';
+import { DeepgramAdapter } from './adapters/deepgram.adapter.js';
 import { MockAdapter } from './adapters/mock.adapter.js';
 
 // E13: Train's slot shares this instance deliberately. The adapter holds no per-provider state — it
@@ -26,6 +27,7 @@ const adapters = new Map<AiProviderId, AiProviderAdapter>([
   ['openai-compatible', openAiCompatibleAdapter],
   ['openai-compatible-train', openAiCompatibleAdapter],
   ['cartesia', new CartesiaAdapter()],
+  ['deepgram', new DeepgramAdapter()],
   // Selectable only via AI_TEXT_PROVIDER=mock, which config.ts refuses in production.
   ['mock', new MockAdapter()],
 ]);
@@ -77,6 +79,13 @@ function warnOnTrainModelMismatch(baseUrl: string | undefined, model: string): v
       ? 'AI_TRAIN_MODEL has no vendor prefix but the Train endpoint is OpenRouter — the provider will reject it'
       : 'AI_TRAIN_MODEL carries a vendor prefix but the Train endpoint is not OpenRouter — the provider will reject it',
   );
+}
+
+// The transcription model is provider-specific in the same way the TTS model is: AI_TRANSCRIPTION_MODEL
+// names an OpenAI model and would be rejected by Deepgram outright. Kept as one function so the batch
+// and streaming seams cannot disagree about which model served a turn.
+function transcriptionModelFor(provider: AiProviderId): string {
+  return provider === 'deepgram' ? config.AI_DEEPGRAM_STT_MODEL : config.AI_TRANSCRIPTION_MODEL;
 }
 
 function adapterFor(capability: AiCapability, provider = capabilityProviders[capability]): AiProviderAdapter {
@@ -348,16 +357,39 @@ export class AiApi {
 
   async transcribe(tenantId: string, audio: Buffer, filename: string, language?: string) {
     const provider = capabilityProviders.transcription;
+    const model = transcriptionModelFor(provider);
     if (audio.length < MIN_AUDIO_BYTES) {
-      return { text: '', model: config.AI_TRANSCRIPTION_MODEL, provider };
+      return { text: '', model, provider };
     }
     const adapter = adapterFor('transcription', provider);
     const result = await adapter.transcribe!(await resolveProviderCredentials(tenantId, provider), audio, filename, {
-      model: config.AI_TRANSCRIPTION_MODEL,
+      model,
       language,
     });
     if (language && !CJK_LANGS.has(language) && CJK_RE.test(result.text)) return { ...result, text: '' };
     return result;
+  }
+
+  /**
+   * C6a — open a live transcription session on the active transcription provider.
+   *
+   * Feature-detected like `streamSpeech`: `transcription` stays one capability, and a provider with
+   * no socket (OpenAI today) reports it here rather than at startup, so selecting it never breaks the
+   * batch route. The caller owns the session lifecycle and must call `finish()` or `close()`.
+   */
+  async transcribeStream(tenantId: string, options: { language?: string } = {}) {
+    const provider = capabilityProviders.transcription;
+    const adapter = adapterFor('transcription', provider);
+    if (!adapter.transcribeStream) {
+      throw new AiProviderError(
+        'AI_CAPABILITY_UNSUPPORTED',
+        `Provider "${provider}" does not support streaming transcription.`,
+        provider,
+      );
+    }
+    const model = transcriptionModelFor(provider);
+    const credentials = await resolveProviderCredentials(tenantId, provider);
+    return { stream: adapter.transcribeStream(credentials, { model, language: options.language }), model, provider };
   }
 
   // Synthesize on the active TTS provider, with an automatic fallback to AI_TTS_FALLBACK_PROVIDER

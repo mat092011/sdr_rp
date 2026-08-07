@@ -36,6 +36,12 @@ Server-side, 7 days of production traffic, via `select * from latency_stats(7);`
 > this is **not** a per-turn average. After `C6` it becomes the only path — which is what finally makes
 > it the legitimate "before" for a Deepgram comparison. Until then, the honest comparison for a Chrome
 > user is Deepgram against ≈ 0, not against 808 ms.
+>
+> **Since 2026-08-06 the ambiguity is at least recorded.** `C6a` writes
+> `usage_events.metadata.sttSource` (`batch` | `deepgram-stream`) on both paths, so a future row of
+> this table can say which source it describes instead of inferring it. It does **not** retroactively
+> label these 174 samples, and it still cannot see a Web Speech turn — that turn makes no request at
+> all. Only `C6b`, which removes Web Speech, closes that gap.
 
 Non-voice reference points from the same query: email generation `aiMs` p50 5.0 s / p95 13.5 s
 (n = 133); research `aiMs` p50 24.3 s (n = 2, web-search Responses call); coach `call_completed`
