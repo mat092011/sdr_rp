@@ -1,5 +1,77 @@
 import { expect, test } from 'bun:test';
-import { speechFinalLagMsOf } from '../src/routes/ai/transcribe-stream.js';
+import { PendingAudioRelay, speechFinalLagMsOf } from '../src/routes/ai/transcribe-stream.js';
+import type { AiTranscriptEvent, AiTranscriptionStream } from '../src/services/ai/contracts.js';
+
+function fakeSession(): AiTranscriptionStream & { sent: number[]; finished: number; closed: number } {
+  const state = {
+    sent: [] as number[],
+    finished: 0,
+    closed: 0,
+    send(chunk: Buffer) {
+      state.sent.push(chunk.length);
+    },
+    finish() {
+      state.finished += 1;
+    },
+    close() {
+      state.closed += 1;
+    },
+    events: (async function* () {
+      // Never yields; these tests are about what reaches the provider, not what comes back.
+    })() as AsyncGenerator<AiTranscriptEvent>,
+  };
+  return state;
+}
+
+// Opening a provider session resolves credentials — a DB read and a decrypt on a cache miss — while
+// the browser is already sending. On 2026-08-07 the only staging turn that transcribed nothing was
+// the only one whose lookup missed the cache, because chunk 0 (the WebM EBML header) was dropped in
+// that window.
+
+test('holds audio until the session opens, then forwards it in order', () => {
+  const relay = new PendingAudioRelay();
+
+  expect(relay.receive(Buffer.alloc(1128))).toBe(true);
+  expect(relay.receive(Buffer.alloc(64))).toBe(true);
+
+  const session = fakeSession();
+  relay.open(session);
+  expect(session.sent).toEqual([1128, 64]);
+
+  relay.receive(Buffer.alloc(32));
+  expect(session.sent).toEqual([1128, 64, 32]);
+});
+
+test('a stop that arrives before the session is held, not lost', () => {
+  const relay = new PendingAudioRelay();
+  relay.receive(Buffer.alloc(16));
+  // Dropping this would strand the turn until the client's finalize timeout, with the provider still
+  // holding the last segment.
+  relay.finish();
+
+  const session = fakeSession();
+  relay.open(session);
+  expect(session.sent).toEqual([16]);
+  expect(session.finished).toBe(1);
+});
+
+test('a session that opens after teardown is closed, not left running', () => {
+  const relay = new PendingAudioRelay();
+  relay.receive(Buffer.alloc(16));
+  relay.close();
+
+  const session = fakeSession();
+  relay.open(session);
+  expect(session.sent).toEqual([]);
+  expect(session.closed).toBe(1);
+});
+
+test('refuses to hold more than the cap so a wedged lookup fails the turn', () => {
+  const relay = new PendingAudioRelay();
+  expect(relay.receive(Buffer.alloc(1024 * 1024))).toBe(true);
+  expect(relay.receive(Buffer.alloc(1024 * 1024))).toBe(true);
+  expect(relay.receive(Buffer.alloc(1))).toBe(false);
+});
 
 // C6a follow-up — the end-of-speech → transcript figure `P2-C6c` is acceptance-tested against.
 //

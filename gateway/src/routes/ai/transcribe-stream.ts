@@ -27,6 +27,73 @@ import type { AiTranscriptEvent, AiTranscriptionStream } from '../../services/ai
 // batch blob so the two rows stay comparable in usage_events.
 const BYTES_PER_SECOND = 16000;
 
+// Same bound as the browser's own queue: past it something upstream is wedged and the turn is better
+// off failing over to POST /ai/transcribe than holding a whole utterance.
+const MAX_PENDING_AUDIO_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Holds audio arriving between the `start` frame and the provider session actually existing.
+ *
+ * Opening that session resolves credentials, which on a cache miss is a database read plus a decrypt.
+ * The browser flushes its own queue the instant `start` goes out, so chunk 0 — the one carrying the
+ * WebM EBML header — lands squarely inside that window. Dropping it leaves Deepgram unable to decode
+ * the container and it returns empty results for the entire turn.
+ *
+ * Measured, not theorised: on 2026-08-07 the only staging turn that transcribed nothing was the only
+ * one whose credential lookup missed the 5-minute cache. This is the third layer to need the same
+ * buffer — `deepgram-ws.ts` holds audio until its socket opens, `useSttStream` until the uplink does.
+ *
+ * A `stop` that arrives early is held the same way: half-closing a session that does not exist yet
+ * would silently strand the turn until the client's finalize timeout.
+ */
+export class PendingAudioRelay {
+  private session: AiTranscriptionStream | null = null;
+  private pending: Buffer[] = [];
+  private pendingBytes = 0;
+  private finishRequested = false;
+  private closed = false;
+
+  /** False when the buffer is over its cap and the caller should fail the turn. */
+  receive(chunk: Buffer): boolean {
+    if (this.closed) return true;
+    if (this.session) {
+      this.session.send(chunk);
+      return true;
+    }
+    this.pending.push(chunk);
+    this.pendingBytes += chunk.length;
+    return this.pendingBytes <= MAX_PENDING_AUDIO_BYTES;
+  }
+
+  open(session: AiTranscriptionStream): void {
+    // The socket can die while credentials are still resolving; the session that arrives afterwards
+    // has nobody to serve and must not be left open.
+    if (this.closed) {
+      session.close();
+      return;
+    }
+    this.session = session;
+    for (const chunk of this.pending) session.send(chunk);
+    this.pending = [];
+    this.pendingBytes = 0;
+    if (this.finishRequested) session.finish();
+  }
+
+  finish(): void {
+    if (this.closed) return;
+    if (this.session) this.session.finish();
+    else this.finishRequested = true;
+  }
+
+  close(): void {
+    this.closed = true;
+    this.session?.close();
+    this.session = null;
+    this.pending = [];
+    this.pendingBytes = 0;
+  }
+}
+
 /**
  * How far behind real time the transcript is at the moment speech ends — the term that replaces the
  * 1200 ms client silence detector, and what `P2-C6c` is acceptance-tested against (≤ 400 ms).
@@ -86,7 +153,9 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
         return;
       }
 
-      let session: AiTranscriptionStream | null = null;
+      // The session itself is owned by the relay; nothing here needs a second handle on it.
+      const relay = new PendingAudioRelay();
+      let started = false;
       let model = '';
       let provider = '';
       let language: string | undefined;
@@ -128,8 +197,9 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
       };
 
       const teardown = (closeSocket: boolean) => {
-        session?.close();
-        session = null;
+        // Closes the session through the relay so held audio is dropped with it, and a session that
+        // opens after this point still finds the relay closed.
+        relay.close();
         void trackOnce().catch((error: unknown) => {
           logger.error({ err: error }, 'transcribe-stream: usage tracking failed');
         });
@@ -168,31 +238,40 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
         // `ws` delivers text frames as Buffers too, so `isBinary` — not the JS type — is what tells
         // an audio chunk from a control frame.
         if (isBinary) {
-          if (!session) return;
+          // Audio before `start` has no session to belong to and no turn to be billed against.
+          if (!started) return;
           // The wall clock the provider's audio timeline is measured against — see speechFinalLagMsOf.
+          // Set on receipt, not on forwarding: the relay may still be holding this chunk.
           if (firstAudioAt === null) firstAudioAt = Date.now();
           audioBytes += raw.length;
-          session.send(raw);
+          if (!relay.receive(raw)) {
+            logger.warn({ tenantId: tenant.id, audioBytes }, 'transcribe-stream: audio buffer overflowed');
+            send({ type: 'error', code: 'AI_PROVIDER_TIMEOUT' });
+            teardown(true);
+          }
           return;
         }
 
         const frame = parseControlFrame(raw);
         if (!frame) return;
         if (frame.type === 'stop') {
-          // Half-close rather than close: the provider still owes the last segment of the turn.
-          session?.finish();
+          // Half-close rather than close: the provider still owes the last segment of the turn. Held
+          // by the relay if the session is not open yet, so an early stop is not lost.
+          relay.finish();
           return;
         }
-        if (session) return; // A second `start` on a live session is a client bug; ignore it.
+        if (started) return; // A second `start` on a live session is a client bug; ignore it.
 
+        started = true;
         language = frame.language;
         startedAt = Date.now();
         void aiApi
           .transcribeStream(tenant.id, { language })
           .then((opened) => {
-            session = opened.stream;
             model = opened.model;
             provider = opened.provider;
+            // Hands over whatever arrived while credentials were being resolved, in order.
+            relay.open(opened.stream);
             send({ type: 'ready' });
             void pump(opened.stream.events);
           })

@@ -315,10 +315,34 @@ Deepgram's own audio timeline (`start + duration` on `Results`) as `speechFinalL
 honestly-named `firstFinalMs`. The stub now fails loudly when the first binary frame lacks the EBML
 header, which is the only signal the real API gives for defect 1 short of an empty transcript.
 
-The lesson generalises past C6a: **a fallback designed to be silent hides the thing it falls back
-from.** Nothing in the UI, the logs or the health check said the uplink was failing — only the
+**A fourth defect, found by the re-run the same day.** With the client fixed, 5 of 6 turns streamed
+cleanly and `speechFinalLagMs` came back at 10–425 ms — inside the ≤ 400 ms target at p50. One turn
+still transcribed nothing, and it was **the first turn of the call**: the gateway's own
+`if (!session) return` dropped audio arriving between the `start` frame and the provider session
+existing, and opening that session resolves credentials — a DB read plus a decrypt on a cache miss.
+The logs put `AI provider credentials resolved / deepgram / env` at 11:24:19.788, and the only turn
+that lost its first chunk was the only one that paid that lookup; every later turn was served from
+the 5-minute cache. The byte delta was 1128 B again — one chunk. Fixed with `PendingAudioRelay`,
+which also holds an early `stop` (half-closing a session that does not exist yet stranded the turn
+until the client's finalize timeout).
+
+That makes **three layers that each needed the same buffer**: `useSttStream` until the uplink opens,
+`PendingAudioRelay` until credentials resolve, `deepgram-ws.ts` until the provider socket opens. Any
+new hop in an audio path needs this by default — the general shape is that **a stream handed to an
+async setup step must be held, never dropped**, because the first chunk is the one carrying the
+container header.
+
+The other lesson generalises past C6a: **a fallback designed to be silent hides the thing it falls
+back from.** Nothing in the UI, the logs or the health check said the uplink was failing — only the
 paired `batch`/`deepgram-stream` rows in `usage_events` did, and only because `C6` had added
 `sttSource` for a different reason.
+
+**Noted for `C6b`, not fixed here.** Every turn also posts one ~1 s clip to `/ai/transcribe` around
+the 1200 ms mark: `useWhisperInterim` renders interim text until Web Speech reports itself working.
+With the uplink live that is redundant — the socket already streams interims — and now that
+`AI_TRANSCRIPTION_PROVIDER=deepgram` moves both seams, it is a billed prerecorded call per turn. It
+is pre-existing behaviour and `C6b` removes it wholesale, so it was left alone rather than
+half-disabled here.
 
 **Validation.** Re-run `stt-sweep.js` at the same four lengths, `n ≥ 5`, and compare **both** numbers
 against 26.6 ms/s and 810 ms. Flattening the slope while leaving the intercept intact is a near-miss,
