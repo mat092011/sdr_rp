@@ -171,7 +171,10 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
             {endpoint && (
               <div className="mb-3">
                 <label className="text-xs font-medium text-content-muted">{endpoint.label}</label>
-                <input type="url" value={endpoint.value} onChange={(event) => endpoint.set(event.target.value)} placeholder={endpoint.placeholder} className={`w-full mt-1 ${inputClass} font-mono`} />
+                {/* Clear deletes the whole credential row, endpoint included (setTenantAiKeys drops the
+                    row as soon as apiKey is null and never reads baseUrl). Leaving the endpoint typeable
+                    here made the form imply the opposite — that the endpoint survives the clear. */}
+                <input type="url" value={endpoint.value} onChange={(event) => endpoint.set(event.target.value)} disabled={clearKeys[id]} placeholder={clearKeys[id] ? 'endpoint will be removed too' : endpoint.placeholder} className={`w-full mt-1 ${inputClass} font-mono disabled:opacity-50`} />
                 <p className="text-xs text-content-faint mt-1">{endpoint.hint}</p>
               </div>
             )}
@@ -181,7 +184,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
                 {key.isSet && (
                   <button
                     type="button"
-                    onClick={() => { key.set(''); setClearKeys((previous) => ({ ...previous, [id]: !previous[id] })); }}
+                    onClick={() => { key.set(''); endpoint?.set(''); setClearKeys((previous) => ({ ...previous, [id]: !previous[id] })); }}
                     className="text-xs text-red-600 hover:underline"
                   >
                     {clearKeys[id] ? 'Undo' : 'Clear'}
