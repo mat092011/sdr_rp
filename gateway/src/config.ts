@@ -114,6 +114,11 @@ const configSchema = z.object({
   AI_CARTESIA_WS_IDLE_CLOSE_MS: z.coerce.number().int().min(1000).default(60000),
   // Inert while contexts are sent whole (`continue: false`); reserved for cross-sentence streaming.
   AI_CARTESIA_MAX_BUFFER_DELAY_MS: z.coerce.number().int().min(0).max(5000).optional(),
+  // E14 — ceiling on one prerecorded /ai/transcribe call, applied on whichever provider is selected.
+  // Exceeding it is AI_PROVIDER_TIMEOUT → 504, which the client shows as a retryable turn; without it
+  // the route awaits the provider forever and the rep is left in a turn that cannot end. 15 s is wide
+  // of the observed spread (0.6–3.0 s on prod and staging) so it fires on a dead upstream, not a slow one.
+  AI_STT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(15000),
   // C6a — Deepgram streaming STT. All optional/defaulted so an OpenAI-only deployment is unaffected;
   // read only when AI_TRANSCRIPTION_PROVIDER=deepgram. Prefer the admin panel for the key (encrypted
   // at rest); this env var is the staging/platform fallback, like AI_CARTESIA_API_KEY.

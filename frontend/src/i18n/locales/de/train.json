@@ -93,6 +93,8 @@
   "session": {
     "endCall": "Anruf beenden",
     "noSpeech": "Nicht verstanden — sprechen Sie bitte erneut.",
+    "networkError": "Verbindung unterbrochen — dieser Beitrag wurde nicht gesendet. Prüfen Sie Ihr Netzwerk und sprechen Sie erneut.",
+    "turnFailed": "Dieser Beitrag konnte nicht abgeschlossen werden. Sprechen Sie erneut, um es noch einmal zu versuchen.",
     "transcript": "Transkript",
     "you": "Sie",
     "resumeBanner": "Fortsetzung von Ihrem schwächsten Moment — machen Sie hier weiter.",

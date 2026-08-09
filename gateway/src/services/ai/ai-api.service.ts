@@ -365,6 +365,7 @@ export class AiApi {
     const result = await adapter.transcribe!(await resolveProviderCredentials(tenantId, provider), audio, filename, {
       model,
       language,
+      timeoutMs: config.AI_STT_TIMEOUT_MS,
     });
     if (language && !CJK_LANGS.has(language) && CJK_RE.test(result.text)) return { ...result, text: '' };
     return result;

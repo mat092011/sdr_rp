@@ -105,6 +105,10 @@ export interface AiResearchResult extends AiTextResult {
 export interface AiTranscriptionOptions {
   model: string;
   language?: string;
+  // E14 — hard ceiling on the prerecorded call. Both adapters awaited the provider indefinitely, so a
+  // provider that accepted the request and then went quiet held the route open with no reply: the rep
+  // saw a turn that never ended and the socket only died when something else closed it.
+  timeoutMs?: number;
 }
 
 export interface AiTranscriptionResult {

@@ -801,6 +801,49 @@ amount of `B6.x` prompt text removes it — which is the second reason the bake-
 languages rather than in English on the assumption the rest follows. See
 [§11.6](measurements.md#116-ruuk-quality--what-is-known-and-what-is-not).
 
+### E14 — A failing Train turn showed the rep the browser's own error text, and transcription had no deadline
+
+**Severity** medium · **Size** S · **Test ID** `P2-E14` · **Depends on** nothing
+
+**What happened, 2026-08-09.** A rep mid-call on prod saw **"Failed to fetch"** on the call screen. The
+gateway logs for that session are clean end to end: one call session 19:39:55–19:40:57 UTC, every
+request 200/204, 6 transcriptions + 2 `call_turn` + 4 `tts_generated` tracked, no Caddy upstream error,
+no restart, no problem report. Nothing failed server-side, which is exactly why the string is
+interesting — it is the browser's own `TypeError`, raised when a `fetch` never gets a response, and it
+reached the screen untranslated because two layers passed raw text straight through:
+`useStreamingTurn.ts` set the session error to `err.message`, and `ActiveCallScreen.tsx` rendered
+anything that was not the literal `'session.noSpeech'` verbatim.
+
+**Why that turn was the one exposed to it.** `aiApi.transcribe()` was the only Train call that took no
+`AbortSignal` — `tts`, `ttsFetch`, `ttsStream` and `chatStream` all did. So an aborted turn (that
+session recorded `bargeInCount: 3`) left the multipart upload running, and when it later failed at the
+network layer the rejection was a bare `TypeError`: neither an `AbortError` the turn would have
+swallowed as its own, nor the `EmptyTranscriptError` sentinel, so it fell to the raw-message branch.
+
+**The second half — no deadline on the prerecorded seam.** `routes/ai/transcribe.ts` awaited
+`aiApi.transcribe()` with no timeout on either provider, so a provider that accepted the upload and
+then went quiet held the route open forever. Staging shows the shape of it: two `POST /ai/transcribe`
+at 19:57:44 the same day produced no completion line at all.
+
+**Fix, 2026-08-09.** The signal is threaded into `transcribe()` like every other Train call. Every value
+reaching `setSessionError` is now an i18n key — `session.networkError` for a `TypeError` (the turn was
+never sent, so "check the network and speak again" is true advice) and `session.turnFailed` for
+everything else, with the real message going to the console instead of the rep. `ActiveCallScreen`
+translates any `session.*` value rather than special-casing one key. `AI_STT_TIMEOUT_MS` (default 15 s,
+against an observed 0.6–3.0 s spread) bounds the provider call on both adapters and raises
+`AI_PROVIDER_TIMEOUT`, which `plugins/error-handler.ts` already answers with **504 + a retry hint**
+rather than a flat 502 — so a silent upstream reads as a retryable turn.
+
+**Scoped deliberately to the transcription seam.** The timeout classification is *not* added to the
+OpenAI adapter's shared `providerFailure`: `routes/ai/chat.ts` already re-reads timeouts through
+`isProviderTimeout` downstream, and reclassifying there would change which turns `chat-resilience`
+treats as fallback-worthy — a live-path behaviour change this item did not ask for.
+
+**The general lesson.** A raw `err.message` on a user-facing surface is a latent i18n and support bug:
+it is English-only, it names internal routes, and the one time it fires is the one time nobody can read
+it. It also cost an investigation — the reported string existed nowhere in the logs, because it never
+came from the server at all.
+
 ### E13 — Train has no provider of its own, so a Generate experiment silently re-engines live calls
 
 **Severity** high · **Size** S · **Test ID** `P2-E13` · **Depends on** nothing
