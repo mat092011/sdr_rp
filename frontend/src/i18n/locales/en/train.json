@@ -93,6 +93,8 @@
   "session": {
     "endCall": "End Call",
     "noSpeech": "Didn't catch that — go ahead and speak again.",
+    "networkError": "Connection lost — that turn wasn't sent. Check your network and speak again.",
+    "turnFailed": "That turn couldn't be completed. Speak again to retry.",
     "transcript": "Transcript",
     "you": "You",
     "resumeBanner": "Resuming from your weakest moment — pick it up from here.",

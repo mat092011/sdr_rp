@@ -666,7 +666,10 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  transcribe: async (audioBlob: Blob, language?: string): Promise<{ text: string }> => {
+  // `signal` ties the upload to the turn that asked for it, like `tts` and `chatStream`. Without it an
+  // aborted turn (barge-in, End Call) left the multipart POST running, and its later network failure
+  // arrived as a bare `TypeError` the turn could no longer recognise as its own abort (E14).
+  transcribe: async (audioBlob: Blob, language?: string, signal?: AbortSignal): Promise<{ text: string }> => {
     const formData = new FormData();
     // Append language BEFORE the file so the gateway has it in data.fields while streaming
     // the file part. Biases Whisper to the call language → no cross-language hallucinations.
@@ -676,6 +679,7 @@ export const aiApi = {
     const res = await fetch(`${GATEWAY_URL}/ai/transcribe`, {
       method: 'POST',
       body: formData,
+      signal,
       credentials: 'include',
     });
 

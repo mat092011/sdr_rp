@@ -74,7 +74,17 @@ interface ResultsFrame {
   type?: string;
   is_final?: boolean;
   speech_final?: boolean;
+  // Position of this segment on the audio timeline, in seconds. Deepgram sends both on every
+  // Results frame; together they say which audio the transcript is answering for, which is what the
+  // route needs to separate transcription lag from the speaker's own pauses.
+  start?: number;
+  duration?: number;
   channel?: { alternatives?: { transcript?: string }[] };
+}
+
+function audioEndSecOf(frame: ResultsFrame): number | undefined {
+  if (typeof frame.start !== 'number' || typeof frame.duration !== 'number') return undefined;
+  return frame.start + frame.duration;
 }
 
 export class DeepgramWsClient {
@@ -193,10 +203,11 @@ function handleFrame(queue: EventQueue<AiTranscriptEvent>, raw: unknown): void {
 
   const text = frame.channel?.alternatives?.[0]?.transcript ?? '';
   if (frame.is_final) {
+    const audioEndSec = audioEndSecOf(frame);
     // An empty final is Deepgram acknowledging silence — pushing it would blank the live transcript
     // the rep is reading. `speech_final` still has to travel, because it is the end-of-turn signal.
-    if (text.length > 0) queue.push({ type: 'final', text, speechFinal: frame.speech_final === true });
-    else if (frame.speech_final === true) queue.push({ type: 'final', text: '', speechFinal: true });
+    if (text.length > 0) queue.push({ type: 'final', text, speechFinal: frame.speech_final === true, audioEndSec });
+    else if (frame.speech_final === true) queue.push({ type: 'final', text: '', speechFinal: true, audioEndSec });
     return;
   }
   if (text.length > 0) queue.push({ type: 'interim', text });

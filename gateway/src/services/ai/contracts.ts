@@ -105,6 +105,10 @@ export interface AiResearchResult extends AiTextResult {
 export interface AiTranscriptionOptions {
   model: string;
   language?: string;
+  // E14 — hard ceiling on the prerecorded call. Both adapters awaited the provider indefinitely, so a
+  // provider that accepted the request and then went quiet held the route open with no reply: the rep
+  // saw a turn that never ended and the socket only died when something else closed it.
+  timeoutMs?: number;
 }
 
 export interface AiTranscriptionResult {
@@ -118,9 +122,13 @@ export interface AiTranscriptionResult {
 // endpointing has decided the rep stopped talking, which is what replaces the 1200 ms client
 // silence detector (measurements.md §4.2). `utteranceEnd` is the noisy-room fallback — it fires from
 // word timings when the audio VAD never hears silence, so it must not be treated as a transcript.
+//
+// `audioEndSec` is where this segment ends on the *audio* timeline, not the wall clock. Comparing the
+// two is the only honest way to state "end of speech → transcript": wall-clock alone measures when
+// the rep last paused, which is what the first live call's 5 256 ms reading actually was.
 export type AiTranscriptEvent =
   | { type: 'interim'; text: string }
-  | { type: 'final'; text: string; speechFinal: boolean }
+  | { type: 'final'; text: string; speechFinal: boolean; audioEndSec?: number }
   | { type: 'utteranceEnd' };
 
 export interface AiTranscriptionStreamOptions {

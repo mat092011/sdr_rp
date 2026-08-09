@@ -9,9 +9,10 @@
 instrumentation is in production. It confirmed `C7` — 62–74 % of every mid-call completion was
 unspeakable reasoning — and re-scoped `B8`, whose cache-B premise turns out to be already satisfied
 for the default persona. **`C7` shipped 2026-08-05 and passed** (`P2-C7`: TTFT p50 2 816 → 1 028 ms,
-turn failures 25 % → 0 %). **`C6` is in progress: `C6a` is built** (2026-08-06) and ships dark
-pending a Deepgram key; `C6b` and `C6c` are open. `B8` is blocked on `M8`, which needs organic
-traffic.
+turn failures 25 % → 0 %). **`C6` is in progress: `C6a` is built** (2026-08-06), and its first live
+call on staging (2026-08-07, real key) found three uplink defects, fixed the same day — `P2-C6a` is
+awaiting a re-run on the fixed build. It still ships dark everywhere else; `C6b` and `C6c` are open.
+`B8` is blocked on `M8`, which needs organic traffic.
 
 **How to read an item.** *Severity* is operational impact, not effort. *Size* is t-shirt: **S** ≈
 hours, **M** ≈ a day, **L** ≈ multi-day or needs a decision first. Task IDs are the workstream letter
@@ -261,8 +262,8 @@ routed to them yet.
   behind the new `transcribeStream`. `AI_TRANSCRIPTION_PROVIDER` moves both together, deliberately:
   one provider per capability is what keeps "which source served this turn" answerable.
 - **The `sttSource` field is the point, not a detail.** `usage_events.metadata.sttSource`
-  (`batch` | `deepgram-stream`) is now written on **both** paths, plus `speechFinalMs` on the
-  streaming one. Until now nothing recorded which source served a turn — which is exactly why
+  (`batch` | `deepgram-stream`) is now written on **both** paths, plus `firstFinalMs` and
+  `speechFinalLagMs` on the streaming one. Until now nothing recorded which source served a turn — which is exactly why
   [§1](measurements.md#1-locked-baselines-2026-07-19) has to label its own STT baseline "fallback
   path" and why `M7`'s cost delta was unanswerable.
 - **Inert until switched on**, the same shape as `E13`'s empty credential slot: `AI_STT_STREAMING_ENABLED`
@@ -288,11 +289,68 @@ URL construction (no `encoding`), header auth, pre-handshake audio buffering, th
 half-close and the event mapping all hold. What that cannot cover is transcription itself — accuracy
 in en/de/ru/uk, and every latency figure. `P2-C6a` therefore stays open; see its row for the split.
 
+**The first live call found three defects — fixed 2026-08-07.** A key was entered and the branch went
+to staging; three turns produced one usable streamed transcript. What the stub could not have caught:
+
+1. **The browser dropped audio recorded before the handshake.** `useSttStream.sendChunk` returned
+   early unless the socket was already `OPEN`, and the socket is opened one statement before
+   `recorder.start(100)` — so chunk 0, the one carrying the **WebM EBML header**, routinely lost the
+   race. Deepgram then cannot decode the container and returns empty results for the whole turn. Two
+   of three turns transcribed nothing this way and silently fell back to `POST /ai/transcribe`,
+   paying for the turn twice. Byte accounting proved it: 35 061 B reached the gateway of a 36 189 B
+   blob. The gateway's provider client had buffered pre-handshake chunks since day one; the browser
+   side had not, and the test suite asserted the broken behaviour on the reasoning that the
+   gateway-side buffer covered it — it cannot cover a chunk that never left the browser.
+2. **The half-close overtook the last chunk.** `stopRecording` sent `stop` before `recorder.stop()`,
+   which is what makes MediaRecorder emit its final `dataavailable`. By then the gateway had written
+   `CloseStream` and `deepgram-ws.ts` discards audio after that, so the end of every utterance was
+   thrown away — precisely what half-closing exists to prevent.
+3. **`speechFinalMs` measured the wrong thing.** It was wall clock from session start to the first
+   final of any kind, presented as end-of-speech → transcript. Its 5 256 ms reading was a rep pausing
+   mid-sentence, not latency.
+
+The fix is one ordered outbound queue in `useSttStream` carrying audio *and* control frames (so
+neither can overtake the other), the half-close moved into `onstop`, and the metric recomputed against
+Deepgram's own audio timeline (`start + duration` on `Results`) as `speechFinalLagMs`, alongside an
+honestly-named `firstFinalMs`. The stub now fails loudly when the first binary frame lacks the EBML
+header, which is the only signal the real API gives for defect 1 short of an empty transcript.
+
+**A fourth defect, found by the re-run the same day.** With the client fixed, 5 of 6 turns streamed
+cleanly and `speechFinalLagMs` came back at 10–425 ms — inside the ≤ 400 ms target at p50. One turn
+still transcribed nothing, and it was **the first turn of the call**: the gateway's own
+`if (!session) return` dropped audio arriving between the `start` frame and the provider session
+existing, and opening that session resolves credentials — a DB read plus a decrypt on a cache miss.
+The logs put `AI provider credentials resolved / deepgram / env` at 11:24:19.788, and the only turn
+that lost its first chunk was the only one that paid that lookup; every later turn was served from
+the 5-minute cache. The byte delta was 1128 B again — one chunk. Fixed with `PendingAudioRelay`,
+which also holds an early `stop` (half-closing a session that does not exist yet stranded the turn
+until the client's finalize timeout).
+
+That makes **three layers that each needed the same buffer**: `useSttStream` until the uplink opens,
+`PendingAudioRelay` until credentials resolve, `deepgram-ws.ts` until the provider socket opens. Any
+new hop in an audio path needs this by default — the general shape is that **a stream handed to an
+async setup step must be held, never dropped**, because the first chunk is the one carrying the
+container header.
+
+The other lesson generalises past C6a: **a fallback designed to be silent hides the thing it falls
+back from.** Nothing in the UI, the logs or the health check said the uplink was failing — only the
+paired `batch`/`deepgram-stream` rows in `usage_events` did, and only because `C6` had added
+`sttSource` for a different reason.
+
+**Noted for `C6b`, not fixed here.** Every turn also posts one ~1 s clip to `/ai/transcribe` around
+the 1200 ms mark: `useWhisperInterim` renders interim text until Web Speech reports itself working.
+With the uplink live that is redundant — the socket already streams interims — and now that
+`AI_TRANSCRIPTION_PROVIDER=deepgram` moves both seams, it is a billed prerecorded call per turn. It
+is pre-existing behaviour and `C6b` removes it wholesale, so it was left alone rather than
+half-disabled here.
+
 **Validation.** Re-run `stt-sweep.js` at the same four lengths, `n ≥ 5`, and compare **both** numbers
 against 26.6 ms/s and 810 ms. Flattening the slope while leaving the intercept intact is a near-miss,
 not a win. Add a third check the old framing did not need: **end-of-speech → transcript available**
 must land ≤ 400 ms, which is the term that replaces the 1200 ms detector — now readable directly as
-`usage_events.metadata.speechFinalMs` rather than needing a bespoke probe.
+`usage_events.metadata.speechFinalLagMs` rather than needing a bespoke probe. Read it only from rows
+written after 2026-08-07: before that the field was `speechFinalMs` and measured wall clock from
+session start, so a rep who paused mid-sentence logged the pause as latency.
 
 ### B8 — The chat system prompt is not cache-prefix friendly
 
@@ -742,6 +800,49 @@ part of what users hear as "it feels like an AI" is that, it is a property of th
 amount of `B6.x` prompt text removes it — which is the second reason the bake-off runs in all four
 languages rather than in English on the assumption the rest follows. See
 [§11.6](measurements.md#116-ruuk-quality--what-is-known-and-what-is-not).
+
+### E14 — A failing Train turn showed the rep the browser's own error text, and transcription had no deadline
+
+**Severity** medium · **Size** S · **Test ID** `P2-E14` · **Depends on** nothing
+
+**What happened, 2026-08-09.** A rep mid-call on prod saw **"Failed to fetch"** on the call screen. The
+gateway logs for that session are clean end to end: one call session 19:39:55–19:40:57 UTC, every
+request 200/204, 6 transcriptions + 2 `call_turn` + 4 `tts_generated` tracked, no Caddy upstream error,
+no restart, no problem report. Nothing failed server-side, which is exactly why the string is
+interesting — it is the browser's own `TypeError`, raised when a `fetch` never gets a response, and it
+reached the screen untranslated because two layers passed raw text straight through:
+`useStreamingTurn.ts` set the session error to `err.message`, and `ActiveCallScreen.tsx` rendered
+anything that was not the literal `'session.noSpeech'` verbatim.
+
+**Why that turn was the one exposed to it.** `aiApi.transcribe()` was the only Train call that took no
+`AbortSignal` — `tts`, `ttsFetch`, `ttsStream` and `chatStream` all did. So an aborted turn (that
+session recorded `bargeInCount: 3`) left the multipart upload running, and when it later failed at the
+network layer the rejection was a bare `TypeError`: neither an `AbortError` the turn would have
+swallowed as its own, nor the `EmptyTranscriptError` sentinel, so it fell to the raw-message branch.
+
+**The second half — no deadline on the prerecorded seam.** `routes/ai/transcribe.ts` awaited
+`aiApi.transcribe()` with no timeout on either provider, so a provider that accepted the upload and
+then went quiet held the route open forever. Staging shows the shape of it: two `POST /ai/transcribe`
+at 19:57:44 the same day produced no completion line at all.
+
+**Fix, 2026-08-09.** The signal is threaded into `transcribe()` like every other Train call. Every value
+reaching `setSessionError` is now an i18n key — `session.networkError` for a `TypeError` (the turn was
+never sent, so "check the network and speak again" is true advice) and `session.turnFailed` for
+everything else, with the real message going to the console instead of the rep. `ActiveCallScreen`
+translates any `session.*` value rather than special-casing one key. `AI_STT_TIMEOUT_MS` (default 15 s,
+against an observed 0.6–3.0 s spread) bounds the provider call on both adapters and raises
+`AI_PROVIDER_TIMEOUT`, which `plugins/error-handler.ts` already answers with **504 + a retry hint**
+rather than a flat 502 — so a silent upstream reads as a retryable turn.
+
+**Scoped deliberately to the transcription seam.** The timeout classification is *not* added to the
+OpenAI adapter's shared `providerFailure`: `routes/ai/chat.ts` already re-reads timeouts through
+`isProviderTimeout` downstream, and reclassifying there would change which turns `chat-resilience`
+treats as fallback-worthy — a live-path behaviour change this item did not ask for.
+
+**The general lesson.** A raw `err.message` on a user-facing surface is a latent i18n and support bug:
+it is English-only, it names internal routes, and the one time it fires is the one time nobody can read
+it. It also cost an investigation — the reported string existed nowhere in the logs, because it never
+came from the server at all.
 
 ### E13 — Train has no provider of its own, so a Generate experiment silently re-engines live calls
 

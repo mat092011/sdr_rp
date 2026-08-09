@@ -18,6 +18,13 @@ type TtsQueue = ReturnType<typeof useTtsQueue>;
 // i18n key surfaced as a soft hint (not a hard error) when STT returns nothing.
 export const NO_SPEECH_KEY = 'session.noSpeech';
 
+// E14: every value reaching `setSessionError` is an i18n key, never a raw message. A failing turn used
+// to render `err.message` verbatim, which is how a browser's untranslated "Failed to fetch" ended up on
+// screen mid-call. `fetch` rejects with a `TypeError` on any network-level failure — that is the one
+// case worth telling apart, because the turn was never sent and retrying is the right advice.
+export const NETWORK_ERROR_KEY = 'session.networkError';
+export const TURN_FAILED_KEY = 'session.turnFailed';
+
 // Sentinel thrown when transcription is empty, so runStream can skip the turn silently
 // (no empty bubble, no rejected request) and just prompt the user to speak again.
 class EmptyTranscriptError extends Error {}
@@ -126,7 +133,10 @@ export function useStreamingTurn(
         setStreamingContent('');
         setIsStreaming(false);
         mutations.setActive();
-        mutations.setSessionError(err instanceof Error ? err.message : 'An error occurred');
+        // The message itself is for the console, not the rep: provider text is English-only, often
+        // names an internal route, and a network failure has no message worth reading at all.
+        console.error('Train turn failed', err);
+        mutations.setSessionError(err instanceof TypeError ? NETWORK_ERROR_KEY : TURN_FAILED_KEY);
       }
     },
     [sessionRef, mutations, ttsQueue, consumeChatStream, getFillerUrl],
@@ -151,7 +161,7 @@ export function useStreamingTurn(
 
         const userText = preTranscript?.trim()
           ? preTranscript.trim()
-          : (await aiApi.transcribe(audioBlob, language)).text.trim();
+          : (await aiApi.transcribe(audioBlob, language, signal)).text.trim();
         if (!userText) throw new EmptyTranscriptError();
         mutations.appendUserTurn(userText);
 

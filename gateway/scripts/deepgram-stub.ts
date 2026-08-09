@@ -22,10 +22,24 @@ const PORT = Number(process.env.STUB_PORT ?? 3098);
 // real dictation stream behaves.
 const SCRIPT = ['thanks', 'for', 'taking', 'my', 'call'];
 
+// Every WebM stream opens with the EBML header. MediaRecorder puts it in the very first timeslice and
+// never repeats it, so a client that drops chunk 0 sends Deepgram headerless clusters — which the real
+// API answers with empty transcripts and then an unexplained close. That is exactly what the first
+// live call hit (2026-08-07), and the whole failure is invisible without this check.
+const EBML_MAGIC = [0x1a, 0x45, 0xdf, 0xa3];
+
+// Matches the route's own estimate, so the stub's audio timeline lines up with `durationSeconds`.
+const BYTES_PER_SECOND = 16000;
+
 interface StubState {
   words: string[];
   timer: ReturnType<typeof setInterval> | null;
   closed: boolean;
+  sawAudio: boolean;
+  audioBytes: number;
+  // Audio already accounted for by an emitted segment, so `start`/`duration` tile the timeline the
+  // way the real API's do — that pair is what `speechFinalLagMs` is computed from.
+  emittedSec: number;
 }
 
 const server = Bun.serve<StubState, Record<string, never>>({
@@ -43,7 +57,9 @@ const server = Bun.serve<StubState, Record<string, never>>({
     if (url.searchParams.has('encoding')) {
       console.warn('[stub] WARNING: `encoding` was sent — containerized webm/opus must not name one');
     }
-    const ok = srv.upgrade(request, { data: { words: [...SCRIPT], timer: null, closed: false } });
+    const ok = srv.upgrade(request, {
+      data: { words: [...SCRIPT], timer: null, closed: false, sawAudio: false, audioBytes: 0, emittedSec: 0 },
+    });
     return ok ? undefined : new Response('upgrade failed', { status: 400 });
   },
   websocket: {
@@ -56,11 +72,17 @@ const server = Bun.serve<StubState, Record<string, never>>({
         const spoken = SCRIPT.slice(0, SCRIPT.length - state.words.length).join(' ');
         // Every other word settles into a final segment; the rest stay interim.
         const isFinal = state.words.length % 2 === 0;
+        const audioSec = state.audioBytes / BYTES_PER_SECOND;
+        const start = state.emittedSec;
+        const duration = Math.max(0, audioSec - start);
+        if (isFinal) state.emittedSec = audioSec;
         ws.send(
           JSON.stringify({
             type: 'Results',
             is_final: isFinal,
             speech_final: false,
+            start,
+            duration,
             channel: { alternatives: [{ transcript: spoken }] },
           }),
         );
@@ -68,6 +90,14 @@ const server = Bun.serve<StubState, Record<string, never>>({
     },
     message(ws, message) {
       if (typeof message !== 'string') {
+        const state = ws.data;
+        if (!state.sawAudio) {
+          state.sawAudio = true;
+          const header = EBML_MAGIC.every((byte, index) => message[index] === byte);
+          if (header) console.log('[stub] first chunk carries the EBML header — container is decodable');
+          else console.error('[stub] FAIL: first chunk has no EBML header — chunk 0 was dropped upstream');
+        }
+        state.audioBytes += message.byteLength;
         console.log(`[stub] audio ${message.byteLength}B`);
         return;
       }
@@ -85,6 +115,8 @@ const server = Bun.serve<StubState, Record<string, never>>({
           type: 'Results',
           is_final: true,
           speech_final: true,
+          start: state.emittedSec,
+          duration: Math.max(0, state.audioBytes / BYTES_PER_SECOND - state.emittedSec),
           channel: { alternatives: [{ transcript: SCRIPT.join(' ') }] },
         }),
       );

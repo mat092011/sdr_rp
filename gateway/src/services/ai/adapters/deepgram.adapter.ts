@@ -21,6 +21,12 @@ function providerFailure(status: number | undefined, cause: unknown): AiProvider
   if (status === 401 || status === 403) {
     return new AiProviderError('AI_PROVIDER_AUTH_FAILED', 'The AI provider rejected the configured API key.', 'deepgram', cause);
   }
+  // E14 — `AbortSignal.timeout()` aborts with a `TimeoutError` DOMException. It maps to 504 and is
+  // classified transient, unlike the 500 every other failure gets, so a silent upstream reads as
+  // "retry this turn" rather than "the request was wrong".
+  if ((cause as { name?: string } | undefined)?.name === 'TimeoutError') {
+    return new AiProviderError('AI_PROVIDER_TIMEOUT', 'Deepgram did not respond in time.', 'deepgram', cause);
+  }
   return new AiProviderError('AI_PROVIDER_REQUEST_FAILED', 'The Deepgram request failed.', 'deepgram', cause);
 }
 
@@ -54,6 +60,7 @@ export class DeepgramAdapter implements AiProviderAdapter {
           'Content-Type': filename.endsWith('.wav') ? 'audio/wav' : 'audio/webm',
         },
         body: new Uint8Array(audio),
+        ...(options.timeoutMs !== undefined ? { signal: AbortSignal.timeout(options.timeoutMs) } : {}),
       });
     } catch (error) {
       throw providerFailure(undefined, error);

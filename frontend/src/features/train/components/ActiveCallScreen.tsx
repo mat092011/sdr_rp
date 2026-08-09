@@ -132,6 +132,9 @@ export function ActiveCallScreen({
 
       <div className="mb-4"><WarmthMeter score={warmthScore} /></div>
 
+      {/* A `session.*` value is an i18n key from useStreamingTurn, so it is translated here (E14) —
+          `noSpeech` is a soft hint and keeps the muted style, the rest are real failures. Anything
+          else is a recorder code or a fallback notice and still renders as it arrives. */}
       {errorMessage && (
         errorMessage === 'session.noSpeech' ? (
           <div
@@ -145,7 +148,7 @@ export function ActiveCallScreen({
             className="mb-4 rounded-lg px-3 py-2 text-sm text-red-300"
             style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
           >
-            {errorMessage}
+            {errorMessage.startsWith('session.') ? t(errorMessage) : errorMessage}
           </div>
         )
       )}

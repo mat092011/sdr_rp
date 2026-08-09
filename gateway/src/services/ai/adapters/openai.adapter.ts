@@ -61,8 +61,19 @@ function reasoningEffortField(options: AiTextOptions) {
   return { reasoning_effort: options.reasoningEffort as unknown as 'low' };
 }
 
-// SDK per-request overrides (2nd argument of create()) — only for callers that opted in.
-function requestOptions(options: AiTextOptions) {
+// The SDK raises APIConnectionTimeoutError when a per-request `timeout` elapses. Same question
+// `routes/ai/chat-resilience.ts` asks of an already-wrapped cause, asked here while the SDK error is
+// still in hand.
+function isSdkTimeout(error: unknown): boolean {
+  const e = error as { name?: string } | undefined;
+  return e?.name === 'APIConnectionTimeoutError'
+    || (error as object | undefined)?.constructor?.name === 'APIConnectionTimeoutError';
+}
+
+// SDK per-request overrides (2nd argument of create()) — only for callers that opted in. Typed
+// structurally rather than as AiTextOptions so the transcription seam can opt into the same budget
+// (E14) without pretending its options are text options.
+function requestOptions(options: { timeoutMs?: number; maxRetries?: number }) {
   return {
     ...(options.timeoutMs !== undefined ? { timeout: options.timeoutMs } : {}),
     ...(options.maxRetries !== undefined ? { maxRetries: options.maxRetries } : {}),
@@ -205,9 +216,17 @@ export class OpenAiAdapter implements AiProviderAdapter {
         file,
         ...(options.language ? { language: options.language } : {}),
         temperature: 0,
-      });
+      }, requestOptions(options));
       return { text: response.text ?? '', model: options.model, provider: this.id };
     } catch (error) {
+      // E14 — only this seam distinguishes the SDK's timeout, because only this seam sets one by
+      // default (AI_STT_TIMEOUT_MS). AI_PROVIDER_TIMEOUT is 504 + a retry hint instead of a flat 502,
+      // so a silent upstream tells the rep to try the turn again. The text seam keeps its own
+      // classification: `chat.ts` already re-reads timeouts through `isProviderTimeout` downstream,
+      // and reclassifying here would change which turns `chat-resilience` treats as fallback-worthy.
+      if (isSdkTimeout(error)) {
+        throw new AiProviderError('AI_PROVIDER_TIMEOUT', 'OpenAI did not respond in time.', 'openai', error);
+      }
       throw providerFailure(error, { method: 'transcribe', model: options.model });
     }
   }

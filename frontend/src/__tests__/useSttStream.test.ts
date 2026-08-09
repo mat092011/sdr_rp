@@ -21,6 +21,9 @@ class FakeWebSocket {
   binaryType = '';
   sentText: string[] = [];
   sentBinary: number[] = [];
+  // Both kinds in one list: the ordering between a control frame and the audio around it is the
+  // property under test, and two separate arrays cannot show it.
+  frames: (string | number)[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
@@ -31,8 +34,13 @@ class FakeWebSocket {
   }
 
   send(data: string | ArrayBuffer): void {
-    if (typeof data === 'string') this.sentText.push(data);
-    else this.sentBinary.push(data.byteLength);
+    if (typeof data === 'string') {
+      this.sentText.push(data);
+      this.frames.push(data);
+    } else {
+      this.sentBinary.push(data.byteLength);
+      this.frames.push(data.byteLength);
+    }
   }
 
   close(): void {
@@ -51,8 +59,15 @@ class FakeWebSocket {
 }
 
 function blobOf(bytes: number): Blob {
-  // jsdom's Blob has arrayBuffer(); keep the payload tiny so the await resolves on the microtask queue.
   return new Blob([new Uint8Array(bytes)]);
+}
+
+// Chunks travel through a promise chain (Blob→ArrayBuffer, then the queue), so a bare
+// `await Promise.resolve()` lands mid-chain. A macrotask drains all of it.
+function settleWrites(): Promise<void> {
+  return act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }
 
 describe('useSttStream', () => {
@@ -123,12 +138,13 @@ describe('useSttStream', () => {
     expect(onSpeechFinal).toHaveBeenCalledTimes(1);
   });
 
-  it('stop() half-closes rather than closing, so the last segment still arrives', () => {
+  it('stop() half-closes rather than closing, so the last segment still arrives', async () => {
     const { result } = renderHook(() => useSttStream({ enabled: true }));
 
     act(() => result.current.start('en'));
     act(() => FakeWebSocket.instances[0].accept());
     act(() => result.current.stop());
+    await settleWrites();
 
     const frames = FakeWebSocket.instances[0].sentText.map((s) => JSON.parse(s) as { type: string });
     expect(frames.map((f) => f.type)).toEqual(['start', 'stop']);
@@ -159,20 +175,56 @@ describe('useSttStream', () => {
     await expect(result.current.finalize()).resolves.toBe('partial');
   });
 
-  it('buffers nothing on the client — chunks go only to an open socket', async () => {
+  it('holds audio recorded before the handshake and flushes it behind the start frame', async () => {
     const { result } = renderHook(() => useSttStream({ enabled: true }));
 
     act(() => result.current.start('en'));
-    // Before the handshake the gateway socket is not OPEN; the provider-side client does the
-    // buffering (deepgram-ws.ts), so nothing is queued twice.
+    // Chunk 0 carries the WebM EBML header and is recorded ~100 ms in, which routinely beats the
+    // handshake. Dropping it left Deepgram unable to decode the container for the whole turn — two
+    // of three turns transcribed nothing on the first live call (2026-08-07).
     act(() => result.current.sendChunk(blobOf(16)));
-    expect(FakeWebSocket.instances[0].sentBinary).toEqual([]);
+    await settleWrites();
+    const socket = FakeWebSocket.instances[0];
+    expect(socket.sentBinary).toEqual([]);
 
+    act(() => socket.accept());
+    await settleWrites();
+
+    expect(socket.frames).toEqual([JSON.stringify({ type: 'start', language: 'en' }), 16]);
+  });
+
+  it('keeps stop behind the audio in front of it', async () => {
+    const { result } = renderHook(() => useSttStream({ enabled: true }));
+
+    act(() => result.current.start('en'));
     act(() => FakeWebSocket.instances[0].accept());
-    await act(async () => {
-      result.current.sendChunk(blobOf(32));
-      await Promise.resolve();
+    await settleWrites();
+
+    // How `useAudioRecorder.onstop` drives it: MediaRecorder's final `dataavailable` lands, then the
+    // half-close. If `stop` overtakes that chunk the gateway has already sent CloseStream and the
+    // provider client discards it, silently truncating the end of the utterance.
+    act(() => {
+      result.current.sendChunk(blobOf(24));
+      result.current.stop();
     });
-    expect(FakeWebSocket.instances[0].sentBinary).toEqual([32]);
+    await settleWrites();
+
+    expect(FakeWebSocket.instances[0].frames.slice(1)).toEqual([24, JSON.stringify({ type: 'stop' })]);
+  });
+
+  it('fails over to the blob path when a socket that never opens fills the buffer', async () => {
+    const { result } = renderHook(() => useSttStream({ enabled: true }));
+
+    act(() => result.current.start('en'));
+    // The socket is never accepted, so nothing drains. Holding a whole utterance for a socket that
+    // will never take it is worse than admitting the turn belongs to /ai/transcribe.
+    for (let i = 0; i < 3; i += 1) {
+      act(() => result.current.sendChunk(blobOf(1024 * 1024)));
+      await settleWrites();
+    }
+
+    expect(FakeWebSocket.instances[0].readyState).toBe(3);
+    expect(result.current.isActive()).toBe(false);
+    await expect(result.current.finalize()).resolves.toBe('');
   });
 });
