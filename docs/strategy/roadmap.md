@@ -252,6 +252,24 @@ the tuning sweep can be judged against organic traffic instead of a staged sessi
 the threshold separating a breath from a cut-off is `C6c`'s to choose against the data. Query in
 [operations §2.3](operations.md#23-streaming-stt--setting-it-up).
 
+**First reading, and it is a NO-GO for `C6b` at `endpointing=300` (2026-08-10, n = 16 prod turns,
+en/de/ru/uk).** Fourteen of sixteen turns produced more than one `speech_final`, and **157 of the
+400 seconds spoken — 39 % — came after endpointing had already declared the turn over.** On an 85 s
+reply it called the end at the third second. Shipping `C6b` on these settings would cut almost every
+reply mid-sentence, which is exactly the failure `R9` and the `hold`-mode escape hatch were written
+against. The sweep therefore starts by raising `AI_DEEPGRAM_ENDPOINTING_MS` (300 → 700 → 1000) rather
+than by tuning around 300, and `UtteranceEnd` remains the noisy-room backstop. No env or code change
+is needed to run it — the value is already configuration, so a sweep is a reload and a call.
+
+**Two accuracy findings from the same calls, both now addressed in code but unmeasured.** Proper
+nouns came back wrong in every language (`ШІ` → «шиї», a company name spelled phonetically), so the
+persona `name`/`title`/`company` and `campaignContext.productName` are now sent as Deepgram
+**`keyterm`** parameters — repeated once per term, since the API processes each separately and would
+treat a separator as part of the term. And English inside another language ("sales", "deals") tripped
+the per-language model, which is code-switching rather than a vocabulary problem: `language=multi` is
+now available behind **`AI_DEEPGRAM_MULTILINGUAL`**, off by default because it swaps the per-language
+models for a general one and that trade has not been measured. Both belong to `C6c`'s acceptance.
+
 **A lever this item opens but does not claim — speculative generation.** Partials give the gateway
 sight of the rep's speech *while it is still happening*, so the model call could start on a
 stabilised partial rather than on `speech_final`. That is latency, not realism, and it is not in

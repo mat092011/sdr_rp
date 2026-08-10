@@ -248,3 +248,19 @@ test('a rejected prerecorded key is an auth failure, not a generic one', async (
     adapter.transcribe({ apiKey: 'k' }, Buffer.alloc(64), 'audio.webm', { model: 'nova-3' }),
   ).rejects.toMatchObject({ code: 'AI_PROVIDER_AUTH_FAILED' });
 });
+
+test('keyterms ride the URL one parameter each, never comma-joined', () => {
+  // Keyterm Prompting processes each occurrence separately; a separator would become part of the
+  // term. These are the proper nouns a general model mangles — the prod calls of 2026-08-10 turned
+  // "ШІ" into "шиї" and spelled a company name phonetically.
+  const url = new URL(buildListenUrl({ model: 'nova-3', language: 'uk', keyterms: ['Neurobound', 'VP of Sales'] }));
+
+  expect(url.searchParams.getAll('keyterm')).toEqual(['Neurobound', 'VP of Sales']);
+  expect(url.searchParams.get('language')).toBe('uk');
+});
+
+test('a call with no keyterms sends none', () => {
+  const url = new URL(buildListenUrl({ model: 'nova-3', language: 'en' }));
+
+  expect(url.searchParams.has('keyterm')).toBe(false);
+});

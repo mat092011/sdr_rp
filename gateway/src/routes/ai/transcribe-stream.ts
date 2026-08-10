@@ -153,12 +153,43 @@ export function speechFinalLagMsOf(
 interface StartFrame {
   type: 'start';
   language?: string;
+  keyterms: string[];
+}
+
+// Deepgram caps Keyterm Prompting at 500 tokens per request and errors past it, which would take the
+// whole turn down over a hint. These bounds keep a malformed or over-eager client well inside that.
+const MAX_KEYTERMS = 50;
+const MAX_KEYTERM_LENGTH = 80;
+
+/**
+ * The persona's name, title and company come from the browser rather than a session lookup: they are
+ * transcription hints, not authority. A forged one degrades only the sender's own transcript, and
+ * reading the session here would put a database round trip in front of every socket open — the exact
+ * place `PendingAudioRelay` exists to protect.
+ */
+export function sanitizeKeyterms(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const terms: string[] = [];
+  for (const raw of input) {
+    if (typeof raw !== 'string') continue;
+    const term = raw.trim().slice(0, MAX_KEYTERM_LENGTH);
+    if (term.length === 0) continue;
+    const key = term.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    terms.push(term);
+    if (terms.length === MAX_KEYTERMS) break;
+  }
+  return terms;
 }
 
 function parseControlFrame(raw: Buffer): StartFrame | { type: 'stop' } | null {
   try {
-    const parsed = JSON.parse(raw.toString('utf8')) as { type?: string; language?: string };
-    if (parsed.type === 'start') return { type: 'start', language: parsed.language };
+    const parsed = JSON.parse(raw.toString('utf8')) as { type?: string; language?: string; keyterms?: unknown };
+    if (parsed.type === 'start') {
+      return { type: 'start', language: parsed.language, keyterms: sanitizeKeyterms(parsed.keyterms) };
+    }
     if (parsed.type === 'stop') return { type: 'stop' };
     return null;
   } catch {
@@ -307,7 +338,7 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
         language = frame.language;
         startedAt = Date.now();
         void aiApi
-          .transcribeStream(tenant.id, { language })
+          .transcribeStream(tenant.id, { language, keyterms: frame.keyterms })
           .then((opened) => {
             model = opened.model;
             provider = opened.provider;

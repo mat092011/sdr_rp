@@ -102,7 +102,11 @@ describe('useSttStream', () => {
     act(() => FakeWebSocket.instances[0].accept());
 
     expect(FakeWebSocket.instances[0].url).toBe('ws://gateway.test/ai/transcribe/stream');
-    expect(JSON.parse(FakeWebSocket.instances[0].sentText[0]) as unknown).toEqual({ type: 'start', language: 'uk' });
+    expect(JSON.parse(FakeWebSocket.instances[0].sentText[0]) as unknown).toEqual({
+      type: 'start',
+      language: 'uk',
+      keyterms: [],
+    });
   });
 
   it('renders finals plus the live interim, and settles on the finals alone', async () => {
@@ -190,7 +194,24 @@ describe('useSttStream', () => {
     act(() => socket.accept());
     await settleWrites();
 
-    expect(socket.frames).toEqual([JSON.stringify({ type: 'start', language: 'en' }), 16]);
+    expect(socket.frames).toEqual([JSON.stringify({ type: 'start', language: 'en', keyterms: [] }), 16]);
+  });
+
+  it('carries the call keyterms so the recogniser is biased toward the names in play', () => {
+    // C6c: the persona and product are known before the rep speaks, and they are precisely the words
+    // a general model mangles — prod on 2026-08-10 returned "шиї" for "ШІ".
+    const { result } = renderHook(() =>
+      useSttStream({ enabled: true, keyterms: ['Neurobound', 'VP of Sales'] }),
+    );
+
+    act(() => result.current.start('uk'));
+    act(() => FakeWebSocket.instances[0].accept());
+
+    expect(JSON.parse(FakeWebSocket.instances[0].sentText[0]) as unknown).toEqual({
+      type: 'start',
+      language: 'uk',
+      keyterms: ['Neurobound', 'VP of Sales'],
+    });
   });
 
   it('keeps stop behind the audio in front of it', async () => {

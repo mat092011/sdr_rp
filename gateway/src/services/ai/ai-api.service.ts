@@ -378,7 +378,7 @@ export class AiApi {
    * no socket (OpenAI today) reports it here rather than at startup, so selecting it never breaks the
    * batch route. The caller owns the session lifecycle and must call `finish()` or `close()`.
    */
-  async transcribeStream(tenantId: string, options: { language?: string } = {}) {
+  async transcribeStream(tenantId: string, options: { language?: string; keyterms?: string[] } = {}) {
     const provider = capabilityProviders.transcription;
     const adapter = adapterFor('transcription', provider);
     if (!adapter.transcribeStream) {
@@ -390,7 +390,11 @@ export class AiApi {
     }
     const model = transcriptionModelFor(provider);
     const credentials = await resolveProviderCredentials(tenantId, provider);
-    return { stream: adapter.transcribeStream(credentials, { model, language: options.language }), model, provider };
+    return {
+      stream: adapter.transcribeStream(credentials, { model, language: options.language, keyterms: options.keyterms }),
+      model,
+      provider,
+    };
   }
 
   // Synthesize on the active TTS provider, with an automatic fallback to AI_TTS_FALLBACK_PROVIDER

@@ -58,10 +58,16 @@ export interface SttStream {
  */
 export function useSttStream(options: {
   enabled: boolean;
+  /**
+   * `C6c` — proper nouns to bias the recogniser towards: the persona's name, title and company, and
+   * the product being pitched. Read from a ref at `start` time so a new array identity per render
+   * cannot churn the callback and, through it, the recorder that depends on it.
+   */
+  keyterms?: string[];
   onInterim?: (text: string) => void;
   onSpeechFinal?: () => void;
 }): SttStream {
-  const { enabled, onInterim, onSpeechFinal } = options;
+  const { enabled, keyterms, onInterim, onSpeechFinal } = options;
 
   const socketRef = useRef<WebSocket | null>(null);
   const statusRef = useRef<SttStatus>('idle');
@@ -79,6 +85,8 @@ export function useSttStream(options: {
   const writeChainRef = useRef<Promise<void>>(Promise.resolve());
   // Guards a chained write from a previous turn landing in this one's queue.
   const sessionRef = useRef(0);
+  const keytermsRef = useRef<string[]>([]);
+  keytermsRef.current = keyterms ?? [];
 
   const settle = useCallback(() => {
     if (finalizeTimerRef.current !== null) {
@@ -161,7 +169,7 @@ export function useSttStream(options: {
         statusRef.current = 'streaming';
         // Written directly, not queued: the gateway opens the provider session on this frame, so it
         // has to precede the audio waiting behind it.
-        socket.send(JSON.stringify({ type: 'start', language }));
+        socket.send(JSON.stringify({ type: 'start', language, keyterms: keytermsRef.current }));
         flush();
       };
 

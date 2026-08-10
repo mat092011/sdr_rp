@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test';
-import { FalseCutTally, PendingAudioRelay, speechFinalLagMsOf } from '../src/routes/ai/transcribe-stream.js';
+import {
+  FalseCutTally,
+  PendingAudioRelay,
+  sanitizeKeyterms,
+  speechFinalLagMsOf,
+} from '../src/routes/ai/transcribe-stream.js';
 import type { AiTranscriptEvent, AiTranscriptionStream } from '../src/services/ai/contracts.js';
 
 function fakeSession(): AiTranscriptionStream & { sent: number[]; finished: number; closed: number } {
@@ -156,4 +161,26 @@ test('a turn with no speech_final at all reports no false-cut figure', () => {
 
   expect(tally.count).toBe(0);
   expect(tally.afterFinalMs).toBeNull();
+});
+
+// C6c — keyterms come off the wire, so they are bounded before they reach Deepgram. The provider
+// errors past 500 tokens per request, which would take a whole turn down over a transcription hint.
+
+test('keeps plain terms, trimmed and de-duplicated', () => {
+  expect(sanitizeKeyterms([' Neurobound ', 'Neurobound', 'VP of Sales', ''])).toEqual([
+    'Neurobound',
+    'VP of Sales',
+  ]);
+});
+
+test('ignores anything that is not a list of strings', () => {
+  expect(sanitizeKeyterms(undefined)).toEqual([]);
+  expect(sanitizeKeyterms('Neurobound')).toEqual([]);
+  expect(sanitizeKeyterms([42, null, { term: 'x' }])).toEqual([]);
+});
+
+test('bounds both the number of terms and their length', () => {
+  const many = Array.from({ length: 80 }, (_, i) => `term${i}`);
+  expect(sanitizeKeyterms(many)).toHaveLength(50);
+  expect(sanitizeKeyterms(['x'.repeat(300)])[0]).toHaveLength(80);
 });

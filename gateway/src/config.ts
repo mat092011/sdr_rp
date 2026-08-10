@@ -128,6 +128,14 @@ const configSchema = z.object({
   // Nova-3 is the only model that covers all four shipped languages (en/de/ru/uk) — the reason the
   // vendor decision rejected Cartesia Ink, which streams English only (roadmap, C6·vendor).
   AI_DEEPGRAM_STT_MODEL: z.string().default('nova-3'),
+  // C6c — send `language=multi` instead of the call's own language, so a German rep saying "sales
+  // pipeline" is transcribed rather than mangled. Code-switching is what the prod calls of 2026-08-10
+  // tripped over. Off by default because it trades a general model for the per-language ones and that
+  // trade has not been measured; flipping it is an env change plus a reload, so it can be A/B'd live.
+  AI_DEEPGRAM_MULTILINGUAL: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   // The uplink kill switch. Paired with the per-tenant `settings.features.streamingStt`, like
   // AI_TTS_STREAMING_ENABLED + `features.streamingTts` — both must be on for a socket to open, and
   // with either off the Train turn takes today's MediaRecorder → /ai/transcribe path unchanged.

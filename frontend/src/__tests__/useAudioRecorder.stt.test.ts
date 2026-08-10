@@ -73,13 +73,35 @@ function fakeSttStream(log: string[], active = true): SttStream {
   };
 }
 
+interface FakeTrack {
+  readyState: string;
+  stop: () => void;
+}
+
+let micGrants: FakeTrack[][];
+
 describe('useAudioRecorder + streaming STT', () => {
   beforeEach(() => {
     FakeMediaRecorder.instances = [];
+    micGrants = [];
     vi.stubGlobal('MediaRecorder', FakeMediaRecorder);
     vi.stubGlobal('navigator', {
       ...navigator,
-      mediaDevices: { getUserMedia: () => Promise.resolve({ getTracks: () => [] } as unknown as MediaStream) },
+      mediaDevices: {
+        getUserMedia: () => {
+          const track: FakeTrack = {
+            readyState: 'live',
+            stop: () => {
+              track.readyState = 'ended';
+            },
+          };
+          micGrants.push([track]);
+          return Promise.resolve({
+            getTracks: () => [track],
+            getAudioTracks: () => [track],
+          } as unknown as MediaStream);
+        },
+      },
     });
   });
   afterEach(() => {
@@ -136,5 +158,81 @@ describe('useAudioRecorder + streaming STT', () => {
 
     // No uplink means the Web Speech path, which this mock leaves empty — the pre-C6a behaviour.
     expect(result.current.transcriptionResult).toBeNull();
+  });
+});
+
+// The microphone is held for the whole call. Re-acquiring it per turn cost 100–300 ms during which
+// the rep — who answers the moment the prospect stops — was already talking, and prod transcripts on
+// 2026-08-10 opened mid-word on nearly every reply.
+
+describe('useAudioRecorder microphone lifetime', () => {
+  beforeEach(() => {
+    FakeMediaRecorder.instances = [];
+    micGrants = [];
+    vi.stubGlobal('MediaRecorder', FakeMediaRecorder);
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      mediaDevices: {
+        getUserMedia: () => {
+          const track: FakeTrack = {
+            readyState: 'live',
+            stop: () => {
+              track.readyState = 'ended';
+            },
+          };
+          micGrants.push([track]);
+          return Promise.resolve({
+            getTracks: () => [track],
+            getAudioTracks: () => [track],
+          } as unknown as MediaStream);
+        },
+      },
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function turn(result: { current: ReturnType<typeof useAudioRecorder> }) {
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    await act(async () => {
+      result.current.stopRecording();
+      await Promise.resolve();
+    });
+  }
+
+  it('grants the mic once across several turns', async () => {
+    const { result } = renderHook(() => useAudioRecorder({ silenceTimeoutMs: 0 }));
+
+    await turn(result);
+    await turn(result);
+    await turn(result);
+
+    expect(micGrants).toHaveLength(1);
+    expect(micGrants[0][0].readyState).toBe('live');
+  });
+
+  it('hands the mic back on releaseMic, and takes a fresh one for the next call', async () => {
+    const { result } = renderHook(() => useAudioRecorder({ silenceTimeoutMs: 0 }));
+
+    await turn(result);
+    act(() => result.current.releaseMic());
+    expect(micGrants[0][0].readyState).toBe('ended');
+
+    await turn(result);
+    expect(micGrants).toHaveLength(2);
+  });
+
+  it('re-acquires when the track ended on its own', async () => {
+    const { result } = renderHook(() => useAudioRecorder({ silenceTimeoutMs: 0 }));
+
+    await turn(result);
+    // The OS revoked the device or it was unplugged; that track cannot be revived.
+    micGrants[0][0].readyState = 'ended';
+
+    await turn(result);
+    expect(micGrants).toHaveLength(2);
   });
 });

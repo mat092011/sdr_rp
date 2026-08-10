@@ -66,7 +66,14 @@ export function buildListenUrl(options: AiTranscriptionStreamOptions): string {
     endpointing: String(options.endpointingMs ?? config.AI_DEEPGRAM_ENDPOINTING_MS),
     utterance_end_ms: String(options.utteranceEndMs ?? config.AI_DEEPGRAM_UTTERANCE_END_MS),
   });
-  if (options.language) params.set('language', options.language);
+  // `multi` is Deepgram's code-switching model: one stream, several languages, which is what a rep
+  // reaching for "sales" or "deals" mid-German actually produces. It replaces the call language
+  // rather than joining it — the parameter takes one value.
+  if (config.AI_DEEPGRAM_MULTILINGUAL) params.set('language', 'multi');
+  else if (options.language) params.set('language', options.language);
+  // Repeated, not comma-joined: Keyterm Prompting processes each occurrence separately and treats a
+  // separator as part of the term.
+  for (const term of options.keyterms ?? []) params.append('keyterm', term);
   return `${config.AI_DEEPGRAM_WS_URL}?${params.toString()}`;
 }
 

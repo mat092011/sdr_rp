@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { trimSilence } from './audioUtils';
 import { useWebSpeech } from './recording/useWebSpeech';
 import { useSilenceDetector } from './recording/useSilenceDetector';
@@ -18,6 +18,8 @@ interface AudioRecorderState {
 interface AudioRecorderActions {
   startRecording: () => Promise<void>;
   stopRecording: () => void;
+  /** Hands the microphone back. Call it when the call ends — not between turns. */
+  releaseMic: () => void;
 }
 
 /**
@@ -87,6 +89,38 @@ export function useAudioRecorder(
     }
   }, [silenceDetector, webSpeech, whisperInterim]);
 
+  const releaseMic = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }, []);
+
+  // Leaving the page must not leave the mic indicator on.
+  useEffect(() => releaseMic, [releaseMic]);
+
+  /**
+   * The microphone is acquired **once per call**, not once per turn.
+   *
+   * `getUserMedia` costs 100–300 ms, and in auto mode recording re-arms the instant the prospect
+   * stops talking — so a rep who answers immediately was speaking before the track existed. Prod
+   * transcripts on 2026-08-10 show the damage on nearly every reply: "Mean, firstly…" for "I mean",
+   * "Corp and other firms…", and a Russian reply that opens "3." where the first syllable was
+   * captured half-formed. It predates `C6a` and was hidden by Web Speech owning the transcript.
+   */
+  const acquireStream = useCallback(async () => {
+    const existing = streamRef.current;
+    const tracks = existing?.getAudioTracks() ?? [];
+    if (existing && tracks.length > 0 && tracks.every((track) => track.readyState === 'live')) {
+      return existing;
+    }
+    // A track that ended on its own (device unplugged, OS revoked it) cannot be revived.
+    releaseMic();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+    });
+    streamRef.current = stream;
+    return stream;
+  }, [releaseMic]);
+
   const startRecording = useCallback(async () => {
     setError(null);
     setAudioBlob(null);
@@ -96,10 +130,7 @@ export function useAudioRecorder(
     chunksRef.current = [];
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
-      });
-      streamRef.current = stream;
+      const stream = await acquireStream();
 
       const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? 'audio/webm;codecs=opus'
@@ -127,8 +158,7 @@ export function useAudioRecorder(
         // is already queued in the uplink and the half-close lands behind it.
         sttStream?.stop();
         const rawBlob = new Blob(chunksRef.current, { type: mimeTypeRef.current });
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
+        // The mic stays open between turns on purpose — see acquireStream. `releaseMic` ends it.
 
         // C6a: when the uplink is live it owns the transcript, and its last segment arrives *after*
         // stop() — the provider flushes on half-close. Waiting for it here is what keeps the end of
@@ -207,7 +237,7 @@ export function useAudioRecorder(
         setError('MIC_UNEXPECTED');
       }
     }
-  }, [silenceTimeoutMs, lang, transcribeChunk, interimMs, isActive, webSpeech, silenceDetector, whisperInterim, stopRecording, sttStream, sttLanguage]);
+  }, [acquireStream, silenceTimeoutMs, lang, transcribeChunk, interimMs, isActive, webSpeech, silenceDetector, whisperInterim, stopRecording, sttStream, sttLanguage]);
 
   return {
     isRecording,
@@ -219,5 +249,6 @@ export function useAudioRecorder(
     speechStatus,
     startRecording,
     stopRecording,
+    releaseMic,
   };
 }

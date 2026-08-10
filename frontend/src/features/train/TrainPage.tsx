@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../types';
@@ -121,7 +121,17 @@ export function TrainPage() {
     [sessionRef],
   );
 
-  const sttStream = useSttStream({ enabled: streamingSttEnabled });
+  // C6c — the proper nouns a general recogniser mangles are all known before the rep opens their
+  // mouth: who they are calling and what they are selling. Prod calls on 2026-08-10 lost exactly
+  // these (an AI/ШІ/ИИ that came back as "шиї", a company name spelled out phonetically).
+  const sttKeyterms = useMemo(
+    () =>
+      [session.persona?.name, session.persona?.title, session.persona?.company, session.campaignContext?.productName]
+        .filter((term): term is string => typeof term === 'string' && term.trim().length > 0),
+    [session.persona, session.campaignContext],
+  );
+
+  const sttStream = useSttStream({ enabled: streamingSttEnabled, keyterms: sttKeyterms });
 
   const {
     isRecording,
@@ -132,6 +142,7 @@ export function TrainPage() {
     error: recorderError,
     startRecording,
     stopRecording,
+    releaseMic,
   } = useAudioRecorder({
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
     silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
@@ -316,6 +327,9 @@ export function TrainPage() {
       bargeIn.stopMonitoring();
       abortCurrentTurn();
       if (isRecording) stopRecording();
+      // The mic is held for the whole call so a turn never starts before the track is live; the call
+      // ending is the one moment it should go back.
+      releaseMic();
       ttsQueue.reset();
       const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
       const bargeInCount = bargeInCountRef.current;
@@ -339,7 +353,7 @@ export function TrainPage() {
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
       void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
     },
-    [bargeIn, abortCurrentTurn, isRecording, stopRecording, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
+    [bargeIn, abortCurrentTurn, isRecording, stopRecording, releaseMic, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
   );
 
   const handleEndCall = () => finishCall();

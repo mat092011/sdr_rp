@@ -253,6 +253,20 @@ same moment, so do not flip it without a key in place.
 > reseeds from prod, so a DB-stored Deepgram key does not survive it and a reseeded prod-encrypted row
 > fails to decrypt **silently**. On staging, prefer the env path.
 
+#### Tuning it (`C6c`)
+
+Everything the sweep needs is configuration, so a round is an env edit plus `pm2 reload` — no deploy.
+
+| Variable | What it does |
+|---|---|
+| `AI_DEEPGRAM_ENDPOINTING_MS` | trailing silence before a segment is final. **300 is too aggressive**: on 16 prod turns it declared the turn over while 39 % of the speech was still to come. Sweep 300 → 700 → 1000, reading `would_be_cuts` after each round |
+| `AI_DEEPGRAM_UTTERANCE_END_MS` | word-timing backstop for rooms where the audio VAD hears no silence. Floor 1000 ms; needs `interim_results`, which the client always sends |
+| `AI_DEEPGRAM_MULTILINGUAL` | `true` sends `language=multi` instead of the call language, for reps who reach for English words mid-German. Off by default: it swaps the per-language models for a general one, and that trade is unmeasured |
+
+Keyterms need no configuration — the persona's name, title and company and the campaign's product
+name are sent as repeated `keyterm` parameters on every call, bounded at 50 terms of 80 characters so
+a malformed client cannot cross Deepgram's 500-token limit and fail the turn.
+
 **No Caddy change is needed.** `reverse_proxy` passes WebSocket upgrades through unmodified, and the
 uplink runs on the gateway's existing port — there is no second listener and no new route to add.
 

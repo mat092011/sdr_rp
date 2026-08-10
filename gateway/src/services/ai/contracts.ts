@@ -134,6 +134,10 @@ export type AiTranscriptEvent =
 export interface AiTranscriptionStreamOptions {
   model: string;
   language?: string;
+  // C6c — proper nouns to bias the recogniser towards: the persona's name, title and company, and the
+  // product being pitched. Exactly the words a general model mangles, and they are already known
+  // before the rep speaks. Plain terms only, no weights.
+  keyterms?: string[];
   // Provider-side endpointing, in ms of trailing silence. C6c tunes these against a measured
   // false-cut rate; the config defaults are Deepgram's documented starting points.
   endpointingMs?: number;
