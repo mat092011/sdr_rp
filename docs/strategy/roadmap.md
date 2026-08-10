@@ -9,10 +9,12 @@
 instrumentation is in production. It confirmed `C7` — 62–74 % of every mid-call completion was
 unspeakable reasoning — and re-scoped `B8`, whose cache-B premise turns out to be already satisfied
 for the default persona. **`C7` shipped 2026-08-05 and passed** (`P2-C7`: TTFT p50 2 816 → 1 028 ms,
-turn failures 25 % → 0 %). **`C6` is in progress: `C6a` is built** (2026-08-06), and its first live
-call on staging (2026-08-07, real key) found three uplink defects, fixed the same day — `P2-C6a` is
-awaiting a re-run on the fixed build. It still ships dark everywhere else; `C6b` and `C6c` are open.
-`B8` is blocked on `M8`, which needs organic traffic.
+turn failures 25 % → 0 %). **`C6` is in progress: `C6a` shipped to production 2026-08-10** after four
+uplink defects that only live calls could find; the first prod call streamed 3 of 3 turns at
+80–223 ms end-of-speech → transcript. **The win is not banked** — the 1200 ms detector and Web Speech
+still run, so `C6b` is what the rep will actually feel, and it stays held until `C6c` measures a
+false-cut rate. `B8` is blocked on `M8`, which still needs organic traffic (n = 10 turn-0 rows on
+prod as of 08-10, far too few to decide).
 
 **How to read an item.** *Severity* is operational impact, not effort. *Size* is t-shirt: **S** ≈
 hours, **M** ≈ a day, **L** ≈ multi-day or needs a decision first. Task IDs are the workstream letter
@@ -239,6 +241,17 @@ supported in ru/uk — per call from the persona `name`/`title`/`company` and
 `campaignContext.productName`. Those are precisely the proper nouns the current STT mangles, and they
 are already in the request the gateway builds.
 
+**The false-cut rate is now collected in shadow (2026-08-10).** It could not have been measured by
+running calls: the 1200 ms client detector still ends every turn, so `endpointing` decides nothing
+and any observed cut would describe the mechanism being replaced. The evidence was already crossing
+the route, uncounted — a `speech_final` is Deepgram saying the rep finished, and speech arriving after
+it says they had not. `usage_events.metadata.speechFinalCount` and `speechAfterFinalMs` (route class
+`FalseCutTally`, measured on the audio timeline so jitter cannot inflate them) record exactly that,
+per turn, with no behaviour change. **Every ordinary call now accumulates `C6c`'s gating number**, so
+the tuning sweep can be judged against organic traffic instead of a staged session. Deliberately raw:
+the threshold separating a breath from a cut-off is `C6c`'s to choose against the data. Query in
+[operations §2.3](operations.md#23-streaming-stt--setting-it-up).
+
 **A lever this item opens but does not claim — speculative generation.** Partials give the gateway
 sight of the rep's speech *while it is still happening*, so the model call could start on a
 stabilised partial rather than on `speech_final`. That is latency, not realism, and it is not in
@@ -344,7 +357,14 @@ With the uplink live that is redundant — the socket already streams interims �
 is pre-existing behaviour and `C6b` removes it wholesale, so it was left alone rather than
 half-disabled here.
 
-**Validation.** Re-run `stt-sweep.js` at the same four lengths, `n ≥ 5`, and compare **both** numbers
+**Validation — corrected 2026-08-10.** `stt-sweep.js` cannot be used for the "after". It drives
+`POST /ai/transcribe`, so re-running it now compares batch-OpenAI with batch-Deepgram and says
+nothing about the uplink; the batch path survives only as the fallback. The streaming term is
+`usage_events.metadata.speechFinalLagMs`, recorded on every turn, so the "after" is a query over real
+Train turns at ≈ 5/15/30/45 s of speech, `n ≥ 5` per bucket. The old model below is kept because it is
+what the fallback still costs and what the saving is quoted against.
+
+Re-run `stt-sweep.js` at the same four lengths, `n ≥ 5`, and compare **both** numbers
 against 26.6 ms/s and 810 ms. Flattening the slope while leaving the intercept intact is a near-miss,
 not a win. Add a third check the old framing did not need: **end-of-speech → transcript available**
 must land ≤ 400 ms, which is the term that replaces the 1200 ms detector — now readable directly as

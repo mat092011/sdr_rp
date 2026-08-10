@@ -107,6 +107,40 @@ export class PendingAudioRelay {
  * slightly before the gateway received it, which biases the figure low. Clamped at zero for that
  * reason; a negative latency in a report would read as a broken metric rather than a fast one.
  */
+/**
+ * `C6c` shadow instrumentation — how often provider endpointing *would* have cut the rep off.
+ *
+ * Today the 1200 ms client silence detector still ends every turn, so `endpointing` decides nothing
+ * and a false-cut rate cannot be observed by talking: any measurement would describe the detector
+ * being replaced, not the replacement. But the evidence is already crossing this route. A
+ * `speech_final` means Deepgram judged the rep finished; speech arriving after it means the rep had
+ * not, and that turn would have been cut mid-sentence once `C6b` puts endpointing in charge.
+ *
+ * Counted on the **audio** timeline, not the wall clock, so network jitter cannot inflate it.
+ * Deliberately raw: the count and the milliseconds are recorded, and `C6c` picks the threshold that
+ * separates "breath" from "cut off" against real data rather than a guess made here.
+ */
+export class FalseCutTally {
+  count = 0;
+  private firstSpeechFinalEndSec: number | null = null;
+  private lastEndSec: number | null = null;
+
+  record(event: { speechFinal: boolean; audioEndSec?: number }): void {
+    if (typeof event.audioEndSec === 'number') this.lastEndSec = event.audioEndSec;
+    if (!event.speechFinal) return;
+    this.count += 1;
+    if (this.firstSpeechFinalEndSec === null && typeof event.audioEndSec === 'number') {
+      this.firstSpeechFinalEndSec = event.audioEndSec;
+    }
+  }
+
+  /** Speech that continued past the first `speech_final`; null when the provider sent no timeline. */
+  get afterFinalMs(): number | null {
+    if (this.firstSpeechFinalEndSec === null || this.lastEndSec === null) return null;
+    return Math.max(0, Math.round((this.lastEndSec - this.firstSpeechFinalEndSec) * 1000));
+  }
+}
+
 export function speechFinalLagMsOf(
   now: number,
   firstAudioAt: number | null,
@@ -164,6 +198,7 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
       let firstAudioAt: number | null = null;
       let firstFinalMs: number | null = null;
       let speechFinalLagMs: number | null = null;
+      const falseCuts = new FalseCutTally();
       let tracked = false;
 
       // One usage row per session, on the way out. Written even when the provider failed, because a
@@ -191,6 +226,11 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
             firstFinalMs,
             // The real end-of-speech → transcript figure; see speechFinalLagMsOf above.
             speechFinalLagMs,
+            // C6c shadow data — see FalseCutTally. `speechFinalCount > 1`, or a non-trivial
+            // `speechAfterFinalMs`, means provider endpointing would have ended this turn while the
+            // rep was still talking. Nothing acts on it yet; the 1200 ms detector still owns the turn.
+            speechFinalCount: falseCuts.count,
+            speechAfterFinalMs: falseCuts.afterFinalMs,
             language,
           },
         });
@@ -218,6 +258,7 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
             if (event.type === 'interim') send({ type: 'interim', text: event.text });
             else if (event.type === 'final') {
               if (firstFinalMs === null) firstFinalMs = Date.now() - startedAt;
+              falseCuts.record(event);
               if (event.speechFinal && speechFinalLagMs === null) {
                 speechFinalLagMs = speechFinalLagMsOf(Date.now(), firstAudioAt, event.audioEndSec);
               }

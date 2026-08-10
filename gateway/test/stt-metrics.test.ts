@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { PendingAudioRelay, speechFinalLagMsOf } from '../src/routes/ai/transcribe-stream.js';
+import { FalseCutTally, PendingAudioRelay, speechFinalLagMsOf } from '../src/routes/ai/transcribe-stream.js';
 import type { AiTranscriptEvent, AiTranscriptionStream } from '../src/services/ai/contracts.js';
 
 function fakeSession(): AiTranscriptionStream & { sent: number[]; finished: number; closed: number } {
@@ -104,4 +104,56 @@ test('reports nothing when the session never received audio', () => {
   // No binary frame ever arrived, so there is no clock to measure against — a session worth seeing
   // in telemetry as a null, not as a zero.
   expect(speechFinalLagMsOf(5_000, null, 2)).toBeNull();
+});
+
+// C6c shadow data. The false-cut rate that gates C6b cannot be produced by talking today — the
+// 1200 ms client detector still ends every turn, so provider endpointing decides nothing. What it
+// *would* have decided is observable: speech continuing past a `speech_final` is a turn that would
+// have been cut mid-sentence.
+
+test('a turn the rep finished cleanly counts one speech_final and no speech after it', () => {
+  const tally = new FalseCutTally();
+  tally.record({ speechFinal: false, audioEndSec: 4.2 });
+  tally.record({ speechFinal: true, audioEndSec: 9.1 });
+
+  expect(tally.count).toBe(1);
+  expect(tally.afterFinalMs).toBe(0);
+});
+
+test('speech continuing past a speech_final is what a false cut looks like', () => {
+  const tally = new FalseCutTally();
+  // The rep paused to think at 5.0 s; endpointing called it a turn, then they carried on for 3.4 s.
+  tally.record({ speechFinal: true, audioEndSec: 5.0 });
+  tally.record({ speechFinal: false, audioEndSec: 6.8 });
+  tally.record({ speechFinal: true, audioEndSec: 8.4 });
+
+  expect(tally.count).toBe(2);
+  expect(tally.afterFinalMs).toBe(3400);
+});
+
+test('measures on the audio timeline, so the first speech_final is the reference', () => {
+  const tally = new FalseCutTally();
+  tally.record({ speechFinal: true, audioEndSec: 2.0 });
+  tally.record({ speechFinal: true, audioEndSec: 4.0 });
+  tally.record({ speechFinal: true, audioEndSec: 7.5 });
+
+  // Three would-be cuts, measured from the first — not the gap between the last two.
+  expect(tally.count).toBe(3);
+  expect(tally.afterFinalMs).toBe(5500);
+});
+
+test('counts the cut but reports no distance when the provider sent no timeline', () => {
+  const tally = new FalseCutTally();
+  tally.record({ speechFinal: true });
+
+  expect(tally.count).toBe(1);
+  expect(tally.afterFinalMs).toBeNull();
+});
+
+test('a turn with no speech_final at all reports no false-cut figure', () => {
+  const tally = new FalseCutTally();
+  tally.record({ speechFinal: false, audioEndSec: 3.0 });
+
+  expect(tally.count).toBe(0);
+  expect(tally.afterFinalMs).toBeNull();
 });

@@ -7,11 +7,13 @@
 > **Wave 2 — the latency and dead-air work — is under way.** `M2` is **answered** (2026-08-05) and its
 > instrumentation is live in production; it confirmed `C7` and re-scoped `B8` down to `low`.
 > **`C7` shipped 2026-08-05 and passed** — TTFT p50 2 816 → 1 028 ms, turn failures 25 % → 0 %.
-> **`C6` is in progress:** `C6a` (Deepgram adapter + browser→gateway audio uplink) is **built as of
-> 2026-08-06 and ships dark**. Its first live call — staging, real key, 2026-08-07 — failed 2 of 3
-> turns and exposed three uplink defects, all fixed the same day; `P2-C6a` awaits a re-run on the
-> fixed build. `C6b`/`C6c` are open, and the roadmap holds `C6b` until `C6c` has a measured
-> false-cut rate.
+> **`C6` is in progress:** `C6a` (Deepgram adapter + browser→gateway audio uplink) shipped to
+> **production on 2026-08-10** (PR #75) after four uplink defects found by live calls on 08-07 and
+> 08-10. First prod call: 3 of 3 turns streamed, end-of-speech → transcript **80–223 ms** against a
+> 400 ms target. **The win is not banked yet** — the 1200 ms silence detector and Web Speech are
+> still in the path, so the rep feels almost none of this until `C6b` removes them, and the roadmap
+> holds `C6b` until `C6c` has a measured false-cut rate. `P2-C6a` still owes de/ru/uk and a
+> socket-kill check.
 > See [roadmap.md](roadmap.md#wave-2--the-latency-and-the-dead-air).
 
 ---

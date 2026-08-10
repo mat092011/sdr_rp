@@ -211,10 +211,12 @@ same moment, so do not flip it without a key in place.
 
    ```sql
    select ai_model,
-          metadata->>'sttSource'         as source,
-          metadata->>'firstFinalMs'      as first_final_ms,
-          metadata->>'speechFinalLagMs'  as speech_final_lag_ms,
-          metadata->>'sttMs'             as stt_ms
+          metadata->>'sttSource'          as source,
+          metadata->>'durationSeconds'    as dur_s,
+          metadata->>'firstFinalMs'       as first_final_ms,
+          metadata->>'speechFinalLagMs'   as speech_final_lag_ms,
+          metadata->>'speechFinalCount'   as would_be_cuts,
+          metadata->>'speechAfterFinalMs' as speech_after_cut_ms
    from usage_events
    where feature = 'train' and event_type = 'transcription'
    order by created_at desc limit 5;
@@ -229,6 +231,23 @@ same moment, so do not flip it without a key in place.
    `speech_final_lag_ms` is the real end-of-speech → transcript figure, corrected against the
    provider's audio timeline, and what `P2-C6c` is tested against (≤ 400 ms). Readings under ~100 ms
    are noise: the first timeslice carries audio recorded before the gateway received it.
+
+   `would_be_cuts` and `speech_after_cut_ms` are `C6c` **shadow** data — nothing acts on them. A count
+   above 1, or a large `speech_after_cut_ms`, means provider endpointing declared the rep finished
+   while they were still talking, so that turn would be cut mid-sentence once `C6b` puts endpointing
+   in charge. This is the only way the false-cut rate can be observed before `C6b` ships: the 1200 ms
+   client detector still ends every turn today, so `endpointing` decides nothing and talking measures
+   the detector being replaced rather than its replacement. The false-cut rate over a window is
+
+   ```sql
+   select count(*)                                                      as turns,
+          count(*) filter (where (metadata->>'speechFinalCount')::int > 1) as would_be_cut,
+          percentile_cont(0.5) within group (order by (metadata->>'speechAfterFinalMs')::int) as p50_after_ms
+   from usage_events
+   where event_type = 'transcription'
+     and metadata->>'sttSource' = 'deepgram-stream'
+     and created_at > now() - interval '7 days';
+   ```
 
 > ⚠️ **The same staging reset warning as §2.2 applies**: a `-f reset=true` deploy drops the schema and
 > reseeds from prod, so a DB-stored Deepgram key does not survive it and a reseeded prod-encrypted row

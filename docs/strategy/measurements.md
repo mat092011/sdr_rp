@@ -145,6 +145,33 @@ and near-zero for Chrome turns, and the *cost* moves the other way, since Web Sp
 Deepgram is metered. `M7` sizes both, and it cannot be sized from this table alone — the missing number
 is what share of production turns Web Speech actually serves.
 
+### 3.2 Streaming — first production reading (2026-08-10, n = 3)
+
+`C6a` went live on prod 2026-08-10. The first real call, `en`, three rep turns, all served by the
+uplink (`sttSource = 'deepgram-stream'`, no `batch` twin on any of them):
+
+| Utterance | `speechFinalLagMs` |
+|---|---|
+| 22 s | **80 ms** |
+| 15 s | **163 ms** |
+| 18 s | **223 ms** |
+
+**What this is, and what it is not.** `speechFinalLagMs` is end of speech → transcript, corrected
+against Deepgram's own audio timeline, so a rep pausing mid-sentence is not counted as latency. It is
+the term that replaces the **1200 ms** client silence detector — and it is not comparable to §3.1's
+810 ms + 26.6 ms/s, which describes the batch path start to finish. What §3.1 predicts for these
+three utterances is 1 209 / 1 209 / 1 289 ms of dead time after the rep stops; the measured figures
+are one order of magnitude below that, and **flat against utterance length**, which is the point:
+transcription now overlaps speech instead of following it.
+
+**n = 3 is an observation, not the acceptance figure.** `P2-C6` needs n ≥ 5 per length bucket at
+≈ 5/15/30/45 s, and nothing here has been measured outside `en`. Note also that the saving is only
+felt once `C6b` removes the 1200 ms detector — as of this reading the detector still ends every turn,
+so the chain in §4.2 is unchanged in practice.
+
+Read `speechFinalLagMs` only; the sibling `firstFinalMs` clustered at 5122/5225/5165 ms across
+18/22/15 s turns, which is a provider-side segment cap, not a property of the speech.
+
 ---
 
 ## 4. The perceived-latency chain

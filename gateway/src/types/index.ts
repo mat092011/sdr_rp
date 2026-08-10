@@ -117,6 +117,13 @@ export interface UsageEventMetadata {
   // Its predecessor `speechFinalMs` measured wall clock from session start and was retired on
   // 2026-08-07 for reporting a speaker's pause as latency.
   speechFinalLagMs?: number | null;
+  // `C6c` shadow data, recorded but not acted on: how many times provider endpointing declared the
+  // rep finished, and how much more speech followed the first such call, on the audio timeline. Both
+  // together are the false-cut rate that gates `C6b`. They can only be observed this way — while the
+  // 1200 ms client detector still ends turns, endpointing decides nothing and cannot be measured by
+  // talking. `speechFinalCount > 1` means the turn would have been cut mid-sentence.
+  speechFinalCount?: number;
+  speechAfterFinalMs?: number | null;
   llmTtfbMs?: number;
   llmTotalMs?: number;
   ttsTtfbMs?: number;
