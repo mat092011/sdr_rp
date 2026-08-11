@@ -4,6 +4,7 @@ import {
   PendingAudioRelay,
   sanitizeKeyterms,
   speechFinalLagMsOf,
+  sttStreamingAllowed,
 } from '../src/routes/ai/transcribe-stream.js';
 import type { AiTranscriptEvent, AiTranscriptionStream } from '../src/services/ai/contracts.js';
 
@@ -183,4 +184,24 @@ test('bounds both the number of terms and their length', () => {
   const many = Array.from({ length: 80 }, (_, i) => `term${i}`);
   expect(sanitizeKeyterms(many)).toHaveLength(50);
   expect(sanitizeKeyterms(['x'.repeat(300)])[0]).toHaveLength(80);
+});
+
+// The uplink is a service-wide capability. It shipped opt-in while C6a was unproven and that reached
+// one prod tenant out of four; the flag is SQL-only, so an opt-in default silently strands every new
+// tenant on the batch path. These pin the inversion — the kind of change a refactor reverts by eye.
+
+test('streams for a tenant that has never heard of the flag', () => {
+  expect(sttStreamingAllowed(true, undefined)).toBe(true);
+  expect(sttStreamingAllowed(true, {})).toBe(true);
+  expect(sttStreamingAllowed(true, { trainPrompts: true })).toBe(true);
+});
+
+test('honours an explicit per-tenant opt-out', () => {
+  expect(sttStreamingAllowed(true, { streamingStt: false })).toBe(false);
+  expect(sttStreamingAllowed(true, { streamingStt: true })).toBe(true);
+});
+
+test('the server switch overrides any tenant flag', () => {
+  expect(sttStreamingAllowed(false, { streamingStt: true })).toBe(false);
+  expect(sttStreamingAllowed(false, undefined)).toBe(false);
 });

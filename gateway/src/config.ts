@@ -136,11 +136,12 @@ const configSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
-  // The uplink kill switch. Paired with the per-tenant `settings.features.streamingStt`, like
-  // AI_TTS_STREAMING_ENABLED + `features.streamingTts` — both must be on for a socket to open, and
-  // with either off the Train turn takes today's MediaRecorder → /ai/transcribe path unchanged.
-  // Defaults to false: C6a ships dark until a Deepgram key exists and C6c has tuned the endpointing.
-  // z.coerce.boolean() would turn the string "false" into true; parse explicitly.
+  // The uplink kill switch, and the only switch that turns streaming *on*. Unlike
+  // AI_TTS_STREAMING_ENABLED it is not paired with a per-tenant opt-in: the uplink is a service-wide
+  // capability, so `settings.features.streamingStt` survives only as an opt-out for a tenant that
+  // must stay on the batch path. With this off the Train turn takes today's MediaRecorder →
+  // /ai/transcribe path unchanged. Defaults to false so a fresh environment ships dark until a
+  // Deepgram key exists. z.coerce.boolean() would turn the string "false" into true; parse explicitly.
   AI_STT_STREAMING_ENABLED: z
     .enum(['true', 'false'])
     .default('false')

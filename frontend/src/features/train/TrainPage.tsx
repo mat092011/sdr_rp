@@ -104,10 +104,12 @@ export function TrainPage() {
   const streamingTtsEnabled = tenant?.settings.features?.streamingTts === true
     && typeof AudioContext !== 'undefined';
   // Streaming STT (C6a): mic audio to the gateway over a WebSocket, transcript events back, so
-  // transcription overlaps speech. The gateway has its own kill switch (AI_STT_STREAMING_ENABLED)
-  // and refuses the socket when either is off, in which case the recorder keeps today's
-  // MediaRecorder → /ai/transcribe path.
-  const streamingSttEnabled = tenant?.settings.features?.streamingStt === true
+  // transcription overlaps speech. On for every tenant — AI_STT_STREAMING_ENABLED on the gateway is
+  // the switch, and the tenant flag is an opt-out for a tenant that must stay on the batch path.
+  // The gateway refuses the socket when streaming is off server-side and the hook stops retrying,
+  // so an environment with the kill switch down keeps today's MediaRecorder → /ai/transcribe path.
+  const streamingSttEnabled = !!tenant
+    && tenant.settings.features?.streamingStt !== false
     && typeof WebSocket !== 'undefined';
 
   // Input mode: 'auto' = hands-free (barge-in + silence auto-stop, button disabled),

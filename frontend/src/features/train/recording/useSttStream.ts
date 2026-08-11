@@ -87,6 +87,11 @@ export function useSttStream(options: {
   const sessionRef = useRef(0);
   const keytermsRef = useRef<string[]>([]);
   keytermsRef.current = keyterms ?? [];
+  // The gateway can refuse the socket outright (AI_STT_STREAMING_ENABLED off, or this tenant opted
+  // out). That answer is fixed for the session, so remember it: the client gate is no longer a
+  // per-tenant flag it can read, and without this a disabled environment would pay a doomed
+  // handshake on every single turn before falling back to /ai/transcribe.
+  const serverRefusedRef = useRef(false);
 
   const settle = useCallback(() => {
     if (finalizeTimerRef.current !== null) {
@@ -145,7 +150,7 @@ export function useSttStream(options: {
 
   const start = useCallback(
     (language?: string) => {
-      if (!enabled || socketRef.current) return;
+      if (!enabled || serverRefusedRef.current || socketRef.current) return;
 
       finalsRef.current = [];
       interimRef.current = '';
@@ -199,6 +204,9 @@ export function useSttStream(options: {
           return;
         }
         if (frame.type === 'error') {
+          // A refusal is a statement about the environment, not about this turn: stop opening
+          // sockets. Any other error is transient and the next turn tries again.
+          if (frame.code === 'STT_STREAMING_DISABLED') serverRefusedRef.current = true;
           statusRef.current = 'failed';
           settle();
         }
