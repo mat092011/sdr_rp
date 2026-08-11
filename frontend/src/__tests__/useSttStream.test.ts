@@ -233,6 +233,34 @@ describe('useSttStream', () => {
     expect(FakeWebSocket.instances[0].frames.slice(1)).toEqual([24, JSON.stringify({ type: 'stop' })]);
   });
 
+  it('stops opening sockets once the gateway says streaming is off', async () => {
+    const { result } = renderHook(() => useSttStream({ enabled: true }));
+
+    act(() => result.current.start('en'));
+    act(() => FakeWebSocket.instances[0].accept());
+    act(() => FakeWebSocket.instances[0].frame({ type: 'error', code: 'STT_STREAMING_DISABLED' }));
+    await expect(result.current.finalize()).resolves.toBe('');
+
+    // The client gate is no longer a per-tenant flag it can read, so the refusal is the only way it
+    // learns AI_STT_STREAMING_ENABLED is down. Retrying it every turn would cost a doomed handshake
+    // per turn for the whole call.
+    act(() => result.current.start('en'));
+    expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it('keeps trying after a transient error, which says nothing about the environment', async () => {
+    const { result } = renderHook(() => useSttStream({ enabled: true }));
+
+    act(() => result.current.start('en'));
+    act(() => FakeWebSocket.instances[0].accept());
+    act(() => FakeWebSocket.instances[0].frame({ type: 'error', code: 'AI_PROVIDER_TIMEOUT' }));
+    await expect(result.current.finalize()).resolves.toBe('');
+    act(() => result.current.close());
+
+    act(() => result.current.start('en'));
+    expect(FakeWebSocket.instances).toHaveLength(2);
+  });
+
   it('fails over to the blob path when a socket that never opens fills the buffer', async () => {
     const { result } = renderHook(() => useSttStream({ enabled: true }));
 

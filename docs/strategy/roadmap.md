@@ -298,9 +298,12 @@ routed to them yet.
   [§1](measurements.md#1-locked-baselines-2026-07-19) has to label its own STT baseline "fallback
   path" and why `M7`'s cost delta was unanswerable.
 - **Inert until switched on**, the same shape as `E13`'s empty credential slot: `AI_STT_STREAMING_ENABLED`
-  (default **false**) **and** tenant `settings.features.streamingStt`. With either off no socket is
-  constructed on the client and the route refuses the upgrade, so the Train turn keeps MediaRecorder →
-  `/ai/transcribe` byte for byte. A frontend test pins that.
+  (default **false**). With it off no socket survives and the route refuses the upgrade, so the Train
+  turn keeps MediaRecorder → `/ai/transcribe` byte for byte. A frontend test pins that. It was also
+  gated per tenant at first; **that opt-in was inverted on 2026-08-11** — it had reached one prod
+  tenant of four, the flag is SQL-only, and the capability is service-wide, so an opt-in default
+  stranded every new tenant on the batch path. `settings.features.streamingStt` now only matters set
+  to `false`, as a per-tenant hold-back.
 - **Failure is not fatal, by construction.** A dead socket resolves the client's `finalize()` with an
   empty string, which means "no pre-transcript", which drops the turn onto the recorded blob and
   `/ai/transcribe`. The turn survives; it just costs today's latency. That is also why the blob is

@@ -19,9 +19,12 @@ import type { AiTranscriptEvent, AiTranscriptionStream } from '../../services/ai
 // request.user / request.tenant by the time the socket handler runs. There is no token in the browser
 // and no second auth path.
 //
-// Gated by AI_STT_STREAMING_ENABLED + tenant `settings.features.streamingStt`, the same dual switch
-// Phase C uses for streaming TTS. With either off this route refuses the socket and the client keeps
-// today's MediaRecorder → POST /ai/transcribe path, unchanged.
+// Gated by AI_STT_STREAMING_ENABLED alone: the uplink is a service-wide capability, not a per-tenant
+// one. `settings.features.streamingStt` survives only as an **opt-out** — a tenant carrying the flag
+// set to `false` keeps the batch path while everyone else streams. It shipped opt-in while C6a was
+// unproven and reached exactly one tenant; nothing about the uplink is tenant-specific, so the switch
+// that stays is the one operations can flip with a reload. With streaming off this route refuses the
+// socket and the client keeps today's MediaRecorder → POST /ai/transcribe path, unchanged.
 
 // Rough duration estimate from container bytes, matching what routes/ai/transcribe.ts does with the
 // batch blob so the two rows stay comparable in usage_events.
@@ -30,6 +33,25 @@ const BYTES_PER_SECOND = 16000;
 // Same bound as the browser's own queue: past it something upstream is wedged and the turn is better
 // off failing over to POST /ai/transcribe than holding a whole utterance.
 const MAX_PENDING_AUDIO_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Whether this tenant may open the uplink.
+ *
+ * `serverEnabled` is AI_STT_STREAMING_ENABLED and is the only switch that turns streaming on. The
+ * tenant flag is an **opt-out**: absent means yes, `false` means this one tenant stays on the batch
+ * path. Written this way round on 2026-08-11 — as an opt-in it had reached one tenant out of four
+ * while the capability itself is service-wide, and the flag is SQL-only, so a new tenant would have
+ * silently landed on the slow path forever.
+ *
+ * Takes both inputs rather than reading `config`, so the inversion is pinned by a test that needs no
+ * environment.
+ */
+export function sttStreamingAllowed(
+  serverEnabled: boolean,
+  features: Record<string, boolean> | undefined,
+): boolean {
+  return serverEnabled && features?.streamingStt !== false;
+}
 
 /**
  * Holds audio arriving between the `start` frame and the provider session actually existing.
@@ -212,7 +234,7 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
         }
       };
 
-      if (!config.AI_STT_STREAMING_ENABLED || tenant.settings.features?.streamingStt !== true) {
+      if (!sttStreamingAllowed(config.AI_STT_STREAMING_ENABLED, tenant.settings.features)) {
         send({ type: 'error', code: 'STT_STREAMING_DISABLED' });
         socket.close();
         return;

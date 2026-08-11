@@ -173,14 +173,20 @@ slot**, `deepgram`, and a browser→gateway audio uplink at `GET /ai/transcribe/
 endpoint** — `AI_DEEPGRAM_BASE_URL` / `AI_DEEPGRAM_WS_URL` own that, like Cartesia — so rotating the
 key never restates it.
 
-**It ships dark, and two switches must both be on.** Either one off and the route refuses the upgrade
-while the client constructs no socket at all, so the Train turn keeps today's MediaRecorder →
+**One switch, and it covers the whole service.** With it off the route refuses the upgrade, the
+client stops trying for the rest of the session, and the Train turn keeps today's MediaRecorder →
 `POST /ai/transcribe` path unchanged:
 
-| Switch | Where | Default |
-|---|---|---|
-| `AI_STT_STREAMING_ENABLED` | gateway env | `false` |
-| `settings.features.streamingStt` | tenant row | unset |
+| Switch | Where | Default | Effect |
+|---|---|---|---|
+| `AI_STT_STREAMING_ENABLED` | gateway env | `false` | `true` streams for **every** tenant |
+| `settings.features.streamingStt` | tenant row | unset | opt-**out** only: `false` pins that tenant to the batch path |
+
+It shipped the other way round — an opt-in per tenant, while `C6a` was unproven. On 2026-08-11 that
+was inverted: the flag had reached one prod tenant of four, it is SQL-only with no UI, and nothing
+about the uplink is tenant-specific, so an opt-in default meant every new tenant landing silently on
+the slow path. A tenant with no Deepgram credential of its own and no `usePlatformAiKey` still falls
+back to the batch path per turn — that is the designed failure, not a gate.
 
 Selecting the provider is separate again: `AI_TRANSCRIPTION_PROVIDER=deepgram` moves **both** the
 streaming and the batch route. That is deliberate — one provider per capability is what keeps
@@ -196,13 +202,14 @@ same moment, so do not flip it without a key in place.
    only tenants carrying `settings.features.usePlatformAiKey`.
 2. Set `AI_TRANSCRIPTION_PROVIDER=deepgram` and `AI_STT_STREAMING_ENABLED=true`, then restart
    (`pm2 reload gateway-staging --update-env`, or `gateway` on prod).
-3. Turn on `settings.features.streamingStt` for the tenant. There is no UI for this flag — it is
-   deliberately SQL-only until `C6b` retires it, and it does **not** survive a `reset=true` staging
-   deploy (the reseed restores `tenants` from prod, and only `usePlatformAiKey` is re-applied):
+3. Nothing per tenant. Step 2 is the whole switch. Only if one tenant must stay on the batch path —
+   no Deepgram credential of its own, or a deliberate hold-back — write the opt-out. There is no UI
+   for it, and it does **not** survive a `reset=true` staging deploy (the reseed restores `tenants`
+   from prod, and only `usePlatformAiKey` is re-applied):
 
    ```sql
    update tenants
-   set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{features,streamingStt}', 'true'::jsonb, true)
+   set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{features,streamingStt}', 'false'::jsonb, true)
    where id = '<tenant>';
    ```
 

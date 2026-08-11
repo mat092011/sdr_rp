@@ -12,7 +12,8 @@
  *   AI_DEEPGRAM_API_KEY=stub AI_TRANSCRIPTION_PROVIDER=deepgram \
  *   AI_STT_STREAMING_ENABLED=true bun run dev:gateway
  *
- * The tenant still needs `settings.features.streamingStt = true`; the route refuses otherwise.
+ * No tenant flag needed — the env switch above covers every tenant, and `settings.features.streamingStt`
+ * only matters if a row sets it to `false`.
  * Not typechecked by `tsc` — gateway/scripts is outside the `src/**` include, like every other
  * operational script here.
  */
