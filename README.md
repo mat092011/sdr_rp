@@ -753,7 +753,47 @@ holds the database and the uploaded screenshots (`/home/deploy/sdr-uploads`).
 2. Follow "Server bootstrap" section below
 3. Install PostgreSQL 17, recreate the databases/roles, restore the latest dump
 4. Restore `/home/deploy/sdr-uploads`
-5. Update DNS A records to new IP
+5. Restore Vaultwarden from `/var/backups/vaultwarden` (see below)
+6. Update DNS A records to new IP
+
+---
+
+## Password manager (Vaultwarden)
+
+Team credential store at **https://vault.neurobound.tech**. Bitwarden-compatible, so the official
+browser extensions, mobile apps and `bw` CLI work — point them at that server URL before entering
+an email. Unrelated to the app: it shares only the host, Caddy and the Resend account.
+
+| | |
+|---|---|
+| Runtime | Docker (`vaultwarden/server:latest`), the **only** containerized service on this box |
+| Stack dir | `/home/deploy/vaultwarden/` — `compose.yml`, `.env` (chmod 600), `data/` (SQLite) |
+| Port | `127.0.0.1:8222` → container `:80`. Loopback only; ufw stays 22/80/443 |
+| Signups | Disabled. Invite-only from the organization page (email via Resend SMTP) |
+| Backups | `vaultwarden-backup.timer`, nightly 03:40 → `/var/backups/vaultwarden`, 14-day retention |
+| fail2ban | Jails `vaultwarden` (5 failed logins/h) and `vaultwarden-admin` (3 bad tokens/h) |
+
+```bash
+cd /home/deploy/vaultwarden
+sudo docker compose logs -f              # live logs
+sudo docker compose pull && sudo docker compose up -d    # monthly update
+sudo docker compose restart              # after editing .env
+```
+
+Traps, all of which have already bitten once:
+
+- **Compose interpolates `$` inside `env_file`.** The Argon2 `ADMIN_TOKEN` hash must be stored with
+  every `$` doubled (`$$`) or it silently arrives truncated in the container. Verify a change with
+  `sudo docker exec vaultwarden printenv ADMIN_TOKEN | wc -c` — not by reading the file.
+- **`data/config.json` overrides `.env`.** Anything saved through `/admin` lands there and wins from
+  then on, so a later `.env` edit looks like it did nothing. Prefer `.env`.
+- **`data/rsa_key.pem` is not regenerable** — losing it invalidates every session and 2FA
+  registration. It is in the nightly tarball; that is the reason the tarball exists.
+- The plaintext admin token is at `/home/deploy/vaultwarden/ADMIN_TOKEN.plain` (chmod 600). Move it
+  into the vault itself and delete the file once the first account exists.
+- Backups are **on-box only**, same outstanding gap as the `pg_dump`s — and this is credential data.
+
+Restore: untar into a fresh `data/`, `docker compose up -d`. Drill it before trusting it.
 
 ---
 
