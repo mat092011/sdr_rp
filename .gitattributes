@@ -1,0 +1,11 @@
+# scripts/migrate.ts fingerprints each migration with sha256 over the file's raw
+# bytes, and refuses to run when an already-applied file no longer matches. On
+# Windows `core.autocrlf=true` checks these out with CRLF while Linux gets LF, so
+# the same migration hashes differently per platform and the ledger written on one
+# machine rejects the checkout on another. Pin the line endings instead of teaching
+# the runner to normalise: the checksum is meant to catch edited migrations, and a
+# normalising hash would quietly stop catching some of them.
+*.sql text eol=lf
+
+# Shell scripts are executed on the server; CRLF makes the shebang line unparseable.
+*.sh text eol=lf
