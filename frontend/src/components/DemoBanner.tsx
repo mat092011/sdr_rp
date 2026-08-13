@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTenant } from '../contexts/TenantContext';
 
@@ -43,12 +44,14 @@ export function DemoBanner() {
         </span>
         <span className="text-amber-700">{expiryText}</span>
       </div>
-      <a
-        href="mailto:sales@sdrplatform.com?subject=Upgrade%20from%20Demo"
+      {/* The application form, not a mailto: upgrading means agreeing a price on a
+          call now, and the address this pointed at was never a real mailbox. */}
+      <Link
+        to="/contact"
         className="text-amber-800 font-semibold hover:underline"
       >
         {t('demoBanner.upgrade')}
-      </a>
+      </Link>
     </div>
   );
 }

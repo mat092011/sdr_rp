@@ -227,11 +227,11 @@ export function LoginPage() {
         <p className="text-center text-xs mt-6" style={{ color: 'rgb(var(--text-faint))' }}>
           {t('login.support')}{' '}
           <a
-            href="mailto:support@sdrplatform.com"
+            href="mailto:info@neurobound.tech"
             className="underline"
             style={{ color: 'rgb(var(--text-muted))' }}
           >
-            support@sdrplatform.com
+            info@neurobound.tech
           </a>
         </p>
       </div>
