@@ -26,6 +26,7 @@ export const ROUTE_SLUGS: Record<MarketingRoute, string> = {
   '/': 'home',
   '/platform': 'platform',
   '/pricing': 'pricing',
+  '/contact': 'contact',
 };
 
 export function absoluteUrl(path: string): string {

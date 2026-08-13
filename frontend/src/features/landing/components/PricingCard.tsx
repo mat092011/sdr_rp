@@ -14,7 +14,9 @@ const CROSS = (
 
 export interface Plan {
   name: string;
-  price: string;
+  // Optional since pricing moved to a negotiated call: a plan with nothing to
+  // quote renders the description where the figure used to be.
+  price?: string;
   period?: string;
   description: string;
   badge?: string;
@@ -56,14 +58,16 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
           <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.1rem', color: 'rgb(var(--text-primary))', marginBottom: '0.4rem' }}>
             {plan.name}
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: '0.75rem' }}>
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '2.75rem', color: 'rgb(var(--text-primary))', letterSpacing: '-0.03em' }}>
-              {plan.price}
-            </span>
-            {plan.period && (
-              <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: 'rgb(var(--text-muted))' }}>{plan.period}</span>
-            )}
-          </div>
+          {plan.price && (
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: '0.75rem' }}>
+              <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '2.75rem', color: 'rgb(var(--text-primary))', letterSpacing: '-0.03em' }}>
+                {plan.price}
+              </span>
+              {plan.period && (
+                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: 'rgb(var(--text-muted))' }}>{plan.period}</span>
+              )}
+            </div>
+          )}
           <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: 'rgb(var(--text-muted))', lineHeight: 1.6, margin: 0 }}>
             {plan.description}
           </p>

@@ -24,6 +24,7 @@ export function PublicFooter() {
   const links = [
     { label: t('platform.label'), href: localePath(language, '/platform') },
     { label: t('pricing.label'), href: localePath(language, '/pricing') },
+    { label: t('contact.label'), href: localePath(language, '/contact') },
   ];
 
   return (

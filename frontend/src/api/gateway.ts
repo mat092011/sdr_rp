@@ -1279,6 +1279,63 @@ export const problemReportsApi = {
   remove: (id: string) => gatewayFetch<void>(`/problem-reports/${id}`, { method: 'DELETE' }),
 };
 
+export type LeadTeamSize = '1-10' | '11-50' | '51-200' | '200+';
+export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'won' | 'lost';
+
+export interface LeadApplication {
+  id: string;
+  fullName: string;
+  email: string;
+  company: string;
+  teamSize: LeadTeamSize;
+  phone: string | null;
+  message: string;
+  locale: string | null;
+  pageUrl: string | null;
+  status: LeadStatus;
+  createdAt: string;
+}
+
+export interface LeadApplicationInput {
+  fullName: string;
+  email: string;
+  company: string;
+  teamSize: LeadTeamSize;
+  phone?: string;
+  message: string;
+  locale?: string;
+  pageUrl?: string;
+}
+
+export const leadApplicationsApi = {
+  // Public — the visitor submitting this has no session. gatewayFetch still fits:
+  // it only throws on 401, so an anonymous request is not mistaken for an expired one.
+  submit: (input: LeadApplicationInput) =>
+    gatewayFetch<{ id: string }>('/lead-applications', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
+  list: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{
+      data: LeadApplication[];
+      total: number;
+      page: number;
+      limit: number;
+    }>(`/lead-applications${qs ? `?${qs}` : ''}`);
+  },
+
+  updateStatus: (id: string, status: LeadStatus) =>
+    gatewayFetch<LeadApplication>(`/lead-applications/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+};
+
 export type ChatStreamEvent =
   | { type: 'token'; text: string }
   | { type: 'done'; warmthDelta: number; prospectResponse: string; model: string }

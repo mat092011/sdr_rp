@@ -43,6 +43,7 @@ import { generatedEmailsRoutes } from './routes/ai/generated-emails.js';
 import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
 import { apolloRoutes } from './routes/apollo/index.js';
 import { problemReportsRoutes } from './routes/problem-reports/index.js';
+import { leadApplicationRoutes } from './routes/lead-applications/index.js';
 
 // Reuse the app logger rather than letting Fastify build a second pino instance: the inline options
 // were character-identical apart from `redact`, so `request.log`/`fastify.log` silently escaped the
@@ -163,6 +164,7 @@ async function buildApp() {
   await fastify.register(generatedEmailsRoutes);
   await fastify.register(campaignChatRoutes);
   await fastify.register(problemReportsRoutes);
+  await fastify.register(leadApplicationRoutes);
   await fastify.register(apolloRoutes);
 
   return fastify;

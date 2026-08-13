@@ -60,8 +60,29 @@
       "latency": "Latenz",
       "prompts": "Prompts",
       "problemReports": "Problemberichte",
+      "leadApplications": "Bewerbungen",
       "generateQuality": "Generate-Qualität",
       "models": "KI-Modell"
+    },
+    "leadApplications": {
+      "intro": "Bewerbungen von den öffentlichen Preis- und Kontaktseiten.",
+      "empty": "Noch keine Bewerbungen.",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "teamSize": "Teamgröße",
+      "submitted": "Eingegangen",
+      "page": "Seite",
+      "message": "Nachricht",
+      "status": "Status",
+      "statuses": {
+        "new": "Neu",
+        "contacted": "Kontaktiert",
+        "qualified": "Qualifiziert",
+        "won": "Gewonnen",
+        "lost": "Verloren"
+      },
+      "prev": "Zurück",
+      "next": "Weiter"
     },
     "latency": {
       "intro": "Serverseitiges Timing der KI-Stufen (p50/p95, in ms). Netzwerk, Mikrofonaufnahme und Audiowiedergabe werden nicht gemessen.",

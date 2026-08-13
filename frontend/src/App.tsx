@@ -46,6 +46,7 @@ const SuperAdminPage = lazy(() => import('./features/admin/SuperAdminPage').then
 const LandingPage = lazy(() => import('./features/landing/LandingPage').then(m => ({ default: m.LandingPage })));
 const PricingPage = lazy(() => import('./features/landing/PricingPage').then(m => ({ default: m.PricingPage })));
 const PlatformPage = lazy(() => import('./features/landing/PlatformPage').then(m => ({ default: m.PlatformPage })));
+const ContactPage = lazy(() => import('./features/landing/ContactPage').then(m => ({ default: m.ContactPage })));
 const ProfilePage = lazy(() => import('./features/profile/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const CampaignsPage = lazy(() => import('./features/campaigns/CampaignsPage').then(m => ({ default: m.CampaignsPage })));
 const CampaignChatPage = lazy(() => import('./features/campaigns/CampaignChatPage').then(m => ({ default: m.CampaignChatPage })));
@@ -133,6 +134,7 @@ function AppShellInner() {
             <Route path="/landing" element={<LandingPage />} />
             <Route path="/platform" element={<PlatformPage />} />
             <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/contact" element={<ContactPage />} />
 
             {/* Non-English marketing pages live under a path prefix so each translation
                 has its own indexable URL. Segments are explicit rather than `/:locale`
@@ -142,6 +144,7 @@ function AppShellInner() {
                 <Route path={`/${locale}`} element={<LandingPage />} />
                 <Route path={`/${locale}/platform`} element={<PlatformPage />} />
                 <Route path={`/${locale}/pricing`} element={<PricingPage />} />
+                <Route path={`/${locale}/contact`} element={<ContactPage />} />
               </Fragment>
             ))}
 

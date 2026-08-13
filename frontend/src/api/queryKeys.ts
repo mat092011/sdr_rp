@@ -36,4 +36,5 @@ export const qk = {
   researchRun: (id: string) => ['research-run', id] as const,
   aiKeyStatus: (id: string) => ['ai-key-status', id] as const,
   problemReports: (page: number) => ['problem-reports', page] as const,
+  leadApplications: (page: number) => ['lead-applications', page] as const,
 };

@@ -7,6 +7,7 @@ User-agent: *
 Allow: /$
 Allow: /platform
 Allow: /pricing
+Allow: /contact
 Allow: /de
 Allow: /ru
 Allow: /uk

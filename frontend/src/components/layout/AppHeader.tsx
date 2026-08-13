@@ -48,6 +48,7 @@ export function AppHeader() {
   const navLinks = [
     { label: t('header.navPlatform'), href: localePath(language, '/platform') },
     { label: t('header.navPricing'), href: localePath(language, '/pricing') },
+    { label: t('header.navContact'), href: localePath(language, '/contact') },
   ];
 
   useEffect(() => {

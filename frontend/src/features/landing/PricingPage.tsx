@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PublicFooter } from './components/PublicFooter';
 import { Reveal } from './components/Reveal';
 import { LandingCTA } from './components/LandingCTA';
 import { PricingCard } from './components/PricingCard';
+import { ApplyForm } from './components/ApplyForm';
 import { FAQItem } from './components/FAQItem';
 import { Seo } from '../../seo/Seo';
 import type { Plan } from './components/PricingCard';
@@ -15,78 +15,38 @@ export { PublicFooter } from './components/PublicFooter';
 const DARK_BG = 'rgb(var(--surface-page))';
 const DARKER_BG = 'rgb(var(--surface-page-alt))';
 
+/** Both CTAs lead to the form on this page rather than to a checkout that does not exist. */
+function scrollToApply() {
+  document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 export function PricingPage() {
   const { t } = useTranslation('landing');
-  const navigate = useNavigate();
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
-  const PLANS: Plan[] = [
-    {
-      name: t('pricing.plans.starter.name'),
-      price: t('pricing.plans.starter.price'),
-      period: t('pricing.plans.starter.period'),
-      description: t('pricing.plans.starter.description'),
-      cta: t('pricing.plans.starter.cta'),
-      features: [
-        { label: t('pricing.features.users5'), included: true },
-        { label: t('pricing.features.emails500'), included: true },
-        { label: t('pricing.features.research200'), included: true },
-        { label: t('pricing.features.calls50'), included: true },
-        { label: t('pricing.features.frameworkLibrary'), included: true },
-        { label: t('pricing.features.signalScoring'), included: true },
-        { label: t('pricing.features.coachingReports'), included: true },
-        { label: t('pricing.features.byoKey'), included: false },
-        { label: t('pricing.features.customProvider'), included: false },
-        { label: t('pricing.features.usageDashboard'), included: false },
-        { label: t('pricing.features.prioritySupport'), included: false },
-        { label: t('pricing.features.ssoSaml'), included: false },
-      ],
-    },
-    {
-      name: t('pricing.plans.pro.name'),
-      price: t('pricing.plans.pro.price'),
-      period: t('pricing.plans.pro.period'),
-      description: t('pricing.plans.pro.description'),
-      badge: t('pricing.plans.pro.badge'),
-      highlight: true,
-      cta: t('pricing.plans.pro.cta'),
-      features: [
-        { label: t('pricing.features.users20'), included: true },
-        { label: t('pricing.features.emailsUnlimited'), included: true },
-        { label: t('pricing.features.researchUnlimited'), included: true },
-        { label: t('pricing.features.callsUnlimited'), included: true },
-        { label: t('pricing.features.frameworkLibrary'), included: true },
-        { label: t('pricing.features.signalScoring'), included: true },
-        { label: t('pricing.features.coachingReports'), included: true },
-        { label: t('pricing.features.byoKey'), included: true },
-        { label: t('pricing.features.customProvider'), included: true, note: t('pricing.plans.pro.providerNote') },
-        { label: t('pricing.features.usageDashboard'), included: true },
-        { label: t('pricing.features.prioritySupport'), included: true },
-        { label: t('pricing.features.ssoSaml'), included: false },
-      ],
-    },
-    {
-      name: t('pricing.plans.enterprise.name'),
-      price: t('pricing.plans.enterprise.price'),
-      description: t('pricing.plans.enterprise.description'),
-      cta: t('pricing.plans.enterprise.cta'),
-      features: [
-        { label: t('pricing.features.usersUnlimited'), included: true },
-        { label: t('pricing.features.everythingUnlimited'), included: true },
-        { label: t('pricing.features.frameworkLibrary'), included: true },
-        { label: t('pricing.features.signalScoring'), included: true },
-        { label: t('pricing.features.coachingReports'), included: true },
-        { label: t('pricing.features.byoKey'), included: true },
-        { label: t('pricing.features.customProvider'), included: true },
-        { label: t('pricing.features.usageDashboard'), included: true },
-        { label: t('pricing.features.dedicatedSla'), included: true },
-        { label: t('pricing.features.ssoSaml'), included: true },
-        { label: t('pricing.features.securityReview'), included: true },
-        { label: t('pricing.features.onPrem'), included: true },
-      ],
-    },
-  ];
+  // One plan, no figure: what a workspace costs is settled on the call, so the
+  // card describes what is included and the form starts the conversation.
+  const PLAN: Plan = {
+    name: t('pricing.plans.enterprise.name'),
+    description: t('pricing.plans.enterprise.description'),
+    cta: t('pricing.plans.enterprise.cta'),
+    highlight: true,
+    features: [
+      { label: t('pricing.features.usersUnlimited'), included: true },
+      { label: t('pricing.features.everythingUnlimited'), included: true },
+      { label: t('pricing.features.frameworkLibrary'), included: true },
+      { label: t('pricing.features.signalScoring'), included: true },
+      { label: t('pricing.features.coachingReports'), included: true },
+      { label: t('pricing.features.byoKey'), included: true },
+      { label: t('pricing.features.customProvider'), included: true },
+      { label: t('pricing.features.usageDashboard'), included: true },
+      { label: t('pricing.features.dedicatedSla'), included: true },
+      { label: t('pricing.features.ssoSaml'), included: true },
+      { label: t('pricing.features.securityReview'), included: true },
+      { label: t('pricing.features.onPrem'), included: true },
+    ],
+  };
 
   const FAQS = t('pricing.faqs', { returnObjects: true }) as { q: string; a: string }[];
 
@@ -127,18 +87,27 @@ export function PricingPage() {
         </Reveal>
       </section>
 
-      {/* ── Plans ── */}
-      <section style={{ padding: '0 2rem 6rem', maxWidth: 1100, margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem', alignItems: 'start' }}>
-          {PLANS.map((plan, i) => (
-            <PricingCard
-              key={plan.name}
-              plan={plan}
-              delay={i * 80}
-              onCtaClick={() => navigate('/login')}
-            />
-          ))}
-        </div>
+      {/* ── Plan ── */}
+      <section style={{ padding: '0 2rem 5rem', maxWidth: 420, margin: '0 auto' }}>
+        <PricingCard plan={PLAN} delay={0} onCtaClick={scrollToApply} />
+      </section>
+
+      {/* ── Apply ── */}
+      <section id="apply" style={{ padding: '0 2rem 6rem', scrollMarginTop: 90 }}>
+        <Reveal>
+          <h2 style={{
+            fontFamily: 'Outfit, sans-serif', fontWeight: 700,
+            fontSize: 'clamp(1.5rem, 3.5vw, 2.1rem)',
+            color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em',
+            marginBottom: '0.75rem', textAlign: 'center',
+          }}>
+            {t('apply.headline')}
+          </h2>
+          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', textAlign: 'center', maxWidth: 480, margin: '0 auto 2.5rem', lineHeight: 1.7 }}>
+            {t('apply.subtitle')}
+          </p>
+        </Reveal>
+        <ApplyForm />
       </section>
 
       {/* ── FAQ ── */}
@@ -172,7 +141,7 @@ export function PricingPage() {
           <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: 'rgb(var(--text-muted))', marginBottom: '2rem' }}>
             {t('pricing.ctaSubtitle')}
           </p>
-          <LandingCTA onClick={() => navigate('/login')}>{t('pricing.ctaButton')}</LandingCTA>
+          <LandingCTA onClick={scrollToApply}>{t('pricing.ctaButton')}</LandingCTA>
         </Reveal>
       </section>
 

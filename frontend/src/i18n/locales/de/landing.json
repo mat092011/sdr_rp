@@ -4,7 +4,7 @@
     "headlineLine1": "Deals abschließen mit der",
     "headlineLine2": "Geschwindigkeit des Denkens",
     "subtitle": "{{brand}} verbindet neuronale Intelligenz mit Ihrem Outbound. Generieren Sie personalisierte E-Mails, recherchieren Sie Prospects in Sekunden und trainieren Sie Reps mit KI-simulierten Anrufen.",
-    "primaryCta": "Kostenlos starten",
+    "primaryCta": "Als Kunde bewerben",
     "secondaryCta": "So funktioniert es",
     "scroll": "scrollen"
   },
@@ -96,9 +96,9 @@
     "headlineLine1": "Bereit für Outbound in",
     "headlineLine2": "neuronaler Geschwindigkeit?",
     "subtitle": "Schließen Sie sich 847+ Unternehmen an, die {{brand}} bereits nutzen, um ihr Outbound zu skalieren, ohne Mitarbeiter aufzubauen.",
-    "cta": "Demo-Zugang anfordern",
-    "footnote": "Keine Kreditkarte erforderlich · 14 Tage kostenlos · Jederzeit kündbar",
-    "footnotes": ["Keine Kreditkarte erforderlich", "14 Tage kostenlos", "Jederzeit kündbar"]
+    "cta": "Als Kunde bewerben",
+    "footnote": "Jede Bewerbung wird beantwortet · Ein 30-minütiges Gespräch · Preis nach Teamgröße",
+    "footnotes": ["Jede Bewerbung wird beantwortet", "Ein 30-minütiges Gespräch", "Preis nach Teamgröße"]
   },
   "footer": {
     "copyright": "© 2026 {{brand}}. Alle Rechte vorbehalten.",
@@ -167,8 +167,8 @@
       }
     },
     "ctaTitle": "Sehen Sie es in Ihrem eigenen Arbeitsbereich",
-    "ctaSubtitle": "14 Tage kostenlos, keine Karte, voller Plattformzugriff.",
-    "ctaStart": "Kostenlose Testversion starten",
+    "ctaSubtitle": "Bewerben Sie sich — wir schneiden Plattform und Preis auf Ihr Team zu.",
+    "ctaStart": "Als Kunde bewerben",
     "ctaPricing": "Preise anzeigen"
   },
   "security": {
@@ -205,41 +205,16 @@
     "label": "Preise",
     "headlineLine1": "Skalieren Sie Ihr Outbound.",
     "headlineLine2": "Nicht Ihre Mitarbeiterzahl.",
-    "subtitle": "Alle Pläne beinhalten eine 14-tägige kostenlose Testversion. Keine Kreditkarte erforderlich.",
+    "subtitle": "Ein Enterprise-Plan, dessen Preis wir im Gespräch festlegen — sobald wir Teamgröße und Volumen kennen.",
     "plans": {
-      "starter": {
-        "name": "Starter",
-        "price": "79 $",
-        "period": "/Monat",
-        "description": "Für kleine Teams, die ihre ersten KI-Outbound-Workflows einrichten.",
-        "cta": "Kostenlose Testversion starten"
-      },
-      "pro": {
-        "name": "Pro",
-        "price": "249 $",
-        "period": "/Monat",
-        "description": "Für wachsende Sales-Teams, die unbegrenztes Volumen und volle KI-Kontrolle brauchen.",
-        "badge": "Beliebteste",
-        "cta": "Kostenlose Testversion starten",
-        "providerNote": "OpenAI-kompatibel"
-      },
       "enterprise": {
         "name": "Enterprise",
-        "price": "Individuell",
-        "description": "Für Organisationen mit komplexen Anforderungen, Compliance-Bedürfnissen oder großen Teams.",
-        "cta": "Vertrieb kontaktieren"
+        "description": "Die komplette Plattform für Ihr gesamtes Revenue-Team, zugeschnitten und bepreist nach Ihrer tatsächlichen Nutzung.",
+        "cta": "Als Kunde bewerben"
       }
     },
     "features": {
-      "users5": "Bis zu 5 Benutzer",
-      "users20": "Bis zu 20 Benutzer",
       "usersUnlimited": "Unbegrenzte Benutzer",
-      "emails500": "500 generierte E-Mails/Monat",
-      "emailsUnlimited": "Unbegrenzt generierte E-Mails",
-      "research200": "200 Prospect-Recherchen/Monat",
-      "researchUnlimited": "Unbegrenzte Prospect-Recherche",
-      "calls50": "50 Anrufsimulationen/Monat",
-      "callsUnlimited": "Unbegrenzte Anrufsimulationen",
       "everythingUnlimited": "Alles unbegrenzt",
       "frameworkLibrary": "E-Mail-Framework-Bibliothek",
       "signalScoring": "Signal-Scoring",
@@ -247,7 +222,6 @@
       "byoKey": "Eigenen KI-Schlüssel mitbringen",
       "customProvider": "Individuelle KI-Anbieter-Konfiguration",
       "usageDashboard": "Nutzungsanalyse-Dashboard",
-      "prioritySupport": "Priority-Support",
       "dedicatedSla": "Dedizierter Support + SLA",
       "ssoSaml": "SSO / SAML",
       "securityReview": "Individuelles Sicherheits-Review",
@@ -255,15 +229,61 @@
     },
     "faqHeadline": "Häufige Fragen",
     "faqs": [
-      { "q": "Was ist in der 14-tägigen kostenlosen Testversion enthalten?", "a": "Voller Zugriff auf alle Starter-Funktionen — keine Kreditkarte erforderlich. Sie erhalten während der Testphase 3 E-Mail-Generierungen/Tag, 5 Recherchen/Tag und 2 Anrufsimulationen/Tag." },
-      { "q": "Kann ich meine eigenen API-Schlüssel mitbringen?", "a": "Ja — Pro- und Enterprise-Pläne erlauben Ihnen, kompatible Chat-Zugangsdaten und einen offiziellen OpenAI-Schlüssel zu konfigurieren. Schlüssel werden im Ruhezustand verschlüsselt und nie im Browser offengelegt." },
-      { "q": "Wie funktioniert die Abrechnung für mehrere Benutzer?", "a": "Pläne werden pro Arbeitsbereich abgerechnet, nicht pro Platz. Starter deckt 5 Benutzer ab, Pro deckt 20 ab. Enterprise-Preise richten sich nach Ihrer Teamgröße und Ihren Nutzungsmustern." },
-      { "q": "Kann ich mitten im Zyklus den Plan wechseln?", "a": "Ja. Upgrades treten sofort in Kraft und werden anteilig berechnet. Downgrades gelten im nächsten Abrechnungszyklus." },
+      { "q": "Wie wird der Preis festgelegt?", "a": "Im Gespräch. Er richtet sich nach Ihrer Teamgröße, dem E-Mail- und Recherche-Volumen und danach, ob Sie eigene KI-Schlüssel mitbringen — es gibt also keinen Listenpreis, den man herunterhandeln müsste." },
+      { "q": "Was passiert nach meiner Bewerbung?", "a": "Jede Bewerbung wird von einem Menschen gelesen. Passt es, melden wir uns innerhalb von zwei Werktagen mit einem Gesprächstermin; passt es nicht, sagen wir es, statt Sie warten zu lassen." },
+      { "q": "Kann ich meine eigenen API-Schlüssel mitbringen?", "a": "Ja. Sie können kompatible Chat-Zugangsdaten und einen offiziellen OpenAI-Schlüssel konfigurieren oder unsere nutzen. Schlüssel werden im Ruhezustand verschlüsselt und nie im Browser offengelegt." },
+      { "q": "Wie lange dauert das Onboarding?", "a": "Wir richten den Arbeitsbereich ein, Ihr Team ist also in derselben Woche angemeldet, in der die Vereinbarung steht. Die erste Kampagne zu importieren und die ersten E-Mails zu verschicken dauert einen Nachmittag." },
       { "q": "Sind meine Daten von anderen Tenants isoliert?", "a": "Vollständig. Jeder Lese- und Schreibzugriff wird vom Gateway auf Ihren Arbeitsbereich beschränkt, das zuvor Ihren Tenant aus der Session ermittelt. Ihre Daten kommen nie mit dem Arbeitsbereich eines anderen Tenants in Berührung." }
     ],
-    "ctaTitle": "Starten Sie noch heute Ihre kostenlose Testversion",
-    "ctaSubtitle": "14 Tage. Keine Karte nötig. Jederzeit kündbar.",
-    "ctaButton": "Kostenlos loslegen"
+    "ctaTitle": "Sprechen wir über Zahlen",
+    "ctaSubtitle": "Erzählen Sie uns von Ihrem Team — wir melden uns mit einem Preis.",
+    "ctaButton": "Als Kunde bewerben"
+  },
+  "apply": {
+    "headline": "Als Kunde bewerben",
+    "subtitle": "Sagen Sie uns, wer Sie sind und welches Outbound-Problem Sie lösen wollen. Wir melden uns mit einem Gesprächstermin.",
+    "fields": {
+      "fullName": "Vollständiger Name",
+      "email": "Geschäftliche E-Mail",
+      "company": "Unternehmen",
+      "teamSize": "Größe des Vertriebsteams",
+      "phone": "Telefon (optional)",
+      "message": "Was möchten Sie lösen?"
+    },
+    "teamSizes": {
+      "1-10": "1–10 Mitarbeitende",
+      "11-50": "11–50 Mitarbeitende",
+      "51-200": "51–200 Mitarbeitende",
+      "200+": "200+ Mitarbeitende"
+    },
+    "placeholders": {
+      "message": "Woran Ihr Outbound heute scheitert und was Sie zuerst ändern würden."
+    },
+    "submit": "Gespräch anfragen",
+    "submitting": "Wird gesendet…",
+    "footnote": "Jede Bewerbung wird von einem Menschen beantwortet. Kein Newsletter, keine automatische Sequenz.",
+    "success": {
+      "title": "Bewerbung eingegangen",
+      "body": "Wir haben sie. Sie erhalten innerhalb von zwei Werktagen eine E-Mail mit einem Gesprächstermin."
+    },
+    "errors": {
+      "required": "Dieses Feld ist erforderlich",
+      "email": "Bitte eine gültige geschäftliche E-Mail eingeben",
+      "message": "Erzählen Sie uns etwas mehr — ein Satz genügt",
+      "submit": "Etwas ist schiefgelaufen. Versuchen Sie es gleich noch einmal oder schreiben Sie uns direkt."
+    }
+  },
+  "contact": {
+    "label": "Kontakt",
+    "headlineLine1": "Finden wir heraus,",
+    "headlineLine2": "ob es passt.",
+    "subtitle": "{{brand}} wird im Gespräch verkauft, nicht im Checkout. Bewerben Sie sich — den Rest übernehmen wir.",
+    "points": [
+      "Sie bewerben sich. Zwei Minuten, noch ohne Termin.",
+      "Wir lesen sie und antworten innerhalb von zwei Werktagen.",
+      "Ein 30-minütiges Gespräch: Ihr Vorgehen, unsere Passung, der Preis.",
+      "Passt es, richten wir Ihren Arbeitsbereich noch in derselben Woche ein."
+    ]
   },
   "seo": {
     "home": {
@@ -275,8 +295,12 @@
       "description": "So verbindet {{brand}} KI mit jeder Outbound-Phase: Prospect-Recherche, Cold-E-Mail-Generierung und KI-simulierte Anrufübungen mit sofortigem Coaching."
     },
     "pricing": {
-      "title": "Preise — Pläne ab 79 $/Monat | {{brand}}",
-      "description": "Klare Pläne für KI-Outbound: Starter für 79 $/Monat, Pro für 249 $/Monat, Enterprise individuell. Alle mit 14 Tagen kostenlos, ohne Kreditkarte."
+      "title": "Preise — ein Enterprise-Plan, pro Team kalkuliert | {{brand}}",
+      "description": "{{brand}} läuft auf einem einzigen Enterprise-Plan, dessen Preis im Gespräch nach Teamgröße und Volumen festgelegt wird. Bewerben Sie sich — wir melden uns innerhalb von zwei Werktagen."
+    },
+    "contact": {
+      "title": "Als Kunde bewerben | {{brand}}",
+      "description": "Erzählen Sie uns von Ihrem Outbound-Team — wir melden uns mit einem Gesprächstermin und einem Preis, der zu Ihrer Nutzung von {{brand}} passt."
     }
   }
 }

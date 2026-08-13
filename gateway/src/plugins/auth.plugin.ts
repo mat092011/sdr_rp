@@ -29,6 +29,10 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
     // Screenshots are loaded by <img src>, which cannot carry a session cookie on a
     // cross-origin request; that route authenticates via its own HMAC signature instead.
     if (request.url.startsWith('/problem-reports/screenshot')) return;
+    // The client application form lives on the public marketing pages, so whoever
+    // submits it has no account by definition. Gated by method rather than by path:
+    // reading and triaging those leads on the same URL stays super-admin only.
+    if (request.method === 'POST' && request.url === '/lead-applications') return;
 
     // Session lives in an httpOnly cookie; Better Auth validates it from the signed
     // cookie cache, so this is not a DB round-trip on every request.

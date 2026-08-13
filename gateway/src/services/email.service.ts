@@ -117,6 +117,16 @@ const TEMPLATES: Record<TemplateKey, Record<EmailLanguage, Template>> = {
   },
 };
 
+// Only the lead notification needs this: it is the one template whose values come
+// from an unauthenticated stranger rather than from our own tokens.
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function renderHtml(t: Template, url: string): string {
   return `<!doctype html>
 <html><body style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f7f9;padding:32px">
@@ -162,6 +172,96 @@ async function sendEmail(to: string, template: Template, url: string): Promise<v
   }
 
   logger.info({ to, subject: template.subject }, 'email sent');
+}
+
+/**
+ * Notifies sales that someone applied through the public form.
+ *
+ * Deliberately not a `Template`: those are single-language link emails aimed at the
+ * recipient of an account action, and this one is an internal digest with no button
+ * to press. It reuses the Resend transport and the same "unset key = log, never
+ * throw" contract — the application is already stored by the time this runs, so a
+ * notification failure must never surface as a failed submission.
+ */
+export async function sendLeadApplicationEmail(lead: {
+  fullName: string;
+  email: string;
+  company: string;
+  teamSize: string;
+  phone: string | null;
+  message: string;
+  locale: string | null;
+  pageUrl: string | null;
+}): Promise<void> {
+  if (!config.SALES_INBOX_EMAIL) {
+    logger.warn({ company: lead.company }, 'SALES_INBOX_EMAIL unset — lead notification not sent');
+    return;
+  }
+
+  const subject = `New client application — ${lead.company} (${lead.teamSize})`;
+  const rows: [string, string][] = [
+    ['Name', lead.fullName],
+    ['Email', lead.email],
+    ['Company', lead.company],
+    ['Team size', lead.teamSize],
+    ['Phone', lead.phone ?? '—'],
+    ['Page', lead.pageUrl ?? '—'],
+    ['Locale', lead.locale ?? '—'],
+  ];
+
+  const text = [...rows.map(([k, v]) => `${k}: ${v}`), '', lead.message].join('\n');
+
+  if (!config.RESEND_API_KEY) {
+    logger.warn({ subject }, 'RESEND_API_KEY unset — email not sent');
+    logger.info({ lead: text }, 'lead application received');
+    return;
+  }
+
+  const html = `<!doctype html>
+<html><body style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f7f9;padding:32px">
+  <table role="presentation" style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px">
+    <tr><td>
+      <h1 style="margin:0 0 16px;font-size:20px;color:#111">New client application</h1>
+      <table role="presentation" style="width:100%;font-size:14px;color:#444;border-collapse:collapse">
+        ${rows
+          .map(
+            ([label, value]) =>
+              `<tr><td style="padding:4px 12px 4px 0;color:#888;white-space:nowrap">${escapeHtml(label)}</td><td style="padding:4px 0">${escapeHtml(value)}</td></tr>`,
+          )
+          .join('')}
+      </table>
+      <p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:#444;white-space:pre-wrap">${escapeHtml(lead.message)}</p>
+    </td></tr>
+  </table>
+</body></html>`;
+
+  const res = await fetch(RESEND_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${config.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: config.EMAIL_FROM,
+      to: [config.SALES_INBOX_EMAIL],
+      // So a reply goes to the applicant rather than the no-reply sender.
+      reply_to: lead.email,
+      subject,
+      html,
+      text,
+    }),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    logger.error(
+      { status: res.status, detail: detail.slice(0, 300) },
+      'resend lead notification failed',
+    );
+    throw new Error(`Failed to send lead notification (${res.status})`);
+  }
+
+  logger.info({ subject }, 'lead notification sent');
 }
 
 export async function sendResetPasswordEmail(

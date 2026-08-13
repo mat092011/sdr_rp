@@ -53,14 +53,8 @@ const OG_LOCALES: Record<SupportedLanguage, string> = {
 type Tool = 'generate' | 'research' | 'train';
 const TOOLS: Tool[] = ['generate', 'research', 'train'];
 
-type Plan = 'starter' | 'pro' | 'enterprise';
-const PLANS: Plan[] = ['starter', 'pro', 'enterprise'];
-
-/** `"$79"`, `"79 $"` → `79`; `"Custom"`, `"Individuell"` → `null`. */
-function parsePrice(raw: string): number | null {
-  const digits = raw.replace(/[^\d.]/g, '');
-  return digits ? Number(digits) : null;
-}
+type Plan = 'enterprise';
+const PLANS: Plan[] = ['enterprise'];
 
 function hreflangFor(locale: SupportedLanguage): string {
   return locale === 'uk' ? 'uk-UA' : locale;
@@ -115,10 +109,6 @@ function softwareNode(t: TFunction, locale: SupportedLanguage): Record<string, u
     const capabilities = t(`features.${tool}.capabilities`, { returnObjects: true }) as string[];
     return Array.isArray(capabilities) ? capabilities : [];
   });
-  const prices = PLANS.map((plan) => parsePrice(t(`pricing.plans.${plan}.price`))).filter(
-    (p): p is number => p !== null,
-  );
-
   return {
     '@type': 'SoftwareApplication',
     '@id': SOFTWARE_ID,
@@ -131,13 +121,8 @@ function softwareNode(t: TFunction, locale: SupportedLanguage): Record<string, u
     description: t('hero.subtitle', { brand: BRAND }),
     featureList,
     publisher: { '@id': ORGANIZATION_ID },
-    offers: {
-      '@type': 'AggregateOffer',
-      priceCurrency: 'USD',
-      lowPrice: Math.min(...prices),
-      highPrice: Math.max(...prices),
-      offerCount: PLANS.length,
-    },
+    // No `offers`: there is no published price to aggregate, and an AggregateOffer
+    // over an empty price list serialises `Infinity` as `null` — worse than silence.
   };
 }
 
@@ -161,32 +146,16 @@ function toolListNode(t: TFunction): Record<string, unknown> {
 }
 
 function pricingProductNode(t: TFunction, locale: SupportedLanguage): Record<string, unknown> {
-  const offers = PLANS.map((plan) => {
-    const price = parsePrice(t(`pricing.plans.${plan}.price`));
-    const base: Record<string, unknown> = {
-      '@type': 'Offer',
-      name: t(`pricing.plans.${plan}.name`),
-      description: t(`pricing.plans.${plan}.description`),
-      url: absoluteUrl(localePath(locale, '/pricing')),
-      priceCurrency: 'USD',
-      availability: 'https://schema.org/InStock',
-      category: 'subscription',
-    };
-    // Enterprise is quote-only — emitting a made-up price would be worse than
-    // omitting it, so that offer carries the description alone.
-    if (price !== null) {
-      base.price = price;
-      base.priceSpecification = {
-        '@type': 'UnitPriceSpecification',
-        price,
-        priceCurrency: 'USD',
-        unitCode: 'MON',
-        billingDuration: 1,
-        billingIncrement: 1,
-      };
-    }
-    return base;
-  });
+  // Every plan is quote-only now, so no offer carries a price: emitting a made-up
+  // figure would be worse than omitting it, and a stale one worse still.
+  const offers = PLANS.map((plan) => ({
+    '@type': 'Offer',
+    name: t(`pricing.plans.${plan}.name`),
+    description: t(`pricing.plans.${plan}.description`),
+    url: absoluteUrl(localePath(locale, '/contact')),
+    availability: 'https://schema.org/InStock',
+    category: 'subscription',
+  }));
 
   return {
     '@type': 'Product',
@@ -196,6 +165,17 @@ function pricingProductNode(t: TFunction, locale: SupportedLanguage): Record<str
     brand: { '@id': ORGANIZATION_ID },
     url: absoluteUrl(localePath(locale, '/pricing')),
     offers,
+  };
+}
+
+function contactPageNode(t: TFunction, locale: SupportedLanguage): Record<string, unknown> {
+  return {
+    '@type': 'ContactPage',
+    url: absoluteUrl(localePath(locale, '/contact')),
+    name: t('contact.label'),
+    description: t('contact.subtitle', { brand: SITE_NAME }),
+    inLanguage: locale,
+    mainEntity: { '@id': ORGANIZATION_ID },
   };
 }
 
@@ -273,6 +253,7 @@ export function buildHead(
   if (route === '/') nodes.push(softwareNode(t, locale));
   if (route === '/platform') nodes.push(softwareNode(t, locale), toolListNode(t));
   if (route === '/pricing') nodes.push(pricingProductNode(t, locale), faqNode(t));
+  if (route === '/contact') nodes.push(contactPageNode(t, locale));
 
   return {
     locale,

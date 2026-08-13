@@ -18,6 +18,10 @@ const configSchema = z.object({
   AUTH_COOKIE_PREFIX: z.string().default('nb'),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default('Neurobound <noreply@neurobound.tech>'),
+  // Where the public /lead-applications form sends its notification. Unset means an
+  // application is stored and nothing is emailed — the lead is not lost, but nobody is
+  // told about it, so this must be set in any environment taking real traffic.
+  SALES_INBOX_EMAIL: z.string().email().optional(),
   ENCRYPTION_KEY: z.string().length(64, 'ENCRYPTION_KEY must be a 64-char hex string (32 bytes)'),
   // E8: `.trim()` on every provider key. Stray whitespace makes an illegal HTTP header value, which the
   // runtime rejects before the request leaves the process — a total, silent outage hidden by the

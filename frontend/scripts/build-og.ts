@@ -43,6 +43,7 @@ const CARDS = {
     sub: 'platform.subtitle',
   },
   pricing: { headline: ['pricing.headlineLine1', 'pricing.headlineLine2'], sub: 'pricing.subtitle' },
+  contact: { headline: ['contact.headlineLine1', 'contact.headlineLine2'], sub: 'contact.subtitle' },
 } as const;
 
 function shell(width: number, height: number, body: string): string {
@@ -127,7 +128,9 @@ async function main() {
   }
 
   await writeFile(join(OUT, 'logo.html'), logo(), 'utf8');
-  console.log(`wrote ${SUPPORTED_LANGUAGES.length * 3 + 1} card sources to og-src/`);
+  console.log(
+    `wrote ${SUPPORTED_LANGUAGES.length * Object.keys(CARDS).length + 1} card sources to og-src/`,
+  );
 }
 
 await main();
