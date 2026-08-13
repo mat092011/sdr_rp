@@ -789,8 +789,14 @@ Traps, all of which have already bitten once:
   then on, so a later `.env` edit looks like it did nothing. Prefer `.env`.
 - **`data/rsa_key.pem` is not regenerable** — losing it invalidates every session and 2FA
   registration. It is in the nightly tarball; that is the reason the tarball exists.
-- The plaintext admin token is at `/home/deploy/vaultwarden/ADMIN_TOKEN.plain` (chmod 600). Move it
-  into the vault itself and delete the file once the first account exists.
+- **The admin panel is disabled** — `ADMIN_TOKEN` is commented out in `.env`, so `/admin` and every
+  `/admin/*` data endpoint 404. It is the only surface reachable without an account, and nothing in
+  normal operation needs it: org invites run on `INVITATIONS_ALLOWED=true`. To re-enable
+  temporarily, mint a *fresh* token (never reuse an old one) and restart:
+  ```bash
+  openssl rand -base64 36 | tr -d '\n' > /tmp/t
+  argon2 "$(openssl rand -base64 32)" -e -id -k 65540 -t 3 -p 4 < /tmp/t   # hash → .env, doubling every $
+  ```
 - Backups are **on-box only**, same outstanding gap as the `pg_dump`s — and this is credential data.
 
 Restore: untar into a fresh `data/`, `docker compose up -d`. Drill it before trusting it.
