@@ -10,11 +10,18 @@ import { FeaturesSection } from './components/FeaturesSection';
 import { HowItWorksSection } from './components/HowItWorksSection';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { FinalCTASection } from './components/FinalCTASection';
+import { useLocale } from '../../contexts/LocaleContext';
+import { localePath } from '../../i18n/routing';
 
 const DARK_BG = 'rgb(var(--surface-page))';
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const { language } = useLocale();
+
+  // There is no self-serve signup — accounts are provisioned after a call — so
+  // every headline CTA leads to the application form, in the visitor's locale.
+  const applyPath = localePath(language, '/contact');
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -25,7 +32,7 @@ export function LandingPage() {
       <Seo route="/" />
 
       <HeroSection
-        onStartClick={() => navigate('/login')}
+        onStartClick={() => navigate(applyPath)}
         onSeeHowClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
       />
 
@@ -39,7 +46,7 @@ export function LandingPage() {
 
       <TestimonialsSection />
 
-      <FinalCTASection onCtaClick={() => navigate('/login')} />
+      <FinalCTASection onCtaClick={() => navigate(applyPath)} />
 
       <PublicFooter />
     </div>

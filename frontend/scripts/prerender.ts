@@ -33,6 +33,7 @@ const ROUTE_MODULES: Record<string, string> = {
   '/': 'src/features/landing/LandingPage.tsx',
   '/platform': 'src/features/landing/PlatformPage.tsx',
   '/pricing': 'src/features/landing/PricingPage.tsx',
+  '/contact': 'src/features/landing/ContactPage.tsx',
 };
 
 type ManifestEntry = { file: string; css?: string[]; imports?: string[] };
@@ -130,7 +131,6 @@ function buildLlmsTxt(): string {
   const t = landingT('en');
   const brand = 'Neurobound';
   const tools = ['generate', 'research', 'train'] as const;
-  const plans = ['starter', 'pro', 'enterprise'] as const;
   const faqs = t('pricing.faqs', { returnObjects: true }) as { q: string; a: string }[];
 
   /** Collapses a multi-line value: one link entry must stay on one line. */
@@ -144,7 +144,8 @@ function buildLlmsTxt(): string {
     `> ${oneLine(t('hero.subtitle', { brand }))}`,
     '',
     `${brand} is a multi-tenant AI sales enablement platform for B2B outbound teams.`,
-    `Every plan includes a 14-day free trial. Contact: alex@neurobound.tech.`,
+    `There is one Enterprise plan and no published price: it is agreed on a call, and`,
+    `access starts with an application at ${SITE_URL}/contact. Contact: alex@neurobound.tech.`,
     `Available in ${SUPPORTED_LANGUAGES.join(', ')}; non-English pages live under a path`,
     `prefix, for example ${SITE_URL}/de/pricing.`,
     '',
@@ -153,6 +154,7 @@ function buildLlmsTxt(): string {
     link(brand, '/', t('footer.tagline', { brand })),
     link(t('platform.label'), '/platform', t('platform.subtitle', { brand })),
     link(t('pricing.label'), '/pricing', t('pricing.subtitle')),
+    link(t('contact.label'), '/contact', t('contact.subtitle', { brand })),
     '',
     '## Capabilities',
     '',
@@ -168,15 +170,14 @@ function buildLlmsTxt(): string {
     '',
     '## Pricing',
     '',
-    ...plans.map((plan) =>
-      link(
-        `${t(`pricing.plans.${plan}.name`)} — ${t(`pricing.plans.${plan}.price`)}${
-          t(`pricing.plans.${plan}.period`) || ''
-        }`,
-        '/pricing',
-        t(`pricing.plans.${plan}.description`),
-      ),
+    // One plan and no figure to quote, so the entry states the plan and how a price
+    // is reached. A crawler that sees a number here will repeat it for months.
+    link(
+      t('pricing.plans.enterprise.name'),
+      '/pricing',
+      `${t('pricing.plans.enterprise.description')} ${t('pricing.subtitle')}`,
     ),
+    link(t('apply.headline'), '/contact', t('apply.subtitle')),
     '',
     '## FAQ',
     '',

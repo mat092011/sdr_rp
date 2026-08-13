@@ -8,8 +8,9 @@ import { ModelConfigTab } from './components/ModelConfigTab';
 import { GenerateQualityTab } from './components/GenerateQualityTab';
 import { PromptsTab } from './components/PromptsTab';
 import { ProblemReportsTab } from './components/ProblemReportsTab';
+import { LeadApplicationsTab } from './components/LeadApplicationsTab';
 
-type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'models' | 'latency' | 'generateQuality' | 'prompts' | 'problemReports';
+type SuperAdminTab = 'tenants' | 'users' | 'usage' | 'models' | 'latency' | 'generateQuality' | 'prompts' | 'problemReports' | 'leadApplications';
 
 export function SuperAdminPage() {
   const { t } = useTranslation('admin');
@@ -24,6 +25,7 @@ export function SuperAdminPage() {
     { id: 'generateQuality', label: t('superAdmin.tabs.generateQuality') },
     { id: 'prompts', label: t('superAdmin.tabs.prompts') },
     { id: 'problemReports', label: t('superAdmin.tabs.problemReports') },
+    { id: 'leadApplications', label: t('superAdmin.tabs.leadApplications') },
   ];
 
   return (
@@ -55,6 +57,7 @@ export function SuperAdminPage() {
       {activeTab === 'generateQuality' && <GenerateQualityTab />}
       {activeTab === 'prompts' && <PromptsTab />}
       {activeTab === 'problemReports' && <ProblemReportsTab />}
+      {activeTab === 'leadApplications' && <LeadApplicationsTab />}
     </div>
   );
 }

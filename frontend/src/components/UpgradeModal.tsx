@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/ui.store';
 
@@ -54,12 +55,15 @@ export function UpgradeModal() {
           >
             {t('upgradeModal.maybeLater')}
           </button>
-          <a
-            href="mailto:sales@sdrplatform.com?subject=Upgrade%20Request"
+          {/* The application form, not a mailto: plans are agreed on a call, and the
+              address this used to point at is not one anybody reads. */}
+          <Link
+            to="/contact"
+            onClick={closeUpgradeModal}
             className="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 text-center"
           >
             {t('upgradeModal.contactSales')}
-          </a>
+          </Link>
         </div>
       </div>
     </div>

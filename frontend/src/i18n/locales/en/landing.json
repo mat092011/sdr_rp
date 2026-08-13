@@ -4,7 +4,7 @@
     "headlineLine1": "Close Deals at the",
     "headlineLine2": "Speed of Thought",
     "subtitle": "{{brand}} binds neural intelligence to your outbound. Generate personalized emails, research prospects in seconds, and train reps with AI-simulated calls.",
-    "primaryCta": "Start for Free",
+    "primaryCta": "Apply as a client",
     "secondaryCta": "See How It Works",
     "scroll": "scroll"
   },
@@ -96,9 +96,9 @@
     "headlineLine1": "Ready to outbound at",
     "headlineLine2": "neural speed?",
     "subtitle": "Join 847+ companies already using {{brand}} to scale their outbound without scaling headcount.",
-    "cta": "Request Demo Access",
-    "footnote": "No credit card required · 14-day free trial · Cancel anytime",
-    "footnotes": ["No credit card required", "14-day free trial", "Cancel anytime"]
+    "cta": "Apply as a client",
+    "footnote": "Every application gets a reply · A 30-minute call · Priced around your team",
+    "footnotes": ["Every application gets a reply", "A 30-minute call", "Priced around your team"]
   },
   "footer": {
     "copyright": "© 2026 {{brand}}. All rights reserved.",
@@ -167,8 +167,8 @@
       }
     },
     "ctaTitle": "See it in your own workspace",
-    "ctaSubtitle": "14-day trial, no card, full platform access.",
-    "ctaStart": "Start free trial",
+    "ctaSubtitle": "Apply as a client and we'll scope the platform — and the price — to your team.",
+    "ctaStart": "Apply as a client",
     "ctaPricing": "View pricing"
   },
   "security": {
@@ -205,41 +205,16 @@
     "label": "Pricing",
     "headlineLine1": "Scale your outbound.",
     "headlineLine2": "Not your headcount.",
-    "subtitle": "All plans include a 14-day free trial. No credit card required.",
+    "subtitle": "One Enterprise plan, priced on a call once we know your team size and volume.",
     "plans": {
-      "starter": {
-        "name": "Starter",
-        "price": "$79",
-        "period": "/mo",
-        "description": "For small teams getting their first AI outbound workflows in place.",
-        "cta": "Start Free Trial"
-      },
-      "pro": {
-        "name": "Pro",
-        "price": "$249",
-        "period": "/mo",
-        "description": "For growing sales teams that need unlimited volume and full AI control.",
-        "badge": "Most popular",
-        "cta": "Start Free Trial",
-        "providerNote": "OpenAI-compatible"
-      },
       "enterprise": {
         "name": "Enterprise",
-        "price": "Custom",
-        "description": "For organizations with complex requirements, compliance needs, or large teams.",
-        "cta": "Talk to Sales"
+        "description": "The whole platform for your whole revenue team, scoped and priced around how you actually use it.",
+        "cta": "Apply as a client"
       }
     },
     "features": {
-      "users5": "Up to 5 users",
-      "users20": "Up to 20 users",
       "usersUnlimited": "Unlimited users",
-      "emails500": "500 emails generated/mo",
-      "emailsUnlimited": "Unlimited emails generated",
-      "research200": "200 prospect researches/mo",
-      "researchUnlimited": "Unlimited prospect research",
-      "calls50": "50 call simulations/mo",
-      "callsUnlimited": "Unlimited call simulations",
       "everythingUnlimited": "Unlimited everything",
       "frameworkLibrary": "Email framework library",
       "signalScoring": "Signal scoring",
@@ -247,7 +222,6 @@
       "byoKey": "Bring your own AI key",
       "customProvider": "Custom AI provider config",
       "usageDashboard": "Usage analytics dashboard",
-      "prioritySupport": "Priority support",
       "dedicatedSla": "Dedicated support + SLA",
       "ssoSaml": "SSO / SAML",
       "securityReview": "Custom security review",
@@ -255,15 +229,61 @@
     },
     "faqHeadline": "Common questions",
     "faqs": [
-      { "q": "What's included in the 14-day free trial?", "a": "Full access to all Starter features — no credit card required. You get 3 email generations/day, 5 researches/day, and 2 call simulations/day during the trial period." },
-      { "q": "Can I bring my own API keys?", "a": "Yes — Pro and Enterprise plans let you configure compatible chat credentials and an official OpenAI key. Keys are encrypted at rest and never exposed to the browser." },
-      { "q": "How does multi-user billing work?", "a": "Plans are priced per workspace, not per seat. Starter covers 5 users, Pro covers 20. Enterprise pricing is scoped to your team size and usage patterns." },
-      { "q": "Can I switch plans mid-cycle?", "a": "Yes. Upgrades take effect immediately and are prorated. Downgrades apply at the next billing cycle." },
+      { "q": "How is the price decided?", "a": "On a call. It follows your team size, the email and research volume you run, and whether you bring your own AI keys — so there is no list price to negotiate down from." },
+      { "q": "What happens after I apply?", "a": "A person reads every application. If it looks like a fit we come back within two working days with a time to talk; if it isn't, we say so rather than leaving you waiting." },
+      { "q": "Can I bring my own API keys?", "a": "Yes. You can configure compatible chat credentials and an official OpenAI key, or use ours. Keys are encrypted at rest and never exposed to the browser." },
+      { "q": "How long does onboarding take?", "a": "We provision the workspace, so your team is signed in the same week the agreement is done. Importing a first campaign and getting the first emails out takes an afternoon." },
       { "q": "Is my data isolated from other tenants?", "a": "Completely. Every read and write is scoped to your workspace by the gateway, which resolves your tenant from the session first. Your data never touches another tenant's workspace." }
     ],
-    "ctaTitle": "Start your free trial today",
-    "ctaSubtitle": "14 days. No card needed. Cancel whenever.",
-    "ctaButton": "Get started free"
+    "ctaTitle": "Let's talk numbers",
+    "ctaSubtitle": "Tell us about your team and we'll come back with a price.",
+    "ctaButton": "Apply as a client"
+  },
+  "apply": {
+    "headline": "Apply as a client",
+    "subtitle": "Tell us who you are and what outbound problem you want solved. We'll come back with a time to talk.",
+    "fields": {
+      "fullName": "Full name",
+      "email": "Work email",
+      "company": "Company",
+      "teamSize": "Sales team size",
+      "phone": "Phone (optional)",
+      "message": "What do you want to solve?"
+    },
+    "teamSizes": {
+      "1-10": "1–10 reps",
+      "11-50": "11–50 reps",
+      "51-200": "51–200 reps",
+      "200+": "200+ reps"
+    },
+    "placeholders": {
+      "message": "Where outbound breaks down for you today, and what you'd want to change first."
+    },
+    "submit": "Request a call",
+    "submitting": "Sending…",
+    "footnote": "Every application gets a reply from a person. No newsletter, no automated sequence.",
+    "success": {
+      "title": "Application received",
+      "body": "We have it. Expect an email within two working days with a time to talk."
+    },
+    "errors": {
+      "required": "This field is required",
+      "email": "Enter a valid work email",
+      "message": "Tell us a little more — a sentence is enough",
+      "submit": "Something went wrong. Try again in a moment, or write to us directly."
+    }
+  },
+  "contact": {
+    "label": "Contact",
+    "headlineLine1": "Let's find out",
+    "headlineLine2": "whether we fit.",
+    "subtitle": "{{brand}} is sold through a conversation, not a checkout. Apply and we take it from there.",
+    "points": [
+      "You apply. Two minutes, nothing scheduled yet.",
+      "We read it and reply within two working days.",
+      "A 30-minute call: your motion, our fit, the price.",
+      "If it works, your workspace is provisioned the same week."
+    ]
   },
   "seo": {
     "home": {
@@ -275,8 +295,12 @@
       "description": "See how {{brand}} connects AI to every stage of outbound: prospect research, cold email generation, and AI-simulated call practice with instant coaching."
     },
     "pricing": {
-      "title": "Pricing — Plans from $79/month | {{brand}}",
-      "description": "Simple plans for AI outbound: Starter at $79/mo, Pro at $249/mo, and custom Enterprise. All plans include a 14-day free trial, no credit card required."
+      "title": "Pricing — one Enterprise plan, quoted per team | {{brand}}",
+      "description": "{{brand}} runs on a single Enterprise plan, priced on a call around your team size and volume. Apply as a client and we come back within two working days."
+    },
+    "contact": {
+      "title": "Apply as a client | {{brand}}",
+      "description": "Tell us about your outbound team and we come back with a time to talk and a price scoped to how you would use {{brand}}."
     }
   }
 }

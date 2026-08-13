@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PublicFooter } from './components/PublicFooter';
 import { Reveal } from './components/Reveal';
@@ -21,7 +20,6 @@ const DARK_BG = 'rgb(var(--surface-page))';
 export function PlatformPage() {
   const { t } = useTranslation('landing');
   const { language } = useLocale();
-  const navigate = useNavigate();
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
@@ -148,7 +146,7 @@ export function PlatformPage() {
             {t('platform.ctaSubtitle')}
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <LandingCTA onClick={() => navigate('/login')}>{t('platform.ctaStart')}</LandingCTA>
+            <LandingCTA to={localePath(language, '/contact')}>{t('platform.ctaStart')}</LandingCTA>
             <LandingCTA variant="secondary" to={localePath(language, '/pricing')}>{t('platform.ctaPricing')}</LandingCTA>
           </div>
         </Reveal>

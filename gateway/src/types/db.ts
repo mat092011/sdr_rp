@@ -55,6 +55,9 @@ type GeneratedTextArray = ColumnType<string[], string[] | undefined, string[]>;
 export type UserLanguage = 'de' | 'en' | 'ru' | 'uk';
 export type CampaignOutcome = 'failed' | 'successful';
 export type ProblemReportCategory = 'ai_behavior' | 'language' | 'technical' | 'visual';
+// Must stay in sync with the CHECKs in db/migrations/0020_lead_applications.sql.
+export type LeadTeamSize = '1-10' | '11-50' | '51-200' | '200+';
+export type LeadStatus = 'contacted' | 'lost' | 'new' | 'qualified' | 'won';
 // Must stay in sync with the provider CHECK in db/migrations/0018_train_text_credentials.sql (which
 // supersedes 0004's) and with AiProviderId in services/ai/contracts.ts.
 export type AiCredentialProvider = 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia' | 'deepgram';
@@ -261,6 +264,21 @@ export interface ProblemReportTable {
   screenshot_path: NullableColumn<string>;
   page_url: NullableColumn<string>;
   metadata: NullableJsonColumn<JsonObject>;
+  created_at: GeneratedTimestamp;
+}
+
+export interface LeadApplicationTable {
+  id: Generated<string>;
+  full_name: string;
+  email: string;
+  company: string;
+  team_size: LeadTeamSize;
+  phone: NullableColumn<string>;
+  message: string;
+  locale: NullableColumn<string>;
+  page_url: NullableColumn<string>;
+  source_ip: NullableColumn<string>;
+  status: Generated<LeadStatus>;
   created_at: GeneratedTimestamp;
 }
 
@@ -527,6 +545,7 @@ export interface DB {
   campaigns: CampaignTable;
   generated_emails: GeneratedEmailTable;
   generation_feedback: GenerationFeedbackTable;
+  lead_applications: LeadApplicationTable;
   message_briefs: MessageBriefTable;
   problem_reports: ProblemReportTable;
   proof_units: ProofUnitTable;
