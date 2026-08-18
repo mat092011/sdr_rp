@@ -19,8 +19,9 @@ import { useIdleCallLifecycle, type IdleLifecycleConfig } from './useIdleCallLif
 import { useRealtimeCall } from './realtime/useRealtimeCall';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { usageApi, campaignApi, aiApi, trainSessionApi } from '../../api/gateway';
+import { usageApi, campaignApi, aiApi, trainSessionApi, userApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
+import { STATIC_QUERY } from '../../api/queryDefaults';
 import { DemoUsagePill } from '../../components/ui';
 import { SetupScreen } from './components/SetupScreen';
 import { CompletedScreen } from './components/CompletedScreen';
@@ -96,6 +97,9 @@ export function TrainPage() {
     setSessionError,
   } = useCallSession();
   const audioRef = useRef<HTMLAudioElement>(null);
+  // Only for the rep's own company name, which rides the call as an STT keyterm. `STATIC_QUERY` and
+  // the shared `qk.me` key mean this is served from the cache the profile page already filled.
+  const { data: profile } = useQuery({ queryKey: qk.me, queryFn: userApi.getMe, ...STATIC_QUERY });
   const realtimeEnabled = tenant?.settings.features?.realtimeTrain === true
     && typeof RTCPeerConnection !== 'undefined'
     && typeof navigator !== 'undefined'
@@ -134,9 +138,9 @@ export function TrainPage() {
         personaTitle: session.persona?.title,
         personaCompany: session.persona?.company,
         productName: session.campaignContext?.productName,
-        sellerCompany: tenant?.companyName,
+        sellerCompany: profile?.companyName,
       }),
-    [session.persona, session.campaignContext, tenant?.companyName],
+    [session.persona, session.campaignContext, profile?.companyName],
   );
 
   // The uplink draws the live transcript, so its interims need the recorder's setter — which does not

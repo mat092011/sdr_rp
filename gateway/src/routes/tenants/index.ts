@@ -1,5 +1,4 @@
 import type { FastifyInstance } from 'fastify';
-import type { Updateable } from 'kysely';
 import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
@@ -13,7 +12,6 @@ import { tenantCache } from '../../plugins/tenant.plugin.js';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { invalidateModelConfig, resolveTextModel } from '../../services/ai/model-config.js';
 import type { AiProviderId } from '../../services/ai/contracts.js';
-import type { TenantTable } from '../../types/db.js';
 import type { TenantSettings, UserRole } from '../../types/index.js';
 
 const createTenantSchema = z.object({
@@ -39,26 +37,7 @@ const updateTenantSchema = z.object({
   maxUsers: z.number().int().min(1).optional(),
   settings: z.record(z.unknown()).optional(),
   about: z.string().max(2000).nullable().optional(),
-  companyName: z.string().max(100).nullable().optional(),
 });
-
-const orgProfileSchema = z.object({
-  about: z.string().max(2000).nullable().optional(),
-  companyName: z.string().max(100).nullable().optional(),
-});
-
-/**
- * Which columns a `PATCH /tenants/me` actually names. Only the fields the request carried: the
- * profile page edits the company name and the organisation narrative from separate forms, so
- * writing both unconditionally would let a save on one blank the other. `null` is a real value —
- * it clears the field — and only `undefined` means "not mentioned".
- */
-export function organisationUpdates(body: z.infer<typeof orgProfileSchema>): Updateable<TenantTable> {
-  const updates: Updateable<TenantTable> = {};
-  if (body.about !== undefined) updates.about = body.about;
-  if (body.companyName !== undefined) updates.company_name = body.companyName;
-  return updates;
-}
 
 export async function tenantRoutes(fastify: FastifyInstance) {
   // POST /tenants — create tenant (super-admin only)
@@ -79,15 +58,21 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send(request.tenant);
   });
 
-  // PATCH /tenants/me — owner/admin updates own tenant's organisation profile
+  // PATCH /tenants/me — owner/admin updates own tenant's about text
   fastify.patch('/tenants/me', { preHandler: [requireRole(ROLES.ADMIN)] }, async (request, reply) => {
-    const updates = organisationUpdates(orgProfileSchema.parse(request.body));
-    if (Object.keys(updates).length === 0) return reply.send({ success: true });
+    const schema = z.object({
+      about: z.string().max(2000).nullable().optional(),
+    });
+    const { about } = schema.parse(request.body);
+    // `null` clears the text; only `undefined` means the request never mentioned it. Writing
+    // unconditionally would blank the field on any request that left it out — harmless while this is
+    // the only column here, and a trap the moment a second one is added.
+    if (about === undefined) return reply.send({ success: true });
 
     try {
       await getDb()
         .updateTable('tenants')
-        .set(updates)
+        .set({ about })
         .where('id', '=', request.tenant.id)
         .execute();
     } catch {
@@ -252,7 +237,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
   fastify.get('/users/me', async (request, reply) => {
     const row = await getDb()
       .selectFrom('users')
-      .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+      .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'company_name', 'language', 'created_at'])
       .where('id', '=', request.user.id)
       .executeTakeFirstOrThrow();
 
@@ -263,6 +248,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: request.user.tenantId,
       fullName: row.full_name,
       aboutMe: row.about_me,
+      companyName: row.company_name,
       language: row.language,
       createdAt: row.created_at.toISOString(),
     });
@@ -273,17 +259,23 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
     const schema = z.object({
       fullName: z.string().min(1).max(100).optional(),
       aboutMe: z.string().max(2000).nullable().optional(),
+      // The company this rep sells for. Self-service by design: it is their own name for their own
+      // employer, and Train feeds it to the speech recogniser, so nobody should need an admin to fix
+      // how it is spelled.
+      companyName: z.string().max(100).nullable().optional(),
       language: z.enum(['en', 'de', 'ru', 'uk']).optional(),
     });
-    const { fullName, aboutMe, language } = schema.parse(request.body);
+    const { fullName, aboutMe, companyName, language } = schema.parse(request.body);
 
     const updates: {
       full_name?: string;
       about_me?: string | null;
+      company_name?: string | null;
       language?: 'en' | 'de' | 'ru' | 'uk';
     } = {};
     if (fullName !== undefined) updates.full_name = fullName;
     if (aboutMe !== undefined) updates.about_me = aboutMe;
+    if (companyName !== undefined) updates.company_name = companyName;
     if (language !== undefined) updates.language = language;
 
     let row;
@@ -293,11 +285,11 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
           .updateTable('users')
           .set(updates)
           .where('id', '=', request.user.id)
-          .returning(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+          .returning(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'company_name', 'language', 'created_at'])
           .executeTakeFirstOrThrow()
         : await getDb()
           .selectFrom('users')
-          .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+          .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'company_name', 'language', 'created_at'])
           .where('id', '=', request.user.id)
           .executeTakeFirstOrThrow();
     } catch {
@@ -311,6 +303,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: row.tenant_id,
       fullName: row.full_name,
       aboutMe: row.about_me,
+      companyName: row.company_name,
       language: row.language,
       createdAt: row.created_at.toISOString(),
     });

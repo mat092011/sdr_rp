@@ -32,8 +32,8 @@
   },
   "companyName": {
     "title": "Company name",
-    "placeholder": "The name your reps say on calls",
-    "hint": "Spoken in every call, so the trainer tunes its speech recognition to it.",
+    "placeholder": "The company you say you are calling from",
+    "hint": "You say it in every call, so the trainer tunes its speech recognition to it. Yours alone — it changes nothing for your teammates.",
     "empty": "No company name set.",
     "save": "Save",
     "saving": "Saving…",

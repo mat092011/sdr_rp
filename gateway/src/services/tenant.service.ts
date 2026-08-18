@@ -31,7 +31,6 @@ function mapTenant(t: TenantRow) {
     maxUsers: t.max_users,
     settings: t.settings,
     about: t.about ?? null,
-    companyName: t.company_name ?? null,
     createdAt: t.created_at.toISOString(),
     users: t.users,
   };
@@ -164,7 +163,6 @@ export async function updateTenant(
     maxUsers: number;
     settings: Record<string, unknown>;
     about: string | null;
-    companyName: string | null;
   }>,
 ) {
   const dbUpdates: Updateable<TenantTable> = {};
@@ -176,7 +174,6 @@ export async function updateTenant(
   if (updates.maxUsers !== undefined) dbUpdates.max_users = updates.maxUsers;
   if (updates.settings !== undefined) dbUpdates.settings = updates.settings as TenantSettings;
   if (updates.about !== undefined) dbUpdates.about = updates.about;
-  if (updates.companyName !== undefined) dbUpdates.company_name = updates.companyName;
 
   let tenant;
   try {

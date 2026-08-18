@@ -70,10 +70,6 @@ export interface TenantContext {
   settings: TenantSettings;
   demoLimits: DemoLimits;
   about: string | null;
-  // What the reps call their own company out loud. `name` is the workspace label and in practice
-  // holds personal names and email addresses, so the two are not interchangeable — Train sends this
-  // one to the speech recogniser as a keyterm.
-  companyName: string | null;
 }
 
 export interface AiResponse {
