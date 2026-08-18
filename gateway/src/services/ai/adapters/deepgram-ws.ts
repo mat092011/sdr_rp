@@ -211,10 +211,14 @@ function handleFrame(queue: EventQueue<AiTranscriptEvent>, raw: unknown): void {
   const text = frame.channel?.alternatives?.[0]?.transcript ?? '';
   if (frame.is_final) {
     const audioEndSec = audioEndSecOf(frame);
+    const audioStartSec = typeof frame.start === 'number' ? frame.start : undefined;
     // An empty final is Deepgram acknowledging silence — pushing it would blank the live transcript
     // the rep is reading. `speech_final` still has to travel, because it is the end-of-turn signal.
-    if (text.length > 0) queue.push({ type: 'final', text, speechFinal: frame.speech_final === true, audioEndSec });
-    else if (frame.speech_final === true) queue.push({ type: 'final', text: '', speechFinal: true, audioEndSec });
+    if (text.length > 0) {
+      queue.push({ type: 'final', text, speechFinal: frame.speech_final === true, audioStartSec, audioEndSec });
+    } else if (frame.speech_final === true) {
+      queue.push({ type: 'final', text: '', speechFinal: true, audioStartSec, audioEndSec });
+    }
     return;
   }
   if (text.length > 0) queue.push({ type: 'interim', text });

@@ -139,8 +139,10 @@ test('a final carries where it ends on the audio timeline, when the provider say
   socket.emit('close');
 
   expect(await collect(session.events)).toEqual([
-    { type: 'final', text: 'thanks for taking', speechFinal: false, audioEndSec: 1.75 },
-    { type: 'final', text: 'my call', speechFinal: true, audioEndSec: undefined },
+    // The start travels too: it is how much audio preceded the words, which is what tells a clipped
+    // onset apart from a late one.
+    { type: 'final', text: 'thanks for taking', speechFinal: false, audioStartSec: 0.5, audioEndSec: 1.75 },
+    { type: 'final', text: 'my call', speechFinal: true, audioStartSec: undefined, audioEndSec: undefined },
   ]);
 });
 

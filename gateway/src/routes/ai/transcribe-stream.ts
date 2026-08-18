@@ -172,6 +172,26 @@ export function speechFinalLagMsOf(
   return Math.max(0, Math.round(now - firstAudioAt - audioEndSec * 1000));
 }
 
+/**
+ * Where the first *word* sits on the audio timeline — the lead-in the capture actually had.
+ *
+ * A missing first word has two very different causes and they need opposite fixes: recording started
+ * after the rep was already talking, or recording was early and something else ate the onset. Near
+ * zero says the first; a comfortable value says the second. Sticky, because only the first segment
+ * with words answers the question.
+ *
+ * A bare `speech_final` carries no text — it marks silence — and using its position would report a
+ * lead-in the rep never had.
+ */
+export function firstWordAudioMsOf(
+  current: number | null,
+  event: { text: string; audioStartSec?: number },
+): number | null {
+  if (current !== null) return current;
+  if (event.text.length === 0 || typeof event.audioStartSec !== 'number') return null;
+  return Math.max(0, Math.round(event.audioStartSec * 1000));
+}
+
 interface StartFrame {
   type: 'start';
   language?: string;
@@ -251,6 +271,7 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
       let firstAudioAt: number | null = null;
       let firstFinalMs: number | null = null;
       let speechFinalLagMs: number | null = null;
+      let firstWordAudioMs: number | null = null;
       const falseCuts = new FalseCutTally();
       let tracked = false;
 
@@ -279,6 +300,12 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
             firstFinalMs,
             // The real end-of-speech → transcript figure; see speechFinalLagMsOf above.
             speechFinalLagMs,
+            // How much audio precedes the first transcribed word, on the provider's own timeline.
+            // This is the lead-in the capture had: a value near 0 means recording began after the
+            // rep was already speaking, so the onset was clipped; a comfortable value means capture
+            // was early and a missing first word has some other cause. Added 2026-08-18 to settle
+            // exactly that question, which two rounds of reasoning about it could not.
+            firstWordAudioMs,
             // C6c shadow data — see FalseCutTally. `speechFinalCount > 1`, or a non-trivial
             // `speechAfterFinalMs`, means provider endpointing would have ended this turn while the
             // rep was still talking. Nothing acts on it yet; the 1200 ms detector still owns the turn.
@@ -311,6 +338,7 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
             if (event.type === 'interim') send({ type: 'interim', text: event.text });
             else if (event.type === 'final') {
               if (firstFinalMs === null) firstFinalMs = Date.now() - startedAt;
+              firstWordAudioMs = firstWordAudioMsOf(firstWordAudioMs, event);
               falseCuts.record(event);
               if (event.speechFinal && speechFinalLagMs === null) {
                 speechFinalLagMs = speechFinalLagMsOf(Date.now(), firstAudioAt, event.audioEndSec);

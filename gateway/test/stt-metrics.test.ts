@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   FalseCutTally,
+  firstWordAudioMsOf,
   PendingAudioRelay,
   sanitizeKeyterms,
   speechFinalLagMsOf,
@@ -204,4 +205,26 @@ test('honours an explicit per-tenant opt-out', () => {
 test('the server switch overrides any tenant flag', () => {
   expect(sttStreamingAllowed(false, { streamingStt: true })).toBe(false);
   expect(sttStreamingAllowed(false, undefined)).toBe(false);
+});
+
+// `firstWordAudioMs` — the lead-in the capture actually had. The first-word defect survived one
+// confident misdiagnosis (the 2026-08-10 persistent-mic change fixed a real but smaller term), so the
+// next round is decided by a number rather than by reasoning about it.
+
+test('reports how much audio preceded the first word', () => {
+  expect(firstWordAudioMsOf(null, { text: 'thanks for taking', audioStartSec: 0.42 })).toBe(420);
+  // Recording began after the rep was already talking: there was no lead-in at all.
+  expect(firstWordAudioMsOf(null, { text: 'mean, firstly', audioStartSec: 0 })).toBe(0);
+});
+
+test('ignores a bare speech_final, which marks silence rather than words', () => {
+  // Using its position would report a lead-in the rep never had — the segment carries no speech.
+  expect(firstWordAudioMsOf(null, { text: '', audioStartSec: 3.5 })).toBeNull();
+  expect(firstWordAudioMsOf(null, { text: 'hello', audioStartSec: undefined })).toBeNull();
+});
+
+test('keeps the first answer, since only the first segment locates the first word', () => {
+  expect(firstWordAudioMsOf(120, { text: 'and another thing', audioStartSec: 9.9 })).toBe(120);
+  // Zero is an answer, not a missing one — it is the reading that means the onset was clipped.
+  expect(firstWordAudioMsOf(0, { text: 'and another thing', audioStartSec: 9.9 })).toBe(0);
 });
