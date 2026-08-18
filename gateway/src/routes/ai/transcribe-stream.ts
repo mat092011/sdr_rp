@@ -180,6 +180,10 @@ export function speechFinalLagMsOf(
  * zero says the first; a comfortable value says the second. Sticky, because only the first segment
  * with words answers the question.
  *
+ * `audioStartSec` must be a **word** timing. The first version of this took the segment's own start,
+ * which is 0 for the first segment of every session no matter what preceded the speech — it returned
+ * zero on six turns including ones with a deliberate second of silence, and proved nothing.
+ *
  * A bare `speech_final` carries no text — it marks silence — and using its position would report a
  * lead-in the rep never had.
  */

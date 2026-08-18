@@ -117,10 +117,12 @@ export interface UsageEventMetadata {
   // Its predecessor `speechFinalMs` measured wall clock from session start and was retired on
   // 2026-08-07 for reporting a speaker's pause as latency.
   speechFinalLagMs?: number | null;
-  // How much audio precedes the first transcribed word — the lead-in the capture actually had. Near
-  // zero means recording started after the rep was already speaking, which clips the onset; a
-  // comfortable value means capture was early and a missing first word has some other cause. Added
-  // 2026-08-18 because the first-word defect had already survived one confident misdiagnosis.
+  // How much audio precedes the first transcribed word — the lead-in the capture actually had, taken
+  // from Deepgram's word timings. Near zero means recording started after the rep was already
+  // speaking, which clips the onset; a comfortable value means capture was early and a missing first
+  // word has some other cause. Added 2026-08-18 because the first-word defect had already survived
+  // one confident misdiagnosis, and its own first version read the segment start instead of the
+  // word's — which returns 0 for the first segment of every session and measured nothing.
   firstWordAudioMs?: number | null;
   // `C6c` shadow data, recorded but not acted on: how many times provider endpointing declared the
   // rep finished, and how much more speech followed the first such call, on the audio timeline. Both

@@ -123,11 +123,14 @@ export interface AiTranscriptionResult {
 // silence detector (measurements.md §4.2). `utteranceEnd` is the noisy-room fallback — it fires from
 // word timings when the audio VAD never hears silence, so it must not be treated as a transcript.
 //
-// `audioStartSec`/`audioEndSec` bound this segment on the *audio* timeline, not the wall clock.
-// Comparing the end against the clock is the only honest way to state "end of speech → transcript":
-// wall-clock alone measures when the rep last paused, which is what the first live call's 5 256 ms
-// reading actually was. The start answers a different question — how much audio preceded the first
-// word — which is how a clipped onset is told apart from a late one (`C6a`, 2026-08-18).
+// `audioEndSec` is where this segment ends on the *audio* timeline, not the wall clock. Comparing the
+// two is the only honest way to state "end of speech → transcript": wall-clock alone measures when
+// the rep last paused, which is what the first live call's 5 256 ms reading actually was.
+//
+// `audioStartSec` is where the segment's **first word** begins — a word timing, deliberately not the
+// segment's own start. It answers how much audio preceded the speech, which is how a clipped onset is
+// told apart from a late one. Taking it from the segment instead returns 0 for the first segment of
+// every session by definition, which is exactly the useless measurement shipped on 2026-08-18.
 export type AiTranscriptEvent =
   | { type: 'interim'; text: string }
   | { type: 'final'; text: string; speechFinal: boolean; audioStartSec?: number; audioEndSec?: number }

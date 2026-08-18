@@ -86,12 +86,25 @@ interface ResultsFrame {
   // route needs to separate transcription lag from the speaker's own pauses.
   start?: number;
   duration?: number;
-  channel?: { alternatives?: { transcript?: string }[] };
+  channel?: { alternatives?: { transcript?: string; words?: { start?: number }[] }[] };
 }
 
 function audioEndSecOf(frame: ResultsFrame): number | undefined {
   if (typeof frame.start !== 'number' || typeof frame.duration !== 'number') return undefined;
   return frame.start + frame.duration;
+}
+
+/**
+ * Where the segment's **first word** sits on the audio timeline.
+ *
+ * Deliberately not `frame.start`, which is where the segment begins — and the first segment of a
+ * session begins at 0 by definition, whatever preceded the speech. Reading it that way produced a
+ * measurement that could only ever return zero (2026-08-18). Word timings are what actually locate
+ * speech inside the audio.
+ */
+function firstWordStartSecOf(frame: ResultsFrame): number | undefined {
+  const start = frame.channel?.alternatives?.[0]?.words?.[0]?.start;
+  return typeof start === 'number' ? start : undefined;
 }
 
 export class DeepgramWsClient {
@@ -211,7 +224,7 @@ function handleFrame(queue: EventQueue<AiTranscriptEvent>, raw: unknown): void {
   const text = frame.channel?.alternatives?.[0]?.transcript ?? '';
   if (frame.is_final) {
     const audioEndSec = audioEndSecOf(frame);
-    const audioStartSec = typeof frame.start === 'number' ? frame.start : undefined;
+    const audioStartSec = firstWordStartSecOf(frame);
     // An empty final is Deepgram acknowledging silence — pushing it would blank the live transcript
     // the rep is reading. `speech_final` still has to travel, because it is the end-of-turn signal.
     if (text.length > 0) {
