@@ -86,6 +86,34 @@ describe('useStreamingTurn error surface', () => {
     expect(errorKeys()).not.toContain('Failed to fetch');
     expect(mutations.setActive).toHaveBeenCalled();
     expect(mockedChatStream).not.toHaveBeenCalled();
+    // Bounded: it retries a dropped connection, it does not sit on the turn forever.
+    expect(mockedTranscribe).toHaveBeenCalledTimes(3);
+  });
+
+  // The fallback transcription is the turn's last line of defence — by the time it runs, the uplink
+  // has already failed or was never open, and this blob is the only copy of what the rep said. Firing
+  // it once lost the turn outright to a three-second connectivity drop (2026-08-18).
+  it('retries the transcription when the connection dropped, and keeps the turn', async () => {
+    mockedTranscribe
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ text: 'Hello there.' });
+    const { result } = render();
+
+    await act(() => result.current.submitStreamingTurn(new Blob(['a'])));
+
+    expect(mockedTranscribe).toHaveBeenCalledTimes(2);
+    expect(mutations.appendUserTurn).toHaveBeenCalledWith('Hello there.');
+    expect(errorKeys().filter((key) => key !== null)).toEqual([]);
+  });
+
+  it('does not retry an answer the gateway actually gave', async () => {
+    // A rejection that came back from the server is a verdict, not a dropped packet.
+    mockedTranscribe.mockRejectedValue(new Error('Transcription failed'));
+    const { result } = render();
+
+    await act(() => result.current.submitStreamingTurn(new Blob(['a'])));
+
+    expect(mockedTranscribe).toHaveBeenCalledTimes(1);
   });
 
   it('shows the generic key — not the provider text — when the gateway rejects the turn', async () => {
@@ -106,6 +134,8 @@ describe('useStreamingTurn error surface', () => {
 
     // setSessionError(null) at turn start is the reset; no error key may follow it.
     expect(errorKeys().filter((key) => key !== null)).toEqual([]);
+    // And an abandoned turn is never retried into.
+    expect(mockedTranscribe).toHaveBeenCalledTimes(1);
   });
 
   // Regression cover for the cause: transcription was the one Train call with no signal, so an aborted

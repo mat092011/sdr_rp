@@ -59,14 +59,17 @@ class FakeMediaRecorder {
   }
 }
 
-function fakeSttStream(log: string[], active = true): SttStream {
+function fakeSttStream(
+  log: string[],
+  { active = true, complete = true }: { active?: boolean; complete?: boolean } = {},
+): SttStream {
   return {
     start: vi.fn(() => log.push('start')),
     sendChunk: vi.fn((chunk: Blob) => log.push(`chunk:${chunk.size}`)),
     stop: vi.fn(() => log.push('stop')),
     finalize: vi.fn(() => {
       log.push('finalize');
-      return Promise.resolve('thanks for taking my call');
+      return Promise.resolve({ text: 'thanks for taking my call', complete });
     }),
     close: vi.fn(),
     isActive: () => active,
@@ -142,6 +145,27 @@ describe('useAudioRecorder + streaming STT', () => {
     });
 
     expect(result.current.transcriptionResult).toBe('thanks for taking my call');
+    expect(result.current.audioBlob).not.toBeNull();
+  });
+
+  it('refuses a truncated transcript, so the turn falls back to the recorded blob', async () => {
+    const log: string[] = [];
+    // The stream ended without the gateway's `done` frame: a dead socket, a wedged one, or the
+    // finalize timeout. Whatever text it settled is a *prefix* of the utterance.
+    const sttStream = fakeSttStream(log, { complete: false });
+    const { result } = renderHook(() => useAudioRecorder({ sttStream, sttLanguage: 'en', silenceTimeoutMs: 0 }));
+
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    await act(async () => {
+      result.current.stopRecording();
+      await Promise.resolve();
+    });
+
+    // Null is what routes the turn onto /ai/transcribe with the whole recording. Submitting the
+    // prefix instead is a silently wrong turn — the prospect answers half a sentence.
+    expect(result.current.transcriptionResult).toBeNull();
     expect(result.current.audioBlob).not.toBeNull();
   });
 
@@ -234,5 +258,141 @@ describe('useAudioRecorder microphone lifetime', () => {
 
     await turn(result);
     expect(micGrants).toHaveLength(2);
+  });
+});
+
+// The pre-roll. In auto mode `commitRecording` is called by barge-in, which needs six consecutive
+// frames above an RMS floor before it fires — and a soft first syllable never clears that floor, so a
+// recorder started *by* the trigger begins at the first loud sound. That is why prod transcripts read
+// "Mean, firstly" for "I mean, firstly" long after the persistent-mic fix: the microphone was live,
+// but nothing was recording yet. Capture is therefore armed when the turn becomes the rep's, and
+// barge-in only marks where speech began.
+
+describe('useAudioRecorder pre-roll', () => {
+  beforeEach(() => {
+    FakeMediaRecorder.instances = [];
+    micGrants = [];
+    vi.stubGlobal('MediaRecorder', FakeMediaRecorder);
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      mediaDevices: {
+        getUserMedia: () => {
+          const track: FakeTrack = {
+            readyState: 'live',
+            stop: () => {
+              track.readyState = 'ended';
+            },
+          };
+          micGrants.push([track]);
+          return Promise.resolve({
+            getTracks: () => [track],
+            getAudioTracks: () => [track],
+          } as unknown as MediaStream);
+        },
+      },
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('holds the onset while armed and replays it on commit, header chunk first', async () => {
+    const log: string[] = [];
+    const sttStream = fakeSttStream(log);
+    const { result } = renderHook(() => useAudioRecorder({ sttStream, sttLanguage: 'en', silenceTimeoutMs: 0 }));
+
+    await act(async () => {
+      await result.current.armRecording();
+    });
+    const recorder = FakeMediaRecorder.instances[0];
+    // The rep has started talking; barge-in is still counting frames. Chunk 0 carries the WebM EBML
+    // header, so replay order is not cosmetic — a container missing it decodes to nothing.
+    act(() => {
+      recorder.emit(11);
+      recorder.emit(22);
+    });
+
+    // Nothing is streamed before the turn exists: there is no uplink to stream to.
+    expect(log).toEqual([]);
+    expect(result.current.isRecording).toBe(false);
+
+    act(() => result.current.commitRecording());
+
+    expect(log).toEqual(['start', 'chunk:11', 'chunk:22']);
+    expect(result.current.isRecording).toBe(true);
+  });
+
+  it('keeps the pre-roll in the recorded blob too, so the fallback path gets the onset', async () => {
+    const log: string[] = [];
+    const sttStream = fakeSttStream(log);
+    const { result } = renderHook(() => useAudioRecorder({ sttStream, sttLanguage: 'en', silenceTimeoutMs: 0 }));
+
+    await act(async () => {
+      await result.current.armRecording();
+    });
+    const recorder = FakeMediaRecorder.instances[0];
+    act(() => {
+      recorder.emit(11);
+      recorder.emit(22);
+    });
+    act(() => result.current.commitRecording());
+    act(() => recorder.emit(33));
+
+    await act(async () => {
+      result.current.stopRecording();
+      await Promise.resolve();
+    });
+
+    // 11 + 22 pre-roll, 33 after commit, 7 flushed by stop(). The blob is the whole utterance, not
+    // the part that arrived after the detector made up its mind.
+    expect(result.current.audioBlob?.size).toBe(73);
+  });
+
+  it('recycles a stale pre-roll without splicing the old stream onto the new one', async () => {
+    vi.useFakeTimers();
+    try {
+      const log: string[] = [];
+      const sttStream = fakeSttStream(log);
+      const { result } = renderHook(() => useAudioRecorder({ sttStream, sttLanguage: 'en', silenceTimeoutMs: 0 }));
+
+      await act(async () => {
+        await result.current.armRecording();
+      });
+      act(() => FakeMediaRecorder.instances[0].emit(11));
+
+      // Nobody spoke for the whole pre-roll window, so capture starts over on a fresh WebM stream.
+      // Trimming the buffer instead would drop chunk 0 with the EBML header, or leave a timestamp
+      // jump mid-container — the hazard `C6c` already flagged.
+      await act(async () => {
+        vi.advanceTimersByTime(10_000);
+      });
+
+      expect(FakeMediaRecorder.instances).toHaveLength(2);
+      act(() => FakeMediaRecorder.instances[1].emit(22));
+      act(() => result.current.commitRecording());
+
+      // No `chunk:11`, and no tail flushed by the old recorder's stop(): the uplink receives exactly
+      // one container, starting at its own header.
+      expect(log).toEqual(['start', 'chunk:22']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('submits nothing when an armed capture is dropped without speech', async () => {
+    const log: string[] = [];
+    const sttStream = fakeSttStream(log);
+    const { result } = renderHook(() => useAudioRecorder({ sttStream, sttLanguage: 'en', silenceTimeoutMs: 0 }));
+
+    await act(async () => {
+      await result.current.armRecording();
+    });
+    act(() => FakeMediaRecorder.instances[0].emit(50));
+    // The prospect started speaking again, or the call ended. An armed capture is not a turn.
+    act(() => result.current.disarmRecording());
+
+    expect(log).toEqual([]);
+    expect(result.current.audioBlob).toBeNull();
+    expect(result.current.transcriptionResult).toBeNull();
   });
 });

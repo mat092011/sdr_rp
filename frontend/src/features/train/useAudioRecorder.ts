@@ -5,6 +5,17 @@ import { useSilenceDetector } from './recording/useSilenceDetector';
 import { useWhisperInterim } from './recording/useWhisperInterim';
 import type { SttStream } from './recording/useSttStream';
 
+/**
+ * How much armed-but-unspoken audio to hold before recycling the capture.
+ *
+ * The pre-roll exists to catch the onset of a reply, not to record a rep thinking. Past this the
+ * capture restarts from a fresh WebM stream rather than trimming the buffer: chunk 0 carries the
+ * EBML header, so dropping it strips the container, and dropping middle clusters leaves the
+ * timestamp jump `C6c` already flagged as a hazard. The restart happens in silence — by definition,
+ * since barge-in has not fired — so the ~20 ms seam costs nothing.
+ */
+const PREROLL_MAX_MS = 10_000;
+
 interface AudioRecorderState {
   isRecording: boolean;
   isProcessingAudio: boolean;
@@ -16,6 +27,16 @@ interface AudioRecorderState {
 }
 
 interface AudioRecorderActions {
+  /**
+   * Begin capturing, without beginning a turn. Returns the stream so barge-in can watch the same one
+   * instead of opening a second microphone. Call it the moment the turn becomes the rep's.
+   */
+  armRecording: () => Promise<MediaStream | null>;
+  /** The rep has started talking: the armed capture becomes the turn, pre-roll included. */
+  commitRecording: () => void;
+  /** Drop an armed capture that never became a turn. No-op once committed. */
+  disarmRecording: () => void;
+  /** Arm and commit in one step — walkie and hold, where the rep says when the turn starts. */
   startRecording: () => Promise<void>;
   stopRecording: () => void;
   /** Hands the microphone back. Call it when the call ends — not between turns. */
@@ -33,6 +54,10 @@ interface AudioRecorderActions {
  * `sttStream` is additive: when it is absent or its flag is off, every line below behaves exactly as
  * it did before C6a. Retiring the other three sources is `C6b`, and the roadmap holds that until
  * `C6c` has measured a false-cut rate.
+ *
+ * **Capture is armed before it is committed.** See {@link armRecording} — in `auto` mode the recorder
+ * runs from the moment the turn becomes the rep's, and barge-in only decides *when the rep started
+ * talking*, not when audio starts existing.
  */
 export function useAudioRecorder(
   options: {
@@ -65,8 +90,24 @@ export function useAudioRecorder(
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const mimeTypeRef = useRef<string>('audio/webm');
+  // Whether the running capture is a turn. Everything recorded while false is pre-roll: kept, but
+  // not transcribed and not submittable.
+  const committedRef = useRef(false);
+  const prerollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const isActive = useCallback(() => mediaRecorderRef.current?.state === 'recording', []);
+  const clearPrerollTimer = useCallback(() => {
+    if (prerollTimerRef.current !== null) {
+      clearInterval(prerollTimerRef.current);
+      prerollTimerRef.current = null;
+    }
+  }, []);
+
+  // "A turn is in progress" — which is not the same as "the recorder is running" now that it also
+  // runs while merely armed. Web Speech and the Whisper interim both gate on this.
+  const isActive = useCallback(
+    () => committedRef.current && mediaRecorderRef.current?.state === 'recording',
+    [],
+  );
 
   const webSpeech = useWebSpeech({
     onInterim: setInterimTranscript,
@@ -80,19 +121,25 @@ export function useAudioRecorder(
     silenceDetector.stop();
     webSpeech.stop();
     whisperInterim.stop();
+    clearPrerollTimer();
     // The uplink is half-closed in `onstop`, not here: `recorder.stop()` below is what makes
     // MediaRecorder emit its final `dataavailable`, and half-closing before that chunk exists throws
     // away the end of the utterance — the very thing the half-close is for.
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      // Flagged here rather than in `onstop` so `isRecording` and `isProcessingAudio` change in one
+      // batch. `onstop` is asynchronous, and in the gap the barge-in controller sees an idle screen,
+      // re-arms, and recycles the very capture that still owes us the turn.
+      if (committedRef.current) setIsProcessingAudio(true);
       mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
-  }, [silenceDetector, webSpeech, whisperInterim]);
+  }, [silenceDetector, webSpeech, whisperInterim, clearPrerollTimer]);
 
   const releaseMic = useCallback(() => {
+    clearPrerollTimer();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
-  }, []);
+  }, [clearPrerollTimer]);
 
   // Leaving the page must not leave the mic indicator on.
   useEffect(() => releaseMic, [releaseMic]);
@@ -101,10 +148,12 @@ export function useAudioRecorder(
    * The microphone is acquired **once per call**, not once per turn.
    *
    * `getUserMedia` costs 100–300 ms, and in auto mode recording re-arms the instant the prospect
-   * stops talking — so a rep who answers immediately was speaking before the track existed. Prod
-   * transcripts on 2026-08-10 show the damage on nearly every reply: "Mean, firstly…" for "I mean",
-   * "Corp and other firms…", and a Russian reply that opens "3." where the first syllable was
-   * captured half-formed. It predates `C6a` and was hidden by Web Speech owning the transcript.
+   * stops talking — so a rep who answers immediately was speaking before the track existed.
+   *
+   * That term is real but it was never the big one, and treating it as the whole story left the
+   * defect looking fixed while prod transcripts kept opening mid-word: "Mean, firstly…" for "I
+   * mean", "Corp and other firms…", a Russian reply opening on a half-formed syllable. The rest is
+   * in {@link armRecording}.
    */
   const acquireStream = useCallback(async () => {
     const existing = streamRef.current;
@@ -121,16 +170,20 @@ export function useAudioRecorder(
     return stream;
   }, [releaseMic]);
 
-  const startRecording = useCallback(async () => {
-    setError(null);
-    setAudioBlob(null);
-    setTranscriptionResult(null);
-    setInterimTranscript('');
-    setSpeechStatus(null);
-    chunksRef.current = [];
-
-    try {
-      const stream = await acquireStream();
+  // Starts a fresh MediaRecorder over the persistent stream. Chunks accumulate; whether they are
+  // also transcribed depends on `committedRef`.
+  const beginCapture = useCallback(
+    (stream: MediaStream) => {
+      const previous = mediaRecorderRef.current;
+      if (previous && previous.state !== 'inactive') {
+        // Detach before stopping. MediaRecorder emits one last `dataavailable` on stop, and that
+        // chunk would land in the next capture's list — splicing the tail of one WebM stream onto
+        // the head of another, which is undecodable.
+        previous.ondataavailable = null;
+        previous.onstop = null;
+        previous.stop();
+      }
+      chunksRef.current = [];
 
       const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? 'audio/webm;codecs=opus'
@@ -143,15 +196,18 @@ export function useAudioRecorder(
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          chunksRef.current.push(e.data);
-          // The same timeslice feeds both paths: the blob is still assembled, so a streaming miss
-          // can always fall back to /ai/transcribe.
-          sttStream?.sendChunk(e.data);
-        }
+        if (e.data.size === 0) return;
+        chunksRef.current.push(e.data);
+        // Pre-roll is held, not streamed: the uplink does not exist yet. `commitRecording` replays
+        // everything held here the moment it opens one.
+        if (committedRef.current) sttStream?.sendChunk(e.data);
       };
 
       recorder.onstop = () => {
+        // An uncommitted capture is pre-roll being recycled or dropped. There is no turn to submit.
+        if (!committedRef.current) return;
+        committedRef.current = false;
+
         whisperInterim.stop();
         // Half-close, not close: the provider still owes the last segment of the turn. Safe to send
         // here and only here — the spec fires the final `dataavailable` before `stop`, so that chunk
@@ -162,14 +218,16 @@ export function useAudioRecorder(
 
         // C6a: when the uplink is live it owns the transcript, and its last segment arrives *after*
         // stop() — the provider flushes on half-close. Waiting for it here is what keeps the end of
-        // the utterance; `finalize()` is capped and resolves '' on failure, which drops the turn
-        // back onto the blob path below via a null preTranscript.
+        // the utterance.
         if (sttStream?.isActive()) {
           setInterimTranscript('');
-          setIsProcessingAudio(true);
-          void sttStream.finalize().then((streamedText) => {
+          void sttStream.finalize().then(({ text, complete }) => {
             setIsProcessingAudio(false);
-            setTranscriptionResult(streamedText || null);
+            // Only a stream that reached `done` may speak for the turn. Anything else — a dead
+            // socket, a wedged one, the finalize timeout — leaves a *prefix* of what the rep said,
+            // and submitting that truncates the turn with nothing to show it happened. A null here
+            // routes the turn onto the recorded blob, which is whole.
+            setTranscriptionResult(complete ? text || null : null);
             setAudioBlob(rawBlob);
           });
           return;
@@ -183,11 +241,11 @@ export function useAudioRecorder(
         // skip silence trimming (audio decode) entirely and submit immediately. The raw
         // blob is unused since preTranscript wins in submitStreamingTurn.
         if (capturedTranscript) {
+          setIsProcessingAudio(false);
           setAudioBlob(rawBlob);
           return;
         }
 
-        setIsProcessingAudio(true);
         const timeout = new Promise<Blob>((resolve) => setTimeout(() => resolve(rawBlob), 3000));
         void Promise.race([trimSilence(rawBlob).catch(() => rawBlob), timeout]).then((blob) => {
           setIsProcessingAudio(false);
@@ -195,35 +253,46 @@ export function useAudioRecorder(
         });
       };
 
-      // C6a: open the uplink before the first timeslice fires, so no audio is buffered on the
-      // client waiting for a socket that has not been asked for yet.
-      sttStream?.start(sttLanguage);
-
       recorder.start(100);
-      setIsRecording(true);
+    },
+    [sttStream, webSpeech, whisperInterim],
+  );
 
-      // Primary client-side transcription (Whisper fallback if unsupported/empty).
-      webSpeech.start(lang);
+  /**
+   * Arm: start capturing now, so the onset of the reply is already on disk when the rep is judged to
+   * have started talking.
+   *
+   * In `auto` mode the only caller of `commitRecording` is barge-in, and barge-in needs six
+   * consecutive frames above an RMS floor before it fires. A soft onset never clears that floor on
+   * its first syllable — "I" in "I mean" is quiet, "mean" is loud — so a recorder started *by* the
+   * trigger begins at the loud syllable and the transcript reads "Mean, firstly". Capturing from the
+   * moment the turn is the rep's removes the detector from the audio path entirely; it now only
+   * marks where speech began.
+   */
+  const armRecording = useCallback(async (): Promise<MediaStream | null> => {
+    // A committed turn is not ours to restart.
+    if (committedRef.current) return streamRef.current;
+    // Already armed and still waiting for speech: keep the pre-roll rather than starting a new one.
+    // Arming has to be idempotent — the controller's effect re-runs on state churn around a turn
+    // boundary, and a re-arm that restarted capture would throw away the onset it exists to hold.
+    const armed = mediaRecorderRef.current;
+    if (armed && armed.state === 'recording') return streamRef.current;
 
-      // Chunked-Whisper interim fallback — live-ish text when Web Speech yields nothing.
-      if (transcribeChunk) {
-        whisperInterim.start({
-          buildBlob: () =>
-            chunksRef.current.length > 0
-              ? new Blob(chunksRef.current.slice(), { type: mimeTypeRef.current })
-              : null,
-          transcribe: transcribeChunk,
-          isSpeechWorking: () => webSpeech.isWorkingRef.current,
-          isActive,
-          onText: setInterimTranscript,
-          interimMs,
-        });
-      }
+    setError(null);
+    setAudioBlob(null);
+    setTranscriptionResult(null);
+    setInterimTranscript('');
+    setSpeechStatus(null);
 
-      // Silence auto-stop — only in auto mode (positive timeout).
-      if (silenceTimeoutMs && silenceTimeoutMs > 0) {
-        silenceDetector.start(stream, silenceTimeoutMs, stopRecording);
-      }
+    try {
+      const stream = await acquireStream();
+      beginCapture(stream);
+      clearPrerollTimer();
+      prerollTimerRef.current = setInterval(() => {
+        if (committedRef.current) return;
+        beginCapture(stream);
+      }, PREROLL_MAX_MS);
+      return stream;
     } catch (err) {
       if (err instanceof DOMException) {
         if (err.name === 'NotAllowedError') {
@@ -236,8 +305,83 @@ export function useAudioRecorder(
       } else {
         setError('MIC_UNEXPECTED');
       }
+      return null;
     }
-  }, [acquireStream, silenceTimeoutMs, lang, transcribeChunk, interimMs, isActive, webSpeech, silenceDetector, whisperInterim, stopRecording, sttStream, sttLanguage]);
+  }, [acquireStream, beginCapture, clearPrerollTimer]);
+
+  const commitRecording = useCallback(() => {
+    const recorder = mediaRecorderRef.current;
+    if (committedRef.current || !recorder || recorder.state !== 'recording') return;
+
+    clearPrerollTimer();
+    committedRef.current = true;
+
+    // The uplink opens now and is handed the pre-roll first, oldest chunk first. `chunksRef[0]`
+    // carries the WebM EBML header, so the provider still sees a decodable container from byte zero
+    // — this is precisely the case the hook's ordered outbound queue was built for, and why no WebM
+    // splicing is involved anywhere here.
+    sttStream?.start(sttLanguage);
+    for (const chunk of chunksRef.current) sttStream?.sendChunk(chunk);
+
+    setIsRecording(true);
+
+    // Primary client-side transcription (Whisper fallback if unsupported/empty).
+    webSpeech.start(lang);
+
+    // Chunked-Whisper interim fallback — live-ish text when Web Speech yields nothing.
+    if (transcribeChunk) {
+      whisperInterim.start({
+        buildBlob: () =>
+          chunksRef.current.length > 0
+            ? new Blob(chunksRef.current.slice(), { type: mimeTypeRef.current })
+            : null,
+        transcribe: transcribeChunk,
+        isSpeechWorking: () => webSpeech.isWorkingRef.current,
+        isActive,
+        onText: setInterimTranscript,
+        interimMs,
+      });
+    }
+
+    // Silence auto-stop — only in auto mode (positive timeout). Its minimum-recording window starts
+    // here, not at arm time: the rep has only just begun speaking.
+    const stream = streamRef.current;
+    if (stream && silenceTimeoutMs && silenceTimeoutMs > 0) {
+      silenceDetector.start(stream, silenceTimeoutMs, stopRecording);
+    }
+  }, [
+    clearPrerollTimer,
+    sttStream,
+    sttLanguage,
+    webSpeech,
+    lang,
+    transcribeChunk,
+    whisperInterim,
+    isActive,
+    interimMs,
+    silenceTimeoutMs,
+    silenceDetector,
+    stopRecording,
+  ]);
+
+  const disarmRecording = useCallback(() => {
+    // A committed capture belongs to a turn in flight; only `stopRecording` ends that.
+    if (committedRef.current) return;
+    clearPrerollTimer();
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      recorder.stop();
+    }
+    mediaRecorderRef.current = null;
+    chunksRef.current = [];
+  }, [clearPrerollTimer]);
+
+  const startRecording = useCallback(async () => {
+    const stream = await armRecording();
+    if (stream) commitRecording();
+  }, [armRecording, commitRecording]);
 
   return {
     isRecording,
@@ -247,6 +391,9 @@ export function useAudioRecorder(
     interimTranscript,
     error,
     speechStatus,
+    armRecording,
+    commitRecording,
+    disarmRecording,
     startRecording,
     stopRecording,
     releaseMic,

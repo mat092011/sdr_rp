@@ -142,6 +142,9 @@ export function TrainPage() {
     transcriptionResult,
     interimTranscript,
     error: recorderError,
+    armRecording,
+    commitRecording,
+    disarmRecording,
     startRecording,
     stopRecording,
     releaseMic,
@@ -209,8 +212,10 @@ export function TrainPage() {
     if (isRecording) return;
     bargeInCountRef.current += 1;
     abortCurrentTurn();
-    void startRecording();
-  }, [isRecording, abortCurrentTurn, startRecording]);
+    // Commit, not start: the capture has been running since the turn became the rep's, so the words
+    // that took barge-in six frames to recognise are already recorded.
+    commitRecording();
+  }, [isRecording, abortCurrentTurn, commitRecording]);
 
   const bargeIn = useBargeIn(handleBargeIn);
 
@@ -310,9 +315,14 @@ export function TrainPage() {
     inputMode: realtime.isRealtimeActive ? 'hold' : inputMode,
     sessionState: session.state,
     isRecording,
-    isProcessing,
+    // `isProcessingAudio` covers the gap between `recorder.stop()` and the blob existing. Without it
+    // the screen looks idle for those milliseconds and this controller re-arms into a capture that
+    // still owes us the turn.
+    isProcessing: isProcessing || isProcessingAudio,
     isPlaying: ttsQueue.isPlaying,
     bargeIn,
+    armRecording,
+    disarmRecording,
   });
 
   const { onPointerDown, onPointerUp } = useRecordButtonHandlers({
@@ -329,6 +339,8 @@ export function TrainPage() {
       bargeIn.stopMonitoring();
       abortCurrentTurn();
       if (isRecording) stopRecording();
+      // An armed-but-uncommitted capture has no turn behind it and `stopRecording` leaves it alone.
+      disarmRecording();
       // The mic is held for the whole call so a turn never starts before the track is live; the call
       // ending is the one moment it should go back.
       releaseMic();
@@ -355,7 +367,7 @@ export function TrainPage() {
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
       void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
     },
-    [bargeIn, abortCurrentTurn, isRecording, stopRecording, releaseMic, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
+    [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
   );
 
   const handleEndCall = () => finishCall();
