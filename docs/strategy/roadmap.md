@@ -84,7 +84,7 @@ observed".
 | ID | Item | Severity | Size | Test ID | Depends on |
 |---|---|---|---|---|---|
 | C7 | `reasoning_effort` never reaches the Train hot path | high | S | `P2-C7` | `M2` ✅ — **shipped 08-05, passed** |
-| C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta — **`C6a` built 08-06, dark; `C6b`/`C6c` open** |
+| C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta — **`C6a` live service-wide; `P2-C6` PASSED 08-18 (p50 113–265 ms, flat); `C6b` NO-GO at `endpointing=300` (65 % of turns would be cut, n = 51); `C6c` sweep at 700/1000 is the open work** |
 | B8 | Chat system prompt is not cache-prefix friendly | **low (was medium)** | L | `P2-B8` | `M2` ✅ — **re-scoped**; now blocked on the novel-prefix share, not on `M2` |
 | B11 | Prompts order interruptions the half-duplex lane cannot perform, so they arrive as non-sequiturs | medium | S | `P15-B11` | nothing — option 1 is available today; harness run |
 | C1e | Filler audio has no off switch, so no clean latency figure exists | medium | S | `P2-C1e` | — |
