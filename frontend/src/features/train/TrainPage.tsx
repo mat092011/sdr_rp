@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../types';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useSttStream } from './recording/useSttStream';
+import { buildSttKeyterms } from './sttKeyterms';
 import { useCallSession } from './useCallSession';
 import type { CallConfig, ResumePayload } from './useCallSession';
 import { useBargeIn } from './useBargeIn';
@@ -18,8 +19,9 @@ import { useIdleCallLifecycle, type IdleLifecycleConfig } from './useIdleCallLif
 import { useRealtimeCall } from './realtime/useRealtimeCall';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { usageApi, campaignApi, aiApi, trainSessionApi } from '../../api/gateway';
+import { usageApi, campaignApi, aiApi, trainSessionApi, userApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
+import { STATIC_QUERY } from '../../api/queryDefaults';
 import { DemoUsagePill } from '../../components/ui';
 import { SetupScreen } from './components/SetupScreen';
 import { CompletedScreen } from './components/CompletedScreen';
@@ -95,6 +97,9 @@ export function TrainPage() {
     setSessionError,
   } = useCallSession();
   const audioRef = useRef<HTMLAudioElement>(null);
+  // Only for the rep's own company name, which rides the call as an STT keyterm. `STATIC_QUERY` and
+  // the shared `qk.me` key mean this is served from the cache the profile page already filled.
+  const { data: profile } = useQuery({ queryKey: qk.me, queryFn: userApi.getMe, ...STATIC_QUERY });
   const realtimeEnabled = tenant?.settings.features?.realtimeTrain === true
     && typeof RTCPeerConnection !== 'undefined'
     && typeof navigator !== 'undefined'
@@ -124,16 +129,33 @@ export function TrainPage() {
   );
 
   // C6c — the proper nouns a general recogniser mangles are all known before the rep opens their
-  // mouth: who they are calling and what they are selling. Prod calls on 2026-08-10 lost exactly
-  // these (an AI/ШІ/ИИ that came back as "шиї", a company name spelled out phonetically).
+  // mouth: who they are calling, what they are selling, and who they are calling from. See
+  // buildSttKeyterms for what each one cost when it was missing.
   const sttKeyterms = useMemo(
     () =>
-      [session.persona?.name, session.persona?.title, session.persona?.company, session.campaignContext?.productName]
-        .filter((term): term is string => typeof term === 'string' && term.trim().length > 0),
-    [session.persona, session.campaignContext],
+      buildSttKeyterms({
+        personaName: session.persona?.name,
+        personaTitle: session.persona?.title,
+        personaCompany: session.persona?.company,
+        productName: session.campaignContext?.productName,
+        sellerCompany: profile?.companyName,
+      }),
+    [session.persona, session.campaignContext, profile?.companyName],
   );
 
-  const sttStream = useSttStream({ enabled: streamingSttEnabled, keyterms: sttKeyterms });
+  // The uplink draws the live transcript, so its interims need the recorder's setter — which does not
+  // exist yet at this line. Forward through a ref, the same hop `useBargeIn` makes for its callback.
+  const uplinkInterimRef = useRef<(settled: string, pending: string) => void>(() => {});
+  const handleUplinkInterim = useCallback(
+    (settled: string, pending: string) => uplinkInterimRef.current(settled, pending),
+    [],
+  );
+
+  const sttStream = useSttStream({
+    enabled: streamingSttEnabled,
+    keyterms: sttKeyterms,
+    onInterim: handleUplinkInterim,
+  });
 
   const {
     isRecording,
@@ -142,9 +164,13 @@ export function TrainPage() {
     transcriptionResult,
     interimTranscript,
     error: recorderError,
+    armRecording,
+    commitRecording,
+    disarmRecording,
     startRecording,
     stopRecording,
     releaseMic,
+    reportUplinkInterim,
   } = useAudioRecorder({
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
     silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
@@ -152,6 +178,8 @@ export function TrainPage() {
     sttStream,
     sttLanguage: session.language,
   });
+  // Closes the loop opened above `useSttStream`.
+  uplinkInterimRef.current = reportUplinkInterim;
 
   // Voice is resolved server-side from persona { gender, language } (Cartesia HD UUID or OpenAI
   // marin/cedar). The filler bank is keyed by { language, gender } to timbre-match — regenerate it
@@ -209,8 +237,10 @@ export function TrainPage() {
     if (isRecording) return;
     bargeInCountRef.current += 1;
     abortCurrentTurn();
-    void startRecording();
-  }, [isRecording, abortCurrentTurn, startRecording]);
+    // Commit, not start: the capture has been running since the turn became the rep's, so the words
+    // that took barge-in six frames to recognise are already recorded.
+    commitRecording();
+  }, [isRecording, abortCurrentTurn, commitRecording]);
 
   const bargeIn = useBargeIn(handleBargeIn);
 
@@ -310,9 +340,14 @@ export function TrainPage() {
     inputMode: realtime.isRealtimeActive ? 'hold' : inputMode,
     sessionState: session.state,
     isRecording,
-    isProcessing,
+    // `isProcessingAudio` covers the gap between `recorder.stop()` and the blob existing. Without it
+    // the screen looks idle for those milliseconds and this controller re-arms into a capture that
+    // still owes us the turn.
+    isProcessing: isProcessing || isProcessingAudio,
     isPlaying: ttsQueue.isPlaying,
     bargeIn,
+    armRecording,
+    disarmRecording,
   });
 
   const { onPointerDown, onPointerUp } = useRecordButtonHandlers({
@@ -329,6 +364,8 @@ export function TrainPage() {
       bargeIn.stopMonitoring();
       abortCurrentTurn();
       if (isRecording) stopRecording();
+      // An armed-but-uncommitted capture has no turn behind it and `stopRecording` leaves it alone.
+      disarmRecording();
       // The mic is held for the whole call so a turn never starts before the track is live; the call
       // ending is the one moment it should go back.
       releaseMic();
@@ -355,7 +392,7 @@ export function TrainPage() {
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
       void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
     },
-    [bargeIn, abortCurrentTurn, isRecording, stopRecording, releaseMic, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
+    [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
   );
 
   const handleEndCall = () => finishCall();

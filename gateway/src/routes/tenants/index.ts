@@ -64,6 +64,10 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       about: z.string().max(2000).nullable().optional(),
     });
     const { about } = schema.parse(request.body);
+    // `null` clears the text; only `undefined` means the request never mentioned it. Writing
+    // unconditionally would blank the field on any request that left it out — harmless while this is
+    // the only column here, and a trap the moment a second one is added.
+    if (about === undefined) return reply.send({ success: true });
 
     try {
       await getDb()
@@ -233,7 +237,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
   fastify.get('/users/me', async (request, reply) => {
     const row = await getDb()
       .selectFrom('users')
-      .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+      .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'company_name', 'language', 'created_at'])
       .where('id', '=', request.user.id)
       .executeTakeFirstOrThrow();
 
@@ -244,6 +248,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: request.user.tenantId,
       fullName: row.full_name,
       aboutMe: row.about_me,
+      companyName: row.company_name,
       language: row.language,
       createdAt: row.created_at.toISOString(),
     });
@@ -254,17 +259,23 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
     const schema = z.object({
       fullName: z.string().min(1).max(100).optional(),
       aboutMe: z.string().max(2000).nullable().optional(),
+      // The company this rep sells for. Self-service by design: it is their own name for their own
+      // employer, and Train feeds it to the speech recogniser, so nobody should need an admin to fix
+      // how it is spelled.
+      companyName: z.string().max(100).nullable().optional(),
       language: z.enum(['en', 'de', 'ru', 'uk']).optional(),
     });
-    const { fullName, aboutMe, language } = schema.parse(request.body);
+    const { fullName, aboutMe, companyName, language } = schema.parse(request.body);
 
     const updates: {
       full_name?: string;
       about_me?: string | null;
+      company_name?: string | null;
       language?: 'en' | 'de' | 'ru' | 'uk';
     } = {};
     if (fullName !== undefined) updates.full_name = fullName;
     if (aboutMe !== undefined) updates.about_me = aboutMe;
+    if (companyName !== undefined) updates.company_name = companyName;
     if (language !== undefined) updates.language = language;
 
     let row;
@@ -274,11 +285,11 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
           .updateTable('users')
           .set(updates)
           .where('id', '=', request.user.id)
-          .returning(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+          .returning(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'company_name', 'language', 'created_at'])
           .executeTakeFirstOrThrow()
         : await getDb()
           .selectFrom('users')
-          .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'language', 'created_at'])
+          .select(['id', 'tenant_id', 'email', 'full_name', 'role', 'about_me', 'company_name', 'language', 'created_at'])
           .where('id', '=', request.user.id)
           .executeTakeFirstOrThrow();
     } catch {
@@ -292,6 +303,7 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
       tenantId: row.tenant_id,
       fullName: row.full_name,
       aboutMe: row.about_me,
+      companyName: row.company_name,
       language: row.language,
       createdAt: row.created_at.toISOString(),
     });

@@ -53,7 +53,7 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="col-span-2">
-            <TextInput label="Company name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+            <TextInput label="Workspace name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="col-span-2">
             <TextInput label="Slug" type="text" value={slug} onChange={(e) => setSlug(e.target.value)} pattern="[a-z0-9\-]+" className="font-mono" />

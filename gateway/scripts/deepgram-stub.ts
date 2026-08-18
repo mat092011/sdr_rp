@@ -77,6 +77,12 @@ const server = Bun.serve<StubState, Record<string, never>>({
         const start = state.emittedSec;
         const duration = Math.max(0, audioSec - start);
         if (isFinal) state.emittedSec = audioSec;
+        // Word timings, not just the transcript: `firstWordAudioMs` is read from the first word's
+        // start, and a stub that omits them cannot exercise the metric at all. The lead-in is faked
+        // as a fixed 400 ms so a local run shows a real figure rather than a suspicious 0.
+        const words = spoken
+          .split(' ')
+          .map((word, index) => ({ word, start: 0.4 + index * 0.25, end: 0.6 + index * 0.25 }));
         ws.send(
           JSON.stringify({
             type: 'Results',
@@ -84,7 +90,7 @@ const server = Bun.serve<StubState, Record<string, never>>({
             speech_final: false,
             start,
             duration,
-            channel: { alternatives: [{ transcript: spoken }] },
+            channel: { alternatives: [{ transcript: spoken, words }] },
           }),
         );
       }, 250);

@@ -101,6 +101,8 @@ export interface UserTable {
   created_at: GeneratedTimestamp;
   about_me: Generated<string | null>;
   language: Generated<UserLanguage>;
+  // The company this rep sells for, not the workspace label on `tenants.name`. See migration 0021.
+  company_name: Generated<string | null>;
 }
 
 export interface TenantAiKeyTable {

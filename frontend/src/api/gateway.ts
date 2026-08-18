@@ -115,13 +115,13 @@ async function gatewayFetch<T>(
 }
 
 export type UserLanguage = 'en' | 'de' | 'ru' | 'uk';
-type UserProfile = { id: string; email: string; role: string; tenantId: string; fullName: string | null; aboutMe: string | null; language: UserLanguage; createdAt: string | null };
+type UserProfile = { id: string; email: string; role: string; tenantId: string; fullName: string | null; aboutMe: string | null; companyName: string | null; language: UserLanguage; createdAt: string | null };
 
 // --- User self endpoint ---
 export const userApi = {
   getMe: () => gatewayFetch<UserProfile>('/users/me'),
 
-  updateMe: (data: { fullName?: string; aboutMe?: string | null; language?: UserLanguage }) =>
+  updateMe: (data: { fullName?: string; aboutMe?: string | null; companyName?: string | null; language?: UserLanguage }) =>
     gatewayFetch<UserProfile>('/users/me', {
       method: 'PATCH',
       body: JSON.stringify(data),

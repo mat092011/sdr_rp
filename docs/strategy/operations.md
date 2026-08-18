@@ -193,6 +193,32 @@ streaming and the batch route. That is deliberate — one provider per capabilit
 "which source served this turn" answerable — but it means the prerecorded path changes vendor at the
 same moment, so do not flip it without a key in place.
 
+#### Code-switching: `AI_DEEPGRAM_MULTILINGUAL`
+
+Reps speaking Russian or German still say "cold outreach" and "discovery call" in English, and the
+connect URL takes **one** language value — so with this off, that jargon is decoded by a
+single-language model. Prod on 2026-08-18 returned "Amazon" and "Sales team" correctly from a Russian
+call and mangled "Cold outreach" in the same breath: a household proper noun survives a language
+mismatch, jargon does not.
+
+It is env-only, so trying it costs a reload rather than a deploy:
+
+```bash
+# staging; use gateway + ~/sdr_rp on prod
+ssh deploy@135.181.207.204
+sed -i 's/^AI_DEEPGRAM_MULTILINGUAL=.*/AI_DEEPGRAM_MULTILINGUAL=true/' ~/sdr_rp-staging/gateway/.env \
+  || echo 'AI_DEEPGRAM_MULTILINGUAL=true' >> ~/sdr_rp-staging/gateway/.env
+pm2 reload gateway-staging --update-env
+```
+
+**Judge it on both axes, not one.** `language=multi` *replaces* the call language rather than joining
+it, and whether Deepgram's Keyterm Prompting still applies under `multi` is not something we control or
+can read from the API — so a run that fixes the jargon must also be checked against the persona name
+and company. If keyterms stop biasing, the two levers are in tension and the trade has to be chosen
+deliberately. The other lever is `services/train/stt-keyterms.ts`, a static English sales vocabulary
+appended behind the call's own terms; it needs no env change and helps whichever language value is in
+force.
+
 #### Either environment
 
 1. Super-admin → the tenant (in practice `Platform`) → **AI Configuration** → the **Deepgram —
@@ -238,6 +264,14 @@ same moment, so do not flip it without a key in place.
    `speech_final_lag_ms` is the real end-of-speech → transcript figure, corrected against the
    provider's audio timeline, and what `P2-C6c` is tested against (≤ 400 ms). Readings under ~100 ms
    are noise: the first timeslice carries audio recorded before the gateway received it.
+
+   `first_word_audio_ms` is how much audio preceded the first transcribed *word* — the lead-in the
+   capture had. It comes from Deepgram's word timings, deliberately not the segment's own start, which
+   is 0 for the first segment of every session and therefore measures nothing. Near zero means
+   recording began after the rep was already speaking; on a turn where the rep waits for silence it
+   reads 1.8–2.7 s. `interim_count`, `interim_first_ms` and `interim_max_gap_ms` describe how the live
+   transcript *arrived* — a low count with long gaps is the provider pacing the stream, which no
+   client-side work can smooth.
 
    `would_be_cuts` and `speech_after_cut_ms` are `C6c` **shadow** data — nothing acts on them. A count
    above 1, or a large `speech_after_cut_ms`, means provider endpointing declared the rep finished

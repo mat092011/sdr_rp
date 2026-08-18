@@ -29,6 +29,52 @@ export const TURN_FAILED_KEY = 'session.turnFailed';
 // (no empty bubble, no rejected request) and just prompt the user to speak again.
 class EmptyTranscriptError extends Error {}
 
+/**
+ * Fallback transcription is the turn's last line of defence, so it does not get one attempt.
+ *
+ * By the time it runs the uplink has already failed or was never open, and the recorded blob is the
+ * only remaining copy of what the rep said. Firing once meant a three-second connectivity drop lost
+ * the turn outright: the POST failed while the network was still down, and nothing retried when it
+ * came back (found 2026-08-18, running the `P2-C6a` socket-kill leg).
+ */
+const TRANSCRIBE_RETRIES = 2;
+const TRANSCRIBE_BACKOFF_MS = 700;
+const ONLINE_WAIT_MS = 10_000;
+
+/** Resolves as soon as the browser reports connectivity again, or the cap expires, or the turn aborts. */
+function waitForOnline(signal: AbortSignal): Promise<void> {
+  if (typeof navigator === 'undefined' || navigator.onLine !== false) return Promise.resolve();
+  return new Promise((resolve) => {
+    const settle = () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', settle);
+      signal.removeEventListener('abort', settle);
+      resolve();
+    };
+    const timer = setTimeout(settle, ONLINE_WAIT_MS);
+    window.addEventListener('online', settle);
+    signal.addEventListener('abort', settle);
+  });
+}
+
+async function transcribeWithRetry(blob: Blob, language: string, signal: AbortSignal): Promise<string> {
+  for (let attempt = 0; ; attempt += 1) {
+    await waitForOnline(signal);
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    try {
+      return (await aiApi.transcribe(blob, language, signal)).text.trim();
+    } catch (error) {
+      // Only a network-level failure is worth repeating. `fetch` rejects with a TypeError when the
+      // request never reached anyone, which is exactly what a connectivity drop produces. A gateway
+      // that answered, and an aborted turn, are both decisions — retrying either only delays the
+      // truth by two seconds.
+      const retryable = error instanceof TypeError && !signal.aborted;
+      if (!retryable || attempt >= TRANSCRIBE_RETRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, TRANSCRIBE_BACKOFF_MS * (attempt + 1)));
+    }
+  }
+}
+
 interface SessionMutations {
   appendUserTurn: (text: string) => void;
   appendProspectTurn: (text: string, warmthDelta: number) => void;
@@ -159,9 +205,12 @@ export function useStreamingTurn(
 
         if (!persona) throw new Error('Call not configured');
 
+        // A `preTranscript` reaches here only from a stream that ran to completion — `useSttStream`
+        // resolves incomplete otherwise and the recorder passes null, so a truncated utterance takes
+        // the blob path below rather than being submitted as the whole turn.
         const userText = preTranscript?.trim()
           ? preTranscript.trim()
-          : (await aiApi.transcribe(audioBlob, language, signal)).text.trim();
+          : await transcribeWithRetry(audioBlob, language, signal);
         if (!userText) throw new EmptyTranscriptError();
         mutations.appendUserTurn(userText);
 

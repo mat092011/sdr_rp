@@ -19,6 +19,9 @@ class FakeWebSocket {
 
   readyState = 0;
   binaryType = '';
+  // What the browser has accepted but not yet put on the wire. A real socket drains this within a
+  // frame or two; a wedged one never does, which is the only way to tell the two apart.
+  bufferedAmount = 0;
   sentText: string[] = [];
   sentBinary: number[] = [];
   // Both kinds in one list: the ordering between a control frame and the audio around it is the
@@ -92,7 +95,7 @@ describe('useSttStream', () => {
     const { result } = renderHook(() => useSttStream({ enabled: false }));
 
     act(() => result.current.start('en'));
-    await expect(result.current.finalize()).resolves.toBe('');
+    await expect(result.current.finalize()).resolves.toEqual({ text: '', complete: false });
   });
 
   it('sends a start frame carrying the call language once the socket opens', () => {
@@ -119,13 +122,22 @@ describe('useSttStream', () => {
     act(() => FakeWebSocket.instances[0].frame({ type: 'final', text: 'thanks for taking', speechFinal: false }));
     act(() => FakeWebSocket.instances[0].frame({ type: 'interim', text: 'my' }));
 
-    // The rep reads settled text plus whatever is still being said.
-    expect(onInterim).toHaveBeenLastCalledWith('thanks for taking my');
+    // The rep reads settled text plus whatever is still being said — reported apart, because the
+    // panel draws the in-flight tail faint so the provider's rewrite reads as settling.
+    expect(onInterim).toHaveBeenLastCalledWith('thanks for taking', 'my');
 
     act(() => FakeWebSocket.instances[0].frame({ type: 'final', text: 'my call', speechFinal: true }));
+
+    // Settling moves the tail into the prefix and empties it — never leaves the same words in both,
+    // which would draw them twice.
+    expect(onInterim).toHaveBeenLastCalledWith('thanks for taking my call', '');
+
     act(() => FakeWebSocket.instances[0].frame({ type: 'done' }));
 
-    await expect(result.current.finalize()).resolves.toBe('thanks for taking my call');
+    await expect(result.current.finalize()).resolves.toEqual({
+      text: 'thanks for taking my call',
+      complete: true,
+    });
   });
 
   it('reports speech_final, the signal that replaces the client silence detector', () => {
@@ -162,9 +174,9 @@ describe('useSttStream', () => {
     act(() => FakeWebSocket.instances[0].accept());
     act(() => FakeWebSocket.instances[0].frame({ type: 'error', code: 'AI_PROVIDER_NOT_CONFIGURED' }));
 
-    // An empty result means "no pre-transcript", which drops the turn onto /ai/transcribe with the
+    // `complete: false` means "no pre-transcript", which drops the turn onto /ai/transcribe with the
     // recorded blob. The turn survives; it just costs today's latency.
-    await expect(result.current.finalize()).resolves.toBe('');
+    await expect(result.current.finalize()).resolves.toEqual({ text: '', complete: false });
   });
 
   it('a socket that dies mid-utterance does not strand finalize()', async () => {
@@ -175,8 +187,9 @@ describe('useSttStream', () => {
     act(() => FakeWebSocket.instances[0].frame({ type: 'final', text: 'partial', speechFinal: false }));
     act(() => FakeWebSocket.instances[0].close());
 
-    // Whatever settled before the drop is still usable.
-    await expect(result.current.finalize()).resolves.toBe('partial');
+    // The partial text survives for display, but never as a submittable turn: it is a prefix of
+    // what the rep said, and the call site must be able to tell that apart from a whole utterance.
+    await expect(result.current.finalize()).resolves.toEqual({ text: 'partial', complete: false });
   });
 
   it('holds audio recorded before the handshake and flushes it behind the start frame', async () => {
@@ -239,7 +252,7 @@ describe('useSttStream', () => {
     act(() => result.current.start('en'));
     act(() => FakeWebSocket.instances[0].accept());
     act(() => FakeWebSocket.instances[0].frame({ type: 'error', code: 'STT_STREAMING_DISABLED' }));
-    await expect(result.current.finalize()).resolves.toBe('');
+    await expect(result.current.finalize()).resolves.toEqual({ text: '', complete: false });
 
     // The client gate is no longer a per-tenant flag it can read, so the refusal is the only way it
     // learns AI_STT_STREAMING_ENABLED is down. Retrying it every turn would cost a doomed handshake
@@ -254,7 +267,7 @@ describe('useSttStream', () => {
     act(() => result.current.start('en'));
     act(() => FakeWebSocket.instances[0].accept());
     act(() => FakeWebSocket.instances[0].frame({ type: 'error', code: 'AI_PROVIDER_TIMEOUT' }));
-    await expect(result.current.finalize()).resolves.toBe('');
+    await expect(result.current.finalize()).resolves.toEqual({ text: '', complete: false });
     act(() => result.current.close());
 
     act(() => result.current.start('en'));
@@ -274,6 +287,55 @@ describe('useSttStream', () => {
 
     expect(FakeWebSocket.instances[0].readyState).toBe(3);
     expect(result.current.isActive()).toBe(false);
-    await expect(result.current.finalize()).resolves.toBe('');
+    await expect(result.current.finalize()).resolves.toEqual({ text: '', complete: false });
+  });
+
+  // The three ways a turn ends without the provider having flushed. All of them used to be
+  // indistinguishable from success at the call site, because finalize() resolved a bare string —
+  // which is how a socket killed mid-utterance submitted the first half of the sentence and the
+  // prospect answered it (2026-08-18).
+
+  it('gives up on a socket that accepts audio and never delivers it', async () => {
+    const { result } = renderHook(() => useSttStream({ enabled: true }));
+
+    act(() => result.current.start('en'));
+    const socket = FakeWebSocket.instances[0];
+    act(() => socket.accept());
+    act(() => socket.frame({ type: 'final', text: 'before the drop', speechFinal: false }));
+
+    // The network went away without closing the socket — which is what a dropped connection actually
+    // looks like from the page. `readyState` stays OPEN and `send()` keeps succeeding; the frames
+    // simply never leave. Nothing else in the hook can tell this from a healthy uplink.
+    socket.bufferedAmount = 512 * 1024;
+    act(() => result.current.sendChunk(blobOf(1024)));
+    await settleWrites();
+
+    expect(result.current.isActive()).toBe(false);
+    await expect(result.current.finalize()).resolves.toEqual({
+      text: 'before the drop',
+      complete: false,
+    });
+  });
+
+  it('settles incomplete when the provider never answers the half-close', async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useSttStream({ enabled: true }));
+
+      act(() => result.current.start('en'));
+      act(() => FakeWebSocket.instances[0].accept());
+      act(() => FakeWebSocket.instances[0].frame({ type: 'final', text: 'half a sentence', speechFinal: false }));
+
+      const settled = result.current.finalize();
+      await act(async () => {
+        vi.advanceTimersByTime(1500);
+      });
+
+      // The cap exists so a wedged socket cannot hold the turn open. What it must not do is present
+      // the words that did arrive as the finished utterance.
+      await expect(settled).resolves.toEqual({ text: 'half a sentence', complete: false });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

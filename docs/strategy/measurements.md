@@ -172,6 +172,73 @@ so the chain in §4.2 is unchanged in practice.
 Read `speechFinalLagMs` only; the sibling `firstFinalMs` clustered at 5122/5225/5165 ms across
 18/22/15 s turns, which is a provider-side segment cap, not a property of the speech.
 
+### 3.3 Streaming — the `P2-C6` acceptance figure (2026-08-18, n = 54, production)
+
+Every length bucket has cleared `n ≥ 5`, so this is the reading `P2-C6` was waiting for. Production
+only — staging carries deliberately broken turns from the socket-kill test and is reported separately
+below.
+
+| Utterance bucket | n | p50 | p90 | max |
+|---|---|---|---|---|
+| ≈ 5 s (1–8 s) | 16 | **265 ms** | 612 ms | 629 ms |
+| ≈ 15 s (9–20 s) | 16 | **114 ms** | 7 257 ms | 7 505 ms |
+| ≈ 30 s (21–38 s) | 16 | **113 ms** | 229 ms | 277 ms |
+| ≈ 45 s+ (39 s+) | 6 | **117 ms** | 273 ms | 422 ms |
+
+**Both halves of the criterion are met.** p50 is inside the ≤ 400 ms target in every bucket, and it
+does not rise with utterance length — it *falls*, from 265 ms on the shortest turns to ~115 ms
+everywhere above 9 s, because a longer utterance gives the recogniser more context before the rep
+stops. The per-second term §3.1 measured for the batch path (26.6 ms/s) is gone rather than reduced:
+at 45 s it predicted 2.0 s of dead time, and the measured figure is 117 ms. The single longest turn
+in the set, 135 s of continuous speech, settled in **68 ms**.
+
+**The p90 in the 15 s bucket is three turns, not a distribution.** 5 732 / 7 257 / 7 505 ms, all `uk`,
+all within five minutes of each other on production on 2026-08-18. Their `firstFinalMs` is normal
+(4.8–5.1 s, the usual segment cap), so the provider was answering — the transcript simply arrived
+seconds after the audio ended, which is the signature of a stalled uplink. Production was still
+running the pre-2026-08-18 build with no liveness check of any kind; `useSttStream` now fails a socket
+whose send buffer stops draining, so this turn would fall back to `/ai/transcribe` rather than
+arriving late. Recorded here rather than trimmed: the median is the acceptance figure, and these three
+are a known defect with a shipped fix, not tail latency to be designed around.
+
+Languages in the pooled set (production + staging, 97 turns): ru 36, en 34, uk 23, de 10 — so the
+figure is no longer `en`-only. **Transcript *accuracy* in the four languages is still unmeasured** and
+is not readable from `usage_events`; it remains `P2-C6a`'s to close.
+
+Staging, same window, n = 43 with the socket-kill turns excluded: p50 246 / 0 / 69 / 0 ms across the
+same buckets, `n < 5` in the 45 s+ bucket. Consistent with production, and not used as the acceptance
+figure.
+
+As in §3.2, read `speechFinalLagMs` only — `firstFinalMs` still clusters at ~4.6–5.0 s across every
+utterance length, which is the provider's segment cap and says nothing about the speech.
+
+### 3.4 Interim cadence — why the live text reads as jerky (2026-08-18, staging, n = 4)
+
+§3.3 measures when the *turn* settles. It says nothing about the text the rep watches while speaking,
+which was reported as arriving late and in chunks. `interimCount` / `interimFirstMs` /
+`interimMaxGapMs` were added to answer that, and did on the first call:
+
+| interims | first audio → first interim | longest gap between interims | first-word lead-in |
+|---|---|---|---|
+| 17 | 1 542 ms | 1 376 ms | 560 ms |
+| 13 | 1 701 ms | 1 578 ms | 720 ms |
+| 51 | 2 632 ms | 2 970 ms | 1 410 ms |
+| 44 | 1 717 ms | 2 155 ms | 560 ms |
+
+**The stream is bursty, not starved, and the pacing is the provider's.** 44–51 interims in a turn is a
+generous frame budget; a longest gap of 2.2–3.0 s in those same turns means they arrive in clumps with
+long stalls between. No client-side work creates a frame that never arrived, so smoothing the render
+was ruled out on these numbers rather than attempted.
+
+Read `interimFirstMs` net of the lead-in: 1.5–2.6 s from the *start of the recording*, minus 0.6–1.4 s
+of audio before the first word (`firstWordAudioMs`, §3.3's companion), leaves roughly 0.3–1.2 s from
+first word to first drawn text. Late, but a third of what the raw figure suggests — most of "appears
+late" is the pre-roll the capture now holds deliberately.
+
+What shipped on these numbers is a **display** change, not a latency one: the panel draws settled
+segments solid and the in-flight tail faint, so the provider's ~5 s rewrite of a segment reads as the
+tail setting rather than as the line mutating. The stalls remain; they are Deepgram's.
+
 ---
 
 ## 4. The perceived-latency chain

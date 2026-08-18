@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
 import {
   FalseCutTally,
+  firstWordAudioMsOf,
+  InterimCadence,
+  mergeKeyterms,
   PendingAudioRelay,
   sanitizeKeyterms,
   speechFinalLagMsOf,
@@ -204,4 +207,88 @@ test('honours an explicit per-tenant opt-out', () => {
 test('the server switch overrides any tenant flag', () => {
   expect(sttStreamingAllowed(false, { streamingStt: true })).toBe(false);
   expect(sttStreamingAllowed(false, undefined)).toBe(false);
+});
+
+// `firstWordAudioMs` — the lead-in the capture actually had. The first-word defect survived one
+// confident misdiagnosis (the 2026-08-10 persistent-mic change fixed a real but smaller term), so the
+// next round is decided by a number rather than by reasoning about it.
+
+test('reports how much audio preceded the first word', () => {
+  expect(firstWordAudioMsOf(null, { text: 'thanks for taking', audioStartSec: 0.42 })).toBe(420);
+  // Recording began after the rep was already talking: there was no lead-in at all.
+  expect(firstWordAudioMsOf(null, { text: 'mean, firstly', audioStartSec: 0 })).toBe(0);
+});
+
+test('ignores a bare speech_final, which marks silence rather than words', () => {
+  // Using its position would report a lead-in the rep never had — the segment carries no speech.
+  expect(firstWordAudioMsOf(null, { text: '', audioStartSec: 3.5 })).toBeNull();
+  expect(firstWordAudioMsOf(null, { text: 'hello', audioStartSec: undefined })).toBeNull();
+});
+
+test('keeps the first answer, since only the first segment locates the first word', () => {
+  expect(firstWordAudioMsOf(120, { text: 'and another thing', audioStartSec: 9.9 })).toBe(120);
+  // Zero is an answer, not a missing one — it is the reading that means the onset was clipped.
+  expect(firstWordAudioMsOf(0, { text: 'and another thing', audioStartSec: 9.9 })).toBe(0);
+});
+
+// `InterimCadence` — the live transcript's arrival, which the rep called late and jerky. It has two
+// causes needing opposite fixes and they are indistinguishable by eye, so they get counted.
+
+test('counts interim frames and the longest stall between them', () => {
+  const cadence = new InterimCadence();
+  cadence.record(1_000);
+  cadence.record(1_120);
+  cadence.record(2_400);
+  cadence.record(2_500);
+
+  expect(cadence.count).toBe(4);
+  // 2400 - 1120, not the span of the turn: a single long stall is what reads as a chunk boundary.
+  expect(cadence.maxGapMs).toBe(1280);
+  expect(cadence.firstMs(900)).toBe(100);
+});
+
+test('reports null, never zero, for a turn that produced no interims', () => {
+  const cadence = new InterimCadence();
+
+  // A count of 0 is a fact. A `firstMs` of 0 would claim the text appeared instantly, which is the
+  // exact opposite of what a turn with no interims did.
+  expect(cadence.count).toBe(0);
+  expect(cadence.firstMs(900)).toBeNull();
+  expect(cadence.maxGapMs).toBeNull();
+});
+
+test('a single interim has no gap to report', () => {
+  const cadence = new InterimCadence();
+  cadence.record(1_000);
+
+  expect(cadence.maxGapMs).toBeNull();
+  expect(cadence.firstMs(1_000)).toBe(0);
+});
+
+// The static sales vocabulary. Reps code-switch into English jargon mid-Russian, and with
+// AI_DEEPGRAM_MULTILINGUAL off a single-language model has no reason to expect it — prod returned
+// "Amazon" correctly and mangled "Cold outreach" in the same call.
+
+test('appends the static vocabulary behind the call-specific terms', () => {
+  const merged = mergeKeyterms(['Daniel Kunde', 'Neurobound']);
+
+  expect(merged.slice(0, 2)).toEqual(['Daniel Kunde', 'Neurobound']);
+  expect(merged).toContain('cold outreach');
+});
+
+test('never lets static vocabulary displace the call-specific terms', () => {
+  // The cap is 50 and the static list is long enough to fill it. A call carrying that many of its own
+  // names must keep every one of them: a persona name is what this call is about, "pipeline" is not.
+  const callTerms = Array.from({ length: 50 }, (_, i) => `Persona ${i}`);
+  const merged = mergeKeyterms(callTerms);
+
+  expect(merged).toEqual(callTerms);
+  expect(merged).not.toContain('cold outreach');
+});
+
+test('drops a static term the call already supplied, rather than sending it twice', () => {
+  const merged = mergeKeyterms(['Pipeline']);
+
+  // Keyterm Prompting weighs each occurrence separately, so a duplicate silently doubles the bias.
+  expect(merged.filter((term) => term.toLowerCase() === 'pipeline')).toEqual(['Pipeline']);
 });

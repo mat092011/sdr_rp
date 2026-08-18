@@ -84,7 +84,7 @@ observed".
 | ID | Item | Severity | Size | Test ID | Depends on |
 |---|---|---|---|---|---|
 | C7 | `reasoning_effort` never reaches the Train hot path | high | S | `P2-C7` | `M2` ✅ — **shipped 08-05, passed** |
-| C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta — **`C6a` built 08-06, dark; `C6b`/`C6c` open** |
+| C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta — **`C6a` live service-wide; `P2-C6` PASSED 08-18 (p50 113–265 ms, flat); `C6b` NO-GO at `endpointing=300` (65 % of turns would be cut, n = 51); `C6c` sweep at 700/1000 is the open work** |
 | B8 | Chat system prompt is not cache-prefix friendly | **low (was medium)** | L | `P2-B8` | `M2` ✅ — **re-scoped**; now blocked on the novel-prefix share, not on `M2` |
 | B11 | Prompts order interruptions the half-duplex lane cannot perform, so they arrive as non-sequiturs | medium | S | `P15-B11` | nothing — option 1 is available today; harness run |
 | C1e | Filler audio has no off switch, so no clean latency figure exists | medium | S | `P2-C1e` | — |
@@ -371,12 +371,65 @@ back from.** Nothing in the UI, the logs or the health check said the uplink was
 paired `batch`/`deepgram-stream` rows in `usage_events` did, and only because `C6` had added
 `sttSource` for a different reason.
 
-**Noted for `C6b`, not fixed here.** Every turn also posts one ~1 s clip to `/ai/transcribe` around
-the 1200 ms mark: `useWhisperInterim` renders interim text until Web Speech reports itself working.
-With the uplink live that is redundant — the socket already streams interims — and now that
-`AI_TRANSCRIPTION_PROVIDER=deepgram` moves both seams, it is a billed prerecorded call per turn. It
-is pre-existing behaviour and `C6b` removes it wholesale, so it was left alone rather than
-half-disabled here.
+**The first socket-kill test found four more — fixed 2026-08-18.** `P2-C6a` owes a "kill the socket
+mid-utterance" leg, and running it against prod produced three reports. Each traced to a different
+defect, and the first is the one that matters:
+
+1. **A truncated transcript was submitted as if it were the whole turn.** `finalize()` resolved a
+   bare string, but `settle()` is reached from five places and only one of them — the gateway's
+   `done` frame — means the provider flushed. `useAudioRecorder` put that string straight into
+   `transcriptionResult`, and `useStreamingTurn` gives a non-empty `preTranscript` unconditional
+   priority over the recorded blob. So a stream cut mid-utterance yielded a *prefix* of the sentence
+   and the prospect answered it. **This is the failure mode the whole "failure is not fatal" design
+   was supposed to exclude, and it was worse than an outage: nothing in the UI or the telemetry said
+   the turn had been cut.** `finalize()` now resolves `{ text, complete }` and only `complete` may
+   speak for a turn.
+2. **A wedged socket was indistinguishable from a healthy one.** A dropped connection does not close
+   an established WebSocket: `readyState` stays `OPEN`, `send()` keeps succeeding, and frames pile up
+   in `bufferedAmount` forever. There was no liveness signal of any kind, so the client streamed into
+   a black hole for the rest of the turn. Now `flush()` reads `bufferedAmount` and fails the stream
+   past 128 kB — about eight seconds of undelivered audio, which a healthy uplink never reaches.
+3. **The fallback transcription was fire-once.** With the uplink dead, `POST /ai/transcribe` is the
+   only remaining copy of the turn, and a single attempt meant a three-second connectivity drop lost
+   it outright. It now waits for `online` (capped at 10 s) and retries a network-level failure twice
+   — and only a network-level one: a gateway that answered is a verdict, not a dropped packet.
+4. **`auto` mode never recorded the first word — and the 2026-08-10 "fix" was a misdiagnosis.** That
+   change made the microphone persistent, blaming `getUserMedia` latency. Real term, wrong one: in
+   `auto` mode `startRecording` had exactly one caller, `handleBargeIn`, and `useBargeIn` fires only
+   after six consecutive frames above `thresholdRms: 0.06`, resetting on any frame below. A soft
+   onset never clears that bar — "I" in "I mean" is quiet, "mean" is loud — so the recorder started
+   at the loud syllable and prod read "Mean, firstly". **Every auto-mode turn ever recorded is
+   affected, which is why the de/ru/uk accuracy verdicts could not be judged before this.** Capture
+   is now *armed* when the turn becomes the rep's and *committed* when barge-in fires; the held
+   pre-roll is replayed into the uplink chunk 0 first, so no WebM splicing is involved and the
+   detector is out of the audio path entirely.
+
+The generalisable lesson this time: **a fallback needs a signal that says whether it should run, not
+just a value that might be empty.** Defect 1 existed because "" and "half the sentence" took the same
+path out of the same function; every other layer downstream was correct and had nothing to go on.
+
+**Noted for `C6b`, then closed 2026-08-18.** Every turn also posted one ~1 s clip to `/ai/transcribe`
+around the 1200 ms mark: `useWhisperInterim` renders interim text until Web Speech reports itself
+working. With the uplink live that is redundant — the socket already streams interims — and once
+`AI_TRANSCRIPTION_PROVIDER=deepgram` moved both seams it was a billed prerecorded call per turn. It
+went when the uplink took over the live transcript (below), which needed the same predicate anyway.
+
+**The live transcript came from the wrong recogniser — fixed 2026-08-18.** `useSttStream` was
+constructed with no `onInterim`, so Deepgram's interim frames crossed the wire and were discarded;
+what drew the screen was Web Speech. That lost on both axes by construction. It starts in
+`commitRecording`, i.e. after barge-in fires — measured at 80 ms *after* the first word on a turn
+where the rep answers instantly — so it never hears the onset the uplink already holds in its
+pre-roll. And it receives only `lang`, never the `keyterm` list, so it mangles exactly the persona and
+product names keyterms exist for. The symptom was reported as "the first word is eaten", and the
+telling detail that separated it from the earlier capture defects came from the rep: **the word is
+missing only while speaking, and present in the final transcript.** Precedence is keyed on
+`sttStream.isActive()`, not on who spoke last, so a socket that dies mid-turn returns the screen to
+the local recognisers rather than freezing it — and with streaming off nothing changes at all.
+
+**This was not `C6b`, though it looked adjacent.** `C6b`'s hold is about *who ends the turn*: deleting
+the silence detector hands that to endpointing, which at 300 ms would cut 65 % of turns. Who draws the
+preview is a separate question with no bearing on the false-cut rate, and conflating the two would
+have parked a one-file fix behind a measurement it does not depend on.
 
 **Validation — corrected 2026-08-10.** `stt-sweep.js` cannot be used for the "after". It drives
 `POST /ai/transcribe`, so re-running it now compares batch-OpenAI with batch-Deepgram and says

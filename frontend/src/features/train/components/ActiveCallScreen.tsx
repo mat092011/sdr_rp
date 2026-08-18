@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranscriptTurn } from '../../../types';
 import type { CallSession } from '../useCallSession';
+import type { InterimTranscript } from '../useAudioRecorder';
 import type { CoachHint } from '../realtime/useRealtimeCall';
 import { cardClass } from '../../../lib/styles';
 import { TranscriptPanel } from './TranscriptPanel';
@@ -19,7 +20,7 @@ interface ActiveCallScreenProps {
   warmthScore: number;
   transcript: TranscriptTurn[];
   streamingContent: string;
-  interimTranscript: string;
+  interimTranscript: InterimTranscript;
   isRecording: boolean;
   hideOpenerText: boolean;
   isProcessingState: boolean;

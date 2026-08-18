@@ -40,6 +40,10 @@ export function ProfilePage() {
   const [aboutOrgError, setAboutOrgError] = useState('');
   const [aboutOrgSaving, setAboutOrgSaving] = useState(false);
 
+  const [companyNameEdit, setCompanyNameEdit] = useState(false);
+  const [companyNameValue, setCompanyNameValue] = useState('');
+  const [companyNameError, setCompanyNameError] = useState('');
+
   const [pwMode, setPwMode] = useState(false);
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [pwError, setPwError] = useState('');
@@ -62,9 +66,14 @@ export function ProfilePage() {
       setNameError('');
       setAboutMeEdit(false);
       setAboutMeError('');
+      setCompanyNameEdit(false);
+      setCompanyNameError('');
     },
     onError: (_, vars) => {
+      // Keyed on which field the request carried, so a failure is reported under the form the user
+      // was actually editing rather than against the name field by default.
       if ('aboutMe' in vars) setAboutMeError(t('aboutMe.error'));
+      else if ('companyName' in vars) setCompanyNameError(t('companyName.error'));
       else setNameError(t('name.updateError'));
     },
   });
@@ -99,6 +108,10 @@ export function ProfilePage() {
     } finally {
       setAboutOrgSaving(false);
     }
+  };
+
+  const handleCompanyNameSave = () => {
+    updateMutation.mutate({ companyName: companyNameValue.trim() || null });
   };
 
   const handlePasswordChange = async () => {
@@ -349,6 +362,49 @@ export function ProfilePage() {
                   className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
                 >
                   {t('aboutMe.edit')}
+                </button>
+              </div>
+            )}
+          </Section>
+
+          {/* Company name — the rep's own employer as they say it out loud, not the workspace label
+              on the tenant. Train sends it to the speech recogniser as a keyterm, so a made-up or
+              foreign-sounding name is transcribed instead of guessed at phonetically. Personal and
+              self-service, like About me above: nobody should need an admin to fix the spelling of
+              their own company. */}
+          <Section title={t('companyName.title')}>
+            {companyNameEdit ? (
+              <div className="space-y-2">
+                <input
+                  autoFocus
+                  type="text"
+                  maxLength={100}
+                  value={companyNameValue}
+                  onChange={e => setCompanyNameValue(e.target.value)}
+                  placeholder={t('companyName.placeholder')}
+                  className={`w-full ${inputClass}`}
+                />
+                <p className="text-xs text-content-muted">{t('companyName.hint')}</p>
+                {companyNameError && <p className="text-xs text-red-400">{companyNameError}</p>}
+                <div className="flex gap-2">
+                  <button onClick={handleCompanyNameSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
+                    {updateMutation.isPending ? t('companyName.saving') : t('companyName.save')}
+                  </button>
+                  <button onClick={() => { setCompanyNameEdit(false); setCompanyNameError(''); }} className={btnXsSecondary}>
+                    {t('companyName.cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-sm text-content-secondary flex-1">
+                  {profile?.companyName || <span className="text-content-muted italic">{t('companyName.empty')}</span>}
+                </p>
+                <button
+                  onClick={() => { setCompanyNameEdit(true); setCompanyNameValue(profile?.companyName ?? ''); }}
+                  className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
+                >
+                  {t('companyName.edit')}
                 </button>
               </div>
             )}

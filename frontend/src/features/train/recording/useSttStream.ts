@@ -16,6 +16,19 @@ const FINALIZE_TIMEOUT_MS = 1500;
 // than accumulating an utterance nobody will receive. ~2 MB is roughly two minutes of Opus.
 const MAX_BUFFERED_BYTES = 2 * 1024 * 1024;
 
+// Undelivered bytes sitting in the socket's own send buffer past which the uplink is wedged.
+//
+// A socket can stop delivering without ever closing: `readyState` stays OPEN, `send()` keeps
+// accepting frames, and they pile up in `bufferedAmount` forever. That is what a dropped network
+// looks like from here (2026-08-18) — and with no check the client streams into a black hole for the
+// whole turn and then submits whatever it had transcribed *before* the drop as if it were the
+// complete utterance.
+//
+// A healthy uplink drains within a frame or two, so this never trips on one; at ~16 kB/s of Opus,
+// 128 kB is roughly eight seconds of audio that went nowhere. Failing here is safe by construction:
+// the recorded blob is intact and `/ai/transcribe` transcribes the whole turn.
+const MAX_SOCKET_BUFFERED_BYTES = 128 * 1024;
+
 type SttStatus = 'idle' | 'connecting' | 'streaming' | 'failed';
 
 interface ServerFrame {
@@ -25,13 +38,30 @@ interface ServerFrame {
   code?: string;
 }
 
+/**
+ * How a turn's stream ended, which is not the same question as what it transcribed.
+ *
+ * `text` without `complete` is a *prefix* of the utterance — the words that settled before the
+ * uplink died. It is fine to show and must never be submitted: a truncated transcript is worse than
+ * no transcript, because the prospect answers half a sentence and nothing says the turn was cut.
+ */
+export interface SttResult {
+  text: string;
+  /**
+   * True only when the gateway's `done` frame arrived. The gateway sends it after its provider event
+   * loop drains, i.e. after Deepgram flushed everything it owed on the half-close — so this is the
+   * one signal that means "these are all the words there were".
+   */
+  complete: boolean;
+}
+
 export interface SttStream {
   start: (language?: string) => void;
   sendChunk: (chunk: Blob) => void;
   /** Half-close: the provider still owes the last segment of the turn. */
   stop: () => void;
-  /** Resolves with the settled transcript once the stream ends, or '' if it never produced one. */
-  finalize: () => Promise<string>;
+  /** Resolves once the stream ends, however it ended. See {@link SttResult}. */
+  finalize: () => Promise<SttResult>;
   /** Abort without waiting — call teardown, barge-in, unmount. */
   close: () => void;
   isActive: () => boolean;
@@ -49,9 +79,11 @@ export interface SttStream {
  * and no control frame overtakes the audio in front of it. The first live call (2026-08-07) lost the
  * WebM header to the handshake on two turns out of three and transcribed nothing.
  *
- * Failure is not fatal by design. A dead socket resolves `finalize()` with '', the recorder reports
- * no pre-transcript, and `submitStreamingTurn` transcribes the recorded blob over `/ai/transcribe` —
- * the turn survives, it just costs today's latency.
+ * Failure is not fatal by design — but only because it is *declared*. A stream that ends any way
+ * other than the `done` frame resolves `complete: false`, the recorder reports no pre-transcript, and
+ * `submitStreamingTurn` transcribes the recorded blob over `/ai/transcribe`: the turn survives, it
+ * just costs today's latency. Resolving text alone is what made this fail silently until 2026-08-18
+ * — a partial transcript is indistinguishable from a whole one at the call site, so it won.
  *
  * `onSpeechFinal` fires when the provider's own endpointing decides the rep stopped talking. It is
  * what `C6c` will use to retire the 1200 ms client silence detector; nothing consumes it yet.
@@ -64,7 +96,14 @@ export function useSttStream(options: {
    * cannot churn the callback and, through it, the recorder that depends on it.
    */
   keyterms?: string[];
-  onInterim?: (text: string) => void;
+  /**
+   * The live transcript, split into the part the provider has settled and the part still in flight.
+   * Both are needed because Deepgram's interims arrive in bursts separated by stalls of up to three
+   * seconds, and every settled segment rewrites its own words with `smart_format` punctuation. Drawn
+   * as one string that would read as the line mutating at random; drawn as a solid prefix plus a
+   * faint tail it reads as the tail settling, which is what is actually happening.
+   */
+  onInterim?: (settled: string, pending: string) => void;
   onSpeechFinal?: () => void;
 }): SttStream {
   const { enabled, keyterms, onInterim, onSpeechFinal } = options;
@@ -74,7 +113,10 @@ export function useSttStream(options: {
   const finalsRef = useRef<string[]>([]);
   const interimRef = useRef<string>('');
   // Resolvers waiting on `finalize()`; settled by the `done` frame, an error, or the timeout.
-  const waitersRef = useRef<((text: string) => void)[]>([]);
+  const waitersRef = useRef<((result: SttResult) => void)[]>([]);
+  // Set only by the `done` frame. `settle()` is reached from five places and four of them mean the
+  // stream was cut short, so completeness has to be recorded where it happens rather than inferred.
+  const completeRef = useRef(false);
   const finalizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // One ordered outbound queue for the socket. Audio and control frames share it, so `stop` cannot
   // overtake the last chunk of the turn — and that chunk is the whole point of half-closing.
@@ -98,21 +140,26 @@ export function useSttStream(options: {
       clearTimeout(finalizeTimerRef.current);
       finalizeTimerRef.current = null;
     }
-    const text = finalsRef.current.join(' ').trim();
+    const result: SttResult = {
+      text: finalsRef.current.join(' ').trim(),
+      complete: completeRef.current,
+    };
     const waiters = waitersRef.current;
     waitersRef.current = [];
-    for (const resolve of waiters) resolve(text);
+    for (const resolve of waiters) resolve(result);
   }, []);
 
-  // Drains the queue in order, and only once the socket can actually take it.
-  const flush = useCallback(() => {
+  // Drains the queue in order, and only once the socket can actually take it. Returns whether the
+  // socket is wedged — `send()` accepted the frames but the browser has not put them on the wire.
+  const flush = useCallback((): boolean => {
     const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return false;
     const queued = outboundRef.current;
-    if (queued.length === 0) return;
+    if (queued.length === 0) return false;
     outboundRef.current = [];
     bufferedBytesRef.current = 0;
     for (const frame of queued) socket.send(frame);
+    return (socket.bufferedAmount ?? 0) > MAX_SOCKET_BUFFERED_BYTES;
   }, []);
 
   const teardown = useCallback(
@@ -138,10 +185,11 @@ export function useSttStream(options: {
     (frame: ArrayBuffer | string) => {
       if (typeof frame !== 'string') bufferedBytesRef.current += frame.byteLength;
       outboundRef.current.push(frame);
-      flush();
-      // Still buffered after a flush means the socket never opened. Failing here resolves finalize()
-      // empty, which is how the recorder learns to transcribe the blob instead.
-      if (bufferedBytesRef.current > MAX_BUFFERED_BYTES) teardown('failed');
+      const wedged = flush();
+      // Two ways the uplink can be useless while looking fine. Still buffered here means the socket
+      // never opened; `wedged` means it opened and stopped delivering without closing. Both resolve
+      // finalize() incomplete, which is how the recorder learns to transcribe the blob instead.
+      if (wedged || bufferedBytesRef.current > MAX_BUFFERED_BYTES) teardown('failed');
     },
     [flush, teardown],
   );
@@ -154,6 +202,7 @@ export function useSttStream(options: {
 
       finalsRef.current = [];
       interimRef.current = '';
+      completeRef.current = false;
       statusRef.current = 'connecting';
       outboundRef.current = [];
       bufferedBytesRef.current = 0;
@@ -188,17 +237,21 @@ export function useSttStream(options: {
 
         if (frame.type === 'interim') {
           interimRef.current = frame.text ?? '';
-          onInterim?.([...finalsRef.current, interimRef.current].join(' ').trim());
+          onInterim?.(finalsRef.current.join(' ').trim(), interimRef.current.trim());
           return;
         }
         if (frame.type === 'final') {
           interimRef.current = '';
           if (frame.text) finalsRef.current.push(frame.text);
-          onInterim?.(finalsRef.current.join(' ').trim());
+          onInterim?.(finalsRef.current.join(' ').trim(), '');
           if (frame.speechFinal) onSpeechFinal?.();
           return;
         }
         if (frame.type === 'done') {
+          // The only path that earns `complete`. Everything below, and every close/error handler,
+          // leaves it false so the turn falls back to the recorded blob rather than submitting a
+          // prefix of what the rep said.
+          completeRef.current = true;
           statusRef.current = 'idle';
           settle();
           return;
@@ -265,9 +318,12 @@ export function useSttStream(options: {
 
   const finalize = useCallback(() => {
     if (!socketRef.current && statusRef.current !== 'streaming') {
-      return Promise.resolve(finalsRef.current.join(' ').trim());
+      return Promise.resolve({
+        text: finalsRef.current.join(' ').trim(),
+        complete: completeRef.current,
+      });
     }
-    return new Promise<string>((resolve) => {
+    return new Promise<SttResult>((resolve) => {
       waitersRef.current.push(resolve);
       if (finalizeTimerRef.current === null) {
         finalizeTimerRef.current = setTimeout(settle, FINALIZE_TIMEOUT_MS);

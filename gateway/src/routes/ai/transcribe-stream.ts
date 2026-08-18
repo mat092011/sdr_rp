@@ -5,6 +5,7 @@ import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { AiProviderError } from '../../services/ai/contracts.js';
+import { STATIC_STT_KEYTERMS } from '../../services/train/stt-keyterms.js';
 import type { AiTranscriptEvent, AiTranscriptionStream } from '../../services/ai/contracts.js';
 
 // C6a — the browser→gateway audio uplink (this is also how `F1` is executed).
@@ -163,6 +164,60 @@ export class FalseCutTally {
   }
 }
 
+/**
+ * `C6a` — how the live transcript *arrives*, as distinct from what it says.
+ *
+ * The rep reported it appearing late and in jerky chunks, and that has two causes needing opposite
+ * fixes. If the provider paces interims sparsely there is nothing the client can smooth and the answer
+ * is a rendering one — settled and in-flight text shown differently, so the rewrite when a segment
+ * finalises reads as *settling* rather than as a glitch. If interims are frequent, the jank is ours.
+ * Nothing distinguishes those by eye, and this area has already absorbed two confident wrong
+ * diagnoses, so the numbers come first.
+ *
+ * Counted on the wall clock rather than the audio timeline, unlike `FalseCutTally` — the question is
+ * about what the rep watched happen, and network jitter is part of that experience rather than noise
+ * to be corrected away.
+ */
+export class InterimCadence {
+  count = 0;
+  private firstAt: number | null = null;
+  private lastAt: number | null = null;
+  private maxGap = 0;
+
+  record(now: number): void {
+    this.count += 1;
+    if (this.lastAt !== null) this.maxGap = Math.max(this.maxGap, now - this.lastAt);
+    else this.firstAt = now;
+    this.lastAt = now;
+  }
+
+  /**
+   * First audio → first interim: the "appears late" half. Null when the turn produced no interim at
+   * all, which must not be reported as 0 — that reads as instant, the exact opposite of what happened.
+   */
+  firstMs(firstAudioAt: number | null): number | null {
+    if (this.firstAt === null || firstAudioAt === null) return null;
+    return Math.max(0, this.firstAt - firstAudioAt);
+  }
+
+  /** The longest stall between consecutive interims — the "in chunks" half. Needs two to exist. */
+  get maxGapMs(): number | null {
+    return this.count >= 2 ? this.maxGap : null;
+  }
+}
+
+/**
+ * Call-specific terms first, the static sales vocabulary after.
+ *
+ * Order is the whole point: `sanitizeKeyterms` truncates at `MAX_KEYTERMS`, so putting the persona and
+ * product first guarantees a call can never lose its own names to words that are identical on every
+ * call. It also dedupes across the two, which matters because a product named "Pipeline" would
+ * otherwise be sent twice.
+ */
+export function mergeKeyterms(callTerms: string[]): string[] {
+  return sanitizeKeyterms([...callTerms, ...STATIC_STT_KEYTERMS]);
+}
+
 export function speechFinalLagMsOf(
   now: number,
   firstAudioAt: number | null,
@@ -170,6 +225,30 @@ export function speechFinalLagMsOf(
 ): number | null {
   if (firstAudioAt === null || audioEndSec === undefined) return null;
   return Math.max(0, Math.round(now - firstAudioAt - audioEndSec * 1000));
+}
+
+/**
+ * Where the first *word* sits on the audio timeline — the lead-in the capture actually had.
+ *
+ * A missing first word has two very different causes and they need opposite fixes: recording started
+ * after the rep was already talking, or recording was early and something else ate the onset. Near
+ * zero says the first; a comfortable value says the second. Sticky, because only the first segment
+ * with words answers the question.
+ *
+ * `audioStartSec` must be a **word** timing. The first version of this took the segment's own start,
+ * which is 0 for the first segment of every session no matter what preceded the speech — it returned
+ * zero on six turns including ones with a deliberate second of silence, and proved nothing.
+ *
+ * A bare `speech_final` carries no text — it marks silence — and using its position would report a
+ * lead-in the rep never had.
+ */
+export function firstWordAudioMsOf(
+  current: number | null,
+  event: { text: string; audioStartSec?: number },
+): number | null {
+  if (current !== null) return current;
+  if (event.text.length === 0 || typeof event.audioStartSec !== 'number') return null;
+  return Math.max(0, Math.round(event.audioStartSec * 1000));
 }
 
 interface StartFrame {
@@ -251,6 +330,8 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
       let firstAudioAt: number | null = null;
       let firstFinalMs: number | null = null;
       let speechFinalLagMs: number | null = null;
+      let firstWordAudioMs: number | null = null;
+      const interims = new InterimCadence();
       const falseCuts = new FalseCutTally();
       let tracked = false;
 
@@ -279,6 +360,18 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
             firstFinalMs,
             // The real end-of-speech → transcript figure; see speechFinalLagMsOf above.
             speechFinalLagMs,
+            // How much audio precedes the first transcribed word, on the provider's own timeline.
+            // This is the lead-in the capture had: a value near 0 means recording began after the
+            // rep was already speaking, so the onset was clipped; a comfortable value means capture
+            // was early and a missing first word has some other cause. Added 2026-08-18 to settle
+            // exactly that question, which two rounds of reasoning about it could not.
+            firstWordAudioMs,
+            // How the live transcript arrived, not what it said — see InterimCadence. `interimCount`
+            // is a genuine 0 when the provider sent none; the other two are null in that case, because
+            // 0 would read as "instantly" and "never stalled".
+            interimCount: interims.count,
+            interimFirstMs: interims.firstMs(firstAudioAt),
+            interimMaxGapMs: interims.maxGapMs,
             // C6c shadow data — see FalseCutTally. `speechFinalCount > 1`, or a non-trivial
             // `speechAfterFinalMs`, means provider endpointing would have ended this turn while the
             // rep was still talking. Nothing acts on it yet; the 1200 ms detector still owns the turn.
@@ -308,9 +401,13 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
       const pump = async (events: AsyncGenerator<AiTranscriptEvent>) => {
         try {
           for await (const event of events) {
-            if (event.type === 'interim') send({ type: 'interim', text: event.text });
+            if (event.type === 'interim') {
+              interims.record(Date.now());
+              send({ type: 'interim', text: event.text });
+            }
             else if (event.type === 'final') {
               if (firstFinalMs === null) firstFinalMs = Date.now() - startedAt;
+              firstWordAudioMs = firstWordAudioMsOf(firstWordAudioMs, event);
               falseCuts.record(event);
               if (event.speechFinal && speechFinalLagMs === null) {
                 speechFinalLagMs = speechFinalLagMsOf(Date.now(), firstAudioAt, event.audioEndSec);
@@ -360,7 +457,7 @@ export async function transcribeStreamRoutes(fastify: FastifyInstance) {
         language = frame.language;
         startedAt = Date.now();
         void aiApi
-          .transcribeStream(tenant.id, { language, keyterms: frame.keyterms })
+          .transcribeStream(tenant.id, { language, keyterms: mergeKeyterms(frame.keyterms) })
           .then((opened) => {
             model = opened.model;
             provider = opened.provider;

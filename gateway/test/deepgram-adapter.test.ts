@@ -50,8 +50,12 @@ function harness() {
   return { client, sockets };
 }
 
-function results(transcript: string, extra: Record<string, unknown> = {}) {
-  return { type: 'Results', channel: { alternatives: [{ transcript }] }, ...extra };
+function results(
+  transcript: string,
+  extra: Record<string, unknown> = {},
+  words?: { start?: number }[],
+) {
+  return { type: 'Results', channel: { alternatives: [{ transcript, words }] }, ...extra };
 }
 
 async function collect(events: AsyncGenerator<AiTranscriptEvent>): Promise<AiTranscriptEvent[]> {
@@ -131,7 +135,13 @@ test('a final carries where it ends on the audio timeline, when the provider say
 
   // start + duration is what separates transcription lag from the speaker's own pauses; without it
   // the route can only report wall clock, which is how a 5 256 ms reading came to look like latency.
-  socket.message(results('thanks for taking', { is_final: true, speech_final: false, start: 0.5, duration: 1.25 }));
+  // The segment opens at 0.5 s and the first word is spoken at 1.1 s — the gap is the lead-in the
+  // capture had, and the two numbers must not be confused. Reading the segment's own start was the
+  // 2026-08-18 mistake: the first segment of a session begins at 0 whatever preceded the speech, so
+  // it reported "no lead-in" on every turn including ones with a deliberate second of silence.
+  socket.message(
+    results('thanks for taking', { is_final: true, speech_final: false, start: 0.5, duration: 1.25 }, [{ start: 1.1 }]),
+  );
   // A frame with no timing at all must not invent one — the route treats undefined as "no figure".
   socket.message(results('my call', { is_final: true, speech_final: true }));
 
@@ -139,8 +149,8 @@ test('a final carries where it ends on the audio timeline, when the provider say
   socket.emit('close');
 
   expect(await collect(session.events)).toEqual([
-    { type: 'final', text: 'thanks for taking', speechFinal: false, audioEndSec: 1.75 },
-    { type: 'final', text: 'my call', speechFinal: true, audioEndSec: undefined },
+    { type: 'final', text: 'thanks for taking', speechFinal: false, audioStartSec: 1.1, audioEndSec: 1.75 },
+    { type: 'final', text: 'my call', speechFinal: true, audioStartSec: undefined, audioEndSec: undefined },
   ]);
 });
 
