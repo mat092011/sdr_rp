@@ -122,10 +122,16 @@ describe('useSttStream', () => {
     act(() => FakeWebSocket.instances[0].frame({ type: 'final', text: 'thanks for taking', speechFinal: false }));
     act(() => FakeWebSocket.instances[0].frame({ type: 'interim', text: 'my' }));
 
-    // The rep reads settled text plus whatever is still being said.
-    expect(onInterim).toHaveBeenLastCalledWith('thanks for taking my');
+    // The rep reads settled text plus whatever is still being said — reported apart, because the
+    // panel draws the in-flight tail faint so the provider's rewrite reads as settling.
+    expect(onInterim).toHaveBeenLastCalledWith('thanks for taking', 'my');
 
     act(() => FakeWebSocket.instances[0].frame({ type: 'final', text: 'my call', speechFinal: true }));
+
+    // Settling moves the tail into the prefix and empties it — never leaves the same words in both,
+    // which would draw them twice.
+    expect(onInterim).toHaveBeenLastCalledWith('thanks for taking my call', '');
+
     act(() => FakeWebSocket.instances[0].frame({ type: 'done' }));
 
     await expect(result.current.finalize()).resolves.toEqual({

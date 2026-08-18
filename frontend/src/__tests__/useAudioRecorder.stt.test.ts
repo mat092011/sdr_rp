@@ -402,9 +402,11 @@ describe('useAudioRecorder pre-roll', () => {
     await act(async () => {
       await result.current.startRecording();
     });
-    act(() => result.current.reportUplinkInterim('I mean, firstly'));
+    act(() => result.current.reportUplinkInterim('I mean,', 'firstly'));
 
-    expect(result.current.interimTranscript).toBe('I mean, firstly');
+    // Kept apart on the way through: only the uplink knows which words the provider has settled, and
+    // the panel needs that to draw the tail as in-flight rather than as more finished text.
+    expect(result.current.interimTranscript).toEqual({ settled: 'I mean,', pending: 'firstly' });
   });
 
   it('keeps the local recogniser off the screen while the uplink is alive, and lets it back when it dies', async () => {
@@ -417,16 +419,18 @@ describe('useAudioRecorder pre-roll', () => {
     await act(async () => {
       await result.current.startRecording();
     });
-    act(() => result.current.reportUplinkInterim('I mean, firstly'));
+    act(() => result.current.reportUplinkInterim('I mean,', 'firstly'));
     // Web Speech starts after barge-in fires, so it never hears the onset, and it carries no keyterms.
     // While the uplink is up its text must not reach the screen.
     act(() => captured.webSpeech?.onInterim('mean firstly'));
-    expect(result.current.interimTranscript).toBe('I mean, firstly');
+    expect(result.current.interimTranscript).toEqual({ settled: 'I mean,', pending: 'firstly' });
 
-    // A socket that dies mid-turn hands the screen back rather than freezing it at the drop.
+    // A socket that dies mid-turn hands the screen back rather than freezing it at the drop. A local
+    // guess is all `pending` — it revises the whole line until the turn ends, so none of it is settled
+    // and none of it may be drawn as though it were.
     uplinkAlive = false;
     act(() => captured.webSpeech?.onInterim('mean firstly'));
-    expect(result.current.interimTranscript).toBe('mean firstly');
+    expect(result.current.interimTranscript).toEqual({ settled: '', pending: 'mean firstly' });
   });
 
   it('stops the billed Whisper display poll while the uplink is up', async () => {
@@ -454,7 +458,7 @@ describe('useAudioRecorder pre-roll', () => {
     // The kill-switch invariant: with streaming off the screen behaves exactly as it did before C6a.
     act(() => captured.webSpeech?.onInterim('mean firstly'));
 
-    expect(result.current.interimTranscript).toBe('mean firstly');
+    expect(result.current.interimTranscript).toEqual({ settled: '', pending: 'mean firstly' });
   });
 
   it('submits nothing when an armed capture is dropped without speech', async () => {

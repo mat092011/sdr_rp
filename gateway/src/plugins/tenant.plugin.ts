@@ -50,6 +50,7 @@ async function resolveTenant(tenantId: string): Promise<ResolveResult> {
     settings,
     demoLimits,
     about: (tenant.about as string | null) ?? null,
+    companyName: (tenant.company_name as string | null) ?? null,
   };
 
   tenantCache.set(tenantId, ctx);

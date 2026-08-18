@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty } from '../../types';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useSttStream } from './recording/useSttStream';
+import { buildSttKeyterms } from './sttKeyterms';
 import { useCallSession } from './useCallSession';
 import type { CallConfig, ResumePayload } from './useCallSession';
 import { useBargeIn } from './useBargeIn';
@@ -124,19 +125,27 @@ export function TrainPage() {
   );
 
   // C6c — the proper nouns a general recogniser mangles are all known before the rep opens their
-  // mouth: who they are calling and what they are selling. Prod calls on 2026-08-10 lost exactly
-  // these (an AI/ШІ/ИИ that came back as "шиї", a company name spelled out phonetically).
+  // mouth: who they are calling, what they are selling, and who they are calling from. See
+  // buildSttKeyterms for what each one cost when it was missing.
   const sttKeyterms = useMemo(
     () =>
-      [session.persona?.name, session.persona?.title, session.persona?.company, session.campaignContext?.productName]
-        .filter((term): term is string => typeof term === 'string' && term.trim().length > 0),
-    [session.persona, session.campaignContext],
+      buildSttKeyterms({
+        personaName: session.persona?.name,
+        personaTitle: session.persona?.title,
+        personaCompany: session.persona?.company,
+        productName: session.campaignContext?.productName,
+        sellerCompany: tenant?.companyName,
+      }),
+    [session.persona, session.campaignContext, tenant?.companyName],
   );
 
   // The uplink draws the live transcript, so its interims need the recorder's setter — which does not
   // exist yet at this line. Forward through a ref, the same hop `useBargeIn` makes for its callback.
-  const uplinkInterimRef = useRef<(text: string) => void>(() => {});
-  const handleUplinkInterim = useCallback((text: string) => uplinkInterimRef.current(text), []);
+  const uplinkInterimRef = useRef<(settled: string, pending: string) => void>(() => {});
+  const handleUplinkInterim = useCallback(
+    (settled: string, pending: string) => uplinkInterimRef.current(settled, pending),
+    [],
+  );
 
   const sttStream = useSttStream({
     enabled: streamingSttEnabled,

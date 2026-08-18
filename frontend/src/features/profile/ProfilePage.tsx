@@ -40,6 +40,11 @@ export function ProfilePage() {
   const [aboutOrgError, setAboutOrgError] = useState('');
   const [aboutOrgSaving, setAboutOrgSaving] = useState(false);
 
+  const [companyNameEdit, setCompanyNameEdit] = useState(false);
+  const [companyNameValue, setCompanyNameValue] = useState('');
+  const [companyNameError, setCompanyNameError] = useState('');
+  const [companyNameSaving, setCompanyNameSaving] = useState(false);
+
   const [pwMode, setPwMode] = useState(false);
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [pwError, setPwError] = useState('');
@@ -98,6 +103,20 @@ export function ProfilePage() {
       setAboutOrgError(t('aboutOrg.error'));
     } finally {
       setAboutOrgSaving(false);
+    }
+  };
+
+  const handleCompanyNameSave = async () => {
+    setCompanyNameSaving(true);
+    setCompanyNameError('');
+    try {
+      await tenantApi.updateMe({ companyName: companyNameValue.trim() || null });
+      await refreshTenant();
+      setCompanyNameEdit(false);
+    } catch {
+      setCompanyNameError(t('companyName.error'));
+    } finally {
+      setCompanyNameSaving(false);
     }
   };
 
@@ -350,6 +369,49 @@ export function ProfilePage() {
                 >
                   {t('aboutMe.edit')}
                 </button>
+              </div>
+            )}
+          </Section>
+
+          {/* Company name — how the reps say it out loud, which is why it is not the workspace
+              label above. Train sends it to the speech recogniser as a keyterm, so a made-up or
+              foreign-sounding name is transcribed instead of guessed at phonetically. */}
+          <Section title={t('companyName.title')}>
+            {companyNameEdit && canEditOrg ? (
+              <div className="space-y-2">
+                <input
+                  autoFocus
+                  type="text"
+                  maxLength={100}
+                  value={companyNameValue}
+                  onChange={e => setCompanyNameValue(e.target.value)}
+                  placeholder={t('companyName.placeholder')}
+                  className={`w-full ${inputClass}`}
+                />
+                <p className="text-xs text-content-muted">{t('companyName.hint')}</p>
+                {companyNameError && <p className="text-xs text-red-400">{companyNameError}</p>}
+                <div className="flex gap-2">
+                  <button onClick={handleCompanyNameSave} disabled={companyNameSaving} className={btnXsPrimary}>
+                    {companyNameSaving ? t('companyName.saving') : t('companyName.save')}
+                  </button>
+                  <button onClick={() => { setCompanyNameEdit(false); setCompanyNameError(''); }} className={btnXsSecondary}>
+                    {t('companyName.cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-sm text-content-secondary flex-1">
+                  {tenant?.companyName || <span className="text-content-muted italic">{t('companyName.empty')}</span>}
+                </p>
+                {canEditOrg && (
+                  <button
+                    onClick={() => { setCompanyNameEdit(true); setCompanyNameValue(tenant?.companyName ?? ''); }}
+                    className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
+                  >
+                    {t('companyName.edit')}
+                  </button>
+                )}
               </div>
             )}
           </Section>

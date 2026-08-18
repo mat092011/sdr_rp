@@ -209,7 +209,7 @@ export const capabilityApi = {
 export const tenantApi = {
   getMe: () => gatewayFetch<Tenant>('/tenants/me'),
 
-  updateMe: (data: { about?: string | null }) =>
+  updateMe: (data: { about?: string | null; companyName?: string | null }) =>
     gatewayFetch<{ success: boolean }>('/tenants/me', {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -241,6 +241,7 @@ export const tenantApi = {
       maxUsers: number;
       settings: Record<string, unknown>;
       about: string | null;
+      companyName: string | null;
     }>,
   ) =>
     gatewayFetch<Tenant>(`/tenants/${id}`, {

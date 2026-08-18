@@ -16,6 +16,7 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
   const [demoExpiresAt, setDemoExpiresAt] = useState(tenant.demoExpiresAt ? tenant.demoExpiresAt.slice(0, 10) : '');
   const [maxUsers, setMaxUsers] = useState(tenant.maxUsers);
   const [about, setAbout] = useState(tenant.about ?? '');
+  const [companyName, setCompanyName] = useState(tenant.companyName ?? '');
   // Empty = use the platform default (AI_HD_AUDIO_DEFAULT_CONCURRENCY).
   const [hdChannels, setHdChannels] = useState(
     tenant.settings?.hdAudio?.concurrency !== undefined ? String(tenant.settings.hdAudio.concurrency) : '',
@@ -31,6 +32,7 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
         demoExpiresAt: demoExpiresAt ? new Date(demoExpiresAt).toISOString() : null,
         maxUsers,
         about: about.trim() || null,
+        companyName: companyName.trim() || null,
         // The backend replaces the whole settings JSONB rather than merging, so send it fully merged —
         // same reason TenantsTab does it for the Train Prompts toggle.
         settings: {
@@ -53,7 +55,14 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="col-span-2">
-            <TextInput label="Company name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+            <TextInput label="Workspace name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="col-span-2">
+            <TextInput label="Company name" type="text" value={companyName} placeholder="The name reps say on calls" onChange={(e) => setCompanyName(e.target.value)} />
+            <p className="text-xs text-content-muted mt-1">
+              The company this tenant sells for, spoken out loud. Train sends it to the speech recogniser as a
+              keyterm, which is why it is separate from the workspace name above.
+            </p>
           </div>
           <div className="col-span-2">
             <TextInput label="Slug" type="text" value={slug} onChange={(e) => setSlug(e.target.value)} pattern="[a-z0-9\-]+" className="font-mono" />

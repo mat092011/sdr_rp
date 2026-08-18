@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranscriptTurn } from '../../../types';
+import type { InterimTranscript } from '../useAudioRecorder';
 import { MessageBubble, Spinner } from '../../../components/ui';
 
 export function TranscriptPanel({
@@ -12,18 +13,22 @@ export function TranscriptPanel({
 }: {
   transcript: TranscriptTurn[];
   streamingContent?: string;
-  interimTranscript?: string;
+  interimTranscript?: InterimTranscript;
   variant?: 'bubbles' | 'captions';
   prospectName?: string;
 }) {
   const { t } = useTranslation('train');
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const settled = interimTranscript?.settled ?? '';
+  const pending = interimTranscript?.pending ?? '';
+  const hasInterim = settled.length > 0 || pending.length > 0;
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'auto' });
-  }, [transcript.length, streamingContent, interimTranscript]);
+  }, [transcript.length, streamingContent, settled, pending]);
 
-  if (transcript.length === 0 && !streamingContent && !interimTranscript) {
+  if (transcript.length === 0 && !streamingContent && !hasInterim) {
     return (
       <div className="flex-1 flex items-center justify-center gap-2 text-sm text-brand py-8">
         <Spinner size="sm" />
@@ -79,10 +84,16 @@ export function TranscriptPanel({
           </MessageBubble>
         </div>
       )}
-      {interimTranscript && (
+      {/* Settled text solid, in-flight text faint. Deepgram delivers interims in bursts separated by
+          stalls of up to three seconds and rewrites each segment when it settles it, so a single
+          uniform line reads as text mutating at random. Split, the same stream reads as a tail
+          catching up — which is what it is. The stalls are the provider's and stay. */}
+      {hasInterim && (
         <div className="flex gap-2 flex-row-reverse">
-          <MessageBubble role="rep" className="opacity-70">
-            {interimTranscript}
+          <MessageBubble role="rep">
+            {settled}
+            {settled && pending ? ' ' : ''}
+            {pending && <span className="opacity-60">{pending}</span>}
             <span className="inline-block w-0.5 h-3.5 bg-white/70 ml-0.5 animate-pulse align-middle" />
           </MessageBubble>
         </div>

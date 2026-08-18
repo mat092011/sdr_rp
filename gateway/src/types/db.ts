@@ -88,6 +88,8 @@ export interface TenantTable {
   settings: Generated<TenantSettings>;
   created_at: GeneratedTimestamp;
   about: Generated<string | null>;
+  // The company the tenant sells *for*, not `name` — that is the workspace label. See migration 0021.
+  company_name: Generated<string | null>;
 }
 
 export interface UserTable {

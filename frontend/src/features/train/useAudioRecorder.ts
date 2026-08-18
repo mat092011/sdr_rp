@@ -16,12 +16,24 @@ import type { SttStream } from './recording/useSttStream';
  */
 const PREROLL_MAX_MS = 10_000;
 
+/**
+ * The live transcript in two parts: what the recogniser has settled on, and what it is still
+ * revising. Only the uplink can tell them apart; the local recognisers report everything as
+ * `pending`, which is honest — a Web Speech guess is never settled.
+ */
+export interface InterimTranscript {
+  settled: string;
+  pending: string;
+}
+
+const EMPTY_INTERIM: InterimTranscript = { settled: '', pending: '' };
+
 interface AudioRecorderState {
   isRecording: boolean;
   isProcessingAudio: boolean;
   audioBlob: Blob | null;
   transcriptionResult: string | null;
-  interimTranscript: string;
+  interimTranscript: InterimTranscript;
   error: string | null;
   speechStatus: string | null;
 }
@@ -47,7 +59,7 @@ interface AudioRecorderActions {
    * come back out. It writes the same `interimTranscript` the local recognisers do, so there stays
    * one piece of interim state with one clearing path.
    */
-  reportUplinkInterim: (text: string) => void;
+  reportUplinkInterim: (settled: string, pending: string) => void;
 }
 
 /**
@@ -88,7 +100,7 @@ export function useAudioRecorder(
   const [isProcessingAudio, setIsProcessingAudio] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [transcriptionResult, setTranscriptionResult] = useState<string | null>(null);
-  const [interimTranscript, setInterimTranscript] = useState<string>('');
+  const [interimTranscript, setInterimTranscript] = useState<InterimTranscript>(EMPTY_INTERIM);
   const [error, setError] = useState<string | null>(null);
   // Diagnostic: last Web Speech recognition state/error (null = working or idle).
   const [speechStatus, setSpeechStatus] = useState<string | null>(null);
@@ -127,7 +139,10 @@ export function useAudioRecorder(
    * they start too late to hear, and it is the only one carrying the call's keyterms — the persona
    * and product names a generic recogniser reliably mangles.
    */
-  const reportUplinkInterim = useCallback((text: string) => setInterimTranscript(text), []);
+  const reportUplinkInterim = useCallback(
+    (settled: string, pending: string) => setInterimTranscript({ settled, pending }),
+    [],
+  );
 
   const acceptLocalInterim = useCallback((text: string) => {
     // Keyed on the uplink being *alive*, not on who spoke last: a socket that dies mid-turn flips
@@ -135,7 +150,9 @@ export function useAudioRecorder(
     // frozen at the moment of the drop. With streaming off it is never true, so the screen behaves
     // exactly as it did before C6a.
     if (sttStreamRef.current?.isActive()) return;
-    setInterimTranscript(text);
+    // All pending: a local recogniser revises its whole guess until the turn ends, so nothing it
+    // says has settled.
+    setInterimTranscript({ settled: '', pending: text });
   }, []);
 
   const webSpeech = useWebSpeech({
@@ -249,7 +266,7 @@ export function useAudioRecorder(
         // stop() — the provider flushes on half-close. Waiting for it here is what keeps the end of
         // the utterance.
         if (sttStream?.isActive()) {
-          setInterimTranscript('');
+          setInterimTranscript(EMPTY_INTERIM);
           void sttStream.finalize().then(({ text, complete }) => {
             setIsProcessingAudio(false);
             // Only a stream that reached `done` may speak for the turn. Anything else — a dead
@@ -263,7 +280,7 @@ export function useAudioRecorder(
         }
 
         const capturedTranscript = webSpeech.transcriptRef.current.trim() || null;
-        setInterimTranscript('');
+        setInterimTranscript(EMPTY_INTERIM);
         setTranscriptionResult(capturedTranscript);
 
         // Web Speech already produced a transcript → Whisper is skipped downstream, so
@@ -310,7 +327,7 @@ export function useAudioRecorder(
     setError(null);
     setAudioBlob(null);
     setTranscriptionResult(null);
-    setInterimTranscript('');
+    setInterimTranscript(EMPTY_INTERIM);
     setSpeechStatus(null);
 
     try {
@@ -370,7 +387,7 @@ export function useAudioRecorder(
         // as well as the fix for two sources fighting over one line of screen.
         isSpeechWorking: () => sttStreamRef.current?.isActive() === true || webSpeech.isWorkingRef.current,
         isActive,
-        onText: setInterimTranscript,
+        onText: acceptLocalInterim,
         interimMs,
       });
     }
@@ -382,6 +399,7 @@ export function useAudioRecorder(
       silenceDetector.start(stream, silenceTimeoutMs, stopRecording);
     }
   }, [
+    acceptLocalInterim,
     clearPrerollTimer,
     sttStream,
     sttLanguage,

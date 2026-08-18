@@ -30,6 +30,17 @@
     "edit": "Edit",
     "error": "Failed to save."
   },
+  "companyName": {
+    "title": "Company name",
+    "placeholder": "The name your reps say on calls",
+    "hint": "Spoken in every call, so the trainer tunes its speech recognition to it.",
+    "empty": "No company name set.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "error": "Failed to save."
+  },
   "aboutOrg": {
     "title": "About organisation",
     "placeholder": "Describe your company, product, ICP, value proposition...",

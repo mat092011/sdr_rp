@@ -48,7 +48,7 @@ export function NewTenantModal({ onClose }: { onClose: () => void }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="col-span-2">
             <TextInput
-              label="Company name"
+              label="Workspace name"
               type="text"
               required
               value={form.name}

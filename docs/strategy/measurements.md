@@ -212,6 +212,33 @@ figure.
 As in §3.2, read `speechFinalLagMs` only — `firstFinalMs` still clusters at ~4.6–5.0 s across every
 utterance length, which is the provider's segment cap and says nothing about the speech.
 
+### 3.4 Interim cadence — why the live text reads as jerky (2026-08-18, staging, n = 4)
+
+§3.3 measures when the *turn* settles. It says nothing about the text the rep watches while speaking,
+which was reported as arriving late and in chunks. `interimCount` / `interimFirstMs` /
+`interimMaxGapMs` were added to answer that, and did on the first call:
+
+| interims | first audio → first interim | longest gap between interims | first-word lead-in |
+|---|---|---|---|
+| 17 | 1 542 ms | 1 376 ms | 560 ms |
+| 13 | 1 701 ms | 1 578 ms | 720 ms |
+| 51 | 2 632 ms | 2 970 ms | 1 410 ms |
+| 44 | 1 717 ms | 2 155 ms | 560 ms |
+
+**The stream is bursty, not starved, and the pacing is the provider's.** 44–51 interims in a turn is a
+generous frame budget; a longest gap of 2.2–3.0 s in those same turns means they arrive in clumps with
+long stalls between. No client-side work creates a frame that never arrived, so smoothing the render
+was ruled out on these numbers rather than attempted.
+
+Read `interimFirstMs` net of the lead-in: 1.5–2.6 s from the *start of the recording*, minus 0.6–1.4 s
+of audio before the first word (`firstWordAudioMs`, §3.3's companion), leaves roughly 0.3–1.2 s from
+first word to first drawn text. Late, but a third of what the raw figure suggests — most of "appears
+late" is the pre-roll the capture now holds deliberately.
+
+What shipped on these numbers is a **display** change, not a latency one: the panel draws settled
+segments solid and the in-flight tail faint, so the provider's ~5 s rewrite of a segment reads as the
+tail setting rather than as the line mutating. The stalls remain; they are Deepgram's.
+
 ---
 
 ## 4. The perceived-latency chain

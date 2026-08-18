@@ -30,6 +30,17 @@
     "edit": "Bearbeiten",
     "error": "Speichern fehlgeschlagen."
   },
+  "companyName": {
+    "title": "Firmenname",
+    "placeholder": "Der Name, den Ihre Reps im Gespräch nennen",
+    "hint": "Wird in jedem Gespräch genannt — die Spracherkennung des Trainers wird darauf abgestimmt.",
+    "empty": "Noch kein Firmenname hinterlegt.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "error": "Speichern fehlgeschlagen."
+  },
   "aboutOrg": {
     "title": "Über die Organisation",
     "placeholder": "Beschreiben Sie Ihr Unternehmen, Produkt, ICP, Wertversprechen...",

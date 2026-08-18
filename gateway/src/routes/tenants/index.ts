@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import type { Updateable } from 'kysely';
 import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
@@ -12,6 +13,7 @@ import { tenantCache } from '../../plugins/tenant.plugin.js';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { invalidateModelConfig, resolveTextModel } from '../../services/ai/model-config.js';
 import type { AiProviderId } from '../../services/ai/contracts.js';
+import type { TenantTable } from '../../types/db.js';
 import type { TenantSettings, UserRole } from '../../types/index.js';
 
 const createTenantSchema = z.object({
@@ -37,7 +39,26 @@ const updateTenantSchema = z.object({
   maxUsers: z.number().int().min(1).optional(),
   settings: z.record(z.unknown()).optional(),
   about: z.string().max(2000).nullable().optional(),
+  companyName: z.string().max(100).nullable().optional(),
 });
+
+const orgProfileSchema = z.object({
+  about: z.string().max(2000).nullable().optional(),
+  companyName: z.string().max(100).nullable().optional(),
+});
+
+/**
+ * Which columns a `PATCH /tenants/me` actually names. Only the fields the request carried: the
+ * profile page edits the company name and the organisation narrative from separate forms, so
+ * writing both unconditionally would let a save on one blank the other. `null` is a real value —
+ * it clears the field — and only `undefined` means "not mentioned".
+ */
+export function organisationUpdates(body: z.infer<typeof orgProfileSchema>): Updateable<TenantTable> {
+  const updates: Updateable<TenantTable> = {};
+  if (body.about !== undefined) updates.about = body.about;
+  if (body.companyName !== undefined) updates.company_name = body.companyName;
+  return updates;
+}
 
 export async function tenantRoutes(fastify: FastifyInstance) {
   // POST /tenants — create tenant (super-admin only)
@@ -58,17 +79,15 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send(request.tenant);
   });
 
-  // PATCH /tenants/me — owner/admin updates own tenant's about text
+  // PATCH /tenants/me — owner/admin updates own tenant's organisation profile
   fastify.patch('/tenants/me', { preHandler: [requireRole(ROLES.ADMIN)] }, async (request, reply) => {
-    const schema = z.object({
-      about: z.string().max(2000).nullable().optional(),
-    });
-    const { about } = schema.parse(request.body);
+    const updates = organisationUpdates(orgProfileSchema.parse(request.body));
+    if (Object.keys(updates).length === 0) return reply.send({ success: true });
 
     try {
       await getDb()
         .updateTable('tenants')
-        .set({ about })
+        .set(updates)
         .where('id', '=', request.tenant.id)
         .execute();
     } catch {

@@ -39,6 +39,9 @@ export interface Tenant {
   settings: TenantSettings;
   demoLimits: DemoLimits;
   about: string | null;
+  // The company the reps sell for, as they say it out loud. Separate from `name`, which is the
+  // workspace label — Train sends this one to the speech recogniser as a keyterm.
+  companyName: string | null;
   createdAt: string;
   // E8: set on the super-admin tenants list when this tenant's TTS fell back to the Standard engine in
   // the last hour. Absent on every other endpoint that returns a tenant.

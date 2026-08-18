@@ -96,7 +96,14 @@ export function useSttStream(options: {
    * cannot churn the callback and, through it, the recorder that depends on it.
    */
   keyterms?: string[];
-  onInterim?: (text: string) => void;
+  /**
+   * The live transcript, split into the part the provider has settled and the part still in flight.
+   * Both are needed because Deepgram's interims arrive in bursts separated by stalls of up to three
+   * seconds, and every settled segment rewrites its own words with `smart_format` punctuation. Drawn
+   * as one string that would read as the line mutating at random; drawn as a solid prefix plus a
+   * faint tail it reads as the tail settling, which is what is actually happening.
+   */
+  onInterim?: (settled: string, pending: string) => void;
   onSpeechFinal?: () => void;
 }): SttStream {
   const { enabled, keyterms, onInterim, onSpeechFinal } = options;
@@ -230,13 +237,13 @@ export function useSttStream(options: {
 
         if (frame.type === 'interim') {
           interimRef.current = frame.text ?? '';
-          onInterim?.([...finalsRef.current, interimRef.current].join(' ').trim());
+          onInterim?.(finalsRef.current.join(' ').trim(), interimRef.current.trim());
           return;
         }
         if (frame.type === 'final') {
           interimRef.current = '';
           if (frame.text) finalsRef.current.push(frame.text);
-          onInterim?.(finalsRef.current.join(' ').trim());
+          onInterim?.(finalsRef.current.join(' ').trim(), '');
           if (frame.speechFinal) onSpeechFinal?.();
           return;
         }
