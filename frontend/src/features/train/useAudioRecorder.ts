@@ -41,6 +41,13 @@ interface AudioRecorderActions {
   stopRecording: () => void;
   /** Hands the microphone back. Call it when the call ends — not between turns. */
   releaseMic: () => void;
+  /**
+   * Live text from the streaming uplink. Wire it to `useSttStream`'s `onInterim`: the stream is
+   * constructed before this hook, so the setter cannot be handed over at construction and has to
+   * come back out. It writes the same `interimTranscript` the local recognisers do, so there stays
+   * one piece of interim state with one clearing path.
+   */
+  reportUplinkInterim: (text: string) => void;
 }
 
 /**
@@ -109,8 +116,30 @@ export function useAudioRecorder(
     [],
   );
 
+  // Held in a ref so the precedence check below is a stable callback: `useSttStream` returns a fresh
+  // object every render, and `useWebSpeech` captures its `onInterim` once per turn.
+  const sttStreamRef = useRef(sttStream);
+  sttStreamRef.current = sttStream;
+
+  /**
+   * The uplink's live text. It outranks both local recognisers for the whole turn, because it is
+   * better at exactly the two things they are worst at: it receives the pre-roll, so it has the onset
+   * they start too late to hear, and it is the only one carrying the call's keyterms — the persona
+   * and product names a generic recogniser reliably mangles.
+   */
+  const reportUplinkInterim = useCallback((text: string) => setInterimTranscript(text), []);
+
+  const acceptLocalInterim = useCallback((text: string) => {
+    // Keyed on the uplink being *alive*, not on who spoke last: a socket that dies mid-turn flips
+    // this back and the local recognisers resume drawing, rather than leaving the rep watching text
+    // frozen at the moment of the drop. With streaming off it is never true, so the screen behaves
+    // exactly as it did before C6a.
+    if (sttStreamRef.current?.isActive()) return;
+    setInterimTranscript(text);
+  }, []);
+
   const webSpeech = useWebSpeech({
-    onInterim: setInterimTranscript,
+    onInterim: acceptLocalInterim,
     onStatus: setSpeechStatus,
     isActive,
   });
@@ -336,7 +365,10 @@ export function useAudioRecorder(
             ? new Blob(chunksRef.current.slice(), { type: mimeTypeRef.current })
             : null,
         transcribe: transcribeChunk,
-        isSpeechWorking: () => webSpeech.isWorkingRef.current,
+        // The same precedence, one rung lower. This poll costs a billed `/ai/transcribe` call every
+        // `interimMs` purely to draw text, so suppressing it while the uplink is up is a real saving
+        // as well as the fix for two sources fighting over one line of screen.
+        isSpeechWorking: () => sttStreamRef.current?.isActive() === true || webSpeech.isWorkingRef.current,
         isActive,
         onText: setInterimTranscript,
         interimMs,
@@ -397,5 +429,6 @@ export function useAudioRecorder(
     startRecording,
     stopRecording,
     releaseMic,
+    reportUplinkInterim,
   };
 }

@@ -13,19 +13,34 @@ import type { SttStream } from '../features/train/recording/useSttStream';
 vi.mock('../features/train/audioUtils', () => ({
   trimSilence: (blob: Blob) => Promise.resolve(blob),
 }));
+// The two local recognisers are mocked, but their *options* are kept: the precedence between them and
+// the uplink lives in the callbacks the recorder hands them, and there is no other way to fire one.
+const captured = vi.hoisted(() => ({
+  webSpeech: null as { onInterim: (text: string) => void } | null,
+  whisper: null as { isSpeechWorking: () => boolean } | null,
+}));
+
 vi.mock('../features/train/recording/useWebSpeech', () => ({
-  useWebSpeech: () => ({
-    start: vi.fn(),
-    stop: vi.fn(),
-    transcriptRef: { current: '' },
-    isWorkingRef: { current: false },
-  }),
+  useWebSpeech: (options: { onInterim: (text: string) => void }) => {
+    captured.webSpeech = options;
+    return {
+      start: vi.fn(),
+      stop: vi.fn(),
+      transcriptRef: { current: '' },
+      isWorkingRef: { current: false },
+    };
+  },
 }));
 vi.mock('../features/train/recording/useSilenceDetector', () => ({
   useSilenceDetector: () => ({ start: vi.fn(), stop: vi.fn() }),
 }));
 vi.mock('../features/train/recording/useWhisperInterim', () => ({
-  useWhisperInterim: () => ({ start: vi.fn(), stop: vi.fn() }),
+  useWhisperInterim: () => ({
+    start: (options: { isSpeechWorking: () => boolean }) => {
+      captured.whisper = options;
+    },
+    stop: vi.fn(),
+  }),
 }));
 
 class FakeMediaRecorder {
@@ -377,6 +392,69 @@ describe('useAudioRecorder pre-roll', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('draws the live transcript from the uplink', async () => {
+    const log: string[] = [];
+    const sttStream = fakeSttStream(log);
+    const { result } = renderHook(() => useAudioRecorder({ sttStream, sttLanguage: 'en', silenceTimeoutMs: 0 }));
+
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    act(() => result.current.reportUplinkInterim('I mean, firstly'));
+
+    expect(result.current.interimTranscript).toBe('I mean, firstly');
+  });
+
+  it('keeps the local recogniser off the screen while the uplink is alive, and lets it back when it dies', async () => {
+    const log: string[] = [];
+    const sttStream = fakeSttStream(log);
+    let uplinkAlive = true;
+    sttStream.isActive = () => uplinkAlive;
+    const { result } = renderHook(() => useAudioRecorder({ sttStream, sttLanguage: 'en', silenceTimeoutMs: 0 }));
+
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    act(() => result.current.reportUplinkInterim('I mean, firstly'));
+    // Web Speech starts after barge-in fires, so it never hears the onset, and it carries no keyterms.
+    // While the uplink is up its text must not reach the screen.
+    act(() => captured.webSpeech?.onInterim('mean firstly'));
+    expect(result.current.interimTranscript).toBe('I mean, firstly');
+
+    // A socket that dies mid-turn hands the screen back rather than freezing it at the drop.
+    uplinkAlive = false;
+    act(() => captured.webSpeech?.onInterim('mean firstly'));
+    expect(result.current.interimTranscript).toBe('mean firstly');
+  });
+
+  it('stops the billed Whisper display poll while the uplink is up', async () => {
+    const log: string[] = [];
+    const sttStream = fakeSttStream(log);
+    const { result } = renderHook(() =>
+      useAudioRecorder({ sttStream, sttLanguage: 'en', silenceTimeoutMs: 0, transcribeChunk: vi.fn() }),
+    );
+
+    await act(async () => {
+      await result.current.startRecording();
+    });
+
+    // That poll is a prerecorded `/ai/transcribe` call every interval, spent purely on drawing text
+    // the uplink is already streaming.
+    expect(captured.whisper?.isSpeechWorking()).toBe(true);
+  });
+
+  it('leaves the local recogniser in charge when there is no uplink', async () => {
+    const { result } = renderHook(() => useAudioRecorder({ silenceTimeoutMs: 0 }));
+
+    await act(async () => {
+      await result.current.startRecording();
+    });
+    // The kill-switch invariant: with streaming off the screen behaves exactly as it did before C6a.
+    act(() => captured.webSpeech?.onInterim('mean firstly'));
+
+    expect(result.current.interimTranscript).toBe('mean firstly');
   });
 
   it('submits nothing when an armed capture is dropped without speech', async () => {

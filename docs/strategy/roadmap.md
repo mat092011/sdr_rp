@@ -408,12 +408,28 @@ The generalisable lesson this time: **a fallback needs a signal that says whethe
 just a value that might be empty.** Defect 1 existed because "" and "half the sentence" took the same
 path out of the same function; every other layer downstream was correct and had nothing to go on.
 
-**Noted for `C6b`, not fixed here.** Every turn also posts one ~1 s clip to `/ai/transcribe` around
-the 1200 ms mark: `useWhisperInterim` renders interim text until Web Speech reports itself working.
-With the uplink live that is redundant — the socket already streams interims — and now that
-`AI_TRANSCRIPTION_PROVIDER=deepgram` moves both seams, it is a billed prerecorded call per turn. It
-is pre-existing behaviour and `C6b` removes it wholesale, so it was left alone rather than
-half-disabled here.
+**Noted for `C6b`, then closed 2026-08-18.** Every turn also posted one ~1 s clip to `/ai/transcribe`
+around the 1200 ms mark: `useWhisperInterim` renders interim text until Web Speech reports itself
+working. With the uplink live that is redundant — the socket already streams interims — and once
+`AI_TRANSCRIPTION_PROVIDER=deepgram` moved both seams it was a billed prerecorded call per turn. It
+went when the uplink took over the live transcript (below), which needed the same predicate anyway.
+
+**The live transcript came from the wrong recogniser — fixed 2026-08-18.** `useSttStream` was
+constructed with no `onInterim`, so Deepgram's interim frames crossed the wire and were discarded;
+what drew the screen was Web Speech. That lost on both axes by construction. It starts in
+`commitRecording`, i.e. after barge-in fires — measured at 80 ms *after* the first word on a turn
+where the rep answers instantly — so it never hears the onset the uplink already holds in its
+pre-roll. And it receives only `lang`, never the `keyterm` list, so it mangles exactly the persona and
+product names keyterms exist for. The symptom was reported as "the first word is eaten", and the
+telling detail that separated it from the earlier capture defects came from the rep: **the word is
+missing only while speaking, and present in the final transcript.** Precedence is keyed on
+`sttStream.isActive()`, not on who spoke last, so a socket that dies mid-turn returns the screen to
+the local recognisers rather than freezing it — and with streaming off nothing changes at all.
+
+**This was not `C6b`, though it looked adjacent.** `C6b`'s hold is about *who ends the turn*: deleting
+the silence detector hands that to endpointing, which at 300 ms would cut 65 % of turns. Who draws the
+preview is a separate question with no bearing on the false-cut rate, and conflating the two would
+have parked a one-file fix behind a measurement it does not depend on.
 
 **Validation — corrected 2026-08-10.** `stt-sweep.js` cannot be used for the "after". It drives
 `POST /ai/transcribe`, so re-running it now compares batch-OpenAI with batch-Deepgram and says

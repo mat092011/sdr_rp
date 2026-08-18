@@ -133,7 +133,16 @@ export function TrainPage() {
     [session.persona, session.campaignContext],
   );
 
-  const sttStream = useSttStream({ enabled: streamingSttEnabled, keyterms: sttKeyterms });
+  // The uplink draws the live transcript, so its interims need the recorder's setter — which does not
+  // exist yet at this line. Forward through a ref, the same hop `useBargeIn` makes for its callback.
+  const uplinkInterimRef = useRef<(text: string) => void>(() => {});
+  const handleUplinkInterim = useCallback((text: string) => uplinkInterimRef.current(text), []);
+
+  const sttStream = useSttStream({
+    enabled: streamingSttEnabled,
+    keyterms: sttKeyterms,
+    onInterim: handleUplinkInterim,
+  });
 
   const {
     isRecording,
@@ -148,6 +157,7 @@ export function TrainPage() {
     startRecording,
     stopRecording,
     releaseMic,
+    reportUplinkInterim,
   } = useAudioRecorder({
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
     silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
@@ -155,6 +165,8 @@ export function TrainPage() {
     sttStream,
     sttLanguage: session.language,
   });
+  // Closes the loop opened above `useSttStream`.
+  uplinkInterimRef.current = reportUplinkInterim;
 
   // Voice is resolved server-side from persona { gender, language } (Cartesia HD UUID or OpenAI
   // marin/cedar). The filler bank is keyed by { language, gender } to timbre-match — regenerate it
