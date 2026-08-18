@@ -163,6 +163,39 @@ broke.
 
 ## 8. Not built yet
 
+### Known gap — most of the output validators only speak English
+
+`STOCK_PATTERNS`, `FALSE_CONTACT_PATTERNS` and `INTERNAL_PROCESS_PATTERNS` in
+`gateway/src/services/output-validation.service.ts` are English regexes, so eleven violation codes
+are structurally unreachable for Russian and Ukrainian copy. Measured 2026-08-18:
+
+| body | result |
+| --- | --- |
+| EN — "I left you a voicemail last week. Just checking in. Any thoughts?" | **502** — `stock_other_channel` (hard) + two soft |
+| UK — «Залишив вам голосове повідомлення минулого тижня. Просто уточнюю.» | 200, no violations |
+| RU — «Звонил вам на прошлой неделе, оставил голосовое.» | 200, no violations |
+
+`stock_other_channel` is **hard**, so this is not only a measurement gap. The system has no voice
+or LinkedIn channel, so a Russian or Ukrainian email claiming a prior call is a fabricated prior
+contact that ships to the prospect, while its English twin is rejected. The remaining codes are
+soft, which makes every stock-phrase and invented-internal-process rate read as a flat zero for
+those languages — indistinguishable from those languages being clean.
+
+**This is not a translation job.** `\bclosing the loop\b` has no Ukrainian counterpart, and what a
+Russian cold email actually overuses is a different list that has to come from reading real RU/UK
+output — the same way the English list came from live copy, not from a thesaurus. The
+`INTERNAL_PROCESS_PATTERNS` heuristics additionally lean on English word order and need rewriting
+per language rather than translating.
+
+So the corpus comes first. `usage_events.metadata.language` and `message_briefs` already hold it.
+
+Same class of defect, already fixed on 2026-08-18: `trigrams()` tokenized `a-z0-9` only, which left
+`touch_not_novel` unable to fire for Cyrillic at all and shredded German umlaut words into shared
+fragments. It now tokenizes `\p{L}\p{N}`. The three pattern arrays above are what remains of that
+shape.
+
+### Optional follow-ons
+
 Nothing from the spec's Definition of Done remains. Optional follow-ons:
 
 - **Variants for sequences.** Only the single-email route offers them; a 5-email sequence × 2

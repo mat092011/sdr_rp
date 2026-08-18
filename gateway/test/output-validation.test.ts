@@ -60,6 +60,119 @@ describe('validateEmail — identity', () => {
   });
 });
 
+/**
+ * The recipient name is the only hard identity rule, so every way of spelling a
+ * name that is still the same name has to pass it. Each case below rejected
+ * correct copy while the check compared raw lowercased strings.
+ */
+describe('validateEmail — recipient name spelling', () => {
+  const nameCtx = (recipientFirstName: string): ValidationContext => ({ recipientFirstName });
+  const missing = (name: string, body: string): boolean =>
+    codes(validateEmail({ body }, nameCtx(name))).includes('missing_recipient_name');
+
+  it('accepts a diacritic the model dropped or added', () => {
+    expect(missing('Zoë', 'Hi Zoe — worth a look?')).toBe(false);
+    expect(missing('Zoe', 'Hi Zoë — worth a look?')).toBe(false);
+    expect(missing('Müller', 'Hi Muller — worth a look?')).toBe(false);
+  });
+
+  // Visually identical, different bytes: one stores é as a single codepoint, the
+  // other as e plus a combining accent, and either can arrive from a CRM paste.
+  it('accepts the same name composed and decomposed', () => {
+    expect(missing('José'.normalize('NFC'), `Hi ${'José'.normalize('NFD')} — worth a look?`)).toBe(false);
+    expect(missing('José'.normalize('NFD'), `Hi ${'José'.normalize('NFC')} — worth a look?`)).toBe(false);
+  });
+
+  it('accepts a typographic apostrophe and a dropped hyphen', () => {
+    expect(missing("O'Brien", 'Hi O’Brien — worth a look?')).toBe(false);
+    expect(missing('Anne-Marie', 'Hi Anne Marie — worth a look?')).toBe(false);
+  });
+
+  // The point of loosening the comparison is not to stop comparing.
+  it('still rejects a body naming someone else', () => {
+    expect(missing('Jordan', 'Hi Alex — worth a look?')).toBe(true);
+    expect(missing('Zoë', 'Hi there — worth a look?')).toBe(true);
+  });
+
+  // Slavic greetings decline the name, so the nominative is not what appears.
+  it('accepts a declined Cyrillic greeting', () => {
+    expect(missing('Андрій', 'Вітаю, Андрію! Варто подивитись?')).toBe(false);
+    expect(missing('Олена', 'Вітаю, Олено! Варто подивитись?')).toBe(false);
+    expect(missing('Марія', 'Вітаю, Маріє! Варто подивитись?')).toBe(false);
+    expect(missing('Андрей', 'Здравствуйте, Андрей! Стоит посмотреть?')).toBe(false);
+  });
+
+  it('still rejects a Cyrillic body naming someone else', () => {
+    expect(missing('Олена', 'Вітаю, Дмитре! Варто подивитись?')).toBe(true);
+  });
+
+  // A stray Cyrillic word must not make an English body read as Cyrillic, or the
+  // check quietly stops running for English.
+  it('classifies a body by its dominant script', () => {
+    expect(missing('Jordan', 'Hi Jordan — the Київстар deal. Worth a look?')).toBe(false);
+    expect(missing('Jordan', 'Hi there — the Київстар deal. Worth a look?')).toBe(true);
+  });
+});
+
+/**
+ * The sign-off is soft, so none of this withholds copy — but a code that fires on
+ * every Russian and Ukrainian email measures the language, not the defect.
+ */
+describe('validateEmail — sender sign-off', () => {
+  const ctx = (senderName: string): ValidationContext => ({ senderName });
+  const uk = (signoff: string): string => `Вітаю, Андрію!\n\nПобачив два нові регіони. Варто подивитись?\n\n${signoff}`;
+
+  it('accepts a Cyrillic sender signing off in Cyrillic', () => {
+    expect(codes(validateEmail({ body: uk('Олексій') }, ctx('Олексій Крисюк')))).toEqual([]);
+    expect(codes(validateEmail({ body: uk('Олена') }, ctx('Олена Ковальчук')))).toEqual([]);
+  });
+
+  it('still reports a Cyrillic sign-off that names nobody', () => {
+    expect(codes(validateEmail({ body: uk('Команда Neurobound') }, ctx('Олексій Крисюк')))).toContain(
+      'missing_sender_signoff',
+    );
+  });
+
+  it('accepts a sender name the model spelled without its diacritic', () => {
+    expect(codes(validateEmail({ body: 'Hi Jordan — worth a look?\n\nJose' }, ctx('José Alvarez')))).toEqual([]);
+    expect(codes(validateEmail({ body: 'Hi Jordan — worth a look?\n\nAnne Marie' }, ctx('Anne-Marie Roy')))).toEqual(
+      [],
+    );
+  });
+
+  // A Latin sender under a Cyrillic email is transliterated, not dropped.
+  it('separates an unverifiable sign-off from a missing one', () => {
+    const v = validateEmail({ body: uk('Олексій') }, ctx('Alex Rivera'));
+    expect(codes(v)).toContain('sender_signoff_unverified');
+    expect(codes(v)).not.toContain('missing_sender_signoff');
+    expect(v.find((x) => x.code === 'sender_signoff_unverified')?.severity).toBe('soft');
+  });
+});
+
+describe('validateEmail — recipient name across scripts', () => {
+  const ctx: ValidationContext = { recipientFirstName: 'Andrii' };
+  const body = 'Вітаю, Андрію! Варто подивитись?';
+
+  // The prompt has the model transliterate and decline the name, so the Latin
+  // spelling is legitimately absent. Unverifiable is not the same as wrong.
+  it('records the name as unverified rather than missing', () => {
+    const v = validateEmail({ body }, ctx);
+    expect(codes(v)).toContain('recipient_name_unverified');
+    expect(codes(v)).not.toContain('missing_recipient_name');
+    expect(v.find((x) => x.code === 'recipient_name_unverified')?.severity).toBe('soft');
+  });
+
+  it('does not withhold the copy', () => {
+    expect(validateSingle({ body }, ctx).valid).toBe(true);
+  });
+
+  // A soft code in the repair prompt would teach the model to write the Latin
+  // name into a Cyrillic greeting — the tell this rule exists to prevent.
+  it('stays out of the repair hint', () => {
+    expect(violationsToRepairHint(validateEmail({ body }, ctx))).not.toContain('recipient_name_unverified');
+  });
+});
+
 describe('validateEmail — template leakage', () => {
   it.each([
     ['braces', 'Jordan {{company}} worth a look? Alex', 'placeholder_braces'],
@@ -252,6 +365,47 @@ describe('validateSequence', () => {
   it('exposes a sane novelty threshold', () => {
     expect(NOVELTY_OVERLAP_THRESHOLD).toBeGreaterThan(0);
     expect(NOVELTY_OVERLAP_THRESHOLD).toBeLessThan(1);
+  });
+});
+
+/**
+ * Novelty is the only check on whether a sequence says the same thing five times,
+ * and it tokenized ASCII only — so it scored two identical Ukrainian touches as
+ * having nothing in common, and shredded every German word carrying an umlaut
+ * into fragments that any two German emails share.
+ */
+describe('validateSequence — novelty outside ASCII', () => {
+  const uk: ValidationContext = { recipientFirstName: 'Андрій', senderName: 'Олексій' };
+  const de: ValidationContext = { recipientFirstName: 'Jörg', senderName: 'Anke' };
+  const email = (position: number, body: string, subject = `subject ${position}`) => ({ position, subject, body });
+  const notNovel = (violations: { code: string }[]): boolean => codes(violations).includes('touch_not_novel');
+
+  const UK_REGIONS =
+    'Вітаю, Андрію! Побачив, що ви відкрили два нові регіони. У командах у схожій ситуації цикл узгодження скорочувався вдвічі. Варто подивитись? Олексій';
+  const UK_REGIONS_RESTATED =
+    'Вітаю, Андрію! Побачив, що ви відкрили два нові регіони. У командах у схожій ситуації цикл узгодження скорочувався вдвічі. Цікаво подивитись? Олексій';
+  const UK_COACHING =
+    'Вітаю, Андрію! Менеджери зараз самі тягнуть навчання нових людей. Один клієнт зняв це структурованою практикою. Актуально? Олексій';
+
+  it('flags a restated Cyrillic touch', () => {
+    const result = validateSequence([email(1, UK_REGIONS), email(2, UK_REGIONS_RESTATED)], uk);
+    expect(notNovel(result.violations)).toBe(true);
+    expect(result.violations.find((v) => v.code === 'touch_not_novel')?.severity).toBe('soft');
+  });
+
+  // The point of counting Cyrillic words is not to flag every Cyrillic sequence.
+  it('leaves Cyrillic touches making different points alone', () => {
+    expect(notNovel(validateSequence([email(1, UK_REGIONS), email(2, UK_COACHING)], uk).violations)).toBe(false);
+  });
+
+  it('reads German words with umlauts as whole words', () => {
+    const märkte = 'Hallo Jörg — für Ihre Führungskräfte heißt das längere Abstimmung über größere Märkte. Blick wert? Anke';
+    const restated =
+      'Hallo Jörg — für Ihre Führungskräfte heißt das längere Abstimmung über größere Märkte. Einen Blick wert? Anke';
+    const onboarding =
+      'Hallo Jörg — Ihre Manager übernehmen das Onboarding zurzeit selbst. Ein Kunde löste das mit strukturierter Übung. Relevant? Anke';
+    expect(notNovel(validateSequence([email(1, märkte), email(2, restated)], de).violations)).toBe(true);
+    expect(notNovel(validateSequence([email(1, märkte), email(2, onboarding)], de).violations)).toBe(false);
   });
 });
 

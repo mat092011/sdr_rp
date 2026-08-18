@@ -205,6 +205,88 @@ function norm(text: string): string {
   return text.toLowerCase();
 }
 
+/**
+ * A name reduced to the letters it is actually made of.
+ *
+ * `norm` alone rejected copy that was correct, because the two strings differed
+ * in ways a reader cannot see: "Zoë" against a body writing "Zoe", "José" typed
+ * as NFC against the same name typed as NFD, "O'Brien" against the typographic
+ * apostrophe models emit by default, "Anne-Marie" against "Anne Marie". Folding
+ * the accents and dropping the separators removes all four without loosening
+ * what the check is for — a body that never names the recipient still fails.
+ *
+ * Deliberately not used for `norm`'s other callers: it is also the trigram and
+ * duplicate-subject key, and widening those is a different question.
+ */
+function foldName(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+type TextScript = 'cyrl' | 'latn' | 'other';
+
+/**
+ * The script a string is mostly written in.
+ *
+ * Counted rather than sampled: an English body quoting a single Cyrillic word
+ * must still read as Latin, or the recipient check silently stops running for
+ * the language most of this product's copy is written in.
+ */
+function scriptOf(text: string): TextScript {
+  let cyrillic = 0;
+  let latin = 0;
+  for (const char of text) {
+    if (/\p{Script=Cyrillic}/u.test(char)) cyrillic += 1;
+    else if (/\p{Script=Latin}/u.test(char)) latin += 1;
+  }
+  if (cyrillic === 0 && latin === 0) return 'other';
+  return cyrillic > latin ? 'cyrl' : 'latn';
+}
+
+/**
+ * A Cyrillic name minus its inflectional ending.
+ *
+ * Slavic greetings decline the name — the Ukrainian vocative writes Андрій as
+ * Андрію and Олена as Олено — so an exact match rejects the correct greeting
+ * even when the supplied name is already Cyrillic and nothing was
+ * transliterated. Dropping one trailing vowel leaves a stem both forms share.
+ * Short names keep their ending: below four characters there is not enough left
+ * to match on, and a two-letter needle would accept any body at all.
+ */
+function cyrillicStem(folded: string): string {
+  return folded.length > 3 && /[аеєиіїоуюяьй]$/u.test(folded) ? folded.slice(0, -1) : folded;
+}
+
+/**
+ * Whether a name the model was given survives into the copy.
+ *
+ * `absent` is a real finding; `unverifiable` is the honest answer when the copy
+ * is written in another script. The prompts have the model transliterate and
+ * decline a name it renders in Cyrillic — «Вітаю, Андрію!» for Andrii — so the
+ * supplied Latin spelling is legitimately missing from a correct greeting.
+ * Recovering it would take a transliteration table plus a morphology on top, and
+ * every entry in both is a guess. A wrong guess here costs the seller a whole
+ * generation, which this check has already done twice to copy that was right; it
+ * does not get a third way to do it. Callers record the two answers separately,
+ * so "the name went missing" and "we could not tell" stay distinguishable in
+ * telemetry instead of collapsing into one number.
+ */
+type NameSurvival = 'present' | 'absent' | 'unverifiable';
+
+function nameSurvives(name: string, body: string): NameSurvival {
+  const nameScript = scriptOf(name);
+  const bodyScript = scriptOf(body);
+  if (nameScript !== 'other' && bodyScript !== 'other' && nameScript !== bodyScript) return 'unverifiable';
+
+  const folded = foldName(name);
+  if (!folded) return 'unverifiable';
+  const needle = nameScript === 'cyrl' ? cyrillicStem(folded) : folded;
+  return foldName(body).includes(needle) ? 'present' : 'absent';
+}
+
 /** Numbers a buyer would read as a claim. Ignores ordinals and years. */
 function numbersIn(text: string): string[] {
   const matches = text.match(/\d+(?:[.,]\d+)?\s?%?/g) ?? [];
@@ -241,19 +323,23 @@ export function validateEmail(target: ValidationTarget, ctx: ValidationContext):
   // ── Identity ──
   // A supplied name must survive; the model must never invent one it wasn't given.
   if (ctx.recipientFirstName?.trim()) {
-    if (!norm(body).includes(norm(ctx.recipientFirstName.trim()))) {
-      at('missing_recipient_name', 'hard', ctx.recipientFirstName);
-    }
+    // Only an unambiguous absence is worth the generation.
+    const survival = nameSurvives(ctx.recipientFirstName.trim(), body);
+    if (survival === 'absent') at('missing_recipient_name', 'hard', ctx.recipientFirstName);
+    if (survival === 'unverifiable') at('recipient_name_unverified', 'soft', ctx.recipientFirstName);
   }
   if (ctx.senderName?.trim()) {
     // Match on the first token: sign-offs legitimately shorten "Alex Rivera" to "Alex".
     const firstToken = ctx.senderName.trim().split(/\s+/)[0] ?? '';
-    if (firstToken && !norm(body).includes(norm(firstToken))) {
-      // Soft: "The Neurobound team", a nickname, or no sign-off at all are all
-      // things a real sender writes. Costing them the whole generation over it
-      // was the wrong trade.
-      at('missing_sender_signoff', 'soft', ctx.senderName);
-    }
+    const survival = firstToken ? nameSurvives(firstToken, body) : 'unverifiable';
+    // Soft either way: "The Neurobound team", a nickname, or no sign-off at all are
+    // all things a real sender writes. Costing them the whole generation over it was
+    // the wrong trade. Kept as two codes for the same reason as the recipient — a
+    // sender called Олексій signing «Олексій» under an English email is not a missing
+    // sign-off, and letting it count as one makes the rate meaningless in the two
+    // languages most likely to show a regression.
+    if (survival === 'absent') at('missing_sender_signoff', 'soft', ctx.senderName);
+    if (survival === 'unverifiable') at('sender_signoff_unverified', 'soft', ctx.senderName);
   }
 
   // ── Template leakage ──
@@ -306,10 +392,23 @@ export function validateEmail(target: ValidationTarget, ctx: ValidationContext):
   return violations;
 }
 
-/** Shingle a body into word trigrams for near-duplicate comparison. */
+/**
+ * Shingle a body into word trigrams for near-duplicate comparison.
+ *
+ * The word class is `\p{L}\p{N}`, not `a-z0-9`, because the ASCII version was
+ * not a simplification — it silently disabled this check for half the supported
+ * languages. A Cyrillic body tokenized to nothing at all, so `overlap` compared
+ * two empty sets and five identical Ukrainian touches passed clean. German fared
+ * differently and no better: "Führungskräfte" became `f`,`hrungskr`,`fte` and
+ * "größere" became `gr`,`ere`, fragments any two German emails share, so the
+ * score was inflated by the tokenizer rather than by the copy.
+ *
+ * Punctuation, dashes and `%` still collapse to whitespace, so for pure-ASCII
+ * English the token list is byte-identical to what it was.
+ */
 function trigrams(text: string): Set<string> {
   const words = norm(text)
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
     .filter(Boolean);
   const out = new Set<string>();
