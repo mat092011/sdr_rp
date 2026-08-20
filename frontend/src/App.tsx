@@ -19,6 +19,7 @@ import { UpgradeModal } from './components/UpgradeModal';
 import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
+import { AnalyticsIdentity } from './components/AnalyticsIdentity';
 import { useSidebar } from './contexts/SidebarContext';
 import { SidebarProvider } from './contexts/SidebarProvider';
 
@@ -192,6 +193,7 @@ export default function App() {
         <ThemeProvider>
           <LocaleProvider>
             <TenantProvider>
+              <AnalyticsIdentity />
               <AppShell />
             </TenantProvider>
           </LocaleProvider>
