@@ -680,6 +680,112 @@ it is now the only thing standing between `B8` and a decision — see
 
 ---
 
+### 7.6 M8 — the share of production calls with a novel prefix, measured 2026-08-18
+
+`M8` was filed on 2026-08-05 as the only thing standing between `B8` and a decision. This is its
+answer, and the first correction is to the question.
+
+**The method as filed could not run.** `M8` specified that "`turnIndex = 0` rows with
+`cachedTokensIn = 0` are exactly the novel-prefix calls". Production has produced **zero organic
+turn-0 rows since 2026-08-06**: the opener has been a pre-recorded clip since Phase B
+(`GET /ai/opener`), so the first provider call of a real call is `turnIndex = 1`. The 10 turn-0 rows
+the roadmap counted as of 08-10 are the 08-05 `M2` harness run, not traffic — waiting for organic
+turn-0 rows would have waited forever. Two further corrections to the denominator: read
+`turnIndex = 1`, and exclude the zero-token `call_turn` rows carrying `{mode, bargeInCount}`, which
+are barge-in session summaries rather than turns.
+
+**Window** 2026-08-06 → 2026-08-18, production, harness run excluded. **18 calls, 64 chat turns, 2
+users**, model `openai/gpt-5.6-luna` throughout, no prompt deploy inside the window.
+
+#### Reading 1 — what the provider cached
+
+| `turnIndex` | rows | `cachedTokensIn = 0` |
+|---|---|---|
+| 1 | 18 | **17** |
+| 2–12 | 46 | 0 |
+
+**17 of 18 production calls open completely cold** — 0 of ~5 500 input tokens served from cache on
+the one turn where the rep is waiting on a first substantive reply. From turn 2 on, cache A covers
+everything, exactly as [§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05) measured.
+
+The single exception is the whole mechanism in two rows:
+
+| Call | Setup | Cached at turn 1 |
+|---|---|---|
+| 08-18 11:15 | `cold_call` · uk · difficulty 2 · Олександр / VP of Sales / Prospect Corp | 0 / 5 624 |
+| 08-18 11:20 | identical | **5 263 / 5 445 — 97 %** |
+
+Byte-identical prefix five minutes apart, and cache B arrives in full. Against that, four calls on
+08-10 spaced **77–265 s** apart missed entirely — they ran `en → de → ru → uk`. Elapsed time is not
+what decides it; prefix identity is. This reproduces §7.5's `n = 1` novel-persona control on
+production traffic.
+
+#### Reading 2 — what the users did
+
+A cache reading conflates two different causes of a miss: the prefix diverged, or it was evicted. The
+behavioural question `M8` actually asks is answerable from `call_sessions` alone, with no token
+instrumentation and no dependence on provider TTL — does a call's prefix key differ from the same
+user's previous call? The key is the exact input set of `buildBaseSystemPrompt`:
+`call_type · language · difficulty · persona{name, title, company, personality} · campaign_id`.
+
+| User | Calls | Novel prefix |
+|---|---|---|
+| A (internal) | 14 | 12 |
+| B (internal) | 4 | **4** |
+| **Total** | **18** | **16 — 88.9 %** |
+
+The two readings agree at 16/18 against 17/18. The one row between them is a repeated key whose cache
+had expired: prefix identity is necessary, not sufficient.
+
+**User B is the informative row.** Four calls, **one** language, **four** different personas. The
+language rotation in user A's calls is QA behaviour and should be discounted; persona variation
+should not, because in Train the persona *is* the prospect, and a rep runs a different prospect every
+call. The 2026-08-05 assumption — production repeats the default persona, so cache B is already full
+and `B8` would buy nothing — holds only for someone who presses Start without filling in the setup
+screen. Real use fills it in. That assumption is now withdrawn.
+
+#### A correction to §7.4's share arithmetic
+
+[§7.4](#74-two-caches-not-one--which-one-b8-buys) sizes cache B at **≈ 4 % of input tokens** from a
+20-turn call. Production calls in this window average **3.6 turns** (64 turns / 18 calls, median 3).
+Cache B serves at most one system prompt per call, so on a real call it is worth roughly an order of
+magnitude more than that arithmetic suggests. The 4 % figure is not wrong, but it describes a call
+length production does not have.
+
+#### What this decides
+
+**`B8` does not close — the `M8` gate returns a build.** The share of production calls carrying a
+novel prefix is not small; it is close to all of them, and the mechanism keeps it there.
+
+What `B8` is worth, stated against the numbers above: today the cacheable prefix is **chars 0–8, ≈ 2
+tokens** ([§7.1](#71-the-template--as-authored)) — the rendered prompt opens on `{{name}}`, so it is
+below the provider's 1 024-token minimum by three orders of magnitude and cache B is **structurally
+impossible** on a novel prefix, not merely unlucky. The four-block reordering moves block 1
+(9 744 chars ≈ **2 436 tokens**) ahead of every per-call value, clearing the minimum and cutting turn-1
+prefill by roughly 44 % of a ~5 500-token input. That is a prompt-file edit in `sdr_rp_prompts` —
+`chat_system.md` lines 7–12 move to the tail beside `{{difficultyPrompt}}` — not a gateway change.
+
+The payout is **latency on turn 1**, not cost: one call saves ~2 436 cached-rate tokens, which at the
+10× read discount is fractions of a cent. `P2-B8`'s acceptance criteria already require a TTFT p50
+over n ≥ 20 turns before and after, and that is the number that decides whether it ships.
+
+#### Limits of this reading
+
+- **n = 18 calls from 2 users, both internal.** This is not organic customer traffic and does not
+  become it by being labelled production. It is the honest limit of the answer, and the reason the
+  decision above rests on the *mechanism* (a rep calls a different prospect each time) rather than on
+  the 88.9 %.
+- **One re-read would overturn it**: if organic traffic shows users re-running a saved persona in one
+  language, the novel share collapses and `B8` closes after all. Re-run both queries once real
+  tenants have a fortnight of calls.
+- The window contains no prompt deploy. A `promptsVersion` change invalidates every cache at once, so
+  a window that spans one will understate repetition.
+- Moving identity to the tail is not free of product risk: persona adherence is currently reinforced
+  by the prompt opening on "You are {{name}}". `P2-B8`'s scorecard requirement (0 breaks, persona
+  identity intact) is the check that matters, not the token count.
+
+---
+
 ## 8. Conversation quality
 
 ### 8.1 The 06-01 baseline
@@ -843,7 +949,7 @@ The scorecard. Record measured values with **n** and **date**; compare to **befo
 |---|---|---|---|---|---|---|
 | Chat `llmTtfbMs` p50 / p95 | Latency tab · `pipeline-probe.js` | p50 1380 / p95 2428 ms (2026-07-19) | ≤ 1 s | **p50 1 028 / p95 3 079 ms after `C7`** — p50 essentially at target, p95 carried by a post-restart ramp ([§4.5](#45-c7-after--reasoning-pinned-to-none-2026-08-05)). The "provider-side floor" reading is **disproved**: it was unspeakable reasoning, and pinning it off recovered 63 % | 20 | 2026-08-05 |
 | Reasoning tokens per Train turn | `usage_events` | — | 0, or a deliberate non-zero | **p50 61–139 per mid-call turn — 62–74 % of every completion** ([§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)). Nobody chose this; `C7` is confirmed, not closed | 40 | 2026-08-05 |
-| Cached input tokens per Train turn | `usage_events` | — | observe; decides `B8` | **93–98 % of input from turn 2 on** (cache A, automatic). Cache B **0** on a novel prefix, ~100 % on a repeated one ([§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)) | 40 | 2026-08-05 |
+| Cached input tokens per Train turn | `usage_events` | — | observe; decided `B8` | **93–98 % of input from turn 2 on** (cache A, automatic). Cache B **0** on a novel prefix, ~100 % on a repeated one ([§7.5](#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)). **On production traffic, 17 of 18 calls cache nothing at turn 1** ([§7.6](#76-m8--the-share-of-production-calls-with-a-novel-prefix-measured-2026-08-18)) — `B8` returns a build | 40 · 18 calls | 2026-08-05 · 2026-08-18 |
 | Silence-to-submit, auto mode | client instrumentation | **1200 ms** (code-derived, not sampled) | set by `C6`; ≤ 400 ms end-of-speech → transcript | 1200 ms, unchanged since it was written | — | 2026-08-04 |
 | Rendered `chat_system` tokens | `§7.2` | 4867 median (4382–6742) | a cacheable prefix ≥ block 1 (~2 436 tokens) | 4867 | 15 renders | 2026-08-04 |
 | Voice-to-voice, fillers **off** | `P3-E2E` | — | 0.8–1.2 s band | **never measured** — impossible until `C1e` | — | — |
