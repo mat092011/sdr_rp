@@ -23,12 +23,11 @@ export function DemoUsagePill({
   return (
     <>
       <div
-        className={`text-sm px-3 py-2 rounded-lg ${reached ? 'text-red-300' : 'text-amber-300'} ${className}`}
-        style={
+        className={`text-sm px-3 py-2 rounded-control border ${
           reached
-            ? { background: 'rgb(var(--bad-rgb) / 0.15)', border: '1px solid rgb(var(--bad-rgb) / 0.3)' }
-            : { background: 'rgba(217, 119, 6, 0.15)', border: '1px solid rgba(217, 119, 6, 0.3)' }
-        }
+            ? 'bg-danger-surface border-danger-border text-danger-on'
+            : 'bg-warning-surface border-warning-border text-warning-on'
+        } ${className}`}
       >
         {label}
       </div>

@@ -1,6 +1,35 @@
 @import 'tailwindcss';
 
+/*
+  ─────────────────────────────────────────────────────────────────────────────
+  THE TOKEN LAYER
+  ─────────────────────────────────────────────────────────────────────────────
+
+  Two surfaces, deliberately kept apart:
+
+  * `@theme` (this block) is the AUTHORING CONTRACT — the names you write in a
+    component, and the names Stitch/design output is translated into. If you are
+    styling something, the token you want is in here.
+
+  * `:root` further down is PLUMBING — the raw rgb triples the tokens above are
+    built from, and the only thing `[data-theme='light']` overrides. Components
+    should not normally reach for these; a few older ones still do via
+    `rgb(var(--ok-rgb) / 0.12)` in inline styles, which is what the surface
+    tokens below exist to replace.
+
+  Why the indirection at all: `@theme` values are emitted with the `var()` still
+  live rather than resolved at build time, so a token defined as
+  `rgb(var(--ok-rgb))` follows the runtime theme swap. That is verified against
+  the built CSS, not assumed — see `bun scripts/check-palette.ts` and the note in
+  the redesign roadmap §6.
+
+  DO NOT add `--color-*: initial` to reset Tailwind's default palette. It is the
+  obvious way to shrink this layer and it fails silently: every surviving
+  `bg-red-500` in the codebase would stop emitting any rule at all, with no build
+  error. Only safe once `palette-baseline.json` is empty.
+*/
 @theme {
+  /* ── Brand ────────────────────────────────────────────────────────────── */
   --color-brand-50: #f0f4ff;
   --color-brand-100: #dce6ff;
   --color-brand-200: #b9cdff;
@@ -12,31 +41,144 @@
   --color-brand-800: #001f96;
   --color-brand-900: #001a7a;
   --color-brand: rgb(var(--brand-rgb));
+  --color-accent: rgb(var(--accent-rgb));
+  /* Brand completed to the same shape as the states below, so a brand-tinted
+     chip is written the same way as a success one. `--brand-text` already flips
+     for light (a mid blue is unreadable on white), it just had no token. */
+  --color-brand-surface: rgb(var(--brand-rgb) / 0.12);
+  --color-brand-border: rgb(var(--brand-rgb) / 0.3);
+  --color-brand-on: rgb(var(--brand-text));
 
+  /* ── Surfaces ─────────────────────────────────────────────────────────── */
   --color-surface-page: rgb(var(--surface-page));
   --color-surface-pageAlt: rgb(var(--surface-page-alt));
   --color-surface-card: rgb(var(--surface-card));
   --color-surface-input: rgb(var(--surface-input));
 
+  /* ── Content ──────────────────────────────────────────────────────────── */
   --color-content-primary: rgb(var(--text-primary));
   --color-content-muted: rgb(var(--text-muted));
   --color-content-secondary: rgb(var(--text-secondary));
   --color-content-faint: rgb(var(--text-faint));
 
-  --color-accent: rgb(var(--accent-rgb));
-  --color-ok: rgb(var(--ok-rgb));
-  --color-ok-text: rgb(var(--ok-text));
+  /*
+    ── Semantic state ──────────────────────────────────────────────────────
+
+    Four states, each a complete set: a solid, a tinted SURFACE, a BORDER, and
+    the ON-SURFACE text colour that is legible on that surface in both themes.
+
+    Reach for the triple, not the solid:
+
+        bg-success-surface border border-success-border text-success-on
+
+    That is a finished banner that flips correctly with the theme. The solid
+    (`bg-success`, `text-danger`) stays for dots, bars and the rare case that
+    genuinely needs its own alpha via `bg-success/40`.
+
+    The alphas are fixed here on purpose. Before these tokens existed the same
+    idea was written sixteen different ways across the codebase — surfaces at
+    0.06, 0.07, 0.08, 0.1, 0.12, 0.15 and borders at 0.2, 0.22, 0.25, 0.3, 0.35 —
+    because every author picked a number. 0.12 and 0.3 sit in the middle of what
+    was already there, so adopting the token shifts nothing perceptibly.
+
+    Only the on-surface value needs a light-theme override, and the plumbing var
+    it reads (`--ok-text` and friends) already has one.
+  */
+  --color-success: rgb(var(--ok-rgb));
+  --color-success-surface: rgb(var(--ok-rgb) / 0.12);
+  --color-success-border: rgb(var(--ok-rgb) / 0.3);
+  --color-success-on: rgb(var(--ok-text));
+
   --color-info: rgb(var(--info-rgb));
-  --color-warn: rgb(var(--warn-rgb));
-  --color-warn-text: rgb(var(--warn-text));
-  --color-orange: rgb(var(--orange-rgb));
-  --color-bad: rgb(var(--bad-rgb));
-  --color-bad-text: rgb(var(--bad-text));
-  --color-error: rgb(var(--error-rgb));
+  --color-info-surface: rgb(var(--info-rgb) / 0.12);
+  --color-info-border: rgb(var(--info-rgb) / 0.3);
+  --color-info-on: rgb(var(--info-text));
+
+  --color-warning: rgb(var(--warn-rgb));
+  --color-warning-surface: rgb(var(--warn-rgb) / 0.12);
+  --color-warning-border: rgb(var(--warn-rgb) / 0.3);
+  --color-warning-on: rgb(var(--warn-text));
+
+  --color-danger: rgb(var(--bad-rgb));
+  --color-danger-surface: rgb(var(--bad-rgb) / 0.12);
+  --color-danger-border: rgb(var(--bad-rgb) / 0.3);
+  --color-danger-on: rgb(var(--bad-text));
+
+  /*
+    Grades A–F need five steps where the states give four, so D gets the one
+    extra. It is a position on a scale, not a state: nothing is ever "orange" the
+    way something is "in danger", which is why it is named for the grade.
+  */
+  --color-grade-d: rgb(var(--orange-rgb));
+  --color-grade-d-surface: rgb(var(--orange-rgb) / 0.12);
+  --color-grade-d-border: rgb(var(--orange-rgb) / 0.3);
+  --color-grade-d-on: rgb(var(--orange-text));
+
+  /*
+    ── Type scale ──────────────────────────────────────────────────────────
+
+    Named for the ROLE, not the size, and each one carries its line-height and
+    tracking so a heading cannot be half-applied.
+
+    Tailwind's own `text-xs … text-7xl` are deliberately NOT overridden: 767 of
+    the 813 type sizes in the app today are `text-xs` or `text-sm`, so redefining
+    them would silently restyle almost every screen at once. Existing screens
+    keep the raw sizes until their phase; new and redesigned work uses these.
+  */
+  --text-display: clamp(2.5rem, 6vw, 5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.03em;
+
+  --text-title: clamp(1.9rem, 3.5vw, 2.9rem);
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.025em;
+
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.3;
+  --text-heading--letter-spacing: -0.01em;
+
+  --text-lead: clamp(1.05rem, 1.6vw, 1.25rem);
+  --text-lead--line-height: 1.65;
+
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.6;
+
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.01em;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+  --text-caption--letter-spacing: 0.02em;
+
+  /* ── Radii ────────────────────────────────────────────────────────────── */
+  /* Named for what they wrap. Values match what the codebase already uses most:
+     rounded-lg (198 uses) on controls, -xl (86) on cards, -2xl (40) on panels. */
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1rem;
+  --radius-pill: 9999px;
+
+  /* ── Elevation ────────────────────────────────────────────────────────── */
+  /* The app leans on borders and backdrop-blur, so shadows are reserved for
+     things that genuinely float. Their first real consumer is the Base UI
+     dialog/menu layer. Light theme needs far weaker shadows than dark, so the
+     values live in the plumbing block and swap with the theme. */
+  --shadow-card: var(--elev-1);
+  --shadow-popover: var(--elev-2);
+  --shadow-modal: var(--elev-3);
+
+  /* ── Type faces & effects ─────────────────────────────────────────────── */
+  /* `display` and `mono` used to sit in the plumbing block below, where they
+     shadowed Tailwind's defaults by cascade accident (unlayered `:root` beats
+     `@layer theme`) rather than by replacing them. Declared here they are real
+     tokens: the 40 inline `var(--font-display)` call sites keep resolving, and
+     `font-display` / `font-mono` become honest utilities. */
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: 'Outfit', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
 
   --backdrop-blur-card: var(--blur-card);
-
-  --font-sans: Inter, system-ui, sans-serif;
 }
 
 /*
@@ -85,7 +227,12 @@
   --warn-rgb: 234 179 8;       /* yellow — C / medium */
   --orange-rgb: 249 115 22;    /* orange — D */
   --bad-rgb: 239 68 68;        /* red    — F / hard / weak */
-  --error-rgb: 220 38 38;      /* red-600 — error box bg/border */
+  /* Was its own red-600. It is the same idea as --bad-rgb and the two-shade
+     split meant "danger" rendered slightly differently depending on which
+     component you were looking at. Aliased rather than find-and-replaced, so the
+     12 existing `rgb(var(--error-rgb) / …)` call sites keep working and there is
+     still exactly one danger red. */
+  --error-rgb: var(--bad-rgb);
 
   /* semantic text tints (lighter shades used as solid text colour) */
   --ok-text: 74 222 128;       /* #4ade80 */
@@ -98,14 +245,23 @@
   --blur-card: 16px;
   --brand-gradient: linear-gradient(135deg, #0033e6, #00b4ff);
 
-  /* ── Landing type scale & rhythm ── */
-  --font-display: 'Outfit', sans-serif;
-  --font-mono: 'Share Tech Mono', monospace;
-  --fs-display: clamp(2.5rem, 6vw, 5rem);
-  --fs-h2: clamp(1.9rem, 3.5vw, 2.9rem);
-  --fs-lead: clamp(1.05rem, 1.6vw, 1.25rem);
-  --lh-display: 1.02;
-  --ls-display: -0.03em;
+  /* Elevation, surfaced as --shadow-card/-popover/-modal in @theme. Dark needs a
+     near-black shadow to read at all; light needs a much weaker one or every
+     floating surface looks dirty. Hence a theme-swapped plumbing value rather
+     than one shadow with an opacity tweak. */
+  --elev-1: 0 1px 2px rgb(2 6 20 / 0.4);
+  --elev-2: 0 8px 24px -6px rgb(2 6 20 / 0.55), 0 2px 6px rgb(2 6 20 / 0.35);
+  --elev-3: 0 24px 60px -12px rgb(2 6 20 / 0.7), 0 8px 20px rgb(2 6 20 / 0.4);
+
+  /* ── Landing rhythm ── */
+  /* The three --fs-* names are kept as aliases of the type scale rather than as
+     their own sizes, so the landing and the app cannot drift into two scales.
+     New work should use `text-display` / `text-title` / `text-lead` directly. */
+  --fs-display: var(--text-display);
+  --fs-h2: var(--text-title);
+  --fs-lead: var(--text-lead);
+  --lh-display: var(--text-display--line-height);
+  --ls-display: var(--text-display--letter-spacing);
   --section-pad: clamp(4.5rem, 9vw, 7.5rem);
   --container: 1140px;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -132,11 +288,33 @@
   --warn-text: 180 83 9;         /* amber-700 */
   --orange-text: 194 65 12;      /* orange-700 */
   --bad-text: 185 28 28;         /* red-700 */
+
+  /* Elevation — a light UI cannot carry the dark theme's near-opaque shadows
+     without looking smudged, so the same three steps are re-cut much weaker. */
+  --elev-1: 0 1px 2px rgb(15 23 42 / 0.06);
+  --elev-2: 0 8px 24px -6px rgb(15 23 42 / 0.12), 0 2px 6px rgb(15 23 42 / 0.07);
+  --elev-3: 0 24px 60px -12px rgb(15 23 42 / 0.18), 0 8px 20px rgb(15 23 42 / 0.1);
 }
 
 html, body {
   background-color: rgb(var(--surface-page));
 }
+
+/*
+  Base UI root setup.
+
+  `isolation: isolate` on the layout root gives it its own stacking context, so
+  popovers, menus and dialogs — which portal to <body>, outside #root — always
+  paint above page content instead of losing to some deeply nested z-index.
+
+  `position: relative` on body is the iOS 26+ Safari fix: without it a dialog
+  backdrop stops covering the page correctly once it has been scrolled.
+
+  Base UI documents this against a `.root` class; this app's layout root is
+  `#root` (see index.html), which is the same element.
+*/
+#root { isolation: isolate; }
+body { position: relative; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }

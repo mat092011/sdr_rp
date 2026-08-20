@@ -55,6 +55,14 @@ const CampaignsPage = lazy(() => import('./features/campaigns/CampaignsPage').th
 const CampaignChatPage = lazy(() => import('./features/campaigns/CampaignChatPage').then(m => ({ default: m.CampaignChatPage })));
 const CampaignDetailPage = lazy(() => import('./features/campaigns/CampaignDetailPage').then(m => ({ default: m.CampaignDetailPage })));
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
+// Design-system workbench, dev only. The `import.meta.env.DEV` test has to wrap
+// the `lazy()` itself, not just the <Route> below: a top-level `import()` is
+// enough for Rollup to emit the chunk even when nothing renders it, which put
+// the page and all of Base UI into the production bundle. Guarded here, the
+// dynamic import sits in a branch that constant-folds away and no chunk is built.
+const PrimitivesPage = import.meta.env.DEV
+  ? lazy(() => import('./features/dev/PrimitivesPage').then(m => ({ default: m.PrimitivesPage })))
+  : null;
 
 const RouteFallback = () => (
   <div className="flex items-center justify-center min-h-screen">
@@ -139,6 +147,10 @@ function AppShellInner() {
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+
+            {/* Design-system workbench — see the guarded lazy() above. Deliberately not
+                in seo/config.ts's ROUTE_SLUGS, so the prerender and sitemap never see it. */}
+            {PrimitivesPage && <Route path="/primitives" element={<PrimitivesPage />} />}
 
             {/* Non-English marketing pages live under a path prefix so each translation
                 has its own indexable URL. Segments are explicit rather than `/:locale`
