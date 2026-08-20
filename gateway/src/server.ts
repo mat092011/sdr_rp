@@ -49,7 +49,19 @@ import { leadApplicationRoutes } from './routes/lead-applications/index.js';
 // were character-identical apart from `redact`, so `request.log`/`fastify.log` silently escaped the
 // redaction list in lib/logger.ts. Fastify merges its own req/res/err serializers on top of a passed
 // instance, so request logging is unchanged.
-const fastify = Fastify({ loggerInstance: logger });
+//
+// That merge is also why the User-Agent is bound here and not via a `req` serializer in
+// lib/logger.ts: Fastify would overwrite such a serializer with its own, and the code would look
+// correct while logging nothing. `childLoggerFactory` runs per request and Fastify leaves it alone.
+// The UA is what tells us which browsers real users are on — the question that decides whether we
+// can raise the CSS baseline. Server-side means it is unsampled: no ad-blocker, no consent gate.
+const fastify = Fastify({
+  loggerInstance: logger,
+  childLoggerFactory(log, bindings, opts, req) {
+    (bindings as Record<string, unknown>).ua = req.headers['user-agent'] ?? null;
+    return log.child(bindings, opts);
+  },
+});
 
 async function buildApp() {
   fastify.addHook('onClose', async () => {
