@@ -12,7 +12,7 @@ export const qk = {
   usageSummary: ['usage-summary'] as const,
   usageStats: ['usage-stats'] as const,
   callReports: (page: number) => ['call-reports', page] as const,
-  trainActiveSession: ['train-active-session'] as const,
+  trainAbandonedSession: ['train-abandoned-session'] as const,
   trainPromptGlobals: ['train-prompt-globals'] as const,
   aiPrompts: ['ai-prompts'] as const,
   campaigns: ['campaigns'] as const,

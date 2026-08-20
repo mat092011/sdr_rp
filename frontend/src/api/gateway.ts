@@ -1048,6 +1048,7 @@ export interface CallSessionStart {
   idle: {
     nudgeMs: number;
     hangupMs: number;
+    maxOpenMicMs: number;
     nudgeText: string;
     signOffText: string;
   };
@@ -1080,8 +1081,25 @@ export const trainSessionApi = {
       body: JSON.stringify(data),
     }),
 
-  getActiveSession: () =>
-    gatewayFetch<{ session: ActiveCallSession | null }>('/ai/call-session/active'),
+  // The call the rep never finished, so Train can offer a coach report or delete it. Returns null
+  // unless the transcript has something coachable in it.
+  getAbandonedSession: () =>
+    gatewayFetch<{ session: ActiveCallSession | null }>('/ai/call-session/abandoned'),
+
+  /**
+   * Give up the call because the tab is going away. Fire-and-forget by construction: the page is
+   * being torn down, so there is nobody left to await a response or retry.
+   *
+   * `sendBeacon` rather than `fetch`, and `text/plain` rather than JSON: the gateway is a different
+   * origin, and a JSON body would make this a non-simple request needing a CORS preflight that a
+   * closing page cannot complete. `text/plain` is CORS-safelisted, so it goes out with none — and
+   * the session cookie still rides along. Returns false when the browser refused to queue it.
+   */
+  releaseSessionOnUnload: (usage?: { durationMs?: number; mode?: 'realtime' | 'http'; bargeInCount?: number }) => {
+    if (typeof navigator === 'undefined' || !navigator.sendBeacon) return false;
+    const body = new Blob([JSON.stringify({ usage: usage ?? {} })], { type: 'text/plain' });
+    return navigator.sendBeacon(`${GATEWAY_URL}/ai/call-session/release`, body);
+  },
 
   completeSession: (usage?: {
     tokensIn?: number;

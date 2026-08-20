@@ -17,6 +17,12 @@ interface CallSessionData {
   transcript: TranscriptTurn[];
   warmthFinal: number;
   startedAt: number | null;
+  /**
+   * Known call length, for a report built after the fact. `startedAt` alone cannot serve: the
+   * duration below is measured against `Date.now()`, which is right when the report follows the
+   * call and wrong by hours for a call recovered from an abandoned draft.
+   */
+  durationSeconds?: number;
   campaignId?: string;
   persona?: { name: string; title: string; company: string; personality?: Personality };
   difficulty?: Difficulty;
@@ -82,9 +88,9 @@ export function ReportPage() {
       return;
     }
 
-    const durationSeconds = callSession.startedAt
-      ? Math.round((Date.now() - callSession.startedAt) / 1000)
-      : 300;
+    const durationSeconds =
+      callSession.durationSeconds ??
+      (callSession.startedAt ? Math.round((Date.now() - callSession.startedAt) / 1000) : 300);
 
     setIsLoading(true);
     aiApi

@@ -173,6 +173,12 @@ const configSchema = z.object({
   // have reclaimed it.
   AI_IDLE_NUDGE_MS: z.coerce.number().int().min(0).default(45000),
   AI_IDLE_HANGUP_MS: z.coerce.number().int().min(0).default(90000),
+  // How long an open microphone may keep holding the silence clock. An open mic counts as rep
+  // activity (E7: a rep talking for a continuous minute must never be interrupted), but in `walkie`
+  // mode the mic stays open until a second tap — so a forgotten tab held its HD channel forever,
+  // the one genuinely unbounded hold in the system. Past this ceiling the clock resumes and the
+  // normal nudge/hangup path ends the call. Three times the minute E7 protects.
+  AI_IDLE_MAX_OPEN_MIC_MS: z.coerce.number().int().min(0).default(180000),
   AI_TTS_CACHE_TTL_MS: z.coerce.number().int().min(0).default(6 * 60 * 60 * 1000),
   AI_TTS_CACHE_MAX_BYTES: z.coerce.number().int().min(0).default(50 * 1024 * 1024),
   AI_CHAT_TTFB_BUDGET_MS: z.coerce.number().int().min(1000).default(5000),

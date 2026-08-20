@@ -1,10 +1,11 @@
 {
   "demoUsage": "{{used}}/{{limit}} calls used today (demo limit)",
-  "resumeBanner": {
-    "title": "Resume your unfinished call",
-    "subtitle": "{{type}} · {{count}} turns saved",
-    "resume": "Resume call",
-    "discard": "Discard"
+  "abandonedBanner": {
+    "title": "Your last call ended before you finished",
+    "subtitle": "{{type}} · {{count}} turns recorded",
+    "report": "Get coach report",
+    "discard": "Delete",
+    "reporting": "Building report…"
   },
   "setup": {
     "title": "Call Simulator",

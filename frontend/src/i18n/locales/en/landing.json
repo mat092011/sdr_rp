@@ -377,6 +377,7 @@
         "heading": "How long we keep it",
         "body": [
           "Account data, transcripts and reports are kept for as long as the workspace exists. Deleting a workspace deletes its users and everything attached to them, call history included.",
+          "A practice call you did not finish is kept for 24 hours, so you can still ask for a coaching report on it, and is then deleted automatically. Reports you saved stay for as long as the workspace does.",
           "Server logs are kept only as long as they are useful for diagnosing problems, and are rotated.",
           "If you want your data removed sooner, write to us and we will remove it."
         ]

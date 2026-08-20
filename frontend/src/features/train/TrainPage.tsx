@@ -15,6 +15,7 @@ import { useOpenerLoading } from './useOpenerLoading';
 import { useBargeInController } from './useBargeInController';
 import { useRecordButtonHandlers } from './useRecordButtonHandlers';
 import { useCallHeartbeat } from './useCallHeartbeat';
+import { useReleaseOnUnload } from './useReleaseOnUnload';
 import { useIdleCallLifecycle, type IdleLifecycleConfig } from './useIdleCallLifecycle';
 import { useRealtimeCall } from './realtime/useRealtimeCall';
 import { useTenant } from '../../contexts/TenantContext';
@@ -25,7 +26,7 @@ import { STATIC_QUERY } from '../../api/queryDefaults';
 import { DemoUsagePill } from '../../components/ui';
 import { SetupScreen } from './components/SetupScreen';
 import { CompletedScreen } from './components/CompletedScreen';
-import { ResumeCallBanner } from './components/ResumeCallBanner';
+import { AbandonedCallBanner } from './components/AbandonedCallBanner';
 import { ActiveCallScreen, type InputMode } from './components/ActiveCallScreen';
 
 // Map platform language codes → BCP-47 tags for the Web Speech API (rec.lang).
@@ -256,38 +257,53 @@ export function TrainPage() {
   const callsUsedToday = (usageSummary?.today as { calls_completed?: number } | null)?.calls_completed ?? 0;
   const demoCallLimit = tenant?.demoLimits?.callsPerDay ?? 2;
 
-  // Unfinished call draft (persisted live, per phrase) — surfaced as a resume banner on setup.
-  const showResumeQuery = (session.state === 'idle' || session.state === 'setup') && !resumePayload;
-  const { data: activeDraft } = useQuery({
-    queryKey: qk.trainActiveSession,
-    queryFn: () => trainSessionApi.getActiveSession(),
-    enabled: showResumeQuery,
+  // The call the rep never finished — the tab closed, or the connection went. The gateway only
+  // returns one whose transcript has something coachable in it.
+  const showAbandonedQuery = (session.state === 'idle' || session.state === 'setup') && !resumePayload;
+  const { data: abandonedDraft } = useQuery({
+    queryKey: qk.trainAbandonedSession,
+    queryFn: () => trainSessionApi.getAbandonedSession(),
+    enabled: showAbandonedQuery,
   });
-  const draft = activeDraft?.session ?? null;
+  const draft = abandonedDraft?.session ?? null;
+  const [isReportingDraft, setIsReportingDraft] = useState(false);
 
-  // Resume an unfinished draft: navigate with a resume payload so the existing resume effect
-  // (and campaign-context gating) picks it up — same path as the report's "Practice now".
-  const handleResumeDraft = () => {
+  /**
+   * Build the coach report the rep never got. There is no "resume": you cannot pick a phone call
+   * back up after the other side has gone. What the transcript can still do is be graded, so this
+   * hands the draft to the same report screen End Call would have led to.
+   */
+  const handleReportDraft = async () => {
     if (!draft) return;
-    const path = draft.campaignId ? `/train?campaignId=${draft.campaignId}` : '/train';
-    navigate(path, {
+    setIsReportingDraft(true);
+    // Close the draft first, exactly as finishCall does before the normal report: the report is
+    // persisted by /ai/coach into call_reports, so it does not depend on this row surviving.
+    await trainSessionApi.completeSession().catch(() => {});
+    void queryClient.invalidateQueries({ queryKey: qk.trainAbandonedSession });
+    navigate('/report', {
       state: {
-        resume: {
+        session: {
           callType: draft.callType,
+          transcript: draft.transcript,
+          warmthFinal: draft.warmthScore,
+          startedAt: null,
+          // The call is over, so its length is what the row recorded, not time since it began.
+          durationSeconds: Math.max(
+            1,
+            Math.round((Date.parse(draft.updatedAt) - Date.parse(draft.startedAt)) / 1000),
+          ),
+          campaignId: draft.campaignId ?? undefined,
           persona: draft.persona,
           difficulty: draft.difficulty,
           language: draft.language,
-          transcript: draft.transcript,
-          warmthScore: draft.warmthScore,
-          campaignId: draft.campaignId ?? undefined,
-        } satisfies ResumePayload,
+        },
       },
     });
   };
 
   const handleDiscardDraft = async () => {
     await trainSessionApi.completeSession().catch(() => {});
-    void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
+    void queryClient.invalidateQueries({ queryKey: qk.trainAbandonedSession });
   };
 
   const handleSubmitTurn = async (blob: Blob, preTranscript?: string | null) => {
@@ -334,6 +350,9 @@ export function TrainPage() {
 
   // Keep the reserved HD-audio channel alive while the call runs (Phase E).
   useCallHeartbeat(session.callSessionId, session.state);
+  // Hand the channel back the moment the tab goes, instead of holding it for the full TTL — and
+  // emit the completion event that closing a tab has never produced (E10).
+  useReleaseOnUnload(session.callSessionId, session.state);
 
   // Arm/disarm hands-free barge-in based on the current call/recording state.
   useBargeInController({
@@ -390,7 +409,7 @@ export function TrainPage() {
       // reserved HD-audio channel is released immediately instead of waiting out its TTL.
       void trainSessionApi.completeSession(completionUsage).catch(() => {});
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
-      void queryClient.invalidateQueries({ queryKey: qk.trainActiveSession });
+      void queryClient.invalidateQueries({ queryKey: qk.trainAbandonedSession });
     },
     [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
   );
@@ -575,12 +594,13 @@ export function TrainPage() {
         )}
         {draft && (
           <div className="max-w-2xl mx-auto px-4 pt-4">
-            <ResumeCallBanner
+            <AbandonedCallBanner
               callTypeLabel={t(`callTypes.${draft.callType}`, {
                 defaultValue: draft.callType.replace(/_/g, ' '),
               })}
               turnCount={draft.transcript.length}
-              onResume={handleResumeDraft}
+              isReporting={isReportingDraft}
+              onReport={handleReportDraft}
               onDiscard={handleDiscardDraft}
             />
           </div>

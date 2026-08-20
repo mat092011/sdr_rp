@@ -9,6 +9,7 @@ import { createAppError } from '../../types/index.js';
 import { track } from '../../services/usage.service.js';
 import { hdConcurrency, reserveChannel, touchChannel } from '../../services/train/hd-channels.service.js';
 import { resolveIdleLine } from '../../services/train/idle-lines.js';
+import { hasCoachableRepTurns } from './coach-report.js';
 
 const turnSchema = z.object({
   role: z.enum(['rep', 'prospect']),
@@ -104,7 +105,57 @@ function toCallSession(r: DbCallSession) {
   };
 }
 
+/**
+ * End the caller's live call without a decision: the channel is freed now rather than at the TTL,
+ * and the transcript survives so a coach report can still be built from it.
+ *
+ * Older abandoned rows for the same user go with it. One unfinished call per rep mirrors the
+ * one-active-row rule the partial unique index already enforces, and the banner can only offer the
+ * most recent one anyway — the rest would be undeletable through the UI.
+ */
+async function abandonSession(userId: string, where: 'any' | 'stale'): Promise<void> {
+  const db = getDb();
+
+  let query = db
+    .updateTable('call_sessions')
+    .set({ status: 'abandoned', updated_at: new Date() })
+    .where('user_id', '=', userId)
+    .where('status', '=', 'active');
+
+  if (where === 'stale') {
+    query = query.where('last_seen_at', '<', new Date(Date.now() - config.AI_HD_CHANNEL_TTL_MS));
+  }
+
+  const result = await query.returning('id').execute();
+  const kept = result.map((row) => row.id);
+  if (kept.length === 0) return;
+
+  await db
+    .deleteFrom('call_sessions')
+    .where('user_id', '=', userId)
+    .where('status', '=', 'abandoned')
+    .where('id', 'not in', kept)
+    .execute();
+}
+
 export async function callSessionRoutes(fastify: FastifyInstance) {
+  // `POST /ai/call-session/release` arrives from navigator.sendBeacon, which cannot carry a JSON
+  // content type: the gateway is a different origin from the app, and `application/json` would make
+  // the request non-simple and require a CORS preflight — which a page being torn down cannot
+  // complete. `text/plain` is CORS-safelisted, so the beacon goes out with no preflight at all.
+  //
+  // Scoped to this plugin's routes: callSessionRoutes is registered unwrapped, so it has its own
+  // encapsulation context and global JSON parsing is untouched. Same technique the auth plugin uses
+  // to swap the parser for Better Auth's handler.
+  fastify.addContentTypeParser('text/plain', { parseAs: 'string' }, (_request, body, done) => {
+    if (!body) return done(null, {});
+    try {
+      done(null, JSON.parse(body as string));
+    } catch {
+      // A malformed beacon is not worth a 400 nobody will ever see; the zod schema below rejects it.
+      done(null, {});
+    }
+  });
   // POST /ai/call-session/start — reserve an HD-audio channel and pin the TTS engine for the whole call
   // (Phase E). Must run BEFORE the opener, whose audio already consumes the channel. The engine returned
   // here is informational for the client (an "HD/Standard" badge); every /ai/tts request re-resolves it
@@ -166,6 +217,7 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
       idle: {
         nudgeMs: config.AI_IDLE_NUDGE_MS,
         hangupMs: config.AI_IDLE_HANGUP_MS,
+        maxOpenMicMs: config.AI_IDLE_MAX_OPEN_MIC_MS,
         nudgeText: resolveIdleLine('nudge', idleContext),
         signOffText: resolveIdleLine('signOff', idleContext),
       },
@@ -239,17 +291,23 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
     }
   });
 
-  // GET /ai/call-session/active — the user's current unfinished draft, or null.
-  fastify.get('/ai/call-session/active', async (request, reply) => {
+  // GET /ai/call-session/abandoned — the call the rep never finished, so Train can offer to build a
+  // coach report from it or throw it away.
+  fastify.get('/ai/call-session/abandoned', async (request, reply) => {
     const { id: userId } = request.user;
 
     let row;
     try {
+      // Backstop for the beacon that never left — a browser crash, a dead battery, no connectivity.
+      // Opening Train is the moment the answer is needed, so the staleness check runs here rather
+      // than waiting for the hourly sweep.
+      await abandonSession(userId, 'stale');
+
       row = await getDb()
         .selectFrom('call_sessions')
         .selectAll()
         .where('user_id', '=', userId)
-        .where('status', '=', 'active')
+        .where('status', '=', 'abandoned')
         .orderBy('updated_at', 'desc')
         .limit(1)
         .executeTakeFirst();
@@ -257,11 +315,51 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
       throw createAppError('DB_ERROR', (error as Error).message, 500);
     }
 
-    return reply.send({ session: row ? toCallSession(row as unknown as DbCallSession) : null });
+    // A call the rep never spoke in has nothing to coach. /ai/coach rejects it with a 422, so
+    // surfacing it would offer a button that cannot work; it ages out on the sweep instead.
+    const transcript = (row?.transcript ?? []) as { role: string; content: string }[];
+    const offerable = row && Array.isArray(transcript) && hasCoachableRepTurns(transcript);
+
+    return reply.send({ session: offerable ? toCallSession(row as unknown as DbCallSession) : null });
   });
 
-  // POST /ai/call-session/complete — finalize the active draft (End Call / coach saved).
-  // Idempotent: no-op if there is no active draft.
+  // POST /ai/call-session/release — sent by navigator.sendBeacon when the tab goes away mid-call.
+  // Frees the HD channel immediately instead of waiting out AI_HD_CHANNEL_TTL_MS, and emits the
+  // completion event that a closed tab has never produced (E10: 1146 call turns, 4 completions).
+  fastify.post('/ai/call-session/release', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    const body = completeSchema.parse(request.body ?? {});
+    const { id: userId } = request.user;
+    const { tenant } = request;
+
+    try {
+      await abandonSession(userId, 'any');
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
+
+    await track({
+      tenantId: tenant.id,
+      userId,
+      eventType: 'call_turn',
+      feature: 'train',
+      tokensIn: Math.min(2_000_000, Math.max(0, body.usage?.tokensIn ?? 0)),
+      tokensOut: Math.min(2_000_000, Math.max(0, body.usage?.tokensOut ?? 0)),
+      aiProvider: 'openai',
+      aiModel: body.usage?.model,
+      metadata: {
+        durationMs: body.usage?.durationMs,
+        mode: body.usage?.mode,
+        bargeInCount: body.usage?.bargeInCount,
+        // Always true here: reaching this route means the tab went away mid-call.
+        abandoned: true,
+      },
+    });
+
+    return reply.send({ success: true });
+  });
+
+  // POST /ai/call-session/complete — finalize the caller's draft (End Call, coach report saved, or
+  // the rep discarding an abandoned call). Idempotent: no-op if there is no draft.
   fastify.post('/ai/call-session/complete', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const body = completeSchema.parse(request.body ?? {});
     const { id: userId } = request.user;
@@ -272,7 +370,9 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
         .updateTable('call_sessions')
         .set({ status: 'completed', updated_at: new Date() })
         .where('user_id', '=', userId)
-        .where('status', '=', 'active')
+        // 'abandoned' too: deciding what to do with an interrupted call is what closes it, and by
+        // then the row is no longer active. Without this the banner's Delete would silently no-op.
+        .where('status', 'in', ['active', 'abandoned'])
         .execute();
     } catch (error) {
       throw createAppError('DB_ERROR', (error as Error).message, 500);

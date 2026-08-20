@@ -377,6 +377,7 @@
         "heading": "Wie lange wir Daten aufbewahren",
         "body": [
           "Kontodaten, Transkripte und Berichte bleiben erhalten, solange der Arbeitsbereich besteht. Wird ein Arbeitsbereich gelöscht, werden seine Nutzer und alles daran Hängende gelöscht, einschließlich der Gesprächshistorie.",
+          "Ein nicht beendetes Übungsgespräch wird 24 Stunden aufbewahrt, damit Sie noch einen Coaching-Bericht dazu anfordern können, und danach automatisch gelöscht. Gespeicherte Berichte bleiben, solange der Arbeitsbereich besteht.",
           "Server-Logs werden nur so lange aufbewahrt, wie sie zur Fehlersuche nützlich sind, und rotiert.",
           "Möchten Sie Ihre Daten früher entfernt haben, schreiben Sie uns, und wir entfernen sie."
         ]
