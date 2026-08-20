@@ -744,8 +744,26 @@ struck from its validation because there was nothing to count.
 **Proposed fix.** **Trace the client path first**; the fix is worthless before the cause is known. If
 it is a lost beacon on tab close, `navigator.sendBeacon` is the standard answer.
 
-**Validation.** Completion count over a week ≈ number of `call_sessions` rows started, and a deliberate
-mid-call tab close still produces a completion.
+**Shipped 2026-08-20 (`fe970a3`) — as part of removing call resume, not as a trace of this item.**
+The client path was read rather than traced: there was no `beforeunload`, no `pagehide` and no
+beacon anywhere, so a closed tab could never reach `POST /ai/call-session/complete`. That makes the
+third branch of the hypothesis above ("the call is usually ended by closing the tab") the only one
+consistent with the code, and it is now acted on: `useReleaseOnUnload` fires `navigator.sendBeacon`
+at `pagehide` to a new `POST /ai/call-session/release`, which emits the `call_turn` completion with
+`abandoned: true` and frees the HD channel in the same moment.
+
+Two caveats, both load-bearing:
+
+- **The other two branches were never ruled out.** If the client also omits the payload for reasons
+  unrelated to unload, this fixes only part of the gap, and the week-long count is what will say so.
+- **The beacon has never run outside jsdom with `sendBeacon` mocked.** It rests on `text/plain`
+  escaping the CORS preflight cross-origin and on the request surviving page teardown. Both are
+  standard, neither is verified here, and if either is wrong the failure is silent — the row stays
+  `active` and the TTL cleans up exactly as before.
+
+**Validation.** Unchanged and still open: completion count over a week ≈ number of `call_sessions`
+rows started, and a deliberate mid-call tab close still produces a completion. Do the tab-close leg
+first — it is a minute's work and it gates whether the week-long count means anything.
 
 ### E11 — The HD concurrency cap is 15 regardless of tier
 
