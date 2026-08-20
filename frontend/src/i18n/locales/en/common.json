@@ -97,5 +97,17 @@
     "unexpected": "An unexpected error occurred. Please try again.",
     "failedToLoad": "Failed to load",
     "failedToSave": "Failed to save."
+  },
+  "consent": {
+    "label": "Analytics consent",
+    "message": "We measure how the product is used so we can improve it. Until you choose, nothing is stored on your device.",
+    "learnMore": "Privacy policy",
+    "accept": "Accept",
+    "decline": "Decline",
+    "settingsTitle": "Your analytics choice",
+    "statusGranted": "You allowed analytics storage on this device.",
+    "statusDenied": "You declined analytics storage. Visits are still counted anonymously, without cookies.",
+    "statusPending": "You have not chosen yet. Nothing is stored on your device.",
+    "statusUnavailable": "Analytics is not running in this environment."
   }
 }

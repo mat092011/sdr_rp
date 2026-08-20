@@ -8,6 +8,7 @@ Allow: /$
 Allow: /platform
 Allow: /pricing
 Allow: /contact
+Allow: /privacy
 Allow: /de
 Allow: /ru
 Allow: /uk

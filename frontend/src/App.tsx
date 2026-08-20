@@ -20,6 +20,7 @@ import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
 import { AnalyticsIdentity } from './components/AnalyticsIdentity';
+import { ConsentBanner } from './components/ConsentBanner';
 import { useSidebar } from './contexts/SidebarContext';
 import { SidebarProvider } from './contexts/SidebarProvider';
 
@@ -48,6 +49,7 @@ const LandingPage = lazy(() => import('./features/landing/LandingPage').then(m =
 const PricingPage = lazy(() => import('./features/landing/PricingPage').then(m => ({ default: m.PricingPage })));
 const PlatformPage = lazy(() => import('./features/landing/PlatformPage').then(m => ({ default: m.PlatformPage })));
 const ContactPage = lazy(() => import('./features/landing/ContactPage').then(m => ({ default: m.ContactPage })));
+const PrivacyPage = lazy(() => import('./features/landing/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const ProfilePage = lazy(() => import('./features/profile/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const CampaignsPage = lazy(() => import('./features/campaigns/CampaignsPage').then(m => ({ default: m.CampaignsPage })));
 const CampaignChatPage = lazy(() => import('./features/campaigns/CampaignChatPage').then(m => ({ default: m.CampaignChatPage })));
@@ -136,6 +138,7 @@ function AppShellInner() {
             <Route path="/platform" element={<PlatformPage />} />
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
 
             {/* Non-English marketing pages live under a path prefix so each translation
                 has its own indexable URL. Segments are explicit rather than `/:locale`
@@ -146,6 +149,7 @@ function AppShellInner() {
                 <Route path={`/${locale}/platform`} element={<PlatformPage />} />
                 <Route path={`/${locale}/pricing`} element={<PricingPage />} />
                 <Route path={`/${locale}/contact`} element={<ContactPage />} />
+                <Route path={`/${locale}/privacy`} element={<PrivacyPage />} />
               </Fragment>
             ))}
 
@@ -194,6 +198,7 @@ export default function App() {
           <LocaleProvider>
             <TenantProvider>
               <AnalyticsIdentity />
+              <ConsentBanner />
               <AppShell />
             </TenantProvider>
           </LocaleProvider>

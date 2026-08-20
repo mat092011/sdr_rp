@@ -39,6 +39,20 @@ export function registerAnalytics(posthog: PostHog): void {
     // profile; only signed-in users do. Keeps the person table meaningful and
     // narrows how much is held about people who only ever read the landing page.
     person_profiles: 'identified_only',
+
+    // ── Consent ──
+    // Nothing is written to the device until someone says yes: no choice yet
+    // counts as opted out, and opted out disables SDK persistence rather than
+    // merely suppressing sends.
+    opt_out_capturing_by_default: true,
+    opt_out_persistence_by_default: true,
+
+    // …but "no cookie" does not have to mean "no data". In cookieless mode
+    // PostHog still records the visit, with no cookie, no localStorage and no
+    // durable identifier. That is what makes strict opt-in affordable here:
+    // the usual price is losing most of the traffic baseline, and the baseline
+    // is the entire reason analytics went in before the redesign.
+    cookieless_mode: 'on_reject',
   });
 
   client = posthog;
@@ -47,4 +61,27 @@ export function registerAnalytics(posthog: PostHog): void {
 /** Null until registered — and always null during the prerender. */
 export function getAnalytics(): PostHog | null {
   return client;
+}
+
+export type ConsentStatus = 'granted' | 'denied' | 'pending';
+
+/**
+ * The visitor's explicit choice, or `null` when there is no analytics at all
+ * (no key — local dev, CI, a fork). `null` is what keeps the banner from asking
+ * for consent to something that is not running.
+ *
+ * Note this reports only what was explicitly chosen: with
+ * `opt_out_capturing_by_default` the effective state before any choice is
+ * "opted out", yet this still says `'pending'` — which is exactly the question
+ * the banner needs answered.
+ */
+export function consentStatus(): ConsentStatus | null {
+  return client ? client.get_explicit_consent_status() : null;
+}
+
+/** Records the choice. PostHog owns the storage, so there is no second source of truth. */
+export function setConsent(granted: boolean): void {
+  if (!client) return;
+  if (granted) client.opt_in_capturing();
+  else client.opt_out_capturing();
 }

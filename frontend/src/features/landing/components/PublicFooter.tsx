@@ -65,10 +65,18 @@ export function PublicFooter() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 'var(--container)', margin: '2.5rem auto 0', paddingTop: '1.5rem', borderTop: '1px solid rgb(var(--brand-rgb) / 0.08)' }}>
+      <div style={{ maxWidth: 'var(--container)', margin: '2.5rem auto 0', paddingTop: '1.5rem', borderTop: '1px solid rgb(var(--brand-rgb) / 0.08)', display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between' }}>
         <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgb(var(--text-muted) / 0.5)' }}>
           {t('footer.copyright', { brand: BRAND })}
         </span>
+        {/* Also where the consent banner sends people, and where the choice can be
+            changed again — withdrawing has to be as easy as granting. */}
+        <Link
+          to={localePath(language, '/privacy')}
+          style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgb(var(--text-muted) / 0.5)', textDecoration: 'none' }}
+        >
+          {t('privacy.label')}
+        </Link>
       </div>
     </footer>
   );

@@ -34,6 +34,7 @@ const ROUTE_MODULES: Record<string, string> = {
   '/platform': 'src/features/landing/PlatformPage.tsx',
   '/pricing': 'src/features/landing/PricingPage.tsx',
   '/contact': 'src/features/landing/ContactPage.tsx',
+  '/privacy': 'src/features/landing/PrivacyPage.tsx',
 };
 
 type ManifestEntry = { file: string; css?: string[]; imports?: string[] };

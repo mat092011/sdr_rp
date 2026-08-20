@@ -97,5 +97,17 @@
     "unexpected": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
     "failedToLoad": "Laden fehlgeschlagen",
     "failedToSave": "Speichern fehlgeschlagen."
+  },
+  "consent": {
+    "label": "Analyse-Einwilligung",
+    "message": "Wir messen, wie das Produkt genutzt wird, um es zu verbessern. Bis Sie sich entscheiden, wird nichts auf Ihrem Gerät gespeichert.",
+    "learnMore": "Datenschutzerklärung",
+    "accept": "Akzeptieren",
+    "decline": "Ablehnen",
+    "settingsTitle": "Ihre Analyse-Entscheidung",
+    "statusGranted": "Sie haben die Speicherung von Analysedaten auf diesem Gerät erlaubt.",
+    "statusDenied": "Sie haben die Speicherung abgelehnt. Besuche werden weiterhin anonym und ohne Cookies gezählt.",
+    "statusPending": "Sie haben noch nicht gewählt. Auf Ihrem Gerät wird nichts gespeichert.",
+    "statusUnavailable": "In dieser Umgebung läuft keine Analyse."
   }
 }
