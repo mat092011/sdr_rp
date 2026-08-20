@@ -309,7 +309,7 @@ export function ProfilePage() {
                   value={deleteInput}
                   onChange={e => setDeleteInput(e.target.value)}
                   placeholder={t('danger.placeholder')}
-                  className="w-full bg-surface-input/70 border border-red-700 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full bg-surface-input/70 border border-red-700 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-red-500"
                 />
                 <div className="flex gap-2">
                   <button
@@ -359,7 +359,7 @@ export function ProfilePage() {
                 </p>
                 <button
                   onClick={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
-                  className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
+                  className="text-xs text-content-muted hover:text-content-primary font-medium shrink-0"
                 >
                   {t('aboutMe.edit')}
                 </button>
@@ -402,7 +402,7 @@ export function ProfilePage() {
                 </p>
                 <button
                   onClick={() => { setCompanyNameEdit(true); setCompanyNameValue(profile?.companyName ?? ''); }}
-                  className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
+                  className="text-xs text-content-muted hover:text-content-primary font-medium shrink-0"
                 >
                   {t('companyName.edit')}
                 </button>
@@ -440,7 +440,7 @@ export function ProfilePage() {
                 {canEditOrg && (
                   <button
                     onClick={() => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); }}
-                    className="text-xs text-content-muted hover:text-content-primary font-medium flex-shrink-0"
+                    className="text-xs text-content-muted hover:text-content-primary font-medium shrink-0"
                   >
                     {t('aboutOrg.edit')}
                   </button>

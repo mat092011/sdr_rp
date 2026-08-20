@@ -23,7 +23,7 @@ export function LoginTabs({ tab, onTabChange }: LoginTabsProps) {
           onClick={() => onTabChange(tk)}
           className={`flex-1 text-sm font-medium py-1.5 rounded-md transition-colors ${
             tab === tk
-              ? 'bg-brand-600 text-white shadow-sm'
+              ? 'bg-brand-600 text-white shadow-xs'
               : 'text-content-muted hover:text-content-primary'
           }`}
         >

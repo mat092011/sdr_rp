@@ -192,7 +192,7 @@ export function CampaignChatPage() {
             placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
             rows={2}
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-            className="flex-1 rounded-xl px-4 py-3 text-sm text-content-primary placeholder-content-faint resize-none outline-none focus:border-brand-400/50 transition-colors"
+            className="flex-1 rounded-xl px-4 py-3 text-sm text-content-primary placeholder-content-faint resize-none outline-hidden focus:border-brand-400/50 transition-colors"
           />
           <button
             onClick={() => handleSend()}
@@ -200,7 +200,7 @@ export function CampaignChatPage() {
             aria-label="Send message"
             title="Send message"
             style={{ background: 'var(--brand-gradient)' }}
-            className="px-4 py-3 rounded-xl text-white disabled:opacity-40 transition-opacity flex-shrink-0"
+            className="px-4 py-3 rounded-xl text-white disabled:opacity-40 transition-opacity shrink-0"
           >
             <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />

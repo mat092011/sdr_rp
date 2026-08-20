@@ -53,7 +53,7 @@ export function ReportDetail({ report, transcript }: { report: CoachingReport; t
           <p className="text-xs font-semibold text-content-muted uppercase tracking-wide">{t('topImprovements')}</p>
           {(report.topImprovements ?? []).map((item, i) => (
             <div key={i} className="flex gap-2 text-sm text-content-secondary">
-              <span className="text-brand font-bold flex-shrink-0">{i + 1}.</span>
+              <span className="text-brand font-bold shrink-0">{i + 1}.</span>
               <span>{item}</span>
             </div>
           ))}

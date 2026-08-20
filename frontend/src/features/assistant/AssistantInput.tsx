@@ -34,7 +34,7 @@ export function AssistantInput({ onSend, disabled, autoFocus }: AssistantInputPr
         placeholder={t('input.placeholder')}
         disabled={disabled}
         style={inputStyle}
-        className="min-w-0 flex-1 rounded-lg px-3 py-2 text-sm placeholder:text-content-faint focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-60"
+        className="min-w-0 flex-1 rounded-lg px-3 py-2 text-sm placeholder:text-content-faint focus:outline-hidden focus:ring-2 focus:ring-brand-600 disabled:opacity-60"
       />
       <button type="button" onClick={submit} disabled={disabled || !text.trim()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
         {t('input.send')}

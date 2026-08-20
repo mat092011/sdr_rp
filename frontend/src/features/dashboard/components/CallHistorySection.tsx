@@ -53,7 +53,7 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
           <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.topImprovements')}</p>
           {(report.topImprovements ?? []).map((item, i) => (
             <div key={i} className="flex gap-2 text-sm" style={{ color: 'rgb(var(--text-secondary))' }}>
-              <span className="font-bold flex-shrink-0" style={{ color: 'var(--brand)' }}>{i + 1}.</span>
+              <span className="font-bold shrink-0" style={{ color: 'var(--brand)' }}>{i + 1}.</span>
               <span>{item}</span>
             </div>
           ))}
@@ -108,7 +108,7 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => navigate('/train')}
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors"

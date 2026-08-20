@@ -351,7 +351,7 @@ export function ReportPage() {
           {(report.topImprovements ?? []).map((item, i) => (
             <li key={i} className="flex gap-3 text-sm text-[#d0dcff]">
               <span
-                className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-content-muted"
+                className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-content-muted"
                 style={{ background: 'rgb(var(--brand-rgb) / 0.15)', border: '1px solid rgb(var(--brand-rgb) / 0.3)' }}
               >
                 {i + 1}

@@ -119,7 +119,7 @@ export function AccountHistory() {
                           {n.note}
                         </span>
                         <button
-                          className={`${btnXsSecondary} flex-shrink-0`}
+                          className={`${btnXsSecondary} shrink-0`}
                           disabled={deleteMutation.isPending}
                           onClick={() => deleteMutation.mutate(n.id)}
                         >

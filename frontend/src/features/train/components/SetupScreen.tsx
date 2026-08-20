@@ -176,7 +176,7 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
             <ul className="space-y-1">
               {currentDifficultyTips.map((tip) => (
                 <li key={tip} className="flex items-start gap-2 text-xs" style={{ color: 'rgb(var(--text-primary) / 0.65)' }}>
-                  <span style={{ color: currentDifficulty.text }} className="mt-0.5 flex-shrink-0">›</span>
+                  <span style={{ color: currentDifficulty.text }} className="mt-0.5 shrink-0">›</span>
                   {tip}
                 </li>
               ))}

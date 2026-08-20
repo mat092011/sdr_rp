@@ -31,7 +31,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
         aria-label={label ?? 'Language'}
         value={language}
         onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-        className="w-full bg-gray-800 border border-gray-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+        className="w-full bg-gray-800 border border-gray-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500"
       >
         {supported.map((lang) => (
           <option key={lang} value={lang} style={{ background: 'rgb(var(--surface-page))', color: 'rgb(var(--text-primary))' }}>

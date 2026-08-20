@@ -134,12 +134,12 @@ export function CampaignDetailPage() {
             <StatusBadge status={campaign.status} />
             {campaign.outcome && <OutcomeBadge outcome={campaign.outcome} />}
           </div>
-          <h1 className="text-xl font-bold text-content-primary break-words">{campaign.name}</h1>
+          <h1 className="text-xl font-bold text-content-primary wrap-break-word">{campaign.name}</h1>
           {campaign.goal && (
             <p className="text-sm text-content-muted mt-1">{campaign.goal}</p>
           )}
         </div>
-        <div className="flex gap-2 flex-wrap sm:flex-nowrap sm:flex-shrink-0">
+        <div className="flex gap-2 flex-wrap sm:flex-nowrap sm:shrink-0">
           {!isCompleted ? (
             <button
               onClick={() => setCloseModalOpen(true)}
@@ -185,7 +185,7 @@ export function CampaignDetailPage() {
           className="group flex items-center gap-3 mb-6 rounded-xl p-4 hover:opacity-95 transition-opacity"
           style={{ background: 'var(--brand-gradient)' }}
         >
-          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
             <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.8L3 20l1.3-3.9A7.96 7.96 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
@@ -280,7 +280,7 @@ export function CampaignDetailPage() {
                       <span className="min-w-0 truncate">
                         {r.targetCompany} — {new Date(r.createdAt).toLocaleDateString()}
                       </span>
-                      <span className="ml-auto flex items-center gap-2 flex-shrink-0">
+                      <span className="ml-auto flex items-center gap-2 shrink-0">
                         {r.researchRunId && (
                           <Link
                             to={`/research?runId=${r.researchRunId}`}
@@ -506,7 +506,7 @@ function NotesSection({
         placeholder={t('detail.notes.placeholder')}
         rows={4}
         style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-        className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint resize-y outline-none focus:border-brand-400/50 transition-colors"
+        className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint resize-y outline-hidden focus:border-brand-400/50 transition-colors"
       />
     </div>
   );
@@ -569,7 +569,7 @@ function CloseCampaignModal({
             rows={4}
             autoFocus
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-            className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint resize-none outline-none focus:border-brand-400/50 transition-colors"
+            className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint resize-none outline-hidden focus:border-brand-400/50 transition-colors"
           />
         </div>
 
@@ -652,7 +652,7 @@ function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext
           <div className="space-y-2">
             {group.rows.map((row) => (
               <div key={row.label} className="flex gap-3">
-                <span className="text-content-muted w-32 flex-shrink-0">{row.label}</span>
+                <span className="text-content-muted w-32 shrink-0">{row.label}</span>
                 <span className="text-content-secondary flex-1">{row.value}</span>
               </div>
             ))}
@@ -710,7 +710,7 @@ function ActionTile({
       style={{ background: color, border: `1px solid ${iconBg}` }}
       className="rounded-xl p-4 flex items-start gap-3 hover:opacity-90 transition-opacity"
     >
-      <div style={{ background: iconBg }} className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0">
+      <div style={{ background: iconBg }} className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
         <svg className="w-4 h-4" style={{ color: iconColor }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
           {icon}
         </svg>

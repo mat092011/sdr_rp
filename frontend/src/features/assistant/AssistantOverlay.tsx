@@ -33,7 +33,7 @@ export function AssistantOverlay() {
     <>
       <audio ref={audioRef} autoPlay className="hidden" />
       {status === 'docked' ? (
-        <div className="fixed bottom-6 right-6 z-[55] flex animate-[riseIn_0.25s_var(--ease-out-expo)_both] items-center gap-2 rounded-full p-2 pl-3 backdrop-blur" style={{ background: 'rgb(var(--surface-card) / 0.85)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', boxShadow: '0 8px 32px rgb(var(--surface-page) / 0.4)' }}>
+        <div className="fixed bottom-6 right-6 z-55 flex animate-[riseIn_0.25s_var(--ease-out-expo)_both] items-center gap-2 rounded-full p-2 pl-3 backdrop-blur-sm" style={{ background: 'rgb(var(--surface-card) / 0.85)', border: '1px solid rgb(var(--brand-rgb) / 0.2)', boxShadow: '0 8px 32px rgb(var(--surface-page) / 0.4)' }}>
           <button type="button" onClick={undock} className="flex items-center gap-2" aria-label={t('dock.expand')} title={t('dock.expand')}>
             <Orb micStream={micStream} remoteStream={remoteStream} status={status} size={40} />
             <span className="pr-1 text-xs font-medium text-content-secondary">{t('dock.expand')}</span>
@@ -43,7 +43,7 @@ export function AssistantOverlay() {
           </button>
         </div>
       ) : (
-        <div className="fixed inset-0 z-[110] overflow-y-auto px-4 py-8" style={{ background: 'radial-gradient(circle at 50% 27%, rgb(var(--brand-rgb) / 0.16), transparent 31%), rgb(var(--surface-page) / 0.8)', backdropFilter: 'blur(18px)', animation: 'fadeIn 0.2s ease both' }} role="dialog" aria-modal="true" aria-label={t('launcher.label')}>
+        <div className="fixed inset-0 z-110 overflow-y-auto px-4 py-8" style={{ background: 'radial-gradient(circle at 50% 27%, rgb(var(--brand-rgb) / 0.16), transparent 31%), rgb(var(--surface-page) / 0.8)', backdropFilter: 'blur(18px)', animation: 'fadeIn 0.2s ease both' }} role="dialog" aria-modal="true" aria-label={t('launcher.label')}>
           <button type="button" onClick={close} className="absolute right-5 top-5 rounded-lg p-2 text-content-muted transition-colors hover:bg-brand/10 hover:text-content-primary" aria-label={t('overlay.close')}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
           </button>

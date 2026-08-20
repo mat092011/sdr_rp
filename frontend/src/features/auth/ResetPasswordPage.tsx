@@ -60,7 +60,7 @@ export function ResetPasswordPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 px-8 py-10">
+        <div className="bg-white rounded-2xl shadow-xs border border-gray-200 px-8 py-10">
           <h1 className="text-2xl font-bold text-gray-900 text-center mb-1">{t('reset.title')}</h1>
           <p className="text-sm text-gray-500 text-center mb-8">{t('reset.subtitle')}</p>
 
@@ -83,7 +83,7 @@ export function ResetPasswordPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t('reset.placeholders.newPassword')}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -98,7 +98,7 @@ export function ResetPasswordPage() {
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   placeholder={t('reset.placeholders.confirmPassword')}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>
               <button

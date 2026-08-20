@@ -30,7 +30,7 @@ export function FeatureCard({ to, label, description, icon }: FeatureCardProps) 
       }}
     >
       <div
-        className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+        className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
         style={{ background: 'rgb(var(--brand-rgb) / 0.12)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
       >
         {icon}

@@ -55,7 +55,7 @@ export function ReportCard({ report: callReport }: { report: CallReport }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => navigate('/train')}
             className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors text-content-muted hover:text-content-primary"

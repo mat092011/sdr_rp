@@ -70,7 +70,7 @@ function OptionCard({
           <span className="text-sm font-semibold text-content-primary">{name}</span>
           {recommended && (
             <span
-              className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full flex-shrink-0"
+              className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full shrink-0"
               style={{ background: 'rgb(var(--accent-rgb) / 0.2)', color: 'var(--accent)' }}
             >
               {recommended}
@@ -78,7 +78,7 @@ function OptionCard({
           )}
         </div>
         <span
-          className="text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0"
+          className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
           style={{
             background: selected ? 'rgb(var(--brand-600-rgb) / 0.3)' : 'rgb(var(--brand-rgb) / 0.1)',
             color: selected ? 'rgb(var(--text-muted))' : 'var(--brand)',
@@ -169,7 +169,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
             <input
               {...register('prospectName')}
               placeholder={t('form.fullNamePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectName && (
@@ -183,7 +183,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
             <input
               {...register('prospectTitle')}
               placeholder={t('form.titlePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectTitle && (
@@ -201,7 +201,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
               {...register('prospectEmail')}
               type="email"
               placeholder={t('form.prospectEmailPlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectEmail && (
@@ -217,7 +217,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
             <input
               {...register('prospectCompany')}
               placeholder={t('form.companyPlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
             {errors.prospectCompany && (
@@ -236,7 +236,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
           {...register('signal')}
           rows={2}
           placeholder={t('form.triggerSignalPlaceholder')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 resize-none placeholder-content-faint"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 resize-none placeholder-content-faint"
           style={INPUT_STYLE}
         />
       </div>
@@ -249,7 +249,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
         <input
           {...register('socialProof')}
           placeholder={t('form.socialProofPlaceholder')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
           style={INPUT_STYLE}
         />
       </div>
@@ -261,7 +261,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
         </label>
         <select
           {...register('language')}
-          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600"
+          className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600"
           style={INPUT_STYLE}
         >
           {SUPPORTED_LANGUAGES.map((lang) => (
@@ -331,7 +331,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
             <input
               {...register('senderName')}
               placeholder={t('form.senderNamePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
           </div>
@@ -340,7 +340,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
             <input
               {...register('senderTitle')}
               placeholder={t('form.senderTitlePlaceholder')}
-              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
+              className="w-full px-3 py-2 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 placeholder-content-faint"
               style={INPUT_STYLE}
             />
           </div>

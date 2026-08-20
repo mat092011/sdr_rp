@@ -154,7 +154,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
             aria-checked={platformKey}
             onClick={() => platformKeyMutation.mutate(!platformKey)}
             disabled={platformKeyMutation.isPending}
-            className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${platformKey ? 'bg-brand-600' : 'bg-gray-400/50'}`}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${platformKey ? 'bg-brand-600' : 'bg-gray-400/50'}`}
           >
             <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${platformKey ? 'translate-x-5' : 'translate-x-0.5'}`} />
           </button>

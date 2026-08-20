@@ -122,7 +122,7 @@ function AppShellInner() {
       <DemoBanner />
       <AppHeader />
       <AppSidebar />
-      <main className="md:pl-[var(--sidebar-w)]" style={mainStyle}>
+      <main className="md:pl-(--sidebar-w)" style={mainStyle}>
         {/* key resets the boundary on navigation so one crashed page doesn't brick the rest */}
         <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<RouteFallback />}>

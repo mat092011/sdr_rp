@@ -51,7 +51,7 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" onClick={onClose}>
         <div className="bg-surface-card border border-brand/20 rounded-2xl shadow-xl w-full max-w-3xl p-6 max-h-[85vh] flex flex-col backdrop-blur-card" onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center justify-between mb-4 flex-shrink-0">
+          <div className="flex items-center justify-between mb-4 shrink-0">
             <div>
               <h2 className="text-lg font-semibold text-content-primary">Users — {tenant.name}</h2>
               <p className="text-xs text-content-muted mt-0.5">{users.length} of {tenant.maxUsers} seats used</p>
@@ -106,7 +106,7 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
                               }
                               roleMutation.mutate({ userId: user.id, role: nextRole });
                             }}
-                            className="text-xs border border-brand/20 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
+                            className="text-xs border border-brand/20 rounded-sm px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
                           >
                             <option value="user" style={{ background: 'rgb(var(--surface-page))' }}>user</option>
                             <option value="admin" style={{ background: 'rgb(var(--surface-page))' }}>admin</option>

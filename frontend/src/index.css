@@ -1,6 +1,61 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: #f0f4ff;
+  --color-brand-100: #dce6ff;
+  --color-brand-200: #b9cdff;
+  --color-brand-300: #85a8ff;
+  --color-brand-400: #4d78ff;
+  --color-brand-500: #1a4dff;
+  --color-brand-600: #0033e6;
+  --color-brand-700: #0026b8;
+  --color-brand-800: #001f96;
+  --color-brand-900: #001a7a;
+  --color-brand: rgb(var(--brand-rgb));
+
+  --color-surface-page: rgb(var(--surface-page));
+  --color-surface-pageAlt: rgb(var(--surface-page-alt));
+  --color-surface-card: rgb(var(--surface-card));
+  --color-surface-input: rgb(var(--surface-input));
+
+  --color-content-primary: rgb(var(--text-primary));
+  --color-content-muted: rgb(var(--text-muted));
+  --color-content-secondary: rgb(var(--text-secondary));
+  --color-content-faint: rgb(var(--text-faint));
+
+  --color-accent: rgb(var(--accent-rgb));
+  --color-ok: rgb(var(--ok-rgb));
+  --color-ok-text: rgb(var(--ok-text));
+  --color-info: rgb(var(--info-rgb));
+  --color-warn: rgb(var(--warn-rgb));
+  --color-warn-text: rgb(var(--warn-text));
+  --color-orange: rgb(var(--orange-rgb));
+  --color-bad: rgb(var(--bad-rgb));
+  --color-bad-text: rgb(var(--bad-text));
+  --color-error: rgb(var(--error-rgb));
+
+  --backdrop-blur-card: var(--blur-card);
+
+  --font-sans: Inter, system-ui, sans-serif;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
 
 :root {
   /* brand */

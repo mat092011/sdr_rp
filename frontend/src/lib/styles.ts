@@ -16,7 +16,7 @@ export const cardClass = 'bg-surface-card/60 border border-brand/15 backdrop-blu
 /** Dark form input: replaces the duplicated inline INPUT_STYLE objects. */
 export const inputClass =
   'bg-surface-input/70 border border-brand/30 text-content-primary rounded-lg px-3 py-2 text-sm ' +
-  'placeholder-content-faint focus:outline-none focus:ring-2 focus:ring-brand-600';
+  'placeholder-content-faint focus:outline-hidden focus:ring-2 focus:ring-brand-600';
 
 /**
  * Inline-style equivalents of the card/input combos, for the few form-heavy

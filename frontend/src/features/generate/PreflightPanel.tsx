@@ -81,7 +81,7 @@ export function PreflightPanel({ prospectTitle, signal, researchRunId, signalId,
             ? t('preflight.willRefuse')
             : t(`admission.status.${admission.status}`, { defaultValue: t('preflight.heading') })}
         </p>
-        <span className="flex-shrink-0 text-xs text-content-muted">
+        <span className="shrink-0 text-xs text-content-muted">
           {t(`admission.evidence.${admission.evidenceLevel}`)}
         </span>
       </div>

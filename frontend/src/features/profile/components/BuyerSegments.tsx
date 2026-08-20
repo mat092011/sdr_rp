@@ -138,7 +138,7 @@ export function BuyerSegments({ canEdit }: Props) {
       render: () => (
         <>
           <textarea
-            className={`${inputClass} min-h-[5rem]`}
+            className={`${inputClass} min-h-20`}
             placeholder={t('buyerSegments.fields.moment')}
             value={draft.moment}
             onChange={(e) => setDraft({ ...draft, moment: e.target.value })}
@@ -291,7 +291,7 @@ function SegmentSummary({ segment }: { segment: BuyerSegment }) {
         {/* Its own badge rather than the shared one: this card is wider and uses
             the compact uppercase pill. */}
         <span
-          className="flex-shrink-0 text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border"
+          className="shrink-0 text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border"
           style={{ background: style.bg, borderColor: style.border, color: style.text }}
         >
           {t(`buyerSegments.status.${segment.status}`)}

@@ -32,7 +32,7 @@ export function LoginPage() {
   const [resetSent, setResetSent] = useState(false);
 
   const inputClass =
-    'w-full bg-surface-input/70 border border-brand/30 text-content-primary placeholder-content-faint rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent';
+    'w-full bg-surface-input/70 border border-brand/30 text-content-primary placeholder-content-faint rounded-lg px-3 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent';
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();

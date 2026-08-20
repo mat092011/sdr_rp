@@ -123,7 +123,7 @@ export function AppHeader() {
             onClick={toggleMobile}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
-            className="md:hidden flex items-center justify-center rounded-lg flex-shrink-0"
+            className="md:hidden flex items-center justify-center rounded-lg shrink-0"
             style={{
               width: 40, height: 40,
               background: mobileOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.04)',
@@ -354,7 +354,7 @@ export function AppHeader() {
             onClick={() => setPublicMenuOpen(o => !o)}
             aria-label={publicMenuOpen ? t('header.closeMenu') : t('header.openMenu')}
             aria-expanded={publicMenuOpen}
-            className="sm:hidden flex items-center justify-center rounded-lg flex-shrink-0"
+            className="sm:hidden flex items-center justify-center rounded-lg shrink-0"
             style={{
               width: 40, height: 40,
               background: publicMenuOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.04)',

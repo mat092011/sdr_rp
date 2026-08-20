@@ -57,7 +57,7 @@ export function SignalCard({ signal, onUse }: Props) {
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
             style={{ background: s.color, border: `1px solid ${s.border}`, color: s.text }}
           >
-            <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: s.dot }} />
+            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: s.dot }} />
             {strengthLabel}
           </span>
 
@@ -94,7 +94,7 @@ export function SignalCard({ signal, onUse }: Props) {
         {onUse && (
           <button
             onClick={() => onUse(signal)}
-            className="flex-shrink-0 text-xs font-medium px-3 py-1.5 text-white rounded-lg transition-all"
+            className="shrink-0 text-xs font-medium px-3 py-1.5 text-white rounded-lg transition-all"
             style={{
               background: 'var(--brand-gradient)',
               boxShadow: '0 2px 10px rgb(var(--brand-600-rgb) / 0.3)',
@@ -124,19 +124,19 @@ export function SignalCard({ signal, onUse }: Props) {
         <dl className="mt-3 pt-3 space-y-1 text-xs" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
           {owners.length > 0 && (
             <div className="flex gap-1.5">
-              <dt className="text-content-faint flex-shrink-0">{t('signal.likelyOwners')}</dt>
+              <dt className="text-content-faint shrink-0">{t('signal.likelyOwners')}</dt>
               <dd className="text-content-secondary">{owners.join(', ')}</dd>
             </div>
           )}
           {workflows.length > 0 && (
             <div className="flex gap-1.5">
-              <dt className="text-content-faint flex-shrink-0">{t('signal.touchesWork')}</dt>
+              <dt className="text-content-faint shrink-0">{t('signal.touchesWork')}</dt>
               <dd className="text-content-secondary">{workflows.join(', ')}</dd>
             </div>
           )}
           {signal.whyNow && (
             <div className="flex gap-1.5">
-              <dt className="text-content-faint flex-shrink-0">{t('signal.whyNow')}</dt>
+              <dt className="text-content-faint shrink-0">{t('signal.whyNow')}</dt>
               <dd className="text-content-secondary">{signal.whyNow}</dd>
             </div>
           )}
@@ -175,7 +175,7 @@ export function SignalCard({ signal, onUse }: Props) {
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs text-brand hover:underline"
               style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
             >
-              <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 010 5.656l-3 3a4 4 0 01-5.656-5.656l1.5-1.5M10.172 13.828a4 4 0 010-5.656l3-3a4 4 0 015.656 5.656l-1.5 1.5" />
               </svg>
               {domainOf(src.url)}

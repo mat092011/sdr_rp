@@ -40,7 +40,7 @@ export function AdmissionPanel({ admission, suppressed }: Props) {
         <p className="text-sm font-medium" style={{ color: palette.text }}>
           {t(`admission.status.${admission.status}`, { defaultValue: t('admission.status.fallback') })}
         </p>
-        <span className="flex-shrink-0 text-xs text-content-muted">
+        <span className="shrink-0 text-xs text-content-muted">
           {t(`admission.evidence.${admission.evidenceLevel}`)}
         </span>
       </div>

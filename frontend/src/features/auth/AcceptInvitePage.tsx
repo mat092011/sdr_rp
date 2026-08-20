@@ -79,7 +79,7 @@ export function AcceptInvitePage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 px-8 py-10">
+        <div className="bg-white rounded-2xl shadow-xs border border-gray-200 px-8 py-10">
           <h1 className="text-2xl font-bold text-gray-900 text-center mb-1">
             {t('invite.welcome', { brand: BRAND })}
           </h1>
@@ -116,7 +116,7 @@ export function AcceptInvitePage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t('invite.placeholders.password')}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>
               <div>
@@ -131,7 +131,7 @@ export function AcceptInvitePage() {
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   placeholder={t('invite.placeholders.confirmPassword')}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>
               <button

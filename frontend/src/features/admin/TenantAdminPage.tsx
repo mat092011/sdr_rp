@@ -200,7 +200,7 @@ export function TenantAdminPage() {
                             <select
                               value={user.role}
                               onChange={(e) => roleMutation.mutate({ userId: user.id, newRole: e.target.value })}
-                              className="text-xs border border-brand/20 text-content-primary bg-surface-input rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                              className="text-xs border border-brand/20 text-content-primary bg-surface-input rounded-sm px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-brand-500"
                             >
                               {roleOptions.map(r => (
                                 <option key={r} value={r}>{r}</option>
@@ -267,7 +267,7 @@ export function TenantAdminPage() {
                 value={aboutOrgValue}
                 onChange={e => setAboutOrgValue(e.target.value)}
                 placeholder={t('tenantAdmin.organisation.placeholder')}
-                className="w-full bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+                className="w-full bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 resize-none"
               />
               <div className="flex gap-3">
                 <button onClick={saveAboutOrg} className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700">
@@ -312,7 +312,7 @@ export function TenantAdminPage() {
                 value={chatBaseUrl}
                 onChange={(e) => setChatBaseUrl(e.target.value)}
                 placeholder="https://api.openai.com/v1"
-                className="w-full px-3 py-2.5 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
+                className="w-full px-3 py-2.5 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 font-mono"
               />
             </div>
             {[
@@ -328,7 +328,7 @@ export function TenantAdminPage() {
                     value={value}
                     onChange={(e) => set(e.target.value)}
                     placeholder={placeholder}
-                    className="w-full px-3 py-2.5 pr-10 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
+                    className="w-full px-3 py-2.5 pr-10 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 font-mono"
                   />
                   <button type="button" onClick={() => setShowKeys(p => ({ ...p, [id]: !p[id] }))} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-secondary">
                     {showKeys[id] ? (

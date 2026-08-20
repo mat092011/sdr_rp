@@ -66,15 +66,15 @@ function ReportRow({ report, onDelete, deleting }: {
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
               <dt className="text-content-faint">{t('admin.user')}</dt>
-              <dd className="text-content-secondary break-words">{report.userName ?? report.userEmail ?? '—'}</dd>
+              <dd className="text-content-secondary wrap-break-word">{report.userName ?? report.userEmail ?? '—'}</dd>
             </div>
             <div>
               <dt className="text-content-faint">{t('admin.tenant')}</dt>
-              <dd className="text-content-secondary break-words">{report.tenantName ?? '—'}</dd>
+              <dd className="text-content-secondary wrap-break-word">{report.tenantName ?? '—'}</dd>
             </div>
             <div>
               <dt className="text-content-faint">{t('admin.page')}</dt>
-              <dd className="text-content-secondary break-words">{report.pageUrl ?? '—'}</dd>
+              <dd className="text-content-secondary wrap-break-word">{report.pageUrl ?? '—'}</dd>
             </div>
             <div>
               <dt className="text-content-faint">{t('admin.submitted')}</dt>
@@ -87,7 +87,7 @@ function ReportRow({ report, onDelete, deleting }: {
           <div>
             <p className="text-xs text-content-faint mb-1">{t('admin.description')}</p>
             {/* Plain text only — never render report content as HTML. */}
-            <p className="text-sm text-content-primary whitespace-pre-wrap break-words">
+            <p className="text-sm text-content-primary whitespace-pre-wrap wrap-break-word">
               {report.description}
             </p>
           </div>
