@@ -138,15 +138,30 @@ async function abandonSession(userId: string, where: 'any' | 'stale'): Promise<v
     .execute();
 }
 
-export async function callSessionRoutes(fastify: FastifyInstance) {
-  // `POST /ai/call-session/release` arrives from navigator.sendBeacon, which cannot carry a JSON
-  // content type: the gateway is a different origin from the app, and `application/json` would make
-  // the request non-simple and require a CORS preflight — which a page being torn down cannot
-  // complete. `text/plain` is CORS-safelisted, so the beacon goes out with no preflight at all.
-  //
-  // Scoped to this plugin's routes: callSessionRoutes is registered unwrapped, so it has its own
-  // encapsulation context and global JSON parsing is untouched. Same technique the auth plugin uses
-  // to swap the parser for Better Auth's handler.
+/**
+ * The unload beacon, alone in its own encapsulation context.
+ *
+ * `navigator.sendBeacon` cannot send JSON here: the gateway is a different origin from the app, so
+ * `application/json` would make the request non-simple and require a CORS preflight, which a page
+ * being torn down cannot complete. `text/plain` is CORS-safelisted and goes out with no preflight.
+ *
+ * That is also why this is a nested plugin rather than a parser on `callSessionRoutes`, and the
+ * reason is narrower than it first looks. Fastify already accepts `text/plain` on every route by
+ * default, so the preflight was never a barrier here — but its default parser hands the handler a
+ * raw *string*, which every zod schema in this file rejects with a 400 before anything is written.
+ * The parser below is what changes that: it `JSON.parse`s the body into an object the schema will
+ * accept. Registered on the parent it would therefore have promoted `/start`, `/heartbeat`,
+ * `/complete` and `PUT /ai/call-session` from "harmless 400" to genuinely writable without a
+ * preflight — and that last one writes the caller's transcript from the request body.
+ *
+ * Today the attack does not land: the Better Auth session cookie is `SameSite=Lax` (verified in the
+ * installed version — `crossSubDomainCookies` sets `domain` and leaves `sameSite` alone), so a
+ * cross-site POST arrives with no cookie and is rejected as unauthenticated. The origin check below
+ * is the barrier that does not depend on that, because a future `defaultCookieAttributes` of
+ * `sameSite: 'none'` — which is what hosting the app on a separate registrable domain would need —
+ * would otherwise turn this into live CSRF silently.
+ */
+async function releaseBeaconRoute(fastify: FastifyInstance) {
   fastify.addContentTypeParser('text/plain', { parseAs: 'string' }, (_request, body, done) => {
     if (!body) return done(null, {});
     try {
@@ -156,6 +171,52 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
       done(null, {});
     }
   });
+
+  // POST /ai/call-session/release — sent by navigator.sendBeacon when the tab goes away mid-call.
+  // Frees the HD channel immediately instead of waiting out AI_HD_CHANNEL_TTL_MS, and emits the
+  // completion event that a closed tab has never produced (E10: 1146 call turns, 4 completions).
+  fastify.post('/ai/call-session/release', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    // The browser attaches `Origin` to every cross-origin POST, beacons included, and it cannot be
+    // forged by page script. Anything not from the app is refused before it can end a live call.
+    const origin = request.headers.origin;
+    if (origin && origin !== config.CORS_ORIGIN) {
+      throw createAppError('FORBIDDEN', 'Cross-origin release is not allowed', 403);
+    }
+
+    const body = completeSchema.parse(request.body ?? {});
+    const { id: userId } = request.user;
+    const { tenant } = request;
+
+    try {
+      await abandonSession(userId, 'any');
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
+
+    await track({
+      tenantId: tenant.id,
+      userId,
+      eventType: 'call_turn',
+      feature: 'train',
+      tokensIn: Math.min(2_000_000, Math.max(0, body.usage?.tokensIn ?? 0)),
+      tokensOut: Math.min(2_000_000, Math.max(0, body.usage?.tokensOut ?? 0)),
+      aiProvider: 'openai',
+      aiModel: body.usage?.model,
+      metadata: {
+        durationMs: body.usage?.durationMs,
+        mode: body.usage?.mode,
+        bargeInCount: body.usage?.bargeInCount,
+        // Always true here: reaching this route means the tab went away mid-call.
+        abandoned: true,
+      },
+    });
+
+    return reply.send({ success: true });
+  });
+}
+
+export async function callSessionRoutes(fastify: FastifyInstance) {
+  await fastify.register(releaseBeaconRoute);
   // POST /ai/call-session/start — reserve an HD-audio channel and pin the TTS engine for the whole call
   // (Phase E). Must run BEFORE the opener, whose audio already consumes the channel. The engine returned
   // here is informational for the client (an "HD/Standard" badge); every /ai/tts request re-resolves it
@@ -321,41 +382,6 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
     const offerable = row && Array.isArray(transcript) && hasCoachableRepTurns(transcript);
 
     return reply.send({ session: offerable ? toCallSession(row as unknown as DbCallSession) : null });
-  });
-
-  // POST /ai/call-session/release — sent by navigator.sendBeacon when the tab goes away mid-call.
-  // Frees the HD channel immediately instead of waiting out AI_HD_CHANNEL_TTL_MS, and emits the
-  // completion event that a closed tab has never produced (E10: 1146 call turns, 4 completions).
-  fastify.post('/ai/call-session/release', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
-    const body = completeSchema.parse(request.body ?? {});
-    const { id: userId } = request.user;
-    const { tenant } = request;
-
-    try {
-      await abandonSession(userId, 'any');
-    } catch (error) {
-      throw createAppError('DB_ERROR', (error as Error).message, 500);
-    }
-
-    await track({
-      tenantId: tenant.id,
-      userId,
-      eventType: 'call_turn',
-      feature: 'train',
-      tokensIn: Math.min(2_000_000, Math.max(0, body.usage?.tokensIn ?? 0)),
-      tokensOut: Math.min(2_000_000, Math.max(0, body.usage?.tokensOut ?? 0)),
-      aiProvider: 'openai',
-      aiModel: body.usage?.model,
-      metadata: {
-        durationMs: body.usage?.durationMs,
-        mode: body.usage?.mode,
-        bargeInCount: body.usage?.bargeInCount,
-        // Always true here: reaching this route means the tab went away mid-call.
-        abandoned: true,
-      },
-    });
-
-    return reply.send({ success: true });
   });
 
   // POST /ai/call-session/complete — finalize the caller's draft (End Call, coach report saved, or
