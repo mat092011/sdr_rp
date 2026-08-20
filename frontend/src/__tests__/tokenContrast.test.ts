@@ -1,0 +1,144 @@
+/**
+ * Every semantic state token must clear WCAG AA in both themes.
+ *
+ * Decision 10 makes AA in light *and* dark an exit criterion for the redesign,
+ * and this is the half of it a machine can hold. It exists because the first
+ * version of these tokens looked completely convincing on screen and three of
+ * them measured 4.32, 4.43 and 4.36 — a shortfall nobody catches by eye.
+ *
+ * Two things this checks that a naive version would miss:
+ *
+ *  1. A tinted surface is translucent, so the real background is the tint
+ *     composited over whatever sits behind it. A state panel appears on both the
+ *     page and a card, so the worst of the two is what counts.
+ *
+ *  2. The token default (0.12) is not the densest tint text sits on.
+ *     `DIFFICULTY_STYLES` composites a selected tile at 0.25, and red passed at
+ *     0.12 while failing at 4.44 there — so checking only the token would have
+ *     declared a state legible that is not. See TEXT_BACKGROUND_TINTS for why
+ *     that list is stated rather than scraped from the source.
+ *
+ * Reads the CSS on disk rather than a JS mirror of it, for the same reason
+ * i18nParity walks the locale files: a second copy of the values would drift.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const SRC = resolve(__dirname, '..');
+const CSS = readFileSync(join(SRC, 'index.css'), 'utf8');
+
+/** WCAG 2.1 relative luminance. */
+function luminance([r, g, b]: RGB): number {
+  const chan = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+}
+
+function contrast(fg: RGB, bg: RGB): number {
+  const [hi, lo] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Composite a translucent foreground over an opaque background. */
+function composite(fg: RGB, alpha: number, bg: RGB): RGB {
+  return [0, 1, 2].map((i) => Math.round(fg[i] * alpha + bg[i] * (1 - alpha))) as RGB;
+}
+
+type RGB = [number, number, number];
+
+/** Pull `--name: 12 34 56;` declarations out of one CSS block. */
+function varsIn(block: string): Record<string, RGB> {
+  const out: Record<string, RGB> = {};
+  for (const [, name, triple] of block.matchAll(/--([\w-]+):\s*(\d+\s+\d+\s+\d+)\s*;/g)) {
+    out[name] = triple.split(/\s+/).map(Number) as RGB;
+  }
+  return out;
+}
+
+/** The `:root { … }` / `:root[data-theme='light'] { … }` bodies. */
+function block(selector: string): string {
+  const start = CSS.indexOf(selector);
+  if (start === -1) throw new Error(`no ${selector} block in index.css`);
+  const open = CSS.indexOf('{', start);
+  return CSS.slice(open + 1, CSS.indexOf('}', open));
+}
+
+const dark = varsIn(block(':root {'));
+const light = { ...dark, ...varsIn(block(":root[data-theme='light']")) };
+
+/**
+ * state name → the plumbing vars it is built from, read straight out of the
+ * `@theme` declarations so a renamed or added state cannot slip past untested.
+ */
+const STATES = [...CSS.matchAll(/--color-([\w-]+)-surface:\s*rgb\(var\(--([\w-]+)\)/g)].map(
+  ([, state, solidVar]) => ({ state, solidVar }),
+);
+
+/**
+ * The tints that text is actually laid over. Deliberately a short, stated list
+ * rather than every alpha found in the source: state colours are also composited
+ * at 0.3 for borders, 0.6 for a selected outline and so on, and measuring text
+ * contrast against a border tint would be checking a combination that never
+ * renders.
+ *
+ *   0.12 — the `-surface` token, i.e. the contract
+ *   0.25 — the densest background any component composites, `DIFFICULTY_STYLES`
+ *          `activeColor` for a selected tile
+ *
+ * Known boundary: these on-surface colours do NOT clear AA past roughly 0.3
+ * (info reaches 4.23 at 0.35). A denser background than 0.25 needs a darker
+ * on-surface value, not just a denser tint.
+ */
+const TEXT_BACKGROUND_TINTS = [0.12, 0.25];
+
+/** The alpha the `-surface` token is actually declared at, read from the CSS. */
+function surfaceAlpha(): number {
+  const m = CSS.match(/--color-[\w-]+-surface:\s*rgb\(var\(--[\w-]+\)\s*\/\s*(0?\.\d+)\)/);
+  if (!m) throw new Error('could not read the surface alpha out of index.css');
+  return Number(m[1]);
+}
+
+describe('semantic state tokens meet WCAG AA in both themes', () => {
+  const AA = 4.5;
+  const alphas = TEXT_BACKGROUND_TINTS;
+
+  it('parsed the token layer, so the assertions below are not vacuous', () => {
+    // A parser that silently matched nothing would make every assertion pass.
+    expect(STATES.map((s) => s.state)).toEqual(
+      expect.arrayContaining(['success', 'info', 'warning', 'danger']),
+    );
+    expect(Object.keys(dark).length).toBeGreaterThan(10);
+    // If the token's alpha is changed, this list has to be revisited rather than
+    // silently continuing to test a value the tokens no longer use.
+    expect(alphas).toContain(surfaceAlpha());
+  });
+
+  for (const theme of ['dark', 'light'] as const) {
+    const vars = theme === 'dark' ? dark : light;
+
+    for (const { state, solidVar } of STATES) {
+      // `--ok-rgb` pairs with `--ok-text`; brand's on-surface is `--brand-text`.
+      const onVar = solidVar.replace(/-rgb$/, '-text');
+
+      it(`${state} is legible on its own tint — ${theme}`, () => {
+        const solid = vars[solidVar];
+        const on = vars[onVar];
+        expect(solid, `${solidVar} missing`).toBeDefined();
+        expect(on, `${onVar} missing`).toBeDefined();
+
+        for (const alpha of alphas) {
+          for (const bgName of ['surface-page', 'surface-card'] as const) {
+            const ratio = contrast(on, composite(solid, alpha, vars[bgName]));
+            expect(
+              ratio,
+              `${state} on a ${alpha} tint over ${bgName} (${theme}) is ${ratio.toFixed(2)}:1, below AA ${AA}`,
+            ).toBeGreaterThanOrEqual(AA);
+          }
+        }
+      });
+    }
+  }
+});

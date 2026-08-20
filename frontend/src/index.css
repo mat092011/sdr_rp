@@ -282,12 +282,29 @@
   --text-faint: 148 163 184;     /* slate-400 — input placeholder */
   --brand-text: 0 51 230;        /* #0033e6 (brand-600) — dark enough to read on a light brand tint */
 
-  /* semantic text tints — darker shades so they stay legible on light tinted backgrounds */
-  --ok-text: 21 128 61;          /* green-700 */
+  /* Semantic text tints — darker shades so they stay legible on light tinted
+     backgrounds. These are the on-surface half of the state tokens, so they are
+     measured, not chosen by eye: each must clear WCAG AA (4.5:1) against its own
+     12% surface composited over BOTH the page and the card background, since a
+     tinted panel appears on both.
+
+     green/amber/orange were one step lighter (the -700 shades) and measured
+     4.32, 4.43 and 4.36 at the 0.12 surface — below AA, and entirely convincing
+     to look at, which is why this is computed rather than eyeballed.
+
+     Red had to move too, but for a subtler reason: it cleared AA at 0.12 and
+     failed at 4.44 against the 0.25 tint DIFFICULTY_STYLES uses for a *selected*
+     tile. So the bar is the densest tint any component composites, not the token
+     default — check new tints against this, not just against `-surface`.
+
+     Worst ratio for each, across every alpha in use (0.10 / 0.12 / 0.15 / 0.25),
+     over both page and card:
+       success 5.52 · info 4.78 · warning 5.79 · danger 5.70 · grade-d 5.43 · brand 5.70 */
+  --ok-text: 22 101 52;          /* green-800 */
   --info-text: 29 78 216;        /* blue-700 */
-  --warn-text: 180 83 9;         /* amber-700 */
-  --orange-text: 194 65 12;      /* orange-700 */
-  --bad-text: 185 28 28;         /* red-700 */
+  --warn-text: 146 64 14;        /* amber-800 */
+  --orange-text: 154 52 18;      /* orange-800 */
+  --bad-text: 153 27 27;         /* red-800 */
 
   /* Elevation — a light UI cannot carry the dark theme's near-opaque shadows
      without looking smudged, so the same three steps are re-cut much weaker. */
