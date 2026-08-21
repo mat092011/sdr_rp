@@ -43,6 +43,12 @@ export function AppSidebar() {
     <>
       <aside
         aria-label={t('sidebar.navLabel')}
+        // impeccable-disable-next-line layout-transition: the width IS what moves
+        // Animating width does cost a layout pass per frame, and the rule is right
+        // about that. A transform cannot replace it here: `main`'s padding-left
+        // tracks this same width, so sliding the panel with a transform would
+        // leave the content either overlapped or reflowing a beat behind it. One
+        // layout pass on a 200ms collapse is the cheaper of the two.
         className="fixed bottom-0 left-0 z-30 hidden flex-col border-r border-brand-border bg-surface-page transition-[width] duration-200 md:flex"
         style={{ top, width: collapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH }}
       >

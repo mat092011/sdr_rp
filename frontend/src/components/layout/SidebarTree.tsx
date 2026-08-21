@@ -36,8 +36,11 @@ function RecentList({
 
   return (
     // The indent rule from the reference: one border carrying the whole group,
-    // so the nesting reads without indenting each row separately.
-    <ul className="ml-4 border-l border-brand-border pl-2">
+    // so the nesting reads without indenting each row separately. `pl-3` rather
+    // than `pl-2` because 8px is the floor `cramped-padding` accepts, not a
+    // comfortable inset — a nested list hard against its own rule reads as a
+    // rendering slip.
+    <ul className="ml-4 border-l border-brand-border pl-3">
       {message && <li className="px-2 py-1.5 text-caption text-content-muted">{message}</li>}
       {items.map((item) => (
         <li key={item.id}>

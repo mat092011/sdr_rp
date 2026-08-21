@@ -50,9 +50,15 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   const routeMode = modeForPath(location.pathname);
 
   useEffect(() => {
-    if (!routeMode || routeMode === mode) return;
+    if (!routeMode) return;
+    if (routeMode !== mode) setModeState(routeMode);
+    // Persisted even when the state already agrees. On a cold load the seed
+    // above has *already* read the mode out of the URL, so `routeMode === mode`
+    // on the very first render — and an effect that returns early there would
+    // leave storage untouched. Opening a shared `/campaigns/:id` in a fresh tab
+    // would then show Agent and remember Train, which is the one case a deep
+    // link is supposed to settle. `persistMode` is an idempotent write.
     persistMode(routeMode);
-    setModeState(routeMode);
   }, [routeMode, mode]);
 
   const setMode = useCallback(

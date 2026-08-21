@@ -149,7 +149,7 @@ export function SidebarAccountMenu({ collapsed = false }: { collapsed?: boolean 
 
             <Menu.Separator />
 
-            <Menu.Item onClick={handleSignOut} className="text-danger">
+            <Menu.Item onClick={handleSignOut} className="text-danger-on">
               {t('header.signOut')}
             </Menu.Item>
           </Menu.Popup>

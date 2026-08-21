@@ -158,6 +158,44 @@ describe('semantic state tokens meet WCAG AA in both themes', () => {
     expect(alphas).toContain(surfaceAlpha());
   });
 
+  /**
+   * The same `-on` colours used as *plain text on an untinted surface*.
+   *
+   * The block below only ever composites them over their own tint, which is the
+   * case the tokens were designed for — a banner, a chip, a panel. But an `-on`
+   * colour reads as "the legible version of this state", so it also gets used
+   * for a bare label: a red "Sign out" row in a menu, a green "connected" line
+   * in a card. Until now nothing said whether that was safe.
+   *
+   * To be clear about what this does and does not buy: it pins the *contract* —
+   * an `-on` colour stays legible as plain text, so reaching for it is always
+   * correct. It cannot catch an author reaching for `--color-danger` instead,
+   * which is what the Phase 2 account menu did, at 3.76:1 in light. That was
+   * caught by measuring the rendered page in a browser, and the two checks are
+   * complements: this one makes the right token dependable, that one finds the
+   * wrong token in use. `--color-danger` is a *fill*; `--color-danger-on` is
+   * *text*, and only the second is asserted here.
+   */
+  for (const theme of ['dark', 'light'] as const) {
+    const vars = theme === 'dark' ? dark : light;
+
+    for (const { state, solidVar } of STATES) {
+      const onVar = solidVar.replace(/-rgb$/, '-text');
+
+      it(`${state}'s on-colour is legible as bare text on a plain surface — ${theme}`, () => {
+        const on = vars[onVar];
+        expect(on, `${onVar} missing`).toBeDefined();
+        for (const bgName of ['surface-page', 'surface-card', 'surface-input'] as const) {
+          const ratio = contrast(on, vars[bgName]);
+          expect(
+            ratio,
+            `${onVar} on ${bgName} (${theme}) is ${ratio.toFixed(2)}:1, below AA ${AA}`,
+          ).toBeGreaterThanOrEqual(AA);
+        }
+      });
+    }
+  }
+
   for (const theme of ['dark', 'light'] as const) {
     const vars = theme === 'dark' ? dark : light;
 

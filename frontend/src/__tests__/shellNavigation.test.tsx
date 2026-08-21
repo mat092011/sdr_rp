@@ -118,6 +118,20 @@ describe('ModeProvider', () => {
     expect(localStorage.getItem(MODE_STORAGE_KEY)).toBe('agent');
   });
 
+  it('persists the mode on a cold load, where the seed already agrees with the URL', () => {
+    // The regression this exists for. On a real cold load the initial-state seed
+    // has already read the mode out of `window.location`, so the URL and the
+    // state agree on the first render — and an effect that skipped when they
+    // agreed never wrote storage at all. Every earlier test in this block stubs
+    // `location.pathname` to a *neutral* route, which is exactly what let the
+    // effect run and hid the bug. Found in a browser, pinned here.
+    vi.stubGlobal('location', { ...window.location, pathname: '/generate' });
+    expect(localStorage.getItem(MODE_STORAGE_KEY)).toBeNull();
+    renderAt('/generate');
+    expect(screen.getByTestId('mode')).toHaveTextContent('agent');
+    expect(localStorage.getItem(MODE_STORAGE_KEY)).toBe('agent');
+  });
+
   it('leaves the stored mode untouched on a neutral route', () => {
     localStorage.setItem(MODE_STORAGE_KEY, 'agent');
     renderAt('/profile');
