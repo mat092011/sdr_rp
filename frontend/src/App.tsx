@@ -17,9 +17,11 @@ import { NON_DEFAULT_LOCALES, isMarketingPath } from './i18n/routing';
 import type { UserRole } from './types';
 import { UpgradeModal } from './components/UpgradeModal';
 import { TenantInactiveScreen } from './components/TenantInactiveScreen';
-import { AppHeader } from './components/layout/AppHeader';
-import { HIDE_HEADER_PATHS } from './components/layout/chrome';
-import { AppSidebar } from './components/layout/AppSidebar';
+import { AppHeader, APP_HEADER_HEIGHT } from './components/layout/AppHeader';
+import { MarketingHeader } from './components/layout/MarketingHeader';
+import { HIDE_HEADER_PATHS, hidesChrome } from './components/layout/chrome';
+import { AppSidebar, SIDEBAR_WIDTH, SIDEBAR_RAIL_WIDTH } from './components/layout/AppSidebar';
+import { ModeProvider } from './contexts/ModeProvider';
 import { AnalyticsIdentity } from './components/AnalyticsIdentity';
 import { ConsentBanner } from './components/ConsentBanner';
 import { useSidebar } from './contexts/SidebarContext';
@@ -99,16 +101,17 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/sequences', element: <Navigate to="/generate" replace /> },
   { path: '/research', element: <ResearchPage /> },
   { path: '/train', element: <TrainPage /> },
+  // Two entries, not one with an optional param. `/report` builds a report from
+  // a whole call session handed over in `location.state`, which cannot live in a
+  // URL; `/report/:id` loads one that was already persisted, which is what the
+  // sidebar and call history link to (§5.2).
   { path: '/report', element: <ReportPage /> },
+  { path: '/report/:id', element: <ReportPage /> },
   { path: '/reports', element: <CallHistoryPage /> },
   { path: '/profile', element: <ProfilePage /> },
   { path: '/admin', element: <TenantAdminPage />, minRole: ROLES.ADMIN },
   { path: '/superadmin', element: <SuperAdminPage />, minRole: ROLES.SUPERADMIN },
 ];
-
-/** Marketing pages exist under a locale prefix too (/de/pricing), so this is a test, not a list. */
-const hidesChrome = (pathname: string) =>
-  isMarketingPath(pathname) || HIDE_HEADER_PATHS.includes(pathname);
 
 function AppShellInner() {
   const { session } = useAuth();
@@ -117,9 +120,13 @@ function AppShellInner() {
   const location = useLocation();
   const { collapsed } = useSidebar();
   const hasSidebar = !!user && !hidesChrome(location.pathname);
-  const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : '0px';
+  const sidebarWidth = hasSidebar ? (collapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH) : '0px';
   const hideHeader = HIDE_HEADER_PATHS.includes(location.pathname);
-  const topChrome = isDemo ? 64 + DEMO_BANNER_HEIGHT : 64;
+  // The marketing pages keep the header they had; the app gets the new shell.
+  // One component serving both is the shape that let the marketing nav leak onto
+  // `/primitives`, so the choice is made here, once, and nowhere else.
+  const isMarketing = isMarketingPath(location.pathname);
+  const topChrome = isDemo ? APP_HEADER_HEIGHT + DEMO_BANNER_HEIGHT : APP_HEADER_HEIGHT;
 
   const mainStyle = {
     '--sidebar-w': sidebarWidth,
@@ -133,7 +140,7 @@ function AppShellInner() {
   return (
     <div style={{ background: 'rgb(var(--surface-page))', minHeight: '100vh' }}>
       <DemoBanner />
-      <AppHeader />
+      {!hideHeader && (isMarketing ? <MarketingHeader /> : <AppHeader />)}
       <AppSidebar />
       <main className="md:pl-(--sidebar-w)" style={mainStyle}>
         {/* key resets the boundary on navigation so one crashed page doesn't brick the rest */}
@@ -198,9 +205,14 @@ function AppShellInner() {
 
 function AppShell() {
   return (
-    <SidebarProvider>
-      <AppShellInner />
-    </SidebarProvider>
+    // ModeProvider reads the URL and navigates, so it has to sit inside the
+    // router — which is why it lives here rather than beside the other providers
+    // in `App` below.
+    <ModeProvider>
+      <SidebarProvider>
+        <AppShellInner />
+      </SidebarProvider>
+    </ModeProvider>
   );
 }
 

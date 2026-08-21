@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { aiApi } from '../../api/gateway';
@@ -26,8 +27,12 @@ const FILTERS: Filter[] = ['all', 'liked', 'disliked', 'unvoted'];
  */
 export function HistoryPage() {
   const { t } = useTranslation('generate');
+  const [searchParams] = useSearchParams();
   const [filter, setFilter] = useState<Filter>('all');
-  const [expanded, setExpanded] = useState<string | null>(null);
+  // `?id=` opens one draft directly — the target of the sidebar's Generate
+  // dropdown (§2.3), which otherwise had nowhere to link to. Seeded once, so
+  // collapsing the card afterwards is not undone by the URL still saying `?id=`.
+  const [expanded, setExpanded] = useState<string | null>(() => searchParams.get('id'));
 
   const vote = filter === 'all' ? undefined : filter;
   const { data, isLoading, isError } = useQuery({

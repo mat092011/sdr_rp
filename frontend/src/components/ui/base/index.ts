@@ -7,9 +7,12 @@
  * their own phase arrives, per the locked adoption rule — a skin with no
  * consumer is a guess about what the consumer will need.
  *
- * `components/ui/Modal.tsx` and `ConfirmDialog.tsx` are the deliberate holdouts:
- * every screen depends on them, so they migrate in Phase 2 with the shell rather
- * than in a separate sweep.
+ * `Drawer` joins them in Phase 2 and is *not* in the §4.1 mapping: that table
+ * predates the component, and left the mobile sidebar with nowhere to go.
+ *
+ * `components/ui/Modal.tsx` and `ConfirmDialog.tsx` keep their own prop APIs but
+ * are built on `Dialog` and `AlertDialog` from here as of Phase 2, so every
+ * screen picked up the focus trap without being rewritten.
  */
 export { Dialog } from './Dialog';
 export { AlertDialog } from './AlertDialog';
@@ -17,3 +20,4 @@ export { Menu } from './Menu';
 export { ToggleGroup, ToggleGroupItem } from './ToggleGroup';
 export { Collapsible } from './Collapsible';
 export { ScrollArea } from './ScrollArea';
+export { Drawer } from './Drawer';

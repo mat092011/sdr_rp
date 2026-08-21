@@ -33,6 +33,26 @@ export const Collapsible = {
     />
   ),
 
+  /**
+   * Layout-free trigger: colour and focus only, the caller owns size and
+   * arrangement.
+   *
+   * The sidebar needs it because its rows carry three separate targets — the
+   * label navigates to the feature, a trailing arrow opens the full list, and
+   * the disclosure is a third (§2.3). Only one of them can be the row, and
+   * nesting a link inside `Trigger`'s `<button>` is invalid markup that would
+   * undo the accessibility this component was taken for.
+   */
+  TriggerBare: (props: BaseCollapsible.Trigger.Props) => (
+    <BaseCollapsible.Trigger
+      {...props}
+      className={[
+        'rounded-control text-content-muted transition-colors hover:text-content-primary',
+        props.className ?? '',
+      ].join(' ')}
+    />
+  ),
+
   Panel: (props: BaseCollapsible.Panel.Props) => (
     <BaseCollapsible.Panel
       {...props}
