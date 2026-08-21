@@ -3,8 +3,7 @@
     "title": "Workspace Admin",
     "tabs": {
       "users": "Users",
-      "organisation": "Organisation",
-      "aiSettings": "AI Settings"
+      "organisation": "Organisation"
     },
     "users": {
       "seats": "{{used}} of {{max}} seats used",
@@ -38,16 +37,6 @@
       "add": "Add description",
       "empty": "No organisation description yet.",
       "placeholder": "e.g. We sell a B2B SaaS platform for sales teams. Our ICP is SDR managers at mid-market SaaS companies..."
-    },
-    "aiSettings": {
-      "intro": "Configure an OpenAI-compatible chat endpoint and an official OpenAI key for web search and audio. If left blank, platform defaults are used. Keys are encrypted at rest.",
-      "saved": "API keys saved successfully.",
-      "chatEndpoint": "Compatible Chat Endpoint",
-      "chatKey": "Compatible Chat API Key",
-      "openai": "Official OpenAI API Key",
-      "apollo": "Apollo.io API Key",
-      "save": "Save API Keys",
-      "saving": "Saving..."
     }
   },
   "superAdmin": {

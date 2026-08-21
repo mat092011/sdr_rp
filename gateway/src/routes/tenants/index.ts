@@ -416,16 +416,29 @@ export function normalizeAiKeysBody(body: z.infer<typeof aiKeysBodySchema>) {
   };
 }
 
+/**
+ * AI provider credentials, super-admin only.
+ *
+ * The guard was `OWNER` until the Phase 2 redesign removed the AI-settings tab
+ * from Team Admin (roadmap §5.8). Removing the tab on its own would have taken
+ * away the *button* and left the *capability* — a tenant owner could still call
+ * these two routes — so "keys are platform-managed" would have been a claim
+ * rather than a fact.
+ *
+ * The super-admin path is unaffected: `requireSameTenant()` exempts superadmins
+ * explicitly, so the admin panel's per-tenant keys modal keeps working across
+ * tenants exactly as before.
+ */
 export async function aiKeyRoutes(fastify: FastifyInstance) {
   // GET /tenants/:id/ai-keys — check which keys are set (masked)
-  fastify.get('/tenants/:id/ai-keys', { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] }, async (request, reply) => {
+  fastify.get('/tenants/:id/ai-keys', { preHandler: [requireSameTenant(), requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const status = await tenantService.getTenantAiKeyStatus(id);
     return reply.send(status);
   });
 
   // PUT /tenants/:id/ai-keys — set tenant AI provider keys
-  fastify.put('/tenants/:id/ai-keys', { preHandler: [requireSameTenant(), requireRole(ROLES.OWNER)] }, async (request, reply) => {
+  fastify.put('/tenants/:id/ai-keys', { preHandler: [requireSameTenant(), requireRole(ROLES.SUPERADMIN)] }, async (request, reply) => {
     const { id } = request.params as { id: string };
 
     const keys = normalizeAiKeysBody(aiKeysBodySchema.parse(request.body));

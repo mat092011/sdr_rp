@@ -1,8 +1,20 @@
-import { Modal } from './Modal';
+import { AlertDialog } from './base';
 
 /**
- * Small confirm dialog for destructive actions (delete, etc). Built on Modal.
- * `danger` styles the confirm button red.
+ * Confirm a destructive action. Six call sites, all passing the same props they
+ * always did.
+ *
+ * Built on `AlertDialog` rather than `Dialog` since Phase 2, and the difference
+ * is behavioural: an alert dialog **cannot be dismissed by clicking past it**.
+ * That is not a default switched off but a prop that does not exist — Base UI
+ * omits `disablePointerDismissal` from this component's type. Clicking beside
+ * "delete this tenant?" is how people delete things they meant to keep, and the
+ * old `Modal` this was built on closed on exactly that click. Esc still
+ * cancels, so there is still one deliberate way out that is not "confirm".
+ *
+ * The confirm button uses `danger-solid`/`danger-on-solid`, not `danger` +
+ * `text-white`: the Phase 1 audit measured that pair at 3.76:1, below AA, on a
+ * filled destructive button — which is this button.
  */
 export function ConfirmDialog({
   title,
@@ -24,26 +36,35 @@ export function ConfirmDialog({
   danger?: boolean;
 }) {
   return (
-    <Modal onClose={onCancel} title={title} size="sm">
-      {body && <p className="text-sm text-content-secondary">{body}</p>}
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-6">
-        <button
-          onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm text-content-muted hover:text-content-primary transition-colors"
-        >
-          {cancelLabel}
-        </button>
-        <button
-          onClick={onConfirm}
-          disabled={isPending}
-          className={`px-4 py-2 rounded-control text-sm font-semibold text-white disabled:opacity-50 transition-opacity ${
-            danger ? 'bg-danger hover:brightness-110' : ''
-          }`}
-          style={danger ? undefined : { background: 'var(--brand-gradient)' }}
-        >
-          {confirmLabel}
-        </button>
-      </div>
-    </Modal>
+    <AlertDialog.Root
+      open
+      onOpenChange={(next) => {
+        if (!next) onCancel();
+      }}
+    >
+      <AlertDialog.Portal>
+        <AlertDialog.Backdrop />
+        <AlertDialog.Popup>
+          <AlertDialog.Title>{title}</AlertDialog.Title>
+          {body && <AlertDialog.Description>{body}</AlertDialog.Description>}
+
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <AlertDialog.Close className="rounded-control px-4 py-2 text-label text-content-muted transition-colors hover:text-content-primary">
+              {cancelLabel}
+            </AlertDialog.Close>
+            <button
+              onClick={onConfirm}
+              disabled={isPending}
+              className={`rounded-control px-4 py-2 text-label font-semibold transition-opacity disabled:opacity-50 ${
+                danger ? 'bg-danger-solid text-danger-on-solid hover:brightness-110' : 'text-white'
+              }`}
+              style={danger ? undefined : { background: 'var(--brand-gradient)' }}
+            >
+              {confirmLabel}
+            </button>
+          </div>
+        </AlertDialog.Popup>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   );
 }

@@ -3,8 +3,7 @@
     "title": "Arbeitsbereich-Admin",
     "tabs": {
       "users": "Benutzer",
-      "organisation": "Organisation",
-      "aiSettings": "KI-Einstellungen"
+      "organisation": "Organisation"
     },
     "users": {
       "seats": "{{used}} von {{max}} Plätzen belegt",
@@ -38,16 +37,6 @@
       "add": "Beschreibung hinzufügen",
       "empty": "Noch keine Organisationsbeschreibung.",
       "placeholder": "z. B. Wir verkaufen eine B2B-SaaS-Plattform für Sales-Teams. Unser ICP sind SDR-Manager in mittelständischen SaaS-Unternehmen..."
-    },
-    "aiSettings": {
-      "intro": "Konfigurieren Sie einen OpenAI-kompatiblen Chat-Endpoint und einen offiziellen OpenAI-Schlüssel für Web-Suche und Audio. Wenn leer, werden Plattform-Standards verwendet. Schlüssel werden im Ruhezustand verschlüsselt.",
-      "saved": "API-Schlüssel erfolgreich gespeichert.",
-      "chatEndpoint": "Kompatibler Chat-Endpoint",
-      "chatKey": "Kompatibler Chat-API-Schlüssel",
-      "openai": "Offizieller OpenAI-API-Schlüssel",
-      "apollo": "Apollo.io-API-Schlüssel",
-      "save": "API-Schlüssel speichern",
-      "saving": "Wird gespeichert..."
     }
   },
   "superAdmin": {

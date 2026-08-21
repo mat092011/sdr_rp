@@ -66,14 +66,24 @@ export const TREE: Record<Mode, TreeRow[]> = {
 };
 
 /**
- * Routes the shell reaches from somewhere other than the tree.
+ * How every app route that is *not* a tree row is reached.
  *
- * The dashboard is the wordmark (§2.2), the three account surfaces are the
- * account menu (C3), and `/report/:id` is a tree *item* rather than a tree row —
- * it is what the Calls dropdown links to. Listed so the reachability test covers
- * them explicitly rather than by exception.
+ * The exit criterion is "every existing route reachable through the new
+ * navigation", and the honest way to check it is to require an answer for each
+ * route rather than to allow exceptions. A route added to the router without an
+ * entry here fails `shellNavigation.test.tsx`, which is the point: that is
+ * exactly how a screen becomes unreachable.
+ *
+ * - `logo` — the wordmark, which is how the mode-neutral dashboard is reached (§2.2)
+ * - `accountMenu` — the account row at the foot of the sidebar (C3)
+ * - `treeItem` — an entry inside a row's recent-items dropdown, not a row itself
+ * - `inScreen` — deliberately has no chrome affordance; you arrive from a screen
+ * - `redirect` — never renders anything; it forwards
  */
-export const CHROME_ROUTES: Record<string, 'logo' | 'accountMenu' | 'treeItem' | 'redirect'> = {
+export const CHROME_ROUTES: Record<
+  string,
+  'logo' | 'accountMenu' | 'treeItem' | 'inScreen' | 'redirect'
+> = {
   '/dashboard': 'logo',
   '/profile': 'accountMenu',
   '/admin': 'accountMenu',
@@ -81,5 +91,12 @@ export const CHROME_ROUTES: Record<string, 'logo' | 'accountMenu' | 'treeItem' |
   '/report/:id': 'treeItem',
   '/campaigns/:id': 'treeItem',
   '/generate/history': 'treeItem',
+  // You open a campaign, then start its chat from inside it. A sidebar entry
+  // would be a second way to reach a screen that only makes sense in context.
+  '/campaigns/:id/chat': 'inScreen',
+  // The post-call hand-off: reached from the Train completed screen, carrying
+  // the session in `location.state`. It has no URL of its own to link to —
+  // that is what `/report/:id` exists for.
+  '/report': 'inScreen',
   '/sequences': 'redirect',
 };
