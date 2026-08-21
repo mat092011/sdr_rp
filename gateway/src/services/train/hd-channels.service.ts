@@ -14,9 +14,13 @@ import type { TenantContext } from '../../types/index.js';
 // server-side for every utterance of that call: a rep never hears the voice change mid-call.
 //
 // `call_sessions` doubles as the channel registry (no Redis, no new infra): a channel is an `active` row
-// with `tts_engine='cartesia'` whose `last_seen_at` is inside the TTL. Reclaim is therefore count-only —
-// nothing ever rewrites `status`, because the resume-draft feature depends on stale `active` rows
-// surviving indefinitely.
+// with `tts_engine='cartesia'` whose `last_seen_at` is inside the TTL.
+//
+// The TTL is now the backstop rather than the mechanism. A tab going away sends a beacon to
+// /ai/call-session/release, which flips the row to 'abandoned' and frees the channel in that moment
+// instead of up to 90 s later; the freshness filter below still covers the beacon that never left.
+// That inversion was only possible once resume-from-draft was removed — it required stale `active`
+// rows to survive indefinitely, which is why `status` used to be immutable here.
 
 // Advisory-lock namespace, so the per-tenant lock can never collide with another feature's advisory lock.
 // (Arbitrary but fixed: changing it would let an old and a new gateway admit concurrently during a deploy.)

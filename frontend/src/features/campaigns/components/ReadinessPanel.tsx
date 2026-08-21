@@ -99,7 +99,7 @@ function GapRow({ gap }: { gap: ReadinessCheck }) {
   const { t } = useTranslation('campaigns');
   return (
     <li className="flex items-start gap-2 text-xs">
-      <span className="flex-shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full" style={{ background: SEVERITY_COLOR[gap.severity] }} />
+      <span className="shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full" style={{ background: SEVERITY_COLOR[gap.severity] }} />
       <span>
         <span className="text-content-secondary">{t(`readiness.checks.${gap.key}`, { defaultValue: gap.key })}</span>
         <span className="text-content-faint"> — {t(`readiness.impact.${gap.impact}`, { defaultValue: '' })}</span>

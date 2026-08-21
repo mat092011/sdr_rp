@@ -49,7 +49,7 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         {(title || subtitle) && (
-          <div className="flex items-start justify-between mb-4 flex-shrink-0">
+          <div className="flex items-start justify-between mb-4 shrink-0">
             <div>
               {title && <h2 className="text-lg font-semibold text-content-primary">{title}</h2>}
               {subtitle && <p className="text-sm text-content-muted">{subtitle}</p>}
@@ -64,7 +64,7 @@ export function Modal({
         {/* min-h-0 lets this shrink below its content height, which is what makes it scroll
             instead of pushing the card past the viewport. */}
         <div className="min-h-0 overflow-y-auto">{children}</div>
-        {footer && <div className="flex gap-3 mt-6 flex-shrink-0">{footer}</div>}
+        {footer && <div className="flex gap-3 mt-6 shrink-0">{footer}</div>}
       </div>
     </div>
   );

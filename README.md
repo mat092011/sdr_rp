@@ -571,7 +571,22 @@ FRONTEND_URL=https://neurobound.tech
 
 ```
 VITE_GATEWAY_URL=https://api.neurobound.tech
+VITE_POSTHOG_KEY=phc_…                       # empty/absent = analytics off entirely
+VITE_POSTHOG_HOST=https://eu.i.posthog.com   # EU cloud ingestion host
 ```
+
+> **`VITE_*` is baked in at build time, not read at runtime.** The deploy runs
+> `bun run build` *on the server*, so a variable added to `frontend/.env` after a deploy
+> changes nothing until the next one. Set it **before** deploying the code that reads it.
+> The file is gitignored and `git reset --hard` leaves untracked files alone, so it
+> survives every deploy — set it once.
+>
+> The PostHog project key is **not a secret**: it is write-only and ships inside the JS
+> bundle, readable in devtools. It needs none of the handling `gateway/.env` gets.
+>
+> Staging (`~/sdr_rp-staging/frontend/.env`) should use a **separate PostHog project**, or
+> none at all. Staging is seeded from prod and poked by hand; pointed at the prod project
+> it corrupts the numbers it exists to protect.
 
 ### Update on server
 

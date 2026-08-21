@@ -107,7 +107,7 @@ export function ApolloImportPanel({ campaign }: { campaign: Campaign }) {
   const selectedLeads = results.filter((l) => selected[keyFor(l)]);
 
   const inputClass =
-    'w-full px-3 py-2 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
+    'w-full px-3 py-2 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500';
 
   return (
     <div className="space-y-4">

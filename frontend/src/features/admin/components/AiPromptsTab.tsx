@@ -75,7 +75,7 @@ function AiPromptCard({ prompt }: { prompt: AiPromptRow }) {
         <div className="space-y-1">
           {prompt.usage.routes.length === 0 ? (
             <p
-              className="text-xs px-2 py-1 rounded"
+              className="text-xs px-2 py-1 rounded-sm"
               style={{
                 background: 'rgb(var(--warn-rgb) / 0.1)',
                 border: '1px solid rgb(var(--warn-rgb) / 0.25)',

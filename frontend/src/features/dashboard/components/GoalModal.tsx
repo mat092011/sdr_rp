@@ -58,7 +58,7 @@ export function GoalModal({
               min="1"
               value={value}
               onChange={(e) => set(e.target.value)}
-              className="w-full rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-400"
+              className="w-full rounded-xl px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-brand-400"
               style={{
                 background: 'rgb(var(--brand-rgb) / 0.08)',
                 border: '1px solid rgb(var(--brand-rgb) / 0.2)',

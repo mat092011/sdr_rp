@@ -88,14 +88,14 @@ export function UsersTab() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or email..."
-            className="w-full pl-9 pr-3 py-2 bg-surface-input border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600"
+            className="w-full pl-9 pr-3 py-2 bg-surface-input border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600"
           />
         </div>
-        <select value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
+        <select value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
           <option value="">All tenants</option>
           {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
+        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
           <option value="">All roles</option>
           <option value="superadmin">Super Admin</option>
           <option value="owner">Owner</option>
@@ -167,7 +167,7 @@ export function UsersTab() {
                           }
                           roleMutation.mutate({ tenantId: user.tenantId, userId: user.id, role: nextRole });
                         }}
-                        className="text-xs border border-brand/20 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
+                        className="text-xs border border-brand/20 rounded-sm px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
                       >
                         <option value="user">user</option>
                         <option value="admin">admin</option>

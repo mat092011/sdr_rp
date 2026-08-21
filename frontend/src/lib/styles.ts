@@ -16,7 +16,7 @@ export const cardClass = 'bg-surface-card/60 border border-brand/15 backdrop-blu
 /** Dark form input: replaces the duplicated inline INPUT_STYLE objects. */
 export const inputClass =
   'bg-surface-input/70 border border-brand/30 text-content-primary rounded-lg px-3 py-2 text-sm ' +
-  'placeholder-content-faint focus:outline-none focus:ring-2 focus:ring-brand-600';
+  'placeholder-content-faint focus:outline-hidden focus:ring-2 focus:ring-brand-600';
 
 /**
  * Inline-style equivalents of the card/input combos, for the few form-heavy
@@ -66,9 +66,9 @@ export const gradientBtnStyle: CSSProperties = {
 
 /** Warmth bar + text colours (green/yellow/red at 7/4). Distinct from scoreColor (7/5). */
 export function warmthColor(score: number): { bar: string; text: string } {
-  if (score >= 7) return { bar: '#22c55e', text: 'rgb(var(--ok-text))' };
-  if (score >= 4) return { bar: '#eab308', text: 'rgb(var(--warn-text))' };
-  return { bar: '#ef4444', text: 'rgb(var(--bad-text))' };
+  if (score >= 7) return { bar: 'var(--color-success)', text: 'var(--color-success-on)' };
+  if (score >= 4) return { bar: 'var(--color-warning)', text: 'var(--color-warning-on)' };
+  return { bar: 'var(--color-danger)', text: 'var(--color-danger-on)' };
 }
 
 // ─── Grades (A–F) ────────────────────────────────────────────────────────────
@@ -79,23 +79,31 @@ export interface ToneStyle {
   border: string;
 }
 
+/**
+ * Grades need five steps where the semantic states give four, so D is the one
+ * position on the scale with a token of its own (`grade-d`) rather than a state.
+ */
 export const GRADE_STYLES: Record<string, ToneStyle> = {
-  A: { bg: 'rgb(var(--ok-rgb) / 0.15)', text: 'rgb(var(--ok-text))', border: 'rgb(var(--ok-rgb) / 0.35)' },
-  B: { bg: 'rgb(var(--info-rgb) / 0.15)', text: 'rgb(var(--info-text))', border: 'rgb(var(--info-rgb) / 0.35)' },
-  C: { bg: 'rgb(var(--warn-rgb) / 0.15)', text: 'rgb(var(--warn-text))', border: 'rgb(var(--warn-rgb) / 0.35)' },
-  D: { bg: 'rgb(var(--orange-rgb) / 0.15)', text: 'rgb(var(--orange-text))', border: 'rgb(var(--orange-rgb) / 0.35)' },
-  F: { bg: 'rgb(var(--bad-rgb) / 0.15)', text: 'rgb(var(--bad-text))', border: 'rgb(var(--bad-rgb) / 0.35)' },
+  A: { bg: 'var(--color-success-surface)', text: 'var(--color-success-on)', border: 'var(--color-success-border)' },
+  B: { bg: 'var(--color-info-surface)', text: 'var(--color-info-on)', border: 'var(--color-info-border)' },
+  C: { bg: 'var(--color-warning-surface)', text: 'var(--color-warning-on)', border: 'var(--color-warning-border)' },
+  D: { bg: 'var(--color-grade-d-surface)', text: 'var(--color-grade-d-on)', border: 'var(--color-grade-d-border)' },
+  F: { bg: 'var(--color-danger-surface)', text: 'var(--color-danger-on)', border: 'var(--color-danger-border)' },
 };
 
 export const GRADE_FALLBACK: ToneStyle = {
-  bg: 'rgb(var(--brand-rgb) / 0.1)',
-  text: 'rgb(var(--brand-text))',
-  border: 'rgb(var(--brand-rgb) / 0.3)',
+  bg: 'var(--color-brand-surface)',
+  text: 'var(--color-brand-on)',
+  border: 'var(--color-brand-border)',
 };
 
 /** Score (0–10) → bar/text colour, shared by PillarBar + warmth indicators. */
 export function scoreColor(score: number): string {
-  return score >= 7 ? '#4ade80' : score >= 5 ? '#fbbf24' : '#f87171';
+  return score >= 7
+    ? 'var(--color-success-on)'
+    : score >= 5
+      ? 'var(--color-warning-on)'
+      : 'var(--color-danger-on)';
 }
 
 // ─── Difficulty (1–3) ────────────────────────────────────────────────────────
@@ -108,27 +116,33 @@ export interface DifficultyStyle {
   text: string;
 }
 
+/**
+ * Selected/unselected difficulty tiles. These keep their own alphas rather than
+ * using the shared surface token: the whole control works by the active tile
+ * being visibly denser than its neighbours, so the contrast between the two
+ * states is the point and a single surface value would flatten it.
+ */
 export const DIFFICULTY_STYLES: Record<1 | 2 | 3, DifficultyStyle> = {
   1: {
-    color: 'rgb(var(--ok-rgb) / 0.12)',
+    color: 'var(--color-success-surface)',
     activeColor: 'rgb(var(--ok-rgb) / 0.25)',
     borderActive: '2px solid rgb(var(--ok-rgb) / 0.6)',
     borderInactive: '2px solid rgb(var(--ok-rgb) / 0.2)',
-    text: 'rgb(var(--ok-text))',
+    text: 'var(--color-success-on)',
   },
   2: {
-    color: 'rgb(var(--warn-rgb) / 0.12)',
+    color: 'var(--color-warning-surface)',
     activeColor: 'rgb(var(--warn-rgb) / 0.25)',
     borderActive: '2px solid rgb(var(--warn-rgb) / 0.6)',
     borderInactive: '2px solid rgb(var(--warn-rgb) / 0.2)',
-    text: 'rgb(var(--warn-text))',
+    text: 'var(--color-warning-on)',
   },
   3: {
-    color: 'rgb(var(--bad-rgb) / 0.12)',
+    color: 'var(--color-danger-surface)',
     activeColor: 'rgb(var(--bad-rgb) / 0.25)',
     borderActive: '2px solid rgb(var(--bad-rgb) / 0.6)',
     borderInactive: '2px solid rgb(var(--bad-rgb) / 0.2)',
-    text: 'rgb(var(--bad-text))',
+    text: 'var(--color-danger-on)',
   },
 };
 
@@ -142,18 +156,28 @@ export interface StrengthStyle {
 }
 
 export const STRENGTH_STYLES: Record<'strong' | 'medium' | 'weak', StrengthStyle> = {
-  strong: { color: 'rgb(var(--ok-rgb) / 0.15)', border: 'rgb(var(--ok-rgb) / 0.3)', text: 'rgb(var(--ok-text))', dot: '#22c55e' },
-  medium: { color: 'rgb(var(--warn-rgb) / 0.15)', border: 'rgb(var(--warn-rgb) / 0.3)', text: 'rgb(var(--warn-text))', dot: '#eab308' },
-  weak: { color: 'rgb(var(--bad-rgb) / 0.15)', border: 'rgb(var(--bad-rgb) / 0.3)', text: 'rgb(var(--bad-text))', dot: '#ef4444' },
+  strong: { color: 'var(--color-success-surface)', border: 'var(--color-success-border)', text: 'var(--color-success-on)', dot: 'var(--color-success)' },
+  medium: { color: 'var(--color-warning-surface)', border: 'var(--color-warning-border)', text: 'var(--color-warning-on)', dot: 'var(--color-warning)' },
+  weak: { color: 'var(--color-danger-surface)', border: 'var(--color-danger-border)', text: 'var(--color-danger-on)', dot: 'var(--color-danger)' },
 };
 
-// ─── Plans (light pill badges in admin) ──────────────────────────────────────
+// ─── Plans (pill badges in admin) ────────────────────────────────────────────
 
+/**
+ * These were `bg-amber-100 text-amber-700` and friends — baked light-mode values
+ * that rendered identically in dark mode, so the badges sat as pale pills on a
+ * near-black admin table.
+ *
+ * The mapping onto state tokens is deliberate rather than decorative: a demo
+ * tenant is time-limited and expires, which is genuinely a warning; the paid
+ * tiers climb info → brand → success. Four distinguishable hues, no new
+ * taxonomy, and both themes handled.
+ */
 export const PLAN_COLORS: Record<TenantPlan, string> = {
-  demo: 'bg-amber-100 text-amber-700',
-  starter: 'bg-blue-100 text-blue-700',
-  pro: 'bg-indigo-100 text-indigo-700',
-  enterprise: 'bg-purple-100 text-purple-700',
+  demo: 'bg-warning-surface text-warning-on',
+  starter: 'bg-info-surface text-info-on',
+  pro: 'bg-brand-surface text-brand-on',
+  enterprise: 'bg-success-surface text-success-on',
 };
 
 // ─── Misc shared constants ───────────────────────────────────────────────────

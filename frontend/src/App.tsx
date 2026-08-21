@@ -18,7 +18,10 @@ import type { UserRole } from './types';
 import { UpgradeModal } from './components/UpgradeModal';
 import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader } from './components/layout/AppHeader';
+import { HIDE_HEADER_PATHS } from './components/layout/chrome';
 import { AppSidebar } from './components/layout/AppSidebar';
+import { AnalyticsIdentity } from './components/AnalyticsIdentity';
+import { ConsentBanner } from './components/ConsentBanner';
 import { useSidebar } from './contexts/SidebarContext';
 import { SidebarProvider } from './contexts/SidebarProvider';
 
@@ -47,11 +50,20 @@ const LandingPage = lazy(() => import('./features/landing/LandingPage').then(m =
 const PricingPage = lazy(() => import('./features/landing/PricingPage').then(m => ({ default: m.PricingPage })));
 const PlatformPage = lazy(() => import('./features/landing/PlatformPage').then(m => ({ default: m.PlatformPage })));
 const ContactPage = lazy(() => import('./features/landing/ContactPage').then(m => ({ default: m.ContactPage })));
+const PrivacyPage = lazy(() => import('./features/landing/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const ProfilePage = lazy(() => import('./features/profile/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const CampaignsPage = lazy(() => import('./features/campaigns/CampaignsPage').then(m => ({ default: m.CampaignsPage })));
 const CampaignChatPage = lazy(() => import('./features/campaigns/CampaignChatPage').then(m => ({ default: m.CampaignChatPage })));
 const CampaignDetailPage = lazy(() => import('./features/campaigns/CampaignDetailPage').then(m => ({ default: m.CampaignDetailPage })));
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
+// Design-system workbench, dev only. The `import.meta.env.DEV` test has to wrap
+// the `lazy()` itself, not just the <Route> below: a top-level `import()` is
+// enough for Rollup to emit the chunk even when nothing renders it, which put
+// the page and all of Base UI into the production bundle. Guarded here, the
+// dynamic import sits in a branch that constant-folds away and no chunk is built.
+const PrimitivesPage = import.meta.env.DEV
+  ? lazy(() => import('./features/dev/PrimitivesPage').then(m => ({ default: m.PrimitivesPage })))
+  : null;
 
 const RouteFallback = () => (
   <div className="flex items-center justify-center min-h-screen">
@@ -94,11 +106,9 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/superadmin', element: <SuperAdminPage />, minRole: ROLES.SUPERADMIN },
 ];
 
-const AUTH_PATHS = ['/login', '/reset-password', '/accept-invite'];
-
 /** Marketing pages exist under a locale prefix too (/de/pricing), so this is a test, not a list. */
 const hidesChrome = (pathname: string) =>
-  isMarketingPath(pathname) || AUTH_PATHS.includes(pathname);
+  isMarketingPath(pathname) || HIDE_HEADER_PATHS.includes(pathname);
 
 function AppShellInner() {
   const { session } = useAuth();
@@ -108,13 +118,16 @@ function AppShellInner() {
   const { collapsed } = useSidebar();
   const hasSidebar = !!user && !hidesChrome(location.pathname);
   const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : '0px';
-  const hideHeader = AUTH_PATHS.includes(location.pathname);
+  const hideHeader = HIDE_HEADER_PATHS.includes(location.pathname);
   const topChrome = isDemo ? 64 + DEMO_BANNER_HEIGHT : 64;
 
   const mainStyle = {
     '--sidebar-w': sidebarWidth,
     paddingTop: hideHeader ? undefined : topChrome,
-    transition: 'padding-left 0.2s',
+    // Only while there is a sidebar to collapse. Animating padding costs a layout
+    // pass per frame, and it was being paid on every chromeless page — where the
+    // padding is a constant 0 and nothing can ever transition.
+    transition: hasSidebar ? 'padding-left 0.2s' : undefined,
   } as React.CSSProperties;
 
   return (
@@ -122,7 +135,7 @@ function AppShellInner() {
       <DemoBanner />
       <AppHeader />
       <AppSidebar />
-      <main className="md:pl-[var(--sidebar-w)]" style={mainStyle}>
+      <main className="md:pl-(--sidebar-w)" style={mainStyle}>
         {/* key resets the boundary on navigation so one crashed page doesn't brick the rest */}
         <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<RouteFallback />}>
@@ -135,6 +148,11 @@ function AppShellInner() {
             <Route path="/platform" element={<PlatformPage />} />
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+
+            {/* Design-system workbench — see the guarded lazy() above. Deliberately not
+                in seo/config.ts's ROUTE_SLUGS, so the prerender and sitemap never see it. */}
+            {PrimitivesPage && <Route path="/primitives" element={<PrimitivesPage />} />}
 
             {/* Non-English marketing pages live under a path prefix so each translation
                 has its own indexable URL. Segments are explicit rather than `/:locale`
@@ -145,6 +163,7 @@ function AppShellInner() {
                 <Route path={`/${locale}/platform`} element={<PlatformPage />} />
                 <Route path={`/${locale}/pricing`} element={<PricingPage />} />
                 <Route path={`/${locale}/contact`} element={<ContactPage />} />
+                <Route path={`/${locale}/privacy`} element={<PrivacyPage />} />
               </Fragment>
             ))}
 
@@ -192,6 +211,8 @@ export default function App() {
         <ThemeProvider>
           <LocaleProvider>
             <TenantProvider>
+              <AnalyticsIdentity />
+              <ConsentBanner />
               <AppShell />
             </TenantProvider>
           </LocaleProvider>

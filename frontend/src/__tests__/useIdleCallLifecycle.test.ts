@@ -8,6 +8,7 @@ import { useIdleCallLifecycle, type IdleLifecycleConfig } from '../features/trai
 const CONFIG: IdleLifecycleConfig = {
   nudgeMs: 45_000,
   hangupMs: 90_000,
+  maxOpenMicMs: 180_000,
   nudgeText: 'Hello? Are you still there?',
   signOffText: "There's nothing coming through. I'm hanging up. Goodbye.",
 };
@@ -120,11 +121,50 @@ describe('useIdleCallLifecycle', () => {
     expect(onNudge).toHaveBeenCalledTimes(1);
   });
 
-  it('holding the mic open indefinitely never hangs up (walkie mode, accepted)', () => {
+  // Was "never hangs up (walkie mode, accepted)". In `walkie` the mic stays open until a second tap,
+  // so a rep who walked away held the silence clock — and their HD channel — for as long as the tab
+  // lived. That was the only unbounded channel hold in the system; `maxOpenMicMs` bounds it without
+  // touching the case above, where a rep really is talking.
+  it('stops crediting an open mic past the ceiling, then runs the normal nudge and hangup', () => {
     const { onNudge, onHangup } = setup({ repSpeaking: true });
-    act(() => void vi.advanceTimersByTime(200_000));
+
+    // Still counted as activity right up to the ceiling.
+    act(() => void vi.advanceTimersByTime(179_000));
+    expect(onNudge).not.toHaveBeenCalled();
+
+    // Past it the clock runs again, measured from the ceiling rather than from when the mic opened,
+    // so the rep is checked in on ~45 s later and hung up on ~45 s after that. Exact tick offsets
+    // are not asserted: the ceiling is a bound, not a deadline.
+    act(() => void vi.advanceTimersByTime(51_000));
+    expect(onNudge).toHaveBeenCalledTimes(1);
+    expect(onHangup).not.toHaveBeenCalled();
+
+    act(() => void vi.advanceTimersByTime(45_000));
+    expect(onHangup).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats a zero ceiling as no ceiling, so the bound can be switched off', () => {
+    const { onNudge, onHangup } = setup({
+      config: { ...CONFIG, maxOpenMicMs: 0 },
+      repSpeaking: true,
+    });
+
+    act(() => void vi.advanceTimersByTime(600_000));
     expect(onNudge).not.toHaveBeenCalled();
     expect(onHangup).not.toHaveBeenCalled();
+  });
+
+  it('restarts the ceiling each time the mic is reopened', () => {
+    const { rerender, onNudge } = setup({ repSpeaking: true });
+
+    // Two long-but-legitimate utterances, each under the ceiling, with a breath between them.
+    act(() => void vi.advanceTimersByTime(170_000));
+    rerender(props({ repSpeaking: false }));
+    act(() => void vi.advanceTimersByTime(1_000));
+    rerender(props({ repSpeaking: true }));
+    act(() => void vi.advanceTimersByTime(170_000));
+
+    expect(onNudge).not.toHaveBeenCalled();
   });
 
   // Prospect audio must only *defer* the nudge. If it reset the clock like rep activity does, the

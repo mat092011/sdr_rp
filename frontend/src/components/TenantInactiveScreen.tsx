@@ -21,7 +21,7 @@ export function TenantInactiveScreen() {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/70 backdrop-blur-xs">
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 p-8">
         <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-100 mb-4 mx-auto">
           <svg className="w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">

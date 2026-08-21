@@ -244,7 +244,7 @@ export function GeneratePage() {
         </div>
 
         {isDemo && (
-          <div className="flex-shrink-0 sm:ml-4 sm:text-right">
+          <div className="shrink-0 sm:ml-4 sm:text-right">
             <DemoUsagePill
               used={emailsUsedToday}
               limit={demoEmailLimit}

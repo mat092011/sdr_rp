@@ -97,8 +97,8 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
             <p className="text-sm font-medium text-content-primary">Active</p>
             <p className="text-xs text-content-muted">Inactive tenants cannot sign in</p>
           </div>
-          <button type="button" onClick={() => setIsActive((v) => !v)} className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-brand-600' : 'bg-gray-600'}`}>
-            <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${isActive ? 'translate-x-5' : 'translate-x-0'}`} />
+          <button type="button" onClick={() => setIsActive((v) => !v)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-brand-600' : 'bg-gray-600'}`}>
+            <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ${isActive ? 'translate-x-5' : 'translate-x-0'}`} />
           </button>
         </div>
 

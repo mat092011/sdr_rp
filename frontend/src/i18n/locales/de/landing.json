@@ -301,6 +301,150 @@
     "contact": {
       "title": "Als Kunde bewerben | {{brand}}",
       "description": "Erzählen Sie uns von Ihrem Outbound-Team — wir melden uns mit einem Gesprächstermin und einem Preis, der zu Ihrer Nutzung von {{brand}} passt."
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung | {{brand}}",
+      "description": "Was {{brand}} erhebt, warum, wer es sonst verarbeitet, wie lange es aufbewahrt wird und wie Sie Ihre Analyse-Entscheidung ändern oder Ihre Daten löschen lassen."
+    }
+  },
+  "privacy": {
+    "label": "Datenschutz",
+    "title": "Datenschutzerklärung",
+    "updated": "Zuletzt aktualisiert am 20. August 2026",
+    "intro": "Diese Erklärung beschreibt, was {{brand}} erhebt, warum, und was Sie dagegen tun können. Sie gilt für diese Website und die {{brand}}-Anwendung.",
+    "sections": [
+      {
+        "heading": "Wer wir sind",
+        "body": [
+          "{{brand}} betreibt diese Website und die {{brand}}-Vertriebsplattform. Bei Fragen zu dieser Erklärung oder zu Ihren Daten schreiben Sie an alex@neurobound.tech."
+        ]
+      },
+      {
+        "heading": "Zwei verschiedene Rollen",
+        "body": [
+          "Für Besucher dieser Website und für Inhaber eines Kontos entscheiden wir, was erhoben wird und wozu. Datenschutzrechtlich sind wir damit der Verantwortliche.",
+          "Für die Inhalte, die Kunden in das Produkt eingeben — Angaben zu Interessenten, Kampagnenmaterial, Gesprächstranskripte — entscheidet die Organisation des Kunden, was hineingeht und wozu; wir handeln dort ausschließlich auf deren Weisung, als Auftragsverarbeiter. Wenn Sie Ihr Konto von Ihrem Arbeitgeber erhalten haben, wenden Sie sich zu diesen Inhalten zuerst an ihn."
+        ]
+      },
+      {
+        "heading": "Was wir erheben",
+        "body": [
+          "Kontodaten: Ihre E-Mail-Adresse, Ihr Name, Ihr Firmenname, Ihre Rolle im Arbeitsbereich, Ihre Spracheinstellung und alles, was Sie in Ihr Profil schreiben.",
+          "Produktinhalte: von Ihnen angeforderte Recherchen und deren Ergebnisse, vom Produkt erzeugte E-Mails, importierte Kampagnen- und Lead-Daten, Transkripte simulierter Gespräche und die daraus erstellten Coaching-Berichte.",
+          "Nutzungsdaten: welche Funktionen wie oft genutzt wurden, Modell- und Token-Zahlen sowie Zeitstempel.",
+          "Technische Daten: Ihre IP-Adresse, der User-Agent Ihres Browsers und die Anfragen Ihres Browsers, festgehalten in Server-Logs.",
+          "Support-Daten: von Ihnen gemeldete Probleme, einschließlich eines Screenshots, falls Sie einen anhängen."
+        ]
+      },
+      {
+        "heading": "Simulierte Gespräche und Audio",
+        "body": [
+          "Der Gesprächssimulator sendet Ihr Mikrofon-Audio an einen Spracherkennungsanbieter, damit das Gespräch weitergehen kann, und spielt synthetisierte Sprache zurück. Wir speichern das Audio nicht. Erhalten bleiben das Texttranskript und, sofern erstellt, der Coaching-Bericht."
+        ]
+      },
+      {
+        "heading": "Analyse",
+        "body": [
+          "Wir nutzen PostHog auf europäischer Infrastruktur, um zu sehen, wie das Produkt genutzt wird.",
+          "Bis Sie zustimmen, läuft PostHog im Cookieless-Modus: Der Besuch wird gezählt, aber es wird nichts auf Ihrem Gerät gespeichert, und keine Kennung begleitet Sie von einem Besuch zum nächsten.",
+          "Wenn Sie zustimmen, wird eine Kennung auf Ihrem Gerät gespeichert, sodass einzelne Besuche als dieselbe Person erkannt und — sobald Sie sich anmelden — mit Ihrem Konto verknüpft werden können.",
+          "Sie können Ihre Entscheidung jederzeit ändern, im Abschnitt am Ende dieser Seite."
+        ]
+      },
+      {
+        "heading": "Cookies und lokaler Speicher",
+        "body": [
+          "Die Anmeldung setzt ein Sitzungs-Cookie. Ohne es kann die Anwendung nicht erkennen, wer Sie sind; es ist daher nicht optional und fragt nicht nach Einwilligung.",
+          "Ihre Design- und Sprachauswahl wird in Ihrem Browser gespeichert, damit die Anwendung beim nächsten Mal gleich aussieht. Diese Angaben verlassen Ihr Gerät nie.",
+          "Die Speicherung von Analysedaten ist das Einzige hier, das Ihre Einwilligung erfordert."
+        ]
+      },
+      {
+        "heading": "Worauf wir uns stützen",
+        "body": [
+          "Um den Dienst zu erbringen, für den Sie oder Ihr Arbeitgeber sich entschieden haben, verarbeiten wir Konto- und Produktdaten auf Grundlage dieses Vertrags.",
+          "Um den Dienst betriebsfähig und sicher zu halten — Server-Logs, Missbrauchsabwehr — stützen wir uns auf unser berechtigtes Interesse an einem sicheren Betrieb.",
+          "Für die Speicherung von Analysedaten auf Ihrem Gerät stützen wir uns auf Ihre Einwilligung und auf nichts sonst."
+        ]
+      },
+      {
+        "heading": "Datenübermittlung außerhalb der EU",
+        "body": [
+          "Unsere Server und unsere Analyse stehen in der EU. Mehrere der oben genannten KI-Anbieter sitzen in den Vereinigten Staaten; eine Generierung, eine Recherche oder ein simuliertes Gespräch übermittelt den betreffenden Text daher dorthin. Diese Übermittlungen stützen sich auf die Standardvertragsklauseln der Europäischen Kommission."
+        ]
+      },
+      {
+        "heading": "Wie lange wir Daten aufbewahren",
+        "body": [
+          "Kontodaten, Transkripte und Berichte bleiben erhalten, solange der Arbeitsbereich besteht. Wird ein Arbeitsbereich gelöscht, werden seine Nutzer und alles daran Hängende gelöscht, einschließlich der Gesprächshistorie.",
+          "Ein nicht beendetes Übungsgespräch wird 24 Stunden aufbewahrt, damit Sie noch einen Coaching-Bericht dazu anfordern können, und danach automatisch gelöscht. Gespeicherte Berichte bleiben, solange der Arbeitsbereich besteht.",
+          "Server-Logs werden nur so lange aufbewahrt, wie sie zur Fehlersuche nützlich sind, und rotiert.",
+          "Möchten Sie Ihre Daten früher entfernt haben, schreiben Sie uns, und wir entfernen sie."
+        ]
+      },
+      {
+        "heading": "Ihre Rechte",
+        "body": [
+          "Sie können eine Kopie Ihrer Daten verlangen, deren Berichtigung, deren Löschung, die Einschränkung der Verarbeitung, die Herausgabe in einem übertragbaren Format oder der Verarbeitung widersprechen, die wir auf ein berechtigtes Interesse stützen. Der Widerruf der Analyse-Einwilligung ist ein Klick und kostet Sie nichts weiter.",
+          "Schreiben Sie an alex@neurobound.tech. Genügt Ihnen unsere Antwort nicht, können Sie sich bei Ihrer nationalen Datenschutzaufsichtsbehörde beschweren."
+        ]
+      },
+      {
+        "heading": "Sicherheit",
+        "body": [
+          "Der Datenverkehr ist bei der Übertragung verschlüsselt. Die Datenbank ist aus dem Internet nicht erreichbar — nur der Anwendungsserver spricht mit ihr. Anbieter-Zugangsdaten sind im Ruhezustand verschlüsselt. Die Daten jedes Arbeitsbereichs sind getrennt, und jede Abfrage ist auf den anfragenden Arbeitsbereich beschränkt."
+        ]
+      },
+      {
+        "heading": "Änderungen dieser Erklärung",
+        "body": [
+          "Ändert sich diese Erklärung, aktualisieren wir das Datum oben; wesentliche Änderungen kündigen wir im Produkt an."
+        ]
+      }
+    ],
+    "subprocessors": {
+      "heading": "Wer Ihre Daten sonst noch verarbeitet",
+      "intro": "Diese Anbieter betreiben Teile des Dienstes. Jeder erhält nur, was sein Teil benötigt.",
+      "columnName": "Anbieter",
+      "columnPurpose": "Aufgabe",
+      "columnLocation": "Ort",
+      "rows": [
+        {
+          "name": "OpenAI",
+          "purpose": "Textgenerierung, Transkription, Sprache, Live-Gesprächssimulation",
+          "location": "Vereinigte Staaten"
+        },
+        {
+          "name": "Deepgram",
+          "purpose": "Live-Spracherkennung",
+          "location": "Vereinigte Staaten"
+        },
+        {
+          "name": "Cartesia",
+          "purpose": "Sprachsynthese",
+          "location": "Vereinigte Staaten"
+        },
+        {
+          "name": "Apollo.io",
+          "purpose": "Anreicherung von Interessentendaten, nur wo ein Arbeitsbereich dies aktiviert",
+          "location": "Vereinigte Staaten"
+        },
+        {
+          "name": "Resend",
+          "purpose": "Einladungs- und Passwort-Zurücksetzen-E-Mails",
+          "location": "Vereinigte Staaten"
+        },
+        {
+          "name": "PostHog",
+          "purpose": "Produktanalyse",
+          "location": "Europäische Union"
+        },
+        {
+          "name": "Hetzner",
+          "purpose": "Hosting und Datenbanken",
+          "location": "Finnland, EU"
+        }
+      ]
     }
   }
 }

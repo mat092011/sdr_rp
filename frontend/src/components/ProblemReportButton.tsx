@@ -78,7 +78,7 @@ export function ProblemReportButton() {
           isDesktop
             ? 'group fixed right-0 top-1/2 -translate-y-1/2 z-40 flex items-center gap-2 ' +
               'rounded-l-xl bg-brand-600 text-white shadow-lg hover:bg-brand-700 ' +
-              'py-3 pl-3 pr-3 max-w-[2.75rem] hover:max-w-[14rem] overflow-hidden ' +
+              'py-3 pl-3 pr-3 max-w-11 hover:max-w-56 overflow-hidden ' +
               'transition-all duration-300 disabled:opacity-60'
             : 'fixed right-3 bottom-20 z-40 flex items-center justify-center h-12 w-12 ' +
               'rounded-full bg-brand-600 text-white shadow-lg hover:bg-brand-700 ' +

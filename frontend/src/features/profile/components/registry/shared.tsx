@@ -16,7 +16,7 @@ export function StatusBadge({ status, actionPrefix }: { status: RegistryStatus; 
   const style = STATUS_STYLE[status];
   return (
     <span
-      className="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+      className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
       style={{ background: style.bg, border: `1px solid ${style.border}`, color: style.text }}
     >
       {t(`${actionPrefix}.status.${status}`)}

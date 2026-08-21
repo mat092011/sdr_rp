@@ -230,7 +230,7 @@ function Breakdown({
           {entries.map(([key, count]) => (
             <li key={key} className="flex justify-between gap-4">
               <span className="text-content-secondary font-mono">{key}</span>
-              <span className="text-content-muted flex-shrink-0">
+              <span className="text-content-muted shrink-0">
                 {formatNumber(count)}
                 {total > 0 ? ` · ${Math.round((count / total) * 100)}%` : ''}
               </span>

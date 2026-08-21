@@ -36,8 +36,8 @@ export function ConfirmDialog({
         <button
           onClick={onConfirm}
           disabled={isPending}
-          className={`px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50 transition-opacity ${
-            danger ? 'bg-red-500 hover:bg-red-600' : ''
+          className={`px-4 py-2 rounded-control text-sm font-semibold text-white disabled:opacity-50 transition-opacity ${
+            danger ? 'bg-danger hover:brightness-110' : ''
           }`}
           style={danger ? undefined : { background: 'var(--brand-gradient)' }}
         >

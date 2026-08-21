@@ -4,17 +4,18 @@
 > [measurements.md](measurements.md); test rows live in
 > [testing-and-acceptance.md](testing-and-acceptance.md).
 
-**State on 2026-08-06:** Wave 1 is merged. **Wave 2 is under way.** `M2` is answered
+**State on 2026-08-18:** Wave 1 is merged. **Wave 2 is under way.** `M2` is answered
 ([§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)) and its
 instrumentation is in production. It confirmed `C7` — 62–74 % of every mid-call completion was
-unspeakable reasoning — and re-scoped `B8`, whose cache-B premise turns out to be already satisfied
-for the default persona. **`C7` shipped 2026-08-05 and passed** (`P2-C7`: TTFT p50 2 816 → 1 028 ms,
+unspeakable reasoning — and re-scoped `B8` on a default-persona assumption that `M8` has since
+withdrawn. **`C7` shipped 2026-08-05 and passed** (`P2-C7`: TTFT p50 2 816 → 1 028 ms,
 turn failures 25 % → 0 %). **`C6` is in progress: `C6a` shipped to production 2026-08-10** after four
 uplink defects that only live calls could find; the first prod call streamed 3 of 3 turns at
 80–223 ms end-of-speech → transcript. **The win is not banked** — the 1200 ms detector and Web Speech
 still run, so `C6b` is what the rep will actually feel, and it stays held until `C6c` measures a
-false-cut rate. `B8` is blocked on `M8`, which still needs organic traffic (n = 10 turn-0 rows on
-prod as of 08-10, far too few to decide).
+false-cut rate. **`M8` was answered 2026-08-18 and unblocked `B8` into a build, not a close**: 88.9 %
+of production calls carry a novel prompt prefix, because the persona is the prospect and a rep runs a
+different one every call ([§7.6](measurements.md#76-m8--the-share-of-production-calls-with-a-novel-prefix-measured-2026-08-18)).
 
 **How to read an item.** *Severity* is operational impact, not effort. *Size* is t-shirt: **S** ≈
 hours, **M** ≈ a day, **L** ≈ multi-day or needs a decision first. Task IDs are the workstream letter
@@ -514,6 +515,24 @@ the prompt**, against the ~2 400 tokens (under half) the two-block split would h
 > filed as **`M8`** in [Open measurements](#open-measurements). Do not build `B8` before `M8`: if that
 > share is small, this item closes.
 
+> **`M8` answered 2026-08-18 — the gate returns a build, and the paragraph above is withdrawn.**
+> [§7.6](measurements.md#76-m8--the-share-of-production-calls-with-a-novel-prefix-measured-2026-08-18),
+> n = 18 production calls. **88.9 % carry a novel prefix; 17 of 18 open with `cachedTokensIn = 0`.**
+> The "default persona repeats" assumption holds only for someone who presses Start without filling in
+> the setup screen — real use fills it in, because in Train **the persona is the prospect** and a rep
+> runs a different one every call. One internal user's 4 calls used one language and 4 different
+> personas.
+>
+> **So this item is a build**, and a small one: `chat_system.md` lines 7–12 (`{{name}}`, `{{title}}`,
+> `{{company}}`, `{{callType}}`, `{{language}}`, `{{personalityNote}}`) move to the tail beside
+> `{{difficultyPrompt}}`. A prompt-file edit in `sdr_rp_prompts`, no gateway change. The payout is
+> **turn-1 latency, not cost**: block 1 (~2 436 tokens) goes from structurally uncacheable — today the
+> rendered prompt opens on `{{name}}`, leaving a 2-token prefix against the provider's 1 024-token
+> minimum — to cached, roughly 44 % of a ~5 500-token turn-1 input. Severity stays `low`; the risk to
+> watch is persona adherence, since the prompt currently opens by asserting the identity. `P2-B8`'s
+> scorecard, not the token count, decides whether it ships. Still sequenced behind `B10` — caching is
+> engine-dependent.
+
 **Two placement rules follow, and they outlive the split** ([§7.4](measurements.md#74-two-caches-not-one--which-one-b8-buys)):
 
 1. **Per-call** content goes in block 4 — already the design.
@@ -725,8 +744,26 @@ struck from its validation because there was nothing to count.
 **Proposed fix.** **Trace the client path first**; the fix is worthless before the cause is known. If
 it is a lost beacon on tab close, `navigator.sendBeacon` is the standard answer.
 
-**Validation.** Completion count over a week ≈ number of `call_sessions` rows started, and a deliberate
-mid-call tab close still produces a completion.
+**Shipped 2026-08-20 (`fe970a3`) — as part of removing call resume, not as a trace of this item.**
+The client path was read rather than traced: there was no `beforeunload`, no `pagehide` and no
+beacon anywhere, so a closed tab could never reach `POST /ai/call-session/complete`. That makes the
+third branch of the hypothesis above ("the call is usually ended by closing the tab") the only one
+consistent with the code, and it is now acted on: `useReleaseOnUnload` fires `navigator.sendBeacon`
+at `pagehide` to a new `POST /ai/call-session/release`, which emits the `call_turn` completion with
+`abandoned: true` and frees the HD channel in the same moment.
+
+Two caveats, both load-bearing:
+
+- **The other two branches were never ruled out.** If the client also omits the payload for reasons
+  unrelated to unload, this fixes only part of the gap, and the week-long count is what will say so.
+- **The beacon has never run outside jsdom with `sendBeacon` mocked.** It rests on `text/plain`
+  escaping the CORS preflight cross-origin and on the request surviving page teardown. Both are
+  standard, neither is verified here, and if either is wrong the failure is silent — the row stays
+  `active` and the TTL cleans up exactly as before.
+
+**Validation.** Unchanged and still open: completion count over a week ≈ number of `call_sessions`
+rows started, and a deliberate mid-call tab close still produces a completion. Do the tab-close leg
+first — it is a minute's work and it gates whether the week-long count means anything.
 
 ### E11 — The HD concurrency cap is 15 regardless of tier
 
@@ -1345,7 +1382,7 @@ authorise or cancel.
 |---|---|---|---|---|
 | ~~**M2**~~ | ~~Does the provider report cached tokens — and does the Train turn spend reasoning tokens?~~ | — | **Answered 2026-08-05** — [§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05). Both are reported, on both routes. Reasoning is **62–74 % of every mid-call completion** → `C7` confirmed. Cache A is automatic (93–98 %); cache B is **0** on a novel prefix and ~100 % on a repeated one → `B8` re-scoped | `C7` ✅ · `B8` re-scoped |
 | **M7** | Which brain engine wins on quality, latency and cost **together**? | `B10` cannot be decided without it, and two of the three axes have never been measured at all: no open-weight model has been evaluated on ru/uk here, and AI cost per call has not been measured since the Cartesia cutover | One bake-off on staging per candidate — `AI_TEXT_PROVIDER=openai-compatible` plus a base URL, so no code change. Point that base URL at **OpenRouter** for the bake-off only: one key reaches every candidate with no per-vendor onboarding, but pin `only: [<provider>]` and `allow_fallbacks: false`, because its default routing sorts by **price** and would silently measure the slowest host. Full harness matrix in **all four languages**, `pipeline-probe.js` in mid-call mode for TTFT p50/p95 — recorded as **time to first *answer* token**, since reasoning tokens are unspeakable dead air — and cost per 20-turn call from `usage_events`. **Run `C7` first** or every candidate is measured with reasoning silently on. Include the STT cost delta from `C6b`, since Web Speech was free and its share of turns is unknown. Cost is a **gate, not a ranking**: [§11.4](measurements.md#114-cost-against-our-own-prompt) puts every credible candidate under $0.05 against a $0.15 budget | **`B10`**, and the `C6b` cost question |
-| **M8** | What share of production Train turns carry a **novel** prompt prefix? | It is the whole of what `B8` has left. A call whose persona and matrix cell repeat already gets cache B in full ([§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05)); `B8` only helps the rest. If the share is small, `B8` closes rather than gets built | One `usage_events` query, no new instrumentation — `M2` already records `cachedTokensIn`, so `turnIndex = 0` rows with `cachedTokensIn = 0` are exactly the novel-prefix calls. Needs a window of real traffic, not harness turns, so it waits for organic Train usage. Report as a share of calls and cross-tabulate against `callType`, since the matrix cell is half the prefix | **`B8`** |
+| ~~**M8**~~ | ~~What share of production Train turns carry a **novel** prompt prefix?~~ | — | **Answered 2026-08-18** — [§7.6](measurements.md#76-m8--the-share-of-production-calls-with-a-novel-prefix-measured-2026-08-18). **88.9 % of calls (16/18) and 17 of 18 turn-1 rows.** The method as filed was unrunnable: the pre-recorded opener means production emits **no organic turn-0 rows at all**, so the query reads `turnIndex = 1` and excludes zero-token barge-in rows. Two readings agree — provider cache (17/18 open cold) and user behaviour (prefix key differs from the same user's previous call). The 08-05 assumption that production repeats the default persona is **withdrawn**: the persona *is* the prospect, and one internal user ran 4 calls in one language with 4 different personas. **`B8` returns a build, not a close** | **`B8`** → build |
 | M3 | TTFB from a browser on a real consumer network | The TTFB matrix was measured from one client; consumer last-mile RTT is not in it | Re-run `tts-matrix.js` from 2–3 rep locations | confidence in `F5` |
 | M4 | Does Cartesia now ship female ru/uk voices? | Retires the permanent half of `A5` | Catalogue lookup | `A6`, `A5` scope |
 | ~~M1~~ | ~~STT latency vs utterance length~~ | — | **Answered 2026-08-01** — [§3.1](measurements.md#31-cost-model--measured-2026-08-01-m1) | `C6` ✅ |

@@ -213,7 +213,7 @@ export function ResearchPage() {
         </div>
 
         {isDemo && (
-          <div className="flex-shrink-0 sm:ml-4 sm:text-right">
+          <div className="shrink-0 sm:ml-4 sm:text-right">
             <DemoUsagePill
               used={researchesUsedToday}
               limit={demoResearchLimit}
@@ -367,15 +367,15 @@ export function ResearchPage() {
       {researchMutation.isPending && (
         <div className="space-y-4 animate-pulse">
           <div className={`${cardClass} rounded-2xl p-6`}>
-            <div className="h-4 rounded w-1/3 mb-3" style={{ background: 'rgb(var(--brand-rgb) / 0.1)' }} />
-            <div className="h-3 rounded w-full mb-2" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
-            <div className="h-3 rounded w-4/5" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
+            <div className="h-4 rounded-sm w-1/3 mb-3" style={{ background: 'rgb(var(--brand-rgb) / 0.1)' }} />
+            <div className="h-3 rounded-sm w-full mb-2" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
+            <div className="h-3 rounded-sm w-4/5" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
           </div>
           {[1, 2, 3].map((i) => (
             <div key={i} className={`${cardClass} rounded-xl p-4`}>
-              <div className="h-3 rounded w-1/4 mb-3" style={{ background: 'rgb(var(--brand-rgb) / 0.1)' }} />
-              <div className="h-3 rounded w-full mb-2" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
-              <div className="h-3 rounded w-3/4" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
+              <div className="h-3 rounded-sm w-1/4 mb-3" style={{ background: 'rgb(var(--brand-rgb) / 0.1)' }} />
+              <div className="h-3 rounded-sm w-full mb-2" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
+              <div className="h-3 rounded-sm w-3/4" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
             </div>
           ))}
         </div>
@@ -412,7 +412,7 @@ export function ResearchPage() {
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-lg font-semibold text-content-primary">{result.company}</h2>
               {result.asOf && (
-                <span className="text-xs text-content-faint flex-shrink-0">
+                <span className="text-xs text-content-faint shrink-0">
                   {t('result.asOf', { date: result.asOf })}
                 </span>
               )}
@@ -511,7 +511,7 @@ export function ResearchPage() {
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="text-sm font-medium text-content-primary truncate">{group.company}</span>
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                      <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs text-content-faint">
                           {new Date(group.latest.createdAt).toLocaleDateString()}
                         </span>
@@ -536,7 +536,7 @@ export function ResearchPage() {
                       </p>
                       {group.runCount > 1 && (
                         <span
-                          className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium text-content-muted"
+                          className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-medium text-content-muted"
                           style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
                         >
                           {t('history.researchCount', { count: group.runCount })}

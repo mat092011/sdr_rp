@@ -1,10 +1,11 @@
 {
   "demoUsage": "{{used}}/{{limit}} Anrufe heute verwendet (Demo-Limit)",
-  "resumeBanner": {
-    "title": "Setzen Sie Ihren unvollständigen Anruf fort",
-    "subtitle": "{{type}} · {{count}} Runden gespeichert",
-    "resume": "Anruf fortsetzen",
-    "discard": "Verwerfen"
+  "abandonedBanner": {
+    "title": "Ihr letztes Gespräch endete, bevor Sie fertig waren",
+    "subtitle": "{{type}} · {{count}} Redebeiträge aufgezeichnet",
+    "report": "Coach-Bericht erstellen",
+    "discard": "Löschen",
+    "reporting": "Bericht wird erstellt…"
   },
   "setup": {
     "title": "Anruf-Simulator",

@@ -11,8 +11,7 @@ import { ThemeToggle } from '../ThemeToggle';
 import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
 import { dropdownItemStyle } from '../../lib/styles';
 import { AssistantLauncher } from '../../features/assistant/AssistantLauncher';
-
-const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
+import { HIDE_HEADER_PATHS } from './chrome';
 
 const LOGO_SVG = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -123,7 +122,7 @@ export function AppHeader() {
             onClick={toggleMobile}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
-            className="md:hidden flex items-center justify-center rounded-lg flex-shrink-0"
+            className="md:hidden flex items-center justify-center rounded-lg shrink-0"
             style={{
               width: 40, height: 40,
               background: mobileOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.04)',
@@ -354,7 +353,7 @@ export function AppHeader() {
             onClick={() => setPublicMenuOpen(o => !o)}
             aria-label={publicMenuOpen ? t('header.closeMenu') : t('header.openMenu')}
             aria-expanded={publicMenuOpen}
-            className="sm:hidden flex items-center justify-center rounded-lg flex-shrink-0"
+            className="sm:hidden flex items-center justify-center rounded-lg shrink-0"
             style={{
               width: 40, height: 40,
               background: publicMenuOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.04)',

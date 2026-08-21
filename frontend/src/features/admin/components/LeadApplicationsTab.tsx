@@ -59,13 +59,13 @@ function ApplicationRow({ lead, onStatusChange, saving }: {
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
               <dt className="text-content-faint">{t('superAdmin.leadApplications.email')}</dt>
-              <dd className="text-content-secondary break-words">
+              <dd className="text-content-secondary wrap-break-word">
                 <a href={`mailto:${lead.email}`} className="hover:underline">{lead.email}</a>
               </dd>
             </div>
             <div>
               <dt className="text-content-faint">{t('superAdmin.leadApplications.phone')}</dt>
-              <dd className="text-content-secondary break-words">{lead.phone ?? '—'}</dd>
+              <dd className="text-content-secondary wrap-break-word">{lead.phone ?? '—'}</dd>
             </div>
             <div>
               <dt className="text-content-faint">{t('superAdmin.leadApplications.teamSize')}</dt>
@@ -79,7 +79,7 @@ function ApplicationRow({ lead, onStatusChange, saving }: {
             </div>
             <div className="col-span-2">
               <dt className="text-content-faint">{t('superAdmin.leadApplications.page')}</dt>
-              <dd className="text-content-secondary break-words">
+              <dd className="text-content-secondary wrap-break-word">
                 {lead.pageUrl ?? '—'}{lead.locale ? ` (${lead.locale})` : ''}
               </dd>
             </div>
@@ -88,7 +88,7 @@ function ApplicationRow({ lead, onStatusChange, saving }: {
           <div>
             <p className="text-xs text-content-faint mb-1">{t('superAdmin.leadApplications.message')}</p>
             {/* Plain text only — this content comes from an anonymous submitter. */}
-            <p className="text-sm text-content-primary whitespace-pre-wrap break-words">
+            <p className="text-sm text-content-primary whitespace-pre-wrap wrap-break-word">
               {lead.message}
             </p>
           </div>

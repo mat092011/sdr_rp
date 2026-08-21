@@ -27,12 +27,25 @@ export const ROUTE_SLUGS: Record<MarketingRoute, string> = {
   '/platform': 'platform',
   '/pricing': 'pricing',
   '/contact': 'contact',
+  '/privacy': 'privacy',
 };
+
+/**
+ * Routes with a rendered card in `public/og/`. Cards are rasterised by hand from
+ * `scripts/build-og.ts` output, outside the build, so a new route does not get one
+ * automatically — and a card that does not exist is a broken social preview rather
+ * than a missing one.
+ */
+const OG_CARD_ROUTES = new Set<MarketingRoute>(['/', '/platform', '/pricing', '/contact']);
 
 export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path === '/' ? '/' : path.replace(/\/$/, '')}`;
 }
 
 export function ogImagePath(route: MarketingRoute, locale: string): string {
-  return `/og/${ROUTE_SLUGS[route]}-${locale}.png`;
+  // Nobody shares a privacy policy, so it does not earn a card of its own; falling
+  // back to the home card keeps the preview working instead of pointing four
+  // `og:image` tags per locale at a 404.
+  const slug = OG_CARD_ROUTES.has(route) ? ROUTE_SLUGS[route] : ROUTE_SLUGS['/'];
+  return `/og/${slug}-${locale}.png`;
 }
