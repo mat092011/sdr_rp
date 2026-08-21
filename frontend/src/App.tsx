@@ -18,6 +18,7 @@ import type { UserRole } from './types';
 import { UpgradeModal } from './components/UpgradeModal';
 import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader } from './components/layout/AppHeader';
+import { HIDE_HEADER_PATHS } from './components/layout/chrome';
 import { AppSidebar } from './components/layout/AppSidebar';
 import { AnalyticsIdentity } from './components/AnalyticsIdentity';
 import { ConsentBanner } from './components/ConsentBanner';
@@ -105,11 +106,9 @@ const PROTECTED_ROUTES: ProtectedRouteConfig[] = [
   { path: '/superadmin', element: <SuperAdminPage />, minRole: ROLES.SUPERADMIN },
 ];
 
-const AUTH_PATHS = ['/login', '/reset-password', '/accept-invite'];
-
 /** Marketing pages exist under a locale prefix too (/de/pricing), so this is a test, not a list. */
 const hidesChrome = (pathname: string) =>
-  isMarketingPath(pathname) || AUTH_PATHS.includes(pathname);
+  isMarketingPath(pathname) || HIDE_HEADER_PATHS.includes(pathname);
 
 function AppShellInner() {
   const { session } = useAuth();
@@ -119,13 +118,16 @@ function AppShellInner() {
   const { collapsed } = useSidebar();
   const hasSidebar = !!user && !hidesChrome(location.pathname);
   const sidebarWidth = hasSidebar ? (collapsed ? '3.5rem' : '13rem') : '0px';
-  const hideHeader = AUTH_PATHS.includes(location.pathname);
+  const hideHeader = HIDE_HEADER_PATHS.includes(location.pathname);
   const topChrome = isDemo ? 64 + DEMO_BANNER_HEIGHT : 64;
 
   const mainStyle = {
     '--sidebar-w': sidebarWidth,
     paddingTop: hideHeader ? undefined : topChrome,
-    transition: 'padding-left 0.2s',
+    // Only while there is a sidebar to collapse. Animating padding costs a layout
+    // pass per frame, and it was being paid on every chromeless page — where the
+    // padding is a constant 0 and nothing can ever transition.
+    transition: hasSidebar ? 'padding-left 0.2s' : undefined,
   } as React.CSSProperties;
 
   return (

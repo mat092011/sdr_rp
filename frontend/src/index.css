@@ -105,6 +105,22 @@
   --color-danger-on: rgb(var(--bad-text));
 
   /*
+    The filled destructive control — `bg-danger-solid text-danger-on-solid`.
+
+    The tint triple above covers a danger *surface*: a banner, a chip, a panel.
+    It does not cover a button that is solid red, and the Impeccable audit caught
+    what happens without it: the obvious `bg-danger text-white` measures 3.76:1,
+    below AA, and nothing said so. That is the §5.9 failure one level up — an
+    author reaches for a raw literal because the token they need is absent.
+
+    Only danger has this pair, because the filled destructive button is the only
+    solid-filled state control that exists. Give a state its own pair when it
+    grows one; do not add five more on spec.
+  */
+  --color-danger-solid: rgb(var(--bad-solid));
+  --color-danger-on-solid: #fff;
+
+  /*
     Grades A–F need five steps where the states give four, so D gets the one
     extra. It is a position on a scale, not a state: nothing is ever "orange" the
     way something is "in danger", which is why it is named for the grade.
@@ -233,6 +249,13 @@
      12 existing `rgb(var(--error-rgb) / …)` call sites keep working and there is
      still exactly one danger red. */
   --error-rgb: var(--bad-rgb);
+
+  /* red-600. --bad-rgb is red-500, and white on red-500 measures 3.76:1 — below
+     AA — so a filled destructive button cannot be built out of it. Kept separate
+     rather than darkening --bad-rgb, which is also the F grade and the "hard"
+     difficulty and is read as a 12% tint in a dozen places. Theme-invariant:
+     contrast here is against the fill, not the page. */
+  --bad-solid: 220 38 38;
 
   /* semantic text tints (lighter shades used as solid text colour) */
   --ok-text: 74 222 128;       /* #4ade80 */

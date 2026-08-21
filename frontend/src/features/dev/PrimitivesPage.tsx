@@ -38,14 +38,22 @@ const STATES = [
   { name: 'brand', box: 'bg-brand-surface border-brand-border text-brand-on', dot: 'bg-brand' },
 ] as const;
 
+/*
+  Each role gets its own specimen rather than one sentence repeated seven times.
+  The repeat was the obvious way to compare sizes and it was wrong twice over: at
+  `display` the shared string ran 148px past its box and ellipsed, so the largest
+  size was the one you could not actually read; and seven identical strings in one
+  panel is what a real specimen sheet never does. Copy sized to the role shows how
+  the role behaves — which is the question the page is here to answer.
+*/
 const TYPE_ROLES = [
-  { name: 'display', cls: 'text-display' },
-  { name: 'title', cls: 'text-title' },
-  { name: 'heading', cls: 'text-heading' },
-  { name: 'lead', cls: 'text-lead' },
-  { name: 'body', cls: 'text-body' },
-  { name: 'label', cls: 'text-label' },
-  { name: 'caption', cls: 'text-caption' },
+  { name: 'display', cls: 'text-display', specimen: 'Close every loop' },
+  { name: 'title', cls: 'text-title', specimen: "Tuesday's pipeline" },
+  { name: 'heading', cls: 'text-heading', specimen: 'Prospects worth a second call' },
+  { name: 'lead', cls: 'text-lead', specimen: 'Three deals went quiet this week.' },
+  { name: 'body', cls: 'text-body', specimen: 'Follow up before the quarter closes.' },
+  { name: 'label', cls: 'text-label', specimen: 'Last contacted 3 days ago' },
+  { name: 'caption', cls: 'text-caption', specimen: 'Synced 2 minutes ago' },
 ] as const;
 
 const RADII = [
@@ -65,7 +73,12 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   return (
     <section className="mb-12">
       <h2 className="text-heading font-semibold text-content-primary mb-1">{title}</h2>
-      {hint && <p className="text-label text-content-muted mb-4 max-w-2xl">{hint}</p>}
+      {/* max-w in `ch`, not `rem`: the cap is a character count, and a ch box tracks
+          the font so it stays right when the type scale changes. 60 and not 68 because
+          `ch` is the width of "0", and Inter's zero is 0.63em against an average
+          lowercase advance nearer 0.5em — so 68ch measured ~86 real characters, over
+          the 65–75 target. 60ch lands at ~76. */}
+      {hint && <p className="text-label text-content-muted mb-4 max-w-[60ch]">{hint}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -81,7 +94,7 @@ export function PrimitivesPage() {
         <header className="mb-10 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-title font-bold">Design system</h1>
-            <p className="text-body text-content-secondary mt-2">
+            <p className="text-body text-content-secondary mt-2 max-w-[60ch]">
               Tokens and skinned primitives. Flip the theme — everything here must stay legible in
               both.
             </p>
@@ -105,7 +118,10 @@ export function PrimitivesPage() {
                   <span className={`inline-block size-2.5 rounded-pill ${s.dot}`} />
                   <span className="text-label font-semibold">{s.name}</span>
                 </div>
-                <p className="text-caption mt-2 opacity-90">
+                {/* No `opacity-90` here. It looked like a tasteful de-emphasis and it
+                    dropped this caption's measured contrast to ~2.4:1 — on the one page
+                    whose job is to prove the tokens are legible. Use a token, not alpha. */}
+                <p className="text-caption mt-2">
                   bg-{s.name}-surface · border-{s.name}-border · text-{s.name}-on
                 </p>
               </div>
@@ -119,10 +135,25 @@ export function PrimitivesPage() {
         >
           <div className="space-y-3 rounded-card border border-brand-border bg-surface-card p-5">
             {TYPE_ROLES.map((role) => (
-              <div key={role.name} className="flex items-baseline gap-4 border-b border-brand-border/50 pb-3 last:border-0">
-                <code className="w-20 shrink-0 text-caption text-content-faint">{role.name}</code>
-                <span className={`${role.cls} text-content-primary truncate`}>
-                  Close the loop on Tuesday
+              <div
+                key={role.name}
+                className="flex flex-col gap-1 border-b border-brand-border/50 pb-3 last:border-0 sm:flex-row sm:items-baseline sm:gap-4"
+              >
+                {/* `-muted`, not `-faint`. `--text-faint` is the input-placeholder
+                    colour and measures 2.5:1 in both themes; these role names are
+                    functional labels, not placeholders. */}
+                <code className="shrink-0 text-caption text-content-muted sm:w-20">{role.name}</code>
+                {/*
+                  `min-w-0` is what lets this shrink at all: a flex item's default
+                  min-width is auto, so it refuses to go below its content width.
+
+                  `sm:truncate` and not `truncate` — clipping is a desktop-only
+                  safety net. At 390px the label column left ~250px and every one of
+                  the seven roles ellipsed, so the specimen sheet showed no specimens.
+                  Stacked and wrapping is the honest rendering on a phone.
+                */}
+                <span className={`${role.cls} min-w-0 text-content-primary sm:truncate`}>
+                  {role.specimen}
                 </span>
               </div>
             ))}
@@ -210,7 +241,10 @@ export function PrimitivesPage() {
 
         <Section
           title="Dialog and alert dialog"
-          hint="Focus is trapped while open and restored to the trigger on close; scroll is locked. The alert dialog deliberately does not close on Esc or an outside click."
+          /* The previous wording claimed the alert dialog ignores Esc. It does not, and
+             AlertDialog.tsx says so — only pointer dismissal is hard-wired off. A
+             reference page that misstates a primitive's behaviour is worse than none. */
+          hint="Focus is trapped while open and restored to the trigger on close; scroll is locked. The alert dialog cannot be dismissed by clicking outside it — Esc still cancels."
         >
           <div className="flex flex-wrap gap-3">
             <Dialog.Root>
@@ -242,7 +276,7 @@ export function PrimitivesPage() {
             </Dialog.Root>
 
             <AlertDialog.Root>
-              <AlertDialog.Trigger className="rounded-control bg-danger px-4 py-2 text-label font-semibold text-white">
+              <AlertDialog.Trigger className="rounded-control bg-danger-solid px-4 py-2 text-label font-semibold text-danger-on-solid">
                 Delete tenant
               </AlertDialog.Trigger>
               <AlertDialog.Portal>
@@ -256,7 +290,7 @@ export function PrimitivesPage() {
                     <AlertDialog.Close className="rounded-control px-4 py-2 text-label text-content-muted hover:text-content-primary">
                       Cancel
                     </AlertDialog.Close>
-                    <AlertDialog.Close className="rounded-control bg-danger px-4 py-2 text-label font-semibold text-white">
+                    <AlertDialog.Close className="rounded-control bg-danger-solid px-4 py-2 text-label font-semibold text-danger-on-solid">
                       Delete
                     </AlertDialog.Close>
                   </div>

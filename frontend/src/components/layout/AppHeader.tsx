@@ -11,8 +11,7 @@ import { ThemeToggle } from '../ThemeToggle';
 import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
 import { dropdownItemStyle } from '../../lib/styles';
 import { AssistantLauncher } from '../../features/assistant/AssistantLauncher';
-
-const HIDE_HEADER_PATHS = ['/login', '/reset-password', '/accept-invite'];
+import { HIDE_HEADER_PATHS } from './chrome';
 
 const LOGO_SVG = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

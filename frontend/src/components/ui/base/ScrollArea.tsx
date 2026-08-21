@@ -11,7 +11,14 @@ import type { ReactNode } from 'react';
  *
  * The app already styles `::-webkit-scrollbar` globally, which Firefox ignores
  * and which cannot be positioned; this gives the same scrollbar everywhere.
+ *
+ * The Impeccable `cramped-padding` rule reads the root as a bordered box whose
+ * children sit flush against the bottom edge. It is measuring the right shape and
+ * drawing the wrong conclusion: padding on the root would inset the scrollbar and
+ * clip the scrolling content's own edges, so in a scroll region the inset belongs
+ * to the content (the workbench passes `p-3`). Waived at the root, not globally.
  */
+// impeccable-disable-next-line cramped-padding: inset belongs to the scrolled content
 export function ScrollArea({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <BaseScrollArea.Root className={`overflow-hidden ${className}`}>

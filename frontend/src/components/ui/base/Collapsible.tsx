@@ -9,6 +9,13 @@ import { Collapsible as BaseCollapsible } from '@base-ui/react/collapsible';
  * component: animating to `height: auto` is not possible in CSS, and the usual
  * workaround (a hard-coded max-height) either clips long content or animates at
  * the wrong speed for short content.
+ *
+ * The Impeccable `layout-transition` rule flags the height animation, correctly:
+ * animating height does cost a layout pass per frame, and its advice is to use
+ * `grid-template-rows` instead. Not taken here — that trick animates a grid track,
+ * so the panel no longer has a measured height, which is the one thing this
+ * component is being used for. Waived inline rather than left to re-fire; the
+ * trade is one layout pass on a sidebar row against a max-height guess everywhere.
  */
 
 export const Collapsible = {
@@ -32,6 +39,7 @@ export const Collapsible = {
       className={[
         'overflow-hidden',
         'h-[var(--collapsible-panel-height)]',
+        // impeccable-disable-next-line layout-transition: the measured height IS the feature
         'transition-[height] duration-200 ease-out',
         'data-[starting-style]:h-0 data-[ending-style]:h-0',
         props.className ?? '',

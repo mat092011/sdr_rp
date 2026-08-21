@@ -101,6 +101,48 @@ function surfaceAlpha(): number {
   return Number(m[1]);
 }
 
+/**
+ * Solid fills, which are a different shape from the tints above: the text sits on
+ * an opaque colour, so neither theme nor an alpha stack is involved and one
+ * measurement covers both.
+ *
+ * This block exists because the tint suite passed while `bg-danger` + `text-white`
+ * shipped at 3.76:1. Nothing was wrong with the tint assertions — they simply did
+ * not describe the case, and a solid fill has no `-surface` token to enumerate
+ * from, so it could never have been reached by widening STATES.
+ */
+const SOLID_FILLS = [...CSS.matchAll(/--color-([\w-]+)-solid:\s*rgb\(var\(--([\w-]+)\)\)/g)].map(
+  ([, state, solidVar]) => ({ state, solidVar }),
+);
+
+/** Read `--color-<state>-on-solid: #fff;` — an on-solid value is a literal, not a var. */
+function onSolidLiteral(state: string): RGB {
+  const m = CSS.match(new RegExp(`--color-${state}-on-solid:\\s*(#[0-9a-fA-F]{3,6})`));
+  if (!m) throw new Error(`--color-${state}-on-solid missing or not a hex literal`);
+  const hex = m[1].length === 4
+    ? m[1].slice(1).split('').map((c) => c + c).join('')
+    : m[1].slice(1);
+  return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB;
+}
+
+describe('solid state fills meet WCAG AA', () => {
+  it('found the solid pairs, so the assertions below are not vacuous', () => {
+    expect(SOLID_FILLS.map((s) => s.state)).toContain('danger');
+  });
+
+  for (const { state, solidVar } of SOLID_FILLS) {
+    it(`${state} fill carries legible text`, () => {
+      const fill = dark[solidVar];
+      expect(fill, `${solidVar} missing`).toBeDefined();
+      const ratio = contrast(onSolidLiteral(state), fill);
+      expect(
+        ratio,
+        `text on a solid ${state} fill is ${ratio.toFixed(2)}:1, below AA 4.5`,
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
 describe('semantic state tokens meet WCAG AA in both themes', () => {
   const AA = 4.5;
   const alphas = TEXT_BACKGROUND_TINTS;
