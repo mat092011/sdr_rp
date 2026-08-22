@@ -27,10 +27,9 @@
   "features/campaigns/components/CampaignCard.tsx": 1,
   "features/campaigns/components/ChoiceQuestion.tsx": 1,
   "features/campaigns/components/TagsField.tsx": 1,
-  "features/dashboard/components/CallHistorySection.tsx": 3,
+  "features/dashboard/components/CallHistorySection.tsx": 1,
   "features/generate/EmailDraftPreview.tsx": 1,
   "features/generate/FeedbackBar.tsx": 1,
-  "features/generate/ProspectForm.tsx": 7,
   "features/generate/SequencePreview.tsx": 1,
   "features/profile/ProfilePage.tsx": 18,
   "features/train/components/SpeakingIndicator.tsx": 1

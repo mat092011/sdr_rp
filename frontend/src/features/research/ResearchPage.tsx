@@ -441,7 +441,7 @@ export function ResearchPage() {
               </div>
             </div>
           ) : (
-            <div className={`${cardClass} text-center py-8 text-sm text-brand rounded-xl`}>
+            <div className={`${cardClass} rounded-card py-8 text-center text-label text-content-muted`}>
               {t('result.noSignals')}
             </div>
           )}
@@ -483,7 +483,7 @@ export function ResearchPage() {
             <svg className="w-8 h-8 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <p className="text-sm text-brand">{t('empty')}</p>
+            <p className="text-label text-content-muted">{t('empty')}</p>
           </div>
 
           {/* Research history, grouped by company (A4) */}
