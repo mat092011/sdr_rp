@@ -143,6 +143,25 @@ export interface UsageDailyTable {
   active_users: Generated<number>;
 }
 
+/**
+ * Per-user daily activity (migration 0023) — the dashboard's source.
+ *
+ * A second table rather than a `user_id` column on `usage_daily`: that column would change
+ * usage_daily's primary key, and every tenant-level reader (demo quota, /usage/summary,
+ * /admin/usage) would start seeing one row per user where it expects one per tenant.
+ *
+ * Recomputed from `usage_events` rather than incremented, so the rollup is idempotent — see
+ * `rollup_usage_daily_user()`.
+ */
+export interface UsageDailyUserTable {
+  tenant_id: string;
+  user_id: string;
+  date: string;
+  calls_completed: Generated<number>;
+  emails_generated: Generated<number>;
+  signals_researched: Generated<number>;
+}
+
 export interface CampaignTable {
   id: Generated<string>;
   tenant_id: string;
@@ -558,6 +577,7 @@ export interface DB {
   tenant_capabilities: TenantCapabilityTable;
   tenants: TenantTable;
   usage_daily: UsageDailyTable;
+  usage_daily_user: UsageDailyUserTable;
   usage_events: UsageEventTable;
   users: UserTable;
 }

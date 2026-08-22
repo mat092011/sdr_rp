@@ -70,13 +70,13 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
 }
 
 export function HistoryCard({ report: r }: { report: CallReport }) {
-  const { t, i18n } = useTranslation(['dashboard', 'report']);
+  const { t, i18n } = useTranslation(['dashboard', 'report', 'train']);
   const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
   const date = new Date(r.createdAt).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' });
   const time = new Date(r.createdAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' });
   const turns = r.transcript?.length ?? 0;
-  const callLabel = t(`callTypes.${r.callType as CallType}`, { defaultValue: r.callType });
+  const callLabel = t(`train:callTypes.${r.callType as CallType}`, { defaultValue: r.callType });
 
   return (
     <Card className="rounded-2xl p-4">

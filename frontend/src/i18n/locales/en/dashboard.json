@@ -1,53 +1,43 @@
 {
   "greeting": "Hey, {{name}}",
   "greetingFallback": "there",
-  "subtitle": "Pick a call type and start training.",
-  "simulator": {
-    "title": "Call Simulator",
-    "aiPowered": "AI-powered",
-    "callType": "Call type",
-    "difficulty": "Prospect difficulty",
-    "startCta": "Start Training →"
-  },
-  "callTypes": {
-    "cold_call": "Cold Call",
-    "discovery": "Discovery",
-    "demo": "Product Demo",
-    "closing": "Closing",
-    "negotiation": "Negotiation"
-  },
-  "difficulty": {
-    "warm": "Warm",
-    "realistic": "Realistic",
-    "brutal": "Brutal"
-  },
-  "goals": {
-    "title": "Goals",
-    "edit": "Edit",
-    "daily": "Daily",
-    "weekly": "Weekly",
-    "monthly": "Monthly",
-    "modalTitle": "Set training goals",
-    "modalSubtitle": "Set the number of calls you want to complete.",
-    "save": "Save",
-    "cancel": "Cancel"
-  },
-  "tools": {
-    "title": "Other tools",
-    "generate": {
-      "label": "Generate Email",
-      "desc": "AI-written cold emails"
+  "subtitle": "Here is what you have been working on.",
+  "activity": {
+    "title": "Activity",
+    "rangeLabel": "Time range",
+    "range": {
+      "all": "All",
+      "30d": "30d",
+      "7d": "7d"
     },
-    "research": {
-      "label": "Research",
-      "desc": "Prospect intelligence"
+    "dayShort": "d",
+    "failed": "Could not load your activity",
+    "empty": "Nothing here yet. Make a call, write an email or research an account and it will show up.",
+    "tiles": {
+      "calls": "Calls made",
+      "emails": "Emails generated",
+      "research": "Research runs",
+      "activeDays": "Active days",
+      "currentStreak": "Current streak",
+      "longestStreak": "Longest streak"
     }
   },
-  "activeCampaigns": {
-    "title": "Active campaigns",
-    "empty": "No active campaigns. Start one to organise your outreach.",
-    "newButton": "+ New campaign",
-    "historyButton": "Campaign history"
+  "calendar": {
+    "less": "Less",
+    "more": "More",
+    "dayLabel": "{{date}}: {{summary}}",
+    "calls_one": "{{count}} call",
+    "calls_few": "{{count}} calls",
+    "calls_many": "{{count}} calls",
+    "calls_other": "{{count}} calls",
+    "emails_one": "{{count}} email",
+    "emails_few": "{{count}} emails",
+    "emails_many": "{{count}} emails",
+    "emails_other": "{{count}} emails",
+    "research_one": "{{count}} research run",
+    "research_few": "{{count}} research runs",
+    "research_many": "{{count}} research runs",
+    "research_other": "{{count}} research runs"
   },
   "recentCalls": "Recent calls",
   "history": {

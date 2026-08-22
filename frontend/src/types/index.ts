@@ -67,6 +67,20 @@ export interface UsageDaily {
   activeUsers: number;
 }
 
+/**
+ * One day of the signed-in user's activity, from `GET /usage/activity`.
+ *
+ * Only days with activity are sent. `date` is a plain `YYYY-MM-DD` string rather than a timestamp:
+ * it is the day the work happened in the server's reckoning, and re-parsing it through a browser
+ * timezone is the one thing that would shift a cell into the wrong column.
+ */
+export interface ActivityDay {
+  date: string;
+  calls: number;
+  emails: number;
+  research: number;
+}
+
 export interface SignalSource {
   title: string;
   url: string;

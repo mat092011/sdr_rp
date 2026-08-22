@@ -1,53 +1,43 @@
 {
   "greeting": "Привіт, {{name}}",
   "greetingFallback": "колего",
-  "subtitle": "Оберіть тип дзвінка і починайте тренуватися.",
-  "simulator": {
-    "title": "Симулятор дзвінків",
-    "aiPowered": "За допомогою ШІ",
-    "callType": "Тип дзвінка",
-    "difficulty": "Складність клієнта",
-    "startCta": "Почати тренування →"
-  },
-  "callTypes": {
-    "cold_call": "Холодний дзвінок",
-    "discovery": "Виявлення",
-    "demo": "Демо продукту",
-    "closing": "Закриття",
-    "negotiation": "Переговори"
-  },
-  "difficulty": {
-    "warm": "Легкий",
-    "realistic": "Реалістичний",
-    "brutal": "Жорсткий"
-  },
-  "goals": {
-    "title": "Цілі",
-    "edit": "Змінити",
-    "daily": "День",
-    "weekly": "Тиждень",
-    "monthly": "Місяць",
-    "modalTitle": "Цілі тренування",
-    "modalSubtitle": "Вкажіть кількість дзвінків, які хочете виконати.",
-    "save": "Зберегти",
-    "cancel": "Скасувати"
-  },
-  "tools": {
-    "title": "Інші інструменти",
-    "generate": {
-      "label": "Генерація листів",
-      "desc": "Холодні листи від ШІ"
+  "subtitle": "Ось чим ви займалися.",
+  "activity": {
+    "title": "Активність",
+    "rangeLabel": "Період",
+    "range": {
+      "all": "Усе",
+      "30d": "30 д",
+      "7d": "7 д"
     },
-    "research": {
-      "label": "Дослідження",
-      "desc": "Аналітика по клієнтах"
+    "dayShort": " д",
+    "failed": "Не вдалося завантажити вашу активність",
+    "empty": "Поки порожньо. Проведіть дзвінок, напишіть лист або дослідіть компанію — і це з’явиться тут.",
+    "tiles": {
+      "calls": "Дзвінків",
+      "emails": "Листів створено",
+      "research": "Досліджень",
+      "activeDays": "Активних днів",
+      "currentStreak": "Поточна серія",
+      "longestStreak": "Найдовша серія"
     }
   },
-  "activeCampaigns": {
-    "title": "Активні кампанії",
-    "empty": "Активних кампаній немає. Створіть, щоб організувати outreach.",
-    "newButton": "+ Нова кампанія",
-    "historyButton": "Історія кампаній"
+  "calendar": {
+    "less": "Менше",
+    "more": "Більше",
+    "dayLabel": "{{date}}: {{summary}}",
+    "calls_one": "{{count}} дзвінок",
+    "calls_few": "{{count}} дзвінки",
+    "calls_many": "{{count}} дзвінків",
+    "calls_other": "{{count}} дзвінків",
+    "emails_one": "{{count}} лист",
+    "emails_few": "{{count}} листи",
+    "emails_many": "{{count}} листів",
+    "emails_other": "{{count}} листів",
+    "research_one": "{{count}} дослідження",
+    "research_few": "{{count}} дослідження",
+    "research_many": "{{count}} досліджень",
+    "research_other": "{{count}} досліджень"
   },
   "recentCalls": "Нещодавні дзвінки",
   "history": {
