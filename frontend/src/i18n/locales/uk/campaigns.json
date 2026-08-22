@@ -15,6 +15,20 @@
       "ready": "Контекст готовий",
       "banner": "Контекст кампанії готовий — уточнюйте нижче або поверніться до кампанії.",
       "backToCampaign": "До кампанії"
+    },
+    "established": {
+      "title": "Уже відомо",
+      "empty": "Поки порожньо — дайте відповідь на кілька питань, і тут з’явиться зведення.",
+      "stillNeeded": "Ще потрібно",
+      "fields": {
+        "goal": "Мета кампанії",
+        "productName": "Продукт",
+        "productDescription": "Що він робить",
+        "painPoints": "Болі",
+        "industries": "Галузі",
+        "titles": "Посади",
+        "companySizes": "Розміри компаній"
+      }
     }
   },
   "title": "Кампанії",
@@ -171,6 +185,33 @@
       "title": "Збережені листи",
       "empty": "Збережених листів поки немає.",
       "framework": "Фреймворк"
+    },
+    "brief": {
+      "empty": "Контексту поки немає. Відкрийте AI-чат, щоб зібрати бриф.",
+      "groups": {
+        "goal": "Мета",
+        "product": "Продукт",
+        "commercial": "Комерція",
+        "icp": "ICP",
+        "outreach": "Аутріч"
+      },
+      "rows": {
+        "campaignGoal": "Мета кампанії",
+        "name": "Назва",
+        "description": "Що він робить",
+        "capabilities": "Можливості",
+        "painPoints": "Болі",
+        "acv": "Середній чек",
+        "dealCycle": "Цикл угоди",
+        "industries": "Галузі",
+        "companySizes": "Розміри компаній",
+        "titles": "Посади",
+        "geographies": "Регіони",
+        "bestPractices": "Практики",
+        "objections": "Заперечення",
+        "competition": "Конкуренти",
+        "tone": "Тон"
+      }
     }
   },
   "readiness": {

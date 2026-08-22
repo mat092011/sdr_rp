@@ -15,6 +15,20 @@
       "ready": "Контекст готов",
       "banner": "Контекст кампании готов — продолжайте уточнять ниже или вернитесь к кампании.",
       "backToCampaign": "К кампании"
+    },
+    "established": {
+      "title": "Уже известно",
+      "empty": "Пока пусто — ответьте на пару вопросов, и здесь появится сводка.",
+      "stillNeeded": "Ещё нужно",
+      "fields": {
+        "goal": "Цель кампании",
+        "productName": "Продукт",
+        "productDescription": "Что он делает",
+        "painPoints": "Боли",
+        "industries": "Отрасли",
+        "titles": "Должности",
+        "companySizes": "Размеры компаний"
+      }
     }
   },
   "title": "Кампании",
@@ -171,6 +185,33 @@
       "title": "Сохранённые письма",
       "empty": "Сохранённых писем пока нет.",
       "framework": "Фреймворк"
+    },
+    "brief": {
+      "empty": "Контекста пока нет. Откройте AI-чат, чтобы собрать бриф.",
+      "groups": {
+        "goal": "Цель",
+        "product": "Продукт",
+        "commercial": "Коммерция",
+        "icp": "ICP",
+        "outreach": "Аутрич"
+      },
+      "rows": {
+        "campaignGoal": "Цель кампании",
+        "name": "Название",
+        "description": "Что он делает",
+        "capabilities": "Возможности",
+        "painPoints": "Боли",
+        "acv": "Средний чек",
+        "dealCycle": "Цикл сделки",
+        "industries": "Отрасли",
+        "companySizes": "Размеры компаний",
+        "titles": "Должности",
+        "geographies": "Регионы",
+        "bestPractices": "Практики",
+        "objections": "Возражения",
+        "competition": "Конкуренты",
+        "tone": "Тон"
+      }
     }
   },
   "readiness": {

@@ -15,6 +15,20 @@
       "ready": "Context ready",
       "banner": "Campaign context is ready — keep refining below or head back.",
       "backToCampaign": "Back to campaign"
+    },
+    "established": {
+      "title": "Established so far",
+      "empty": "Nothing yet — answer a couple of questions and it will fill in.",
+      "stillNeeded": "Still needed",
+      "fields": {
+        "goal": "Campaign goal",
+        "productName": "Product",
+        "productDescription": "What it does",
+        "painPoints": "Pain points",
+        "industries": "Industries",
+        "titles": "Titles",
+        "companySizes": "Company sizes"
+      }
     }
   },
   "title": "Campaigns",
@@ -171,6 +185,33 @@
       "title": "Saved emails",
       "empty": "No emails saved yet.",
       "framework": "Framework"
+    },
+    "brief": {
+      "empty": "No context yet. Open the AI chat to build the brief.",
+      "groups": {
+        "goal": "Goal",
+        "product": "Product",
+        "commercial": "Commercial",
+        "icp": "ICP",
+        "outreach": "Outreach"
+      },
+      "rows": {
+        "campaignGoal": "Campaign goal",
+        "name": "Name",
+        "description": "What it does",
+        "capabilities": "Capabilities",
+        "painPoints": "Pain points",
+        "acv": "ACV",
+        "dealCycle": "Deal cycle",
+        "industries": "Industries",
+        "companySizes": "Company sizes",
+        "titles": "Buyer titles",
+        "geographies": "Geographies",
+        "bestPractices": "Best practices",
+        "objections": "Objections",
+        "competition": "Competition",
+        "tone": "Tone"
+      }
     }
   },
   "readiness": {

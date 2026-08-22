@@ -61,7 +61,8 @@
     "researchCount_one": "{{count}} Recherche",
     "researchCount_few": "{{count}} Recherchen",
     "researchCount_many": "{{count}} Recherchen",
-    "researchCount_other": "{{count}} Recherchen"
+    "researchCount_other": "{{count}} Recherchen",
+    "loadingRuns": "Läufe werden geladen…"
   },
   "result": {
     "back": "Zurück zu letzten Recherchen",

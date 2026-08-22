@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { campaignApi } from '../../api/gateway';
-import type { CampaignQuestion } from '../../types';
+import type { Campaign, CampaignQuestion } from '../../types';
 import { AssistantMessage } from './components/AssistantMessage';
 import { UserMessage } from './components/UserMessage';
 import { ChoiceQuestion } from './components/ChoiceQuestion';
@@ -62,8 +62,11 @@ export function CampaignChatPage() {
       setMessages((prev) => [...prev, { role: 'assistant', content: res.reply }]);
       setIsComplete(res.isComplete);
       setPendingQuestion(res.isComplete ? null : res.question ?? null);
+      // Refetched after *every* reply, not only on completion: the side panel reports what the
+      // conversation has established, and a panel that only updates at the end is not reporting
+      // progress. The hydrate effect keys on `campaign.id`, so a refetch cannot reset the thread.
+      void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
       if (res.isComplete) {
-        void queryClient.invalidateQueries({ queryKey: ['campaign', id] });
         void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       }
       if (res.campaignName) {
@@ -97,7 +100,8 @@ export function CampaignChatPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)]">
+    <div className="flex h-[calc(100vh-64px)]">
+      <div className="flex min-w-0 flex-1 flex-col">
       {/* Top bar */}
       <div
         style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.8)' }}
@@ -113,7 +117,7 @@ export function CampaignChatPage() {
           {campaign?.name ?? 'Campaign'}
         </span>
         {isComplete && (
-          <span className="ml-auto text-xs text-[#00c875] bg-[rgba(0,200,117,0.12)] px-2 py-0.5 rounded-full">
+          <span className="ml-auto rounded-pill border border-success-border bg-success-surface px-2 py-0.5 text-caption text-success-on">
             {t('chat.complete.ready')}
           </span>
         )}
@@ -161,17 +165,14 @@ export function CampaignChatPage() {
       {/* Context-ready strip — non-blocking: the campaign is already active, the user can
           keep refining below or jump back to the campaign. */}
       {isComplete && (
-        <div
-          style={{ borderTop: '1px solid rgba(0,200,117,0.2)', background: 'rgba(0,200,117,0.06)' }}
-          className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 max-w-3xl w-full mx-auto"
-        >
-          <p className="text-sm text-[#00c875]">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 border-t border-success-border bg-success-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-label text-success-on">
             {t('chat.complete.banner')}
           </p>
           <button
             onClick={() => navigate(`/campaigns/${id}`)}
-            style={{ background: 'linear-gradient(135deg, #00a060, #00c875)' }}
-            className="px-4 py-1.5 rounded-lg text-sm font-semibold text-white whitespace-nowrap self-start sm:self-auto"
+            style={{ background: 'var(--brand-gradient)' }}
+            className="self-start whitespace-nowrap rounded-control px-4 py-1.5 text-label font-semibold text-white sm:self-auto"
           >
             {t('chat.complete.backToCampaign')}
           </button>
@@ -191,8 +192,7 @@ export function CampaignChatPage() {
             onKeyDown={handleKeyDown}
             placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
             rows={2}
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-            className="flex-1 rounded-xl px-4 py-3 text-sm text-content-primary placeholder-content-faint resize-none outline-hidden focus:border-brand-400/50 transition-colors"
+            className="flex-1 resize-none rounded-card border border-brand-border bg-surface-input/70 px-4 py-3 text-label text-content-primary outline-hidden transition-colors placeholder-content-faint focus:border-brand"
           />
           <button
             onClick={() => handleSend()}
@@ -208,6 +208,75 @@ export function CampaignChatPage() {
           </button>
         </div>
       </div>
+      </div>
+
+      <EstablishedPanel campaign={campaign} />
     </div>
+  );
+}
+
+/**
+ * What the conversation has established so far (A7).
+ *
+ * The chat's whole purpose is to fill in a campaign brief, and until now the only way to see whether
+ * it had worked was to leave the chat and read the campaign. The panel lists the same fields the
+ * brief holds, filled ones first with their values, unfilled ones after as a plain list of what is
+ * still missing — so "what do I still need to tell it" is answerable without asking it.
+ *
+ * Hidden below `lg`. On a phone the thread is the screen, and a panel stacked above it would push
+ * the conversation off it; the campaign page is one tap away and shows the same brief.
+ */
+function EstablishedPanel({ campaign }: { campaign: Campaign | undefined }) {
+  const { t } = useTranslation('campaigns');
+  if (!campaign) return null;
+
+  const ctx = campaign.context;
+  const list = (values: string[] | undefined) => (values ?? []).filter(Boolean).join(', ');
+
+  const fields: { key: string; value: string }[] = [
+    { key: 'goal', value: campaign.goal ?? '' },
+    { key: 'productName', value: ctx.productName ?? '' },
+    { key: 'productDescription', value: ctx.productDescription ?? '' },
+    { key: 'painPoints', value: list(ctx.painPoints) },
+    { key: 'industries', value: list(ctx.icp?.industries) },
+    { key: 'titles', value: list(ctx.icp?.titles) },
+    { key: 'companySizes', value: list(ctx.icp?.companySizes) },
+  ];
+
+  const known = fields.filter((f) => f.value.trim().length > 0);
+  const missing = fields.filter((f) => f.value.trim().length === 0);
+
+  return (
+    <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-brand-border bg-surface-card/40 px-4 py-5 lg:block">
+      <h2 className="mb-3 text-label font-semibold text-content-primary">{t('chat.established.title')}</h2>
+
+      {known.length === 0 ? (
+        <p className="text-caption text-content-muted">{t('chat.established.empty')}</p>
+      ) : (
+        <dl className="space-y-3">
+          {known.map((field) => (
+            <div key={field.key}>
+              <dt className="text-caption text-content-muted">{t(`chat.established.fields.${field.key}`)}</dt>
+              <dd className="mt-0.5 text-caption text-content-secondary">{field.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {missing.length > 0 && (
+        <>
+          <h3 className="mb-2 mt-5 text-caption font-semibold uppercase tracking-wide text-content-muted">
+            {t('chat.established.stillNeeded')}
+          </h3>
+          <ul className="space-y-1">
+            {missing.map((field) => (
+              <li key={field.key} className="text-caption text-content-muted">
+                {t(`chat.established.fields.${field.key}`)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </aside>
   );
 }

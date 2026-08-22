@@ -12,8 +12,7 @@ import { VariantPicker } from './VariantPicker';
 import { aiApi, usageApi, campaignApi, GatewayError } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
-import { cardClass } from '../../lib/styles';
-import { DemoUsagePill } from '../../components/ui';
+import { DemoUsagePill, Spinner } from '../../components/ui';
 import type { AdmissionDecision, SequenceEmail, Signal, EvidenceNotice, EvidenceGuidance } from '../../types';
 import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
@@ -235,12 +234,14 @@ export function GeneratePage() {
     generateMutation.mutate({ form, ...(previousId ? { regeneratedFromId: previousId } : {}) });
   };
 
+  const hasOutput = generateMutation.isPending || !!result;
+
   return (
-    <div className="max-w-[min(960px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+    <div className="mx-auto w-[min(1200px,92%)] py-8">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-content-primary">{t('title')}</h1>
-          <p className="text-sm text-content-muted mt-1">{t('subtitle')}</p>
+          <h1 className="text-heading font-semibold text-content-primary">{t('title')}</h1>
+          <p className="mt-0.5 text-label text-content-muted">{t('subtitle')}</p>
         </div>
 
         {isDemo && (
@@ -256,134 +257,131 @@ export function GeneratePage() {
         )}
       </div>
 
-      {campaign && (
-        <div
-          className="mb-4 rounded-xl px-4 py-3"
-          style={{ background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.3)' }}
-        >
-          <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
-            {t('campaignActive', { name: campaign.name })}
-          </p>
-          <p className="text-sm text-content-secondary">
-            {t('campaignDescription', { product: campaign.context.productName || t('campaignDefaultProduct') })}
-          </p>
-        </div>
-      )}
+      {/*
+        Two columns (A1): the form on the left, the draft on the right, and the draft is the hero.
+        It used to be one column with the form on top, which meant the thing the seller came for
+        appeared below the fold and every regeneration scrolled the page.
 
-      {locationState?.signal && (
-        <div
-          className="mb-6 rounded-xl px-4 py-3"
-          style={{
-            background: 'rgb(var(--brand-600-rgb) / 0.12)',
-            border: '1px solid rgb(var(--brand-600-rgb) / 0.3)',
-          }}
-        >
-          <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
-            {t('signalPrefilled')}
-          </p>
-          <p className="text-sm text-content-secondary">{locationState.signal.summary}</p>
-        </div>
-      )}
-
-      {generateMutation.error && (
-        <div
-          className="mb-6 rounded-xl px-4 py-3 text-sm text-red-300"
-          style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
-        >
-          {/* The validators reject in English from the gateway. These two are
-              the failures a seller can actually hit, so they get translated
-              text saying what to do rather than the raw server string. */}
-          {generateMutation.error instanceof GatewayError &&
-          (generateMutation.error.code === 'EMAIL_FAILED_VALIDATION' ||
-            generateMutation.error.code === 'SEQUENCE_GENERATION_FAILED')
-            ? t(`errors.${generateMutation.error.code}`)
-            : (generateMutation.error as Error).message}
-        </div>
-      )}
-
-      <div className={`${cardClass} rounded-2xl p-6`}>
-        <ProspectForm
-          onSubmit={handleSubmit}
-          isLoading={generateMutation.isPending}
-          defaultValues={defaultValues}
-          autoSubmit={autoRunRef.current}
-          researchRef={
-            researchRef.current
-              ? { runId: researchRef.current.runId, signalId: researchRef.current.signalId }
-              : null
-          }
-        />
-      </div>
-
-      {(generateMutation.isPending || result) && (
-        <div ref={resultRef} className="mt-8">
-          {generateMutation.isPending && (
-            <div className={`${cardClass} rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-3`}>
-              <div
-                className="w-8 h-8 rounded-full animate-spin"
-                style={{ border: '3px solid rgb(var(--brand-rgb) / 0.2)', borderTopColor: '#00b4ff' }}
-              />
-              <p className="text-sm text-content-muted">{t('preview.crafting')}</p>
+        The right column collapses away entirely until there is something in it, so a first visit is
+        still a single form rather than a form beside an empty panel apologising for itself.
+      */}
+      <div className={hasOutput ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,24rem)_1fr]' : ''}>
+        <div className={hasOutput ? 'lg:sticky lg:top-24 space-y-4' : 'space-y-4'}>
+          {campaign && (
+            <div className="rounded-card border border-brand-border bg-brand-surface px-4 py-3">
+              <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">
+                {t('campaignActive', { name: campaign.name })}
+              </p>
+              <p className="text-label text-content-secondary">
+                {t('campaignDescription', { product: campaign.context.productName || t('campaignDefaultProduct') })}
+              </p>
             </div>
           )}
 
-          {result && !generateMutation.isPending && (
-            <>
-              {result.kind !== 'suppressed' && (
-                <EvidenceNotices
-                  notices={result.notices}
-                  guidance={result.guidance}
-                  capabilityName={result.capabilityName}
-                />
-              )}
-              {result.admission && (
-                <AdmissionPanel admission={result.admission} suppressed={result.kind === 'suppressed'} />
-              )}
-              {result.kind === 'sequence' && (
-                <SequencePreview
-                  sequence={result.sequence}
-                  importId={result.importId}
-                  prospect={result.prospect}
-                />
-              )}
-              {result.kind === 'single' &&
-                (result.alternatives && result.alternatives.length > 0 ? (
-                  <VariantPicker
-                    primary={result.content}
-                    alternatives={result.alternatives}
-                    briefId={result.briefId ?? undefined}
-                    campaignId={campaignId}
-                    framework={lastFrameworkRef.current}
-                    admission={result.admission}
-                  />
-                ) : (
-                  <EmailDraftPreview content={result.content} />
-                ))}
-
-              {/* Only ask about output that exists — a suppressed request has
-                  nothing to judge. */}
-              {result.kind !== 'suppressed' && (
-                <FeedbackBar
-                  feature={result.kind === 'sequence' ? 'sequences' : 'generate'}
-                  generationId={result.generationId}
-                  emails={
-                    result.kind === 'sequence'
-                      ? result.sequence.map((email) => ({
-                          position: email.email,
-                          sendDay: email.sendDay,
-                          type: email.type,
-                          subject: email.subject,
-                          body: email.body,
-                        }))
-                      : [{ position: 1, body: result.content }]
-                  }
-                  onRegenerate={handleRegenerate}
-                />
-              )}
-            </>
+          {locationState?.signal && (
+            <div className="rounded-card border border-brand-border bg-brand-surface px-4 py-3">
+              <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">
+                {t('signalPrefilled')}
+              </p>
+              <p className="text-label text-content-secondary">{locationState.signal.summary}</p>
+            </div>
           )}
+
+          {generateMutation.error && (
+            <div className="rounded-card border border-danger-border bg-danger-surface px-4 py-3 text-label text-danger-on">
+              {/* The validators reject in English from the gateway. These two are
+                  the failures a seller can actually hit, so they get translated
+                  text saying what to do rather than the raw server string. */}
+              {generateMutation.error instanceof GatewayError &&
+              (generateMutation.error.code === 'EMAIL_FAILED_VALIDATION' ||
+                generateMutation.error.code === 'SEQUENCE_GENERATION_FAILED')
+                ? t(`errors.${generateMutation.error.code}`)
+                : (generateMutation.error as Error).message}
+            </div>
+          )}
+
+          <div className="rounded-panel border border-brand-border bg-surface-card/60 p-5 backdrop-blur-card">
+            <ProspectForm
+              onSubmit={handleSubmit}
+              isLoading={generateMutation.isPending}
+              defaultValues={defaultValues}
+              autoSubmit={autoRunRef.current}
+              researchRef={
+                researchRef.current
+                  ? { runId: researchRef.current.runId, signalId: researchRef.current.signalId }
+                  : null
+              }
+            />
+          </div>
         </div>
-      )}
+
+        {hasOutput && (
+          <div ref={resultRef} className="min-w-0">
+            {generateMutation.isPending && (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-panel border border-brand-border bg-surface-card/60 p-8 text-center backdrop-blur-card">
+                <Spinner size="md" />
+                <p className="text-label text-content-muted">{t('preview.crafting')}</p>
+              </div>
+            )}
+
+            {result && !generateMutation.isPending && (
+              <>
+                {result.kind !== 'suppressed' && (
+                  <EvidenceNotices
+                    notices={result.notices}
+                    guidance={result.guidance}
+                    capabilityName={result.capabilityName}
+                  />
+                )}
+                {result.admission && (
+                  <AdmissionPanel admission={result.admission} suppressed={result.kind === 'suppressed'} />
+                )}
+                {result.kind === 'sequence' && (
+                  <SequencePreview
+                    sequence={result.sequence}
+                    importId={result.importId}
+                    prospect={result.prospect}
+                  />
+                )}
+                {result.kind === 'single' &&
+                  (result.alternatives && result.alternatives.length > 0 ? (
+                    <VariantPicker
+                      primary={result.content}
+                      alternatives={result.alternatives}
+                      briefId={result.briefId ?? undefined}
+                      campaignId={campaignId}
+                      framework={lastFrameworkRef.current}
+                      admission={result.admission}
+                    />
+                  ) : (
+                    <EmailDraftPreview content={result.content} />
+                  ))}
+
+                {/* Only ask about output that exists — a suppressed request has
+                    nothing to judge. */}
+                {result.kind !== 'suppressed' && (
+                  <FeedbackBar
+                    feature={result.kind === 'sequence' ? 'sequences' : 'generate'}
+                    generationId={result.generationId}
+                    emails={
+                      result.kind === 'sequence'
+                        ? result.sequence.map((email) => ({
+                            position: email.email,
+                            sendDay: email.sendDay,
+                            type: email.type,
+                            subject: email.subject,
+                            body: email.body,
+                          }))
+                        : [{ position: 1, body: result.content }]
+                    }
+                    onRegenerate={handleRegenerate}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

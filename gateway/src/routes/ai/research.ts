@@ -540,10 +540,11 @@ export async function researchRoutes(fastify: FastifyInstance) {
   // GET /ai/research/history — current user's past research runs, newest first
   fastify.get('/ai/research/history', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     const { tenant, user } = request;
-    const query = request.query as { page?: string; limit?: string };
+    const query = request.query as { page?: string; limit?: string; company?: string };
     const page = Math.max(1, parseInt(query.page ?? '1', 10));
     const limit = Math.min(parseInt(query.limit ?? '20', 10), 100);
-    const result = await listResearchRuns(tenant.id, user.id, { page, limit });
+    // `company` is what a grouped history row expands into (A4).
+    const result = await listResearchRuns(tenant.id, user.id, { page, limit, company: query.company });
     return reply.send(result);
   });
 
