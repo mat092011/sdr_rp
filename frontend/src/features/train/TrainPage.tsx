@@ -15,6 +15,7 @@ import { useOpenerLoading } from './useOpenerLoading';
 import { useBargeInController } from './useBargeInController';
 import { useRecordButtonHandlers } from './useRecordButtonHandlers';
 import { useCallHeartbeat } from './useCallHeartbeat';
+import { useConnectionState } from './useConnectionState';
 import { useReleaseOnUnload } from './useReleaseOnUnload';
 import { useIdleCallLifecycle, type IdleLifecycleConfig } from './useIdleCallLifecycle';
 import { useRealtimeCall } from './realtime/useRealtimeCall';
@@ -349,7 +350,25 @@ export function TrainPage() {
   }, [session.transcript]);
 
   // Keep the reserved HD-audio channel alive while the call runs (Phase E).
-  useCallHeartbeat(session.callSessionId, session.state);
+  const heartbeatFailures = useCallHeartbeat(session.callSessionId, session.state);
+
+  /**
+   * What the phone shows (§2.4 item 5). Every input already existed and was being thrown away — see
+   * `connectionState.ts`.
+   *
+   * `starting` is the opener gap specifically, not `state === 'processing'`: the prospect thinking
+   * about their reply is a live call, and painting it "connecting" would make every turn look like
+   * a reconnection.
+   *
+   * `turnFailed` reads the same string the error line does. A recorder or turn error means the last
+   * thing the rep said did not get through, which is a degraded call however healthy the socket is.
+   */
+  const connection = useConnectionState({
+    starting: openerLoading,
+    heartbeatFailures,
+    realtime: realtime.realtimePhase,
+    turnFailed: !!(sessionError ?? recorderError),
+  });
   // Hand the channel back the moment the tab goes, instead of holding it for the full TTL — and
   // emit the completion event that closing a tab has never produced (E10).
   useReleaseOnUnload(session.callSessionId, session.state);
@@ -621,6 +640,9 @@ export function TrainPage() {
   if (session.state === 'completed') {
     return (
       <CompletedScreen
+        persona={session.persona}
+        startedAt={session.startedAt}
+        endedAt={session.endedAt ?? Date.now()}
         turnCount={session.transcript.length}
         warmthScore={session.warmthScore}
         onNewCall={reset}
@@ -645,6 +667,8 @@ export function TrainPage() {
       persona={session.persona}
       callTypeLabel={callTypeLabel}
       warmthScore={session.warmthScore}
+      startedAt={session.startedAt}
+      connection={connection}
       transcript={session.transcript}
       streamingContent={realtime.isRealtimeActive ? realtime.streamingContent : streamingContent}
       interimTranscript={interimTranscript}

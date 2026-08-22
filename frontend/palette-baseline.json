@@ -36,11 +36,6 @@
   "features/generate/ProspectForm.tsx": 7,
   "features/generate/SequencePreview.tsx": 1,
   "features/profile/ProfilePage.tsx": 18,
-  "features/report/CallHistoryPage.tsx": 1,
-  "features/report/components/ReportDetail.tsx": 2,
-  "features/report/ReportPage.tsx": 5,
   "features/research/ResearchPage.tsx": 4,
-  "features/train/components/ActiveCallScreen.tsx": 4,
-  "features/train/components/CompletedScreen.tsx": 1,
   "features/train/components/SpeakingIndicator.tsx": 1
 }

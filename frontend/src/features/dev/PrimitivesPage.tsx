@@ -5,10 +5,19 @@ import {
   Collapsible,
   Dialog,
   Menu,
+  RadioGroup,
   ScrollArea,
   ToggleGroup,
   ToggleGroupItem,
+  Tooltip,
+  TooltipProvider,
 } from '../../components/ui/base';
+import { PhoneFrame } from '../train/components/PhoneFrame';
+import type { ConnectionState } from '../train/connectionState';
+
+const CONNECTION_STATES: ConnectionState[] = ['connecting', 'live', 'degraded', 'lost'];
+
+const DEMO_PERSONA = { name: 'Sofia Klein', title: 'VP of Operations', company: 'Northwind Freight' };
 
 /**
  * The design-system reference page: every token the app defines and every Base
@@ -297,6 +306,62 @@ export function PrimitivesPage() {
                 </AlertDialog.Popup>
               </AlertDialog.Portal>
             </AlertDialog.Root>
+          </div>
+        </Section>
+
+        <Section
+          title="Tooltip"
+          hint="80–120ms via a shared Provider timer, so a grid of them can be swept rather than hovered one at a time."
+        >
+          <TooltipProvider>
+            <div className="flex gap-2">
+              {[1, 2, 3].map((n) => (
+                <Tooltip key={n} content={`Day ${n}: ${n} calls · ${n * 2} emails`}>
+                  <button
+                    type="button"
+                    aria-label={`Day ${n}`}
+                    className="size-6 rounded-[3px] bg-brand/50"
+                  />
+                </Tooltip>
+              ))}
+            </div>
+          </TooltipProvider>
+        </Section>
+
+        <Section
+          title="Radio group"
+          hint="One tab stop, arrow keys move the selection, and it can never end up with nothing chosen."
+        >
+          <RadioGroup defaultValue={2} aria-label="Difficulty" className="flex gap-2">
+            {[1, 2, 3].map((value) => (
+              <RadioGroup.Item
+                key={value}
+                value={value}
+                className="rounded-control border border-brand-border bg-surface-page/40 px-3 py-2 text-label text-content-secondary data-[checked]:border-brand data-[checked]:text-content-primary"
+              >
+                Option {value}
+              </RadioGroup.Item>
+            ))}
+          </RadioGroup>
+        </Section>
+
+        <Section
+          title="Call phone — the four connection states"
+          hint="§2.4 item 5. The glow is the state, not decoration: it is the difference between a live line and a dead one, readable from across a desk. All four here at once, because that comparison is the only way to tell whether they are actually distinguishable."
+        >
+          <div className="flex flex-wrap items-start gap-6">
+            {CONNECTION_STATES.map((state) => (
+              <div key={state} className="space-y-2">
+                <p className="text-caption font-medium text-content-muted">{state}</p>
+                <PhoneFrame
+                  persona={DEMO_PERSONA}
+                  callTypeLabel="Cold call"
+                  connection={state}
+                  startedAt={Date.now() - 154_000}
+                  compact
+                />
+              </div>
+            ))}
           </div>
         </Section>
       </div>

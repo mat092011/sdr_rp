@@ -13,6 +13,12 @@ export const qk = {
   usageStats: ['usage-stats'] as const,
   usageActivity: ['usage-activity'] as const,
   callReports: (page: number) => ['call-reports', page] as const,
+  /**
+   * Call history with its call-type filter (T7). The filter is part of the key because it is part
+   * of the request: `/reports?callType=` returns a different page *and* a different total, so a
+   * key that ignored it would serve the previous filter's rows under the new filter's label.
+   */
+  callReportPage: (page: number, callType: string) => ['call-reports', page, callType] as const,
   /** Same endpoint as `callReports(1)`, five rows instead of ten — see `sidebarRecent` below. */
   dashboardRecentCalls: ['dashboard-recent-calls'] as const,
   trainAbandonedSession: ['train-abandoned-session'] as const,

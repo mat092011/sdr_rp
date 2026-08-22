@@ -1015,10 +1015,11 @@ export interface LatencyRow {
 
 // --- Reports endpoints ---
 export const reportsApi = {
-  getAll: (params?: { page?: number; limit?: number }) => {
+  getAll: (params?: { page?: number; limit?: number; callType?: CallType }) => {
     const q = new URLSearchParams();
     if (params?.page) q.set('page', String(params.page));
     if (params?.limit) q.set('limit', String(params.limit));
+    if (params?.callType) q.set('callType', params.callType);
     return gatewayFetch<{ data: CallReport[]; total: number; page: number; limit: number }>(
       `/reports?${q}`,
     );

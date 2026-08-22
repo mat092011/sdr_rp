@@ -43,23 +43,53 @@
   "callTypeInfo": {
     "cold_call": {
       "description": "Unterbrechen Sie einen Fremden, verdienen Sie sich 30 Sekunden und buchen Sie das Meeting.",
-      "pillars": ["Hook", "Erlaubnis zum Sprechen", "Qualifizierung", "Value Teaser", "Nächster Schritt"]
+      "pillars": [
+        "Hook",
+        "Erlaubnis zum Sprechen",
+        "Qualifizierung",
+        "Value Teaser",
+        "Nächster Schritt"
+      ]
     },
     "discovery": {
       "description": "Decken Sie Schmerzen auf, kartieren Sie Stakeholder, verdienen Sie die Demo.",
-      "pillars": ["Fragenqualität", "Aktives Zuhören", "Schmerzaufdeckung", "Stakeholder-Mapping", "Nächste Schritte"]
+      "pillars": [
+        "Fragenqualität",
+        "Aktives Zuhören",
+        "Schmerzaufdeckung",
+        "Stakeholder-Mapping",
+        "Nächste Schritte"
+      ]
     },
     "demo": {
       "description": "Zeigen Sie das Produkt durch die Brille ihrer Schmerzen.",
-      "pillars": ["Personalisierung", "Storytelling", "Feature → Nutzen", "Fragen beantworten", "Call to Action"]
+      "pillars": [
+        "Personalisierung",
+        "Storytelling",
+        "Feature → Nutzen",
+        "Fragen beantworten",
+        "Call to Action"
+      ]
     },
     "closing": {
       "description": "Beseitigen Sie letzte Blocker und holen Sie eine Entscheidung ein.",
-      "pillars": ["Trial Close", "Dringlichkeit", "Einwandbehandlung", "Wertbekräftigung", "Commitment"]
+      "pillars": [
+        "Trial Close",
+        "Dringlichkeit",
+        "Einwandbehandlung",
+        "Wertbekräftigung",
+        "Commitment"
+      ]
     },
     "negotiation": {
       "description": "Schützen Sie Wert, während Sie einen Deal aufbauen, den beide Seiten wollen.",
-      "pillars": ["Anchoring", "Zugeständnisse", "Wert vs. Preis", "Walk-Away-Disziplin", "Deal-Struktur"]
+      "pillars": [
+        "Anchoring",
+        "Zugeständnisse",
+        "Wert vs. Preis",
+        "Walk-Away-Disziplin",
+        "Deal-Struktur"
+      ]
     }
   },
   "difficulty": {
@@ -134,16 +164,27 @@
       "empty": "Tipps erscheinen hier, während Sie sprechen.",
       "show": "Coach anzeigen",
       "hide": "Coach ausblenden"
-    }
+    },
+    "showTranscript": "Transkript anzeigen",
+    "hideTranscript": "Transkript ausblenden",
+    "inputModeLabel": "Sprechmodus"
   },
   "completed": {
     "title": "Anruf beendet",
-    "summary_one": "{{count}} Runde abgeschlossen. Endgültige Wärme: {{score}}/10",
-    "summary_few": "{{count}} Runden abgeschlossen. Endgültige Wärme: {{score}}/10",
-    "summary_many": "{{count}} Runden abgeschlossen. Endgültige Wärme: {{score}}/10",
-    "summary_other": "{{count}} Runden abgeschlossen. Endgültige Wärme: {{score}}/10",
     "newCall": "Neuer Anruf",
     "viewReport": "Coaching-Bericht anzeigen",
-    "nothingToReport": "Sie haben während dieses Anrufs nicht gesprochen, daher gibt es keinen Bericht zu erstellen."
+    "nothingToReport": "Sie haben während dieses Anrufs nicht gesprochen, daher gibt es keinen Bericht zu erstellen.",
+    "duration": "Dauer",
+    "turns": "Runden",
+    "notSavedYet": "Dieser Anruf ist noch nicht gespeichert. Erstellen Sie den Coaching-Bericht, um ihn zu behalten — unbearbeitete Anrufe werden nach 24 Stunden gelöscht."
+  },
+  "phone": {
+    "ariaLabel": "Anruf mit {{name}} — {{state}}",
+    "state": {
+      "connecting": "Verbindung wird aufgebaut…",
+      "live": "In der Leitung",
+      "degraded": "Verbindung wird wiederhergestellt…",
+      "lost": "Verbindung verloren"
+    }
   }
 }

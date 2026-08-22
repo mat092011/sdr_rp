@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TranscriptTurn } from '../../../types';
 
 const CARD_STYLE = {
-  background: 'rgba(255,255,255,0.02)',
+  background: 'rgb(var(--surface-card) / 0.6)',
   border: '1px solid rgb(var(--brand-rgb) / 0.12)',
 } as const;
 

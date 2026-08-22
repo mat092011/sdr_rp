@@ -49,6 +49,8 @@ export interface CallSession {
   turnIndex: number;
   state: CallState;
   startedAt: number | null;
+  /** Frozen when the call ends, so the summary screen reports a duration instead of a live clock. */
+  endedAt: number | null;
   campaignContext?: CampaignContext;
   campaignId?: string;
   // Phase E — the reserved call session. Every TTS/asset request quotes the id so the gateway can resolve
@@ -69,6 +71,7 @@ const INITIAL_SESSION: CallSession = {
   turnIndex: 0,
   state: 'idle',
   startedAt: null,
+  endedAt: null,
   campaignContext: undefined,
   callSessionId: undefined,
   audioTier: undefined,
@@ -94,6 +97,7 @@ export function useCallSession() {
       turnIndex: 0,
       state: 'processing',
       startedAt: Date.now(),
+      endedAt: null,
       campaignContext: config.campaignContext,
       campaignId: config.campaignId,
       callSessionId: undefined,
@@ -128,13 +132,14 @@ export function useCallSession() {
       turnIndex: prospectTurns,
       state: 'active',
       startedAt: Date.now(),
+      endedAt: null,
       campaignContext,
       campaignId: payload.campaignId,
     });
   }, []);
 
   const endCall = useCallback(() => {
-    setSession((prev) => ({ ...prev, state: 'completed' }));
+    setSession((prev) => ({ ...prev, state: 'completed', endedAt: Date.now() }));
   }, []);
 
   const reset = useCallback(() => {
