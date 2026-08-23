@@ -37,23 +37,32 @@
     "light": "Світла тема",
     "dark": "Темна тема"
   },
-  "sidebar": {
-    "dashboard": "Дашборд",
+  "mode": {
+    "label": "Режим",
     "train": "Тренажер",
+    "agent": "Агент"
+  },
+  "sidebar": {
+    "newCall": "Новий дзвінок",
+    "calls": "Дзвінки",
     "generate": "Генерація",
-    "generateHistory": "Історія листів",
     "campaigns": "Кампанії",
     "research": "Дослідження",
-    "reports": "Звіти",
-    "profile": "Профіль",
-    "backToDashboard": "Назад до дашборду",
-    "adminSectionLabel": "Адмін",
-    "superAdminSectionLabel": "Супер-адмін",
     "teamAdmin": "Адмін команди",
     "superAdmin": "Супер-адмін",
+    "navLabel": "Навігація",
+    "accountMenu": "Меню акаунта",
+    "viewAll": "Усі: {{feature}}",
+    "expandRow": "Показати останні: {{feature}}",
+    "collapseRow": "Сховати останні: {{feature}}",
+    "expandTo": "Розгорнути панель: {{feature}}",
     "collapse": "Згорнути",
     "expand": "Розгорнути панель",
-    "collapseHint": "Згорнути панель"
+    "collapseHint": "Згорнути панель",
+    "loading": "Завантаження…",
+    "loadFailed": "Не вдалося завантажити",
+    "noRecent": "Поки порожньо",
+    "untitledEmail": "Чернетка без назви"
   },
   "demoBanner": {
     "badge": "ДЕМО-РЕЖИМ",

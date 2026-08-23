@@ -37,4 +37,17 @@ export const qk = {
   aiKeyStatus: (id: string) => ['ai-key-status', id] as const,
   problemReports: (page: number) => ['problem-reports', page] as const,
   leadApplications: (page: number) => ['lead-applications', page] as const,
+
+  /**
+   * The sidebar's recent-item dropdowns (§2.3) — deliberately *not* sharing the
+   * page-level keys above.
+   *
+   * They read the same endpoints but ask for ten rows, while `HistoryPage` asks
+   * for fifty under `generatedEmails` and `ResearchPage` asks for eight under
+   * `researchHistoryGrouped`. Sharing a key with a different `limit` means
+   * whichever query mounts first decides what the other one renders, silently
+   * and differently per navigation order.
+   */
+  sidebarRecent: (feature: 'calls' | 'emails' | 'campaigns' | 'research') =>
+    ['sidebar-recent', feature] as const,
 };

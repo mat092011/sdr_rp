@@ -3,6 +3,8 @@ import { createContext, useContext } from 'react';
 export interface SidebarContextValue {
   collapsed: boolean;
   toggle: () => void;
+  /** Un-collapse. What a rail icon does instead of opening a hover flyout (§2.3). */
+  expand: () => void;
   mobileOpen: boolean;
   openMobile: () => void;
   closeMobile: () => void;

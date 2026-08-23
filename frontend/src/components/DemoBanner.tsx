@@ -28,7 +28,7 @@ export function DemoBanner() {
 
   return (
     <div
-      className="bg-amber-50 border-b border-amber-200 px-4 flex items-center justify-between text-sm"
+      className="flex items-center justify-between border-b border-warning-border bg-warning-surface px-4 text-label"
       style={{
         position: 'fixed',
         top: 0,
@@ -39,16 +39,16 @@ export function DemoBanner() {
       }}
     >
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium text-xs">
+        <span className="inline-flex items-center rounded-pill border border-warning-border px-2 py-0.5 text-caption font-medium text-warning-on">
           {t('demoBanner.badge')}
         </span>
-        <span className="text-amber-700">{expiryText}</span>
+        <span className="text-warning-on">{expiryText}</span>
       </div>
       {/* The application form, not a mailto: upgrading means agreeing a price on a
           call now, and the address this pointed at was never a real mailbox. */}
       <Link
         to="/contact"
-        className="text-amber-800 font-semibold hover:underline"
+        className="font-semibold text-warning-on hover:underline"
       >
         {t('demoBanner.upgrade')}
       </Link>

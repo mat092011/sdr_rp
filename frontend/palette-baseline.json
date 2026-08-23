@@ -1,9 +1,7 @@
 {
-  "components/DemoBanner.tsx": 6,
   "components/ErrorBoundary.tsx": 1,
   "components/LanguageSwitcher.tsx": 2,
   "components/TenantInactiveScreen.tsx": 4,
-  "components/UpgradeModal.tsx": 10,
   "features/admin/components/ConfirmSuperadminModal.tsx": 5,
   "features/admin/components/DeleteTenantModal.tsx": 5,
   "features/admin/components/EditTenantModal.tsx": 2,
@@ -18,7 +16,7 @@
   "features/admin/components/TenantsTab.tsx": 9,
   "features/admin/components/TenantUsersModal.tsx": 3,
   "features/admin/components/UsersTab.tsx": 11,
-  "features/admin/TenantAdminPage.tsx": 28,
+  "features/admin/TenantAdminPage.tsx": 22,
   "features/auth/AcceptInvitePage.tsx": 17,
   "features/auth/components/ForgotPasswordForm.tsx": 3,
   "features/auth/components/MagicLinkForm.tsx": 3,

@@ -37,23 +37,32 @@
     "light": "Светлая тема",
     "dark": "Тёмная тема"
   },
-  "sidebar": {
-    "dashboard": "Дашборд",
+  "mode": {
+    "label": "Режим",
     "train": "Тренажёр",
+    "agent": "Агент"
+  },
+  "sidebar": {
+    "newCall": "Новый звонок",
+    "calls": "Звонки",
     "generate": "Генерация",
-    "generateHistory": "История писем",
     "campaigns": "Кампании",
     "research": "Исследование",
-    "reports": "Отчёты",
-    "profile": "Профиль",
-    "backToDashboard": "Назад к дашборду",
-    "adminSectionLabel": "Админ",
-    "superAdminSectionLabel": "Супер-админ",
     "teamAdmin": "Админ команды",
     "superAdmin": "Супер-админ",
+    "navLabel": "Навигация",
+    "accountMenu": "Меню аккаунта",
+    "viewAll": "Все: {{feature}}",
+    "expandRow": "Показать недавние: {{feature}}",
+    "collapseRow": "Скрыть недавние: {{feature}}",
+    "expandTo": "Развернуть панель: {{feature}}",
     "collapse": "Свернуть",
     "expand": "Развернуть панель",
-    "collapseHint": "Свернуть панель"
+    "collapseHint": "Свернуть панель",
+    "loading": "Загрузка…",
+    "loadFailed": "Не удалось загрузить",
+    "noRecent": "Пока пусто",
+    "untitledEmail": "Черновик без названия"
   },
   "demoBanner": {
     "badge": "ДЕМО-РЕЖИМ",

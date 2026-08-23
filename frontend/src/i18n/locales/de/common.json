@@ -37,23 +37,32 @@
     "light": "Heller Modus",
     "dark": "Dunkler Modus"
   },
-  "sidebar": {
-    "dashboard": "Dashboard",
+  "mode": {
+    "label": "Modus",
     "train": "Training",
+    "agent": "Agent"
+  },
+  "sidebar": {
+    "newCall": "Neuer Anruf",
+    "calls": "Anrufe",
     "generate": "Generieren",
-    "generateHistory": "E-Mail-Verlauf",
     "campaigns": "Kampagnen",
     "research": "Recherche",
-    "reports": "Berichte",
-    "profile": "Profil",
-    "backToDashboard": "Zurück zum Dashboard",
-    "adminSectionLabel": "Admin",
-    "superAdminSectionLabel": "Super-Admin",
     "teamAdmin": "Team-Admin",
     "superAdmin": "Super-Admin",
+    "navLabel": "Navigation",
+    "accountMenu": "Kontomenü",
+    "viewAll": "Alle: {{feature}}",
+    "expandRow": "Letzte {{feature}} anzeigen",
+    "collapseRow": "Letzte {{feature}} ausblenden",
+    "expandTo": "Seitenleiste ausklappen: {{feature}}",
     "collapse": "Einklappen",
     "expand": "Seitenleiste ausklappen",
-    "collapseHint": "Seitenleiste einklappen"
+    "collapseHint": "Seitenleiste einklappen",
+    "loading": "Wird geladen…",
+    "loadFailed": "Konnte nicht geladen werden",
+    "noRecent": "Noch nichts vorhanden",
+    "untitledEmail": "Entwurf ohne Titel"
   },
   "demoBanner": {
     "badge": "DEMO-MODUS",

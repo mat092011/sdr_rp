@@ -37,23 +37,32 @@
     "light": "Light mode",
     "dark": "Dark mode"
   },
-  "sidebar": {
-    "dashboard": "Dashboard",
+  "mode": {
+    "label": "Mode",
     "train": "Train",
+    "agent": "Agent"
+  },
+  "sidebar": {
+    "newCall": "New call",
+    "calls": "Calls",
     "generate": "Generate",
-    "generateHistory": "Email history",
     "campaigns": "Campaigns",
     "research": "Research",
-    "reports": "Reports",
-    "profile": "Profile",
-    "backToDashboard": "Back to Dashboard",
-    "adminSectionLabel": "Admin",
-    "superAdminSectionLabel": "Super Admin",
     "teamAdmin": "Team Admin",
     "superAdmin": "Super Admin",
+    "navLabel": "Navigation",
+    "accountMenu": "Account menu",
+    "viewAll": "All {{feature}}",
+    "expandRow": "Show recent {{feature}}",
+    "collapseRow": "Hide recent {{feature}}",
+    "expandTo": "Expand sidebar to {{feature}}",
     "collapse": "Collapse",
     "expand": "Expand sidebar",
-    "collapseHint": "Collapse sidebar"
+    "collapseHint": "Collapse sidebar",
+    "loading": "Loading…",
+    "loadFailed": "Could not load",
+    "noRecent": "Nothing yet",
+    "untitledEmail": "Untitled draft"
   },
   "demoBanner": {
     "badge": "DEMO MODE",

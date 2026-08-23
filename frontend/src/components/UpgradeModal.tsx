@@ -1,7 +1,18 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/ui.store';
+import { Modal } from './ui';
 
+/**
+ * Shown when a demo tenant hits a feature limit.
+ *
+ * Rebuilt onto `Modal` in Phase 2 rather than only recoloured. It was one more
+ * hand-rolled `fixed inset-0` overlay with a click-outside handler and no focus
+ * management — and its palette was baked light-mode literals (`bg-white`,
+ * `text-gray-900`, `bg-gray-50`), so on the dark theme this modal rendered as a
+ * white card with dark text over a dark app. It is chrome, it is a dialog, and
+ * this is the phase that owns both.
+ */
 export function UpgradeModal() {
   const { t } = useTranslation('common');
   const { isUpgradeModalOpen, upgradeModalMessage, closeUpgradeModal } = useUiStore();
@@ -16,42 +27,13 @@ export function UpgradeModal() {
   ];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={closeUpgradeModal}
-    >
-      <div
-        className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 p-8"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-center w-12 h-12 rounded-full bg-amber-100 mb-4 mx-auto">
-          <svg className="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-        </div>
-
-        <h2 className="text-xl font-bold text-gray-900 text-center mb-2">{t('upgradeModal.title')}</h2>
-        <p className="text-gray-500 text-center mb-6 text-sm">
-          {upgradeModalMessage ?? t('upgradeModal.defaultMessage')}
-        </p>
-
-        <div className="bg-gray-50 rounded-xl p-4 mb-6">
-          <ul className="space-y-2 text-sm text-gray-700">
-            {perks.map((perk) => (
-              <li key={perk} className="flex items-center gap-2">
-                <svg className="w-4 h-4 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                {perk}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex gap-3">
+    <Modal
+      onClose={closeUpgradeModal}
+      footer={
+        <>
           <button
             onClick={closeUpgradeModal}
-            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="flex-1 rounded-control border border-brand-border px-4 py-2 text-label font-medium text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary"
           >
             {t('upgradeModal.maybeLater')}
           </button>
@@ -60,12 +42,38 @@ export function UpgradeModal() {
           <Link
             to="/contact"
             onClick={closeUpgradeModal}
-            className="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 text-center"
+            className="flex-1 rounded-control bg-brand-600 px-4 py-2 text-center text-label font-medium text-white hover:bg-brand-700"
           >
             {t('upgradeModal.contactSales')}
           </Link>
-        </div>
+        </>
+      }
+    >
+      <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-pill bg-warning-surface">
+        <svg className="size-6 text-warning-on" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
       </div>
-    </div>
+
+      <h2 className="mb-2 text-center text-heading font-bold text-content-primary">
+        {t('upgradeModal.title')}
+      </h2>
+      <p className="mb-6 text-center text-label text-content-secondary">
+        {upgradeModalMessage ?? t('upgradeModal.defaultMessage')}
+      </p>
+
+      <div className="rounded-card bg-surface-input p-4">
+        <ul className="space-y-2 text-label text-content-secondary">
+          {perks.map((perk) => (
+            <li key={perk} className="flex items-center gap-2">
+              <svg className="size-4 shrink-0 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              {perk}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Modal>
   );
 }

@@ -19,12 +19,17 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const expand = useCallback(() => {
+    localStorage.setItem('sidebar_collapsed', 'false');
+    setCollapsed(false);
+  }, []);
+
   const openMobile = useCallback(() => setMobileOpen(true), []);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
   const toggleMobile = useCallback(() => setMobileOpen((v) => !v), []);
 
   return (
-    <SidebarContext.Provider value={{ collapsed, toggle, mobileOpen, openMobile, closeMobile, toggleMobile }}>
+    <SidebarContext.Provider value={{ collapsed, toggle, expand, mobileOpen, openMobile, closeMobile, toggleMobile }}>
       {children}
     </SidebarContext.Provider>
   );

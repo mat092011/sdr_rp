@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { aiApi, reportsApi, trainSessionApi, GatewayError } from '../../api/gateway';
@@ -41,9 +41,14 @@ export function ReportPage() {
   const { t } = useTranslation(['report', 'train', 'common']);
   const location = useLocation();
   const navigate = useNavigate();
+  const { id: routeReportId } = useParams();
   const locationState = location.state as LocationState | null;
   const callSession = locationState?.session;
-  const savedReportId = locationState?.reportId;
+  // `/report/:id` is the addressable form (§5.2) — what the sidebar and call
+  // history link to, and what survives a reload. The `location.state` id is the
+  // legacy in-session hand-off and stays only so a back-nav into an older entry
+  // still resolves rather than offering to re-run the coach.
+  const savedReportId = routeReportId ?? locationState?.reportId;
 
   const [report, setReport] = useState<CoachingReport | null>(null);
   const [saved, setSaved] = useState<CallReport | null>(null);
@@ -113,10 +118,12 @@ export function ReportPage() {
         // Coach report saved → finalize any lingering in-progress draft (belt-and-suspenders;
         // End Call already completes it, but this clears it if that call failed).
         void trainSessionApi.completeSession().catch(() => {});
-        // Keep the persisted report id in history state so a reload/remount loads the
-        // stored report instead of re-calling the coach.
+        // Move to the report's own URL. It used to stay on `/report` and carry the
+        // id in history state, which meant a reload lost the report entirely and
+        // there was nothing to link a rep to afterwards. Replacing rather than
+        // pushing keeps Back going to the call, not to a stale generating screen.
         if (res.reportId) {
-          navigate('/report', { replace: true, state: { ...locationState, reportId: res.reportId } });
+          navigate(`/report/${res.reportId}`, { replace: true });
         }
       })
       .catch((err: Error) => {

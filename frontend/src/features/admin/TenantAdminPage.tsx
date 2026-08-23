@@ -13,7 +13,7 @@ import { formatDate } from '../../lib/format';
 import { InviteModal } from './components/InviteModal';
 import { RoleBadge } from './components/RoleBadge';
 
-type Tab = 'users' | 'organisation' | 'ai-settings';
+type Tab = 'users' | 'organisation';
 
 export function TenantAdminPage() {
   const { t } = useTranslation('admin');
@@ -28,13 +28,6 @@ export function TenantAdminPage() {
   const [aboutOrgError, setAboutOrgError] = useState<string | null>(null);
   const [aboutOrgSaved, setAboutOrgSaved] = useState(false);
 
-  const [chatBaseUrl, setChatBaseUrl] = useState('');
-  const [chatApiKey, setChatApiKey] = useState('');
-  const [openaiApiKey, setOpenaiApiKey] = useState('');
-  const [apolloKey, setApolloKey] = useState('');
-  const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
-  const [keysSaved, setKeysSaved] = useState(false);
-  const [keysError, setKeysError] = useState<string | null>(null);
   const [usersError, setUsersError] = useState<string | null>(null);
 
   const tenantId = tenant?.id ?? '';
@@ -97,35 +90,21 @@ export function TenantAdminPage() {
     }
   };
 
-  const saveKeysMutation = useMutation({
-    mutationFn: () =>
-      tenantApi.setAiKeys(tenantId, {
-        providers: [
-          { provider: 'openai-compatible', baseUrl: chatBaseUrl || undefined, apiKey: chatApiKey || undefined },
-          { provider: 'openai', apiKey: openaiApiKey || undefined },
-        ],
-        apolloKey: apolloKey || undefined,
-      }),
-    onSuccess: () => {
-      setKeysSaved(true);
-      setKeysError(null);
-      setTimeout(() => setKeysSaved(false), 3000);
-    },
-    onError: (err: Error) => setKeysError(err.message),
-  });
-
   const roleOptions = assignableRoles(role);
 
   if (role && !hasRole(role, ROLES.ADMIN)) {
     return <Navigate to="/dashboard" replace />;
   }
 
+  // Two tabs, deliberately (STITCH_BRIEF S2 / roadmap §5.8). The AI-settings tab
+  // is gone: keys are a platform decision per tenant, provisioned by a
+  // super-admin, not something a tenant owner supplies. The guard on
+  // `/tenants/:id/ai-keys` moved OWNER → SUPERADMIN in the same change, because
+  // deleting the tab would otherwise have removed the button and left the
+  // capability.
   const tabs: { id: Tab; label: string }[] = [
     { id: 'users', label: t('tenantAdmin.tabs.users') },
     { id: 'organisation', label: t('tenantAdmin.tabs.organisation') },
-    ...(hasRole(role, ROLES.OWNER) ? [
-      { id: 'ai-settings' as Tab, label: t('tenantAdmin.tabs.aiSettings') },
-    ] : []),
   ];
 
   return (
@@ -294,57 +273,6 @@ export function TenantAdminPage() {
               </button>
             </div>
           )}
-        </div>
-      )}
-
-      {activeTab === 'ai-settings' && (
-        <div className="max-w-lg">
-          <p className="text-sm text-content-muted mb-6">{t('tenantAdmin.aiSettings.intro')}</p>
-
-          {keysError && <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{keysError}</div>}
-          {keysSaved && <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-700">{t('tenantAdmin.aiSettings.saved')}</div>}
-
-          <div className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">{t('tenantAdmin.aiSettings.chatEndpoint')}</label>
-              <input
-                type="url"
-                value={chatBaseUrl}
-                onChange={(e) => setChatBaseUrl(e.target.value)}
-                placeholder="https://api.openai.com/v1"
-                className="w-full px-3 py-2.5 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 font-mono"
-              />
-            </div>
-            {[
-              { id: 'chat', label: t('tenantAdmin.aiSettings.chatKey'), value: chatApiKey, set: setChatApiKey, placeholder: 'API key' },
-              { id: 'openai', label: t('tenantAdmin.aiSettings.openai'), value: openaiApiKey, set: setOpenaiApiKey, placeholder: 'sk-...' },
-              { id: 'apollo', label: t('tenantAdmin.aiSettings.apollo'), value: apolloKey, set: setApolloKey, placeholder: 'Apollo API key' },
-            ].map(({ id, label, value, set, placeholder }) => (
-              <div key={id}>
-                <label className="block text-sm font-medium text-content-secondary mb-1">{label}</label>
-                <div className="relative">
-                  <input
-                    type={showKeys[id] ? 'text' : 'password'}
-                    value={value}
-                    onChange={(e) => set(e.target.value)}
-                    placeholder={placeholder}
-                    className="w-full px-3 py-2.5 pr-10 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 font-mono"
-                  />
-                  <button type="button" onClick={() => setShowKeys(p => ({ ...p, [id]: !p[id] }))} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-secondary">
-                    {showKeys[id] ? (
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
-                    ) : (
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <button onClick={() => saveKeysMutation.mutate()} disabled={saveKeysMutation.isPending} className="mt-6 px-6 py-2.5 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50">
-            {saveKeysMutation.isPending ? t('tenantAdmin.aiSettings.saving') : t('tenantAdmin.aiSettings.save')}
-          </button>
         </div>
       )}
 
