@@ -98,32 +98,49 @@ export async function saveResearchRun(
   return mapRow(row as unknown as Record<string, unknown>);
 }
 
+/**
+ * `company` narrows the list to one account's runs — what a grouped history row expands into (A4).
+ *
+ * Matched on the *group key*, not on the display name. `list_research_groups` buckets by
+ * `COALESCE(NULLIF(company_key, ''), lower(target_company))`, where `company_key` is a generated
+ * column normalising the company name; a plain `target_company ilike` would leave "Acme, Inc." out
+ * of the group formed around "Acme Inc" and a group of three would expand to two.
+ */
 export async function listResearchRuns(
   tenantId: string,
   userId: string,
-  options: { page?: number; limit?: number } = {},
+  options: { page?: number; limit?: number; company?: string } = {},
 ): Promise<{ data: ResearchRun[]; total: number; page: number; limit: number }> {
   const page = Math.max(1, options.page ?? 1);
   const limit = Math.min(100, Math.max(1, options.limit ?? 20));
   const offset = (page - 1) * limit;
   const db = getDb();
 
+  let listQuery = db
+    .selectFrom('research_runs')
+    .selectAll()
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId);
+
+  let countQuery = db
+    .selectFrom('research_runs')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId);
+
+  if (options.company) {
+    const name = options.company;
+    const sameGroup = sql<boolean>`
+      COALESCE(NULLIF(company_key, ''), lower(target_company))
+        = COALESCE(NULLIF(public.research_company_key(${name}), ''), lower(${name}))
+    `;
+    listQuery = listQuery.where(sameGroup);
+    countQuery = countQuery.where(sameGroup);
+  }
+
   const [rows, totalRow] = await Promise.all([
-    db
-      .selectFrom('research_runs')
-      .selectAll()
-      .where('tenant_id', '=', tenantId)
-      .where('user_id', '=', userId)
-      .orderBy('created_at', 'desc')
-      .limit(limit)
-      .offset(offset)
-      .execute(),
-    db
-      .selectFrom('research_runs')
-      .select((eb) => eb.fn.countAll().as('count'))
-      .where('tenant_id', '=', tenantId)
-      .where('user_id', '=', userId)
-      .executeTakeFirstOrThrow(),
+    listQuery.orderBy('created_at', 'desc').limit(limit).offset(offset).execute(),
+    countQuery.executeTakeFirstOrThrow(),
   ]);
 
   return {

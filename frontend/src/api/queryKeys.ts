@@ -42,6 +42,8 @@ export const qk = {
   generatedEmail: (id: string) => ['generated-email', id] as const,
   researchHistory: ['research-history'] as const,
   researchHistoryGrouped: ['research-history-grouped'] as const,
+  /** One company's runs, fetched when its group in the research history is expanded (A4). */
+  researchByCompany: (company: string) => ['research-by-company', company] as const,
   researchRun: (id: string) => ['research-run', id] as const,
   aiKeyStatus: (id: string) => ['ai-key-status', id] as const,
   problemReports: (page: number) => ['problem-reports', page] as const,

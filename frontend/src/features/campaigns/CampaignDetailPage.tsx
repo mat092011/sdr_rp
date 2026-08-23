@@ -9,7 +9,8 @@ import { ReadinessPanel } from './components/ReadinessPanel';
 import { TagsField } from './components/TagsField';
 import { StatusBadge } from './components/StatusBadge';
 import { OutcomeBadge } from './components/OutcomeBadge';
-import { ConfirmDialog } from '../../components/ui';
+import { ConfirmDialog, Modal } from '../../components/ui';
+import { Collapsible, RadioGroup } from '../../components/ui/base';
 import { HistoryCard } from '../dashboard/components/CallHistorySection';
 import { ApolloImportPanel } from './components/ApolloImportPanel';
 
@@ -143,7 +144,7 @@ export function CampaignDetailPage() {
           {!isCompleted ? (
             <button
               onClick={() => setCloseModalOpen(true)}
-              className="px-3 py-1.5 text-xs text-[#c4b5fd] border border-[rgba(167,139,250,0.3)] rounded-lg hover:bg-[rgba(167,139,250,0.1)] transition-colors disabled:opacity-50"
+              className="rounded-control border border-brand-border px-3 py-1.5 text-caption text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary disabled:opacity-50"
             >
               {t('detail.markComplete')}
             </button>
@@ -151,14 +152,14 @@ export function CampaignDetailPage() {
             <button
               onClick={() => reopenMutation.mutate()}
               disabled={reopenMutation.isPending}
-              className="px-3 py-1.5 text-xs text-[#00b4ff] border border-[rgba(0,180,255,0.3)] rounded-lg hover:bg-[rgba(0,180,255,0.1)] transition-colors disabled:opacity-50"
+              className="rounded-control border border-info-border bg-info-surface px-3 py-1.5 text-caption text-info-on transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {reopenMutation.isPending ? t('detail.reopening') : t('detail.reopen')}
             </button>
           )}
           <button
             onClick={() => navigate(`/campaigns/${id}/chat`)}
-            className="px-3 py-1.5 text-xs text-content-muted border border-brand-400/20 rounded-lg hover:text-content-primary transition-colors"
+            className="rounded-control border border-brand-border px-3 py-1.5 text-caption text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary"
           >
             {t('detail.viewChat')}
           </button>
@@ -167,38 +168,20 @@ export function CampaignDetailPage() {
 
       {/* Closed campaign outcome summary */}
       {isCompleted && campaign.closeComment && (
-        <div
-          className="mb-6 rounded-xl p-4"
-          style={{ background: 'rgba(167,139,250,0.08)', border: '1px solid rgba(167,139,250,0.25)' }}
-        >
-          <p className="text-xs uppercase tracking-wide text-[#c4b5fd] font-semibold mb-1">
+        <div className="mb-6 rounded-card border border-info-border bg-info-surface p-4">
+          <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-info-on">
             {t('detail.closedSummary')}
           </p>
           <p className="text-sm text-content-secondary whitespace-pre-wrap">{campaign.closeComment}</p>
         </div>
       )}
 
-      {/* Talk to AI CTA — optional context enrichment (chat no longer gates activation) */}
-      {!isCompleted && (
-        <Link
-          to={`/campaigns/${id}/chat`}
-          className="group flex items-center gap-3 mb-6 rounded-xl p-4 hover:opacity-95 transition-opacity"
-          style={{ background: 'var(--brand-gradient)' }}
-        >
-          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.8L3 20l1.3-3.9A7.96 7.96 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-white">{t('detail.talkToAI.title')}</p>
-            <p className="text-xs text-white/80 mt-0.5">{t('detail.talkToAI.subtitle')}</p>
-          </div>
-          <span className="ml-auto text-white text-sm font-semibold whitespace-nowrap hidden sm:inline">
-            {t('detail.talkToAI.cta')} →
-          </span>
-        </Link>
-      )}
+      {/*
+        The gradient "Talk to AI" hero used to sit here — a fourth call to action, larger than the
+        three below it, pointing at the same screen as the chat button in the header. A6 asks for
+        three entry points and for the page to be calmer; this was the loudest thing on it and the
+        only duplicated one.
+      */}
 
       {/* Mini-dashboard */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
@@ -211,9 +194,7 @@ export function CampaignDetailPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
         <ActionTile
           to={`/research?campaignId=${id}`}
-          color="rgb(var(--brand-rgb) / 0.12)"
-          iconColor="var(--brand)"
-          iconBg="rgb(var(--brand-rgb) / 0.2)"
+          tone="brand"
           label={t('detail.findProspects')}
           subtitle={t('detail.findProspectsSubtitle')}
           icon={
@@ -222,9 +203,7 @@ export function CampaignDetailPage() {
         />
         <ActionTile
           to={`/train?campaignId=${id}`}
-          color="rgba(0,180,100,0.08)"
-          iconColor="#00c875"
-          iconBg="rgba(0,180,100,0.15)"
+          tone="success"
           label={t('detail.practice')}
           subtitle={t('detail.practiceSubtitle')}
           icon={
@@ -233,9 +212,7 @@ export function CampaignDetailPage() {
         />
         <ActionTile
           to={`/generate?campaignId=${id}`}
-          color="rgba(255,180,0,0.08)"
-          iconColor="rgb(var(--warn-text))"
-          iconBg="rgba(255,180,0,0.15)"
+          tone="warning"
           label={t('detail.generateEmail')}
           subtitle={t('detail.generateEmailSubtitle')}
           icon={
@@ -245,12 +222,12 @@ export function CampaignDetailPage() {
       </div>
 
       {/* Research panel */}
-      <Section title={t('detail.research.title')}>
+      <Section title={t('detail.research.title')} count={research.length}>
         {primaryResearch ? (
           <div className="space-y-3">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[rgba(0,180,255,0.15)] text-[#00b4ff]">
+                <span className="rounded-pill bg-info-surface px-2 py-0.5 text-caption text-info-on">
                   {t('detail.research.primary')}
                 </span>
                 <span className="text-xs text-content-muted">{primaryResearch.targetCompany}</span>
@@ -334,12 +311,14 @@ export function CampaignDetailPage() {
       </Section>
 
       {/* Apollo lead import */}
-      <Section title={t('detail.apollo.title')}>
+      {/* No count: the panel is an importer, not a list of things. Closed by default so it
+          does not sit open above the calls and emails it exists to feed. */}
+      <Section title={t('detail.apollo.title')} count={0}>
         <ApolloImportPanel campaign={campaign} />
       </Section>
 
       {/* Calls list */}
-      <Section title={t('detail.calls.title')}>
+      <Section title={t('detail.calls.title')} count={reports.length}>
         {reports.length === 0 ? (
           <p className="text-sm text-content-muted">{t('detail.calls.empty')}</p>
         ) : (
@@ -352,17 +331,13 @@ export function CampaignDetailPage() {
       </Section>
 
       {/* Emails list */}
-      <Section title={t('detail.emails.title')}>
+      <Section title={t('detail.emails.title')} count={emails.length}>
         {emails.length === 0 ? (
           <p className="text-sm text-content-muted">{t('detail.emails.empty')}</p>
         ) : (
           <div className="space-y-3">
             {emails.map((e) => (
-              <div
-                key={e.id}
-                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
-                className="rounded-xl p-4"
-              >
+              <div key={e.id} className="rounded-card border border-brand-border bg-surface-page/40 p-4">
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-content-primary truncate">
@@ -389,12 +364,9 @@ export function CampaignDetailPage() {
       />
 
       {/* Campaign brief — single source of truth (read = grouped sections, edit = form) */}
-      <div
-        style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
-        className="rounded-xl p-5 mb-6"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-content-primary">{t('detail.campaignBrief')}</h2>
+      <div className="mb-3 rounded-panel border border-brand-border bg-surface-card/60 p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-label font-semibold text-content-primary">{t('detail.campaignBrief')}</h2>
           {!editMode ? (
             <button
               onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}
@@ -485,12 +457,9 @@ function NotesSection({
   const dirty = notes !== initialNotes;
 
   return (
-    <div
-      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
-      className="rounded-xl p-5 mb-6"
-    >
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 className="text-sm font-semibold text-content-primary">{t('detail.notes.title')}</h2>
+    <div className="mb-3 rounded-panel border border-brand-border bg-surface-card/60 p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-label font-semibold text-content-primary">{t('detail.notes.title')}</h2>
         <button
           onClick={() => onSave(notes)}
           disabled={!dirty || isSaving}
@@ -505,8 +474,7 @@ function NotesSection({
         onChange={(e) => setNotes(e.target.value)}
         placeholder={t('detail.notes.placeholder')}
         rows={4}
-        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-        className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint resize-y outline-hidden focus:border-brand-400/50 transition-colors"
+        className="w-full resize-y rounded-control border border-brand-border bg-surface-input/70 px-3 py-2 text-label text-content-primary outline-hidden transition-colors placeholder-content-faint focus:border-brand"
       />
     </div>
   );
@@ -526,57 +494,26 @@ function CloseCampaignModal({
   const [comment, setComment] = useState('');
   const canConfirm = comment.trim().length > 0 && !isPending;
 
-  const options: { value: CampaignOutcome; label: string; activeStyle: string }[] = [
-    { value: 'successful', label: t('detail.close.successful'), activeStyle: 'bg-[rgba(0,180,100,0.15)] border-[#00c875] text-[#00c875]' },
-    { value: 'failed', label: t('detail.close.failed'), activeStyle: 'bg-[rgba(255,60,60,0.12)] border-[#ff6b6b] text-[#ff6b6b]' },
+  const options: { value: CampaignOutcome; label: string; tone: string }[] = [
+    { value: 'successful', label: t('detail.close.successful'), tone: 'border-success-border bg-success-surface text-success-on' },
+    { value: 'failed', label: t('detail.close.failed'), tone: 'border-danger-border bg-danger-surface text-danger-on' },
   ];
 
+  /*
+    On `Modal` rather than the hand-rolled overlay it used to be: a fixed div with a click-through
+    backdrop, no portal, no focus trap, no focus restore, no `role="dialog"` and no scroll lock.
+    Phase 2 moved every dialog in the product onto Base UI through this wrapper and missed this one,
+    because it never went through `Modal` to begin with. Phase 5 owns this screen, so it moves now.
+  */
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 px-4 py-6"
-      onClick={onCancel}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{ background: 'rgb(var(--surface-card))', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-        className="w-full max-w-md rounded-2xl p-5 space-y-4"
-      >
-        <h2 className="text-base font-semibold text-content-primary">{t('detail.close.title')}</h2>
-
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-content-muted">{t('detail.close.outcomeLabel')}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {options.map((o) => (
-              <button
-                key={o.value}
-                onClick={() => setOutcome(o.value)}
-                className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
-                  outcome === o.value ? o.activeStyle : 'border-brand-400/20 text-content-muted hover:text-content-primary'
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-content-muted">{t('detail.close.commentLabel')}</label>
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={t('detail.close.commentPlaceholder')}
-            rows={4}
-            autoFocus
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-            className="w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint resize-none outline-hidden focus:border-brand-400/50 transition-colors"
-          />
-        </div>
-
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+    <Modal
+      onClose={onCancel}
+      title={t('detail.close.title')}
+      footer={
+        <>
           <button
             onClick={onCancel}
-            className="px-4 py-2 rounded-lg text-sm text-content-muted hover:text-content-primary transition-colors"
+            className="flex-1 rounded-control border border-brand-border px-4 py-2 text-label text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary"
           >
             {t('detail.close.cancel')}
           </button>
@@ -584,54 +521,100 @@ function CloseCampaignModal({
             onClick={() => onConfirm(outcome, comment.trim())}
             disabled={!canConfirm}
             style={{ background: 'var(--brand-gradient)' }}
-            className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-40 transition-opacity"
+            className="flex-1 rounded-control px-4 py-2 text-label font-semibold text-white transition-opacity disabled:opacity-40"
           >
             {isPending ? t('detail.marking') : t('detail.close.confirm')}
           </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <p className="text-caption font-medium text-content-muted">{t('detail.close.outcomeLabel')}</p>
+          <RadioGroup
+            value={outcome}
+            onValueChange={(next) => setOutcome(next as CampaignOutcome)}
+            aria-label={t('detail.close.outcomeLabel')}
+            className="grid grid-cols-2 gap-2"
+          >
+            {options.map((o) => (
+              <RadioGroup.Item
+                key={o.value}
+                value={o.value}
+                className={`rounded-control border px-3 py-2 text-center text-label font-medium transition-colors ${
+                  outcome === o.value ? o.tone : 'border-brand-border text-content-muted hover:text-content-primary'
+                }`}
+              >
+                {o.label}
+              </RadioGroup.Item>
+            ))}
+          </RadioGroup>
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-caption font-medium text-content-muted" htmlFor="close-comment">
+            {t('detail.close.commentLabel')}
+          </label>
+          <textarea
+            id="close-comment"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder={t('detail.close.commentPlaceholder')}
+            rows={4}
+            autoFocus
+            className="w-full resize-none rounded-control border border-brand-border bg-surface-input/70 px-3 py-2 text-label text-content-primary outline-hidden transition-colors placeholder-content-faint focus:border-brand"
+          />
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
+/**
+ * The campaign brief in read mode.
+ *
+ * Every group heading and row label here was a hard-coded English string, on a screen that ships in
+ * four locales — so a Ukrainian seller read "Goal / Campaign goal / Product / What it does" over
+ * their own translated data. The keys mirror the edit form's, so the two views cannot drift into
+ * calling the same field different things.
+ */
 function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext }) {
-  const groups: { title: string; rows: { label: string; value: string }[] }[] = [
+  const { t } = useTranslation('campaigns');
+
+  const groups: { key: string; rows: { key: string; value: string }[] }[] = [
+    { key: 'goal', rows: [{ key: 'campaignGoal', value: campaign.goal ?? '' }] },
     {
-      title: 'Goal',
-      rows: [{ label: 'Campaign goal', value: campaign.goal ?? '' }],
-    },
-    {
-      title: 'Product',
+      key: 'product',
       rows: [
-        { label: 'Name', value: ctx.productName ?? '' },
-        { label: 'What it does', value: ctx.productDescription ?? '' },
-        { label: 'Capabilities', value: ctx.productCapabilities.join(', ') },
-        { label: 'Pain points', value: ctx.painPoints.join(', ') },
+        { key: 'name', value: ctx.productName ?? '' },
+        { key: 'description', value: ctx.productDescription ?? '' },
+        { key: 'capabilities', value: ctx.productCapabilities.join(', ') },
+        { key: 'painPoints', value: ctx.painPoints.join(', ') },
       ],
     },
     {
-      title: 'Commercial',
+      key: 'commercial',
       rows: [
-        { label: 'ACV', value: ctx.averageContractValue ?? '' },
-        { label: 'Deal cycle', value: ctx.dealCycleLength ?? '' },
+        { key: 'acv', value: ctx.averageContractValue ?? '' },
+        { key: 'dealCycle', value: ctx.dealCycleLength ?? '' },
       ],
     },
     {
-      title: 'ICP',
+      key: 'icp',
       rows: [
-        { label: 'Industries', value: ctx.icp.industries.join(', ') },
-        { label: 'Company sizes', value: ctx.icp.companySizes.join(', ') },
-        { label: 'Buyer titles', value: ctx.icp.titles.join(', ') },
-        { label: 'Geographies', value: ctx.icp.geographies.join(', ') },
+        { key: 'industries', value: ctx.icp.industries.join(', ') },
+        { key: 'companySizes', value: ctx.icp.companySizes.join(', ') },
+        { key: 'titles', value: ctx.icp.titles.join(', ') },
+        { key: 'geographies', value: ctx.icp.geographies.join(', ') },
       ],
     },
     {
-      title: 'Outreach',
+      key: 'outreach',
       rows: [
-        { label: 'Best practices', value: ctx.bestPractices ?? '' },
-        { label: 'Objections', value: ctx.commonObjections.join(', ') },
-        { label: 'Competition', value: ctx.competitiveLandscape ?? '' },
-        { label: 'Tone', value: ctx.toneStyle ?? '' },
+        { key: 'bestPractices', value: ctx.bestPractices ?? '' },
+        { key: 'objections', value: ctx.commonObjections.join(', ') },
+        { key: 'competition', value: ctx.competitiveLandscape ?? '' },
+        { key: 'tone', value: ctx.toneStyle ?? '' },
       ],
     },
   ];
@@ -641,19 +624,23 @@ function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext
     .filter((g) => g.rows.length > 0);
 
   if (populated.length === 0) {
-    return <p className="text-sm text-content-muted">No context yet. Open the AI chat to build the brief.</p>;
+    return <p className="text-label text-content-muted">{t('detail.brief.empty')}</p>;
   }
 
   return (
-    <div className="space-y-5 text-sm">
+    <div className="space-y-5">
       {populated.map((group) => (
-        <div key={group.title}>
-          <p className="text-xs uppercase tracking-wide text-brand font-semibold mb-2">{group.title}</p>
+        <div key={group.key}>
+          <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-brand-on">
+            {t(`detail.brief.groups.${group.key}`)}
+          </p>
           <div className="space-y-2">
             {group.rows.map((row) => (
-              <div key={row.label} className="flex gap-3">
-                <span className="text-content-muted w-32 shrink-0">{row.label}</span>
-                <span className="text-content-secondary flex-1">{row.value}</span>
+              <div key={row.key} className="flex gap-3 text-label">
+                <span className="w-32 shrink-0 text-content-muted">
+                  {t(`detail.brief.rows.${row.key}`)}
+                </span>
+                <span className="flex-1 text-content-secondary">{row.value}</span>
               </div>
             ))}
           </div>
@@ -665,41 +652,99 @@ function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext
 
 function MiniTile({ label, value }: { label: string; value: string }) {
   return (
-    <div
-      style={{ background: 'rgb(var(--surface-card) / 0.6)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
-      className="rounded-xl p-3"
-    >
-      <p className="text-xs text-content-muted">{label}</p>
-      <p className="text-lg font-semibold text-content-primary mt-1">{value}</p>
+    <div className="rounded-card border border-brand-border bg-surface-card/60 p-3">
+      <p className="text-caption text-content-muted">{label}</p>
+      <p className="mt-1 text-heading font-semibold text-content-primary">{value}</p>
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * A collapsible section of the campaign (A6).
+ *
+ * The page used to be seven equal-weight panels stacked in a column, several of them empty most of
+ * the time, and the brief for this screen is one word: calmer. A section states how much is in it in
+ * its header and opens by default only when that number is not zero — so an empty campaign is a
+ * short page of headings rather than a long page of "nothing here yet".
+ *
+ * `count` is deliberately separate from `children`: the header has to say what is inside without the
+ * inside being rendered, which is the whole point of collapsing it.
+ */
+function Section({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  count?: number;
+  children: React.ReactNode;
+}) {
+  /*
+    Controlled, not `defaultOpen`. The counts come from their own queries, so on the first render
+    every one of them is 0 — an uncontrolled `defaultOpen={count > 0}` reads that first value, mounts
+    closed, and never reopens when the data lands. Found in a browser: a campaign with a call in it
+    still showed "Calls 1" collapsed.
+
+    `null` means the user has not decided, so the section follows the data. The first click pins it,
+    and a later refetch cannot undo a section someone deliberately closed.
+  */
+  const [pinned, setPinned] = useState<boolean | null>(null);
+  const open = pinned ?? (count === undefined || count > 0);
+
   return (
-    <div
-      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
-      className="rounded-xl p-5 mb-6"
+    <Collapsible.Root
+      open={open}
+      onOpenChange={setPinned}
+      className="mb-3 overflow-hidden rounded-panel border border-brand-border bg-surface-card/60"
     >
-      <h2 className="text-sm font-semibold text-content-primary mb-3">{title}</h2>
-      {children}
-    </div>
+      <Collapsible.Trigger className="px-5 py-3.5">
+        <span className="flex items-center gap-2">
+          <span className="text-label font-semibold text-content-primary">{title}</span>
+          {count !== undefined && (
+            <span className="rounded-pill bg-brand-surface px-1.5 py-0.5 text-caption font-medium text-brand-on tabular-nums">
+              {count}
+            </span>
+          )}
+        </span>
+        <svg
+          className={`size-4 shrink-0 text-content-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </Collapsible.Trigger>
+      <Collapsible.Panel>
+        <div className="px-5 pb-5">{children}</div>
+      </Collapsible.Panel>
+    </Collapsible.Root>
   );
 }
+
+/**
+ * One of the three things to do next (A6). Spelled out per tone rather than passed as colour
+ * strings: the old signature took `color`, `iconColor` and `iconBg` as arguments, which is how the
+ * page ended up with `rgba(0,180,100,0.08)` and `#00c875` in it — a green that belongs to no token
+ * and does not move when the theme does.
+ */
+const TILE_TONE = {
+  brand: 'border-brand-border bg-brand-surface text-brand-on',
+  success: 'border-success-border bg-success-surface text-success-on',
+  warning: 'border-warning-border bg-warning-surface text-warning-on',
+} as const;
 
 function ActionTile({
   to,
-  color,
-  iconColor,
-  iconBg,
+  tone,
   label,
   subtitle,
   icon,
 }: {
   to: string;
-  color: string;
-  iconColor: string;
-  iconBg: string;
+  tone: keyof typeof TILE_TONE;
   label: string;
   subtitle: string;
   icon: React.ReactNode;
@@ -707,17 +752,14 @@ function ActionTile({
   return (
     <Link
       to={to}
-      style={{ background: color, border: `1px solid ${iconBg}` }}
-      className="rounded-xl p-4 flex items-start gap-3 hover:opacity-90 transition-opacity"
+      className={`flex items-start gap-3 rounded-card border p-4 transition-opacity hover:opacity-90 ${TILE_TONE[tone]}`}
     >
-      <div style={{ background: iconBg }} className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
-        <svg className="w-4 h-4" style={{ color: iconColor }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          {icon}
-        </svg>
-      </div>
+      <svg className="mt-0.5 size-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        {icon}
+      </svg>
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-content-primary">{label}</p>
-        <p className="text-xs text-content-muted">{subtitle}</p>
+        <p className="text-label font-semibold text-content-primary">{label}</p>
+        <p className="text-caption text-content-muted">{subtitle}</p>
       </div>
     </Link>
   );

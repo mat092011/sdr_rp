@@ -61,7 +61,8 @@
     "researchCount_one": "{{count}} исследование",
     "researchCount_few": "{{count}} исследования",
     "researchCount_many": "{{count}} исследований",
-    "researchCount_other": "{{count}} исследований"
+    "researchCount_other": "{{count}} исследований",
+    "loadingRuns": "Загружаем запуски…"
   },
   "result": {
     "back": "Назад к недавним исследованиям",

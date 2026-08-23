@@ -68,22 +68,15 @@ function OptionCard({
       <div className="flex items-center justify-between mb-1 gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-sm font-semibold text-content-primary">{name}</span>
+          {/* The badge was `--accent` (#0078ff) as text on a 20% wash of itself: 1.56:1. The brand
+              tokens are a surface and a legible on-surface value for exactly this shape. */}
           {recommended && (
-            <span
-              className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full shrink-0"
-              style={{ background: 'rgb(var(--accent-rgb) / 0.2)', color: 'var(--accent)' }}
-            >
+            <span className="shrink-0 rounded-pill bg-brand-surface px-2 py-0.5 text-caption font-semibold uppercase tracking-wide text-brand-on">
               {recommended}
             </span>
           )}
         </div>
-        <span
-          className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
-          style={{
-            background: selected ? 'rgb(var(--brand-600-rgb) / 0.3)' : 'rgb(var(--brand-rgb) / 0.1)',
-            color: selected ? 'rgb(var(--text-muted))' : 'var(--brand)',
-          }}
-        >
+        <span className="shrink-0 rounded-pill bg-brand-surface px-2 py-0.5 text-caption font-medium text-brand-on">
           {tagline}
         </span>
       </div>
@@ -164,7 +157,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-medium text-content-muted mb-1">
-              {t('form.fullName')} <span className="text-red-400">{t('form.required')}</span>
+              {t('form.fullName')} <span className="text-danger-on">{t('form.required')}</span>
             </label>
             <input
               {...register('prospectName')}
@@ -173,12 +166,12 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
               style={INPUT_STYLE}
             />
             {errors.prospectName && (
-              <p className="text-xs text-red-400 mt-1">{errors.prospectName.message}</p>
+              <p className="mt-1 text-caption text-danger-on">{errors.prospectName.message}</p>
             )}
           </div>
           <div>
             <label className="block text-xs font-medium text-content-muted mb-1">
-              {t('form.title')} <span className="text-red-400">{t('form.required')}</span>
+              {t('form.title')} <span className="text-danger-on">{t('form.required')}</span>
             </label>
             <input
               {...register('prospectTitle')}
@@ -187,7 +180,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
               style={INPUT_STYLE}
             />
             {errors.prospectTitle && (
-              <p className="text-xs text-red-400 mt-1">{errors.prospectTitle.message}</p>
+              <p className="mt-1 text-caption text-danger-on">{errors.prospectTitle.message}</p>
             )}
           </div>
           <div>
@@ -205,14 +198,14 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
               style={INPUT_STYLE}
             />
             {errors.prospectEmail && (
-              <p className="text-xs text-red-400 mt-1">
+              <p className="mt-1 text-caption text-danger-on">
                 {errors.prospectEmail.message}
               </p>
             )}
           </div>
           <div>
             <label className="block text-xs font-medium text-content-muted mb-1">
-              {t('form.company')} <span className="text-red-400">{t('form.required')}</span>
+              {t('form.company')} <span className="text-danger-on">{t('form.required')}</span>
             </label>
             <input
               {...register('prospectCompany')}
@@ -221,7 +214,7 @@ export function ProspectForm({ onSubmit, isLoading, defaultValues, autoSubmit = 
               style={INPUT_STYLE}
             />
             {errors.prospectCompany && (
-              <p className="text-xs text-red-400 mt-1">{errors.prospectCompany.message}</p>
+              <p className="mt-1 text-caption text-danger-on">{errors.prospectCompany.message}</p>
             )}
           </div>
         </div>

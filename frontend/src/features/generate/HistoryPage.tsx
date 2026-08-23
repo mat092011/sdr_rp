@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { aiApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
-import { cardClass } from '../../lib/styles';
+import { ToggleGroup, ToggleGroupItem } from '../../components/ui/base';
 import { FeedbackBar } from './FeedbackBar';
 import type { GeneratedEmailRecord } from '../../types';
 
@@ -44,39 +44,36 @@ export function HistoryPage() {
   const items = data?.items ?? [];
 
   return (
-    <div className="max-w-[min(960px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-content-primary">{t('history.title')}</h1>
-        <p className="text-sm text-content-muted mt-1">{t('history.subtitle')}</p>
+    <div className="mx-auto w-[min(960px,92%)] py-8">
+      <div className="mb-5">
+        <h1 className="text-heading font-semibold text-content-primary">{t('history.title')}</h1>
+        <p className="mt-0.5 text-label text-content-muted">{t('history.subtitle')}</p>
       </div>
 
-      <div className="flex gap-2 flex-wrap mb-5">
+      <ToggleGroup
+        value={[filter]}
+        onValueChange={(next) => {
+          const picked = next[0];
+          if (FILTERS.includes(picked as Filter)) setFilter(picked as Filter);
+        }}
+        aria-label={t('history.filterLabel')}
+        className="mb-5 flex-wrap"
+      >
         {FILTERS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            onClick={() => setFilter(name)}
-            aria-pressed={filter === name}
-            className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
-            style={
-              filter === name
-                ? {
-                    background: 'rgb(var(--brand-rgb) / 0.15)',
-                    border: '1px solid rgb(var(--brand-rgb) / 0.35)',
-                    color: 'rgb(var(--brand-600-rgb))',
-                  }
-                : { border: '1px solid rgb(var(--brand-rgb) / 0.15)' }
-            }
-          >
+          <ToggleGroupItem key={name} value={name} className="px-2.5 py-1 text-caption">
             {t(`history.filters.${name}`)}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
-      {isLoading && <p className="text-sm text-content-muted">{t('history.loading')}</p>}
-      {isError && <p className="text-sm text-red-300">{t('history.error')}</p>}
+      {isLoading && <p className="text-label text-content-muted">{t('history.loading')}</p>}
+      {isError && (
+        <p className="rounded-card border border-danger-border bg-danger-surface px-4 py-3 text-label text-danger-on">
+          {t('history.error')}
+        </p>
+      )}
       {!isLoading && !isError && items.length === 0 && (
-        <p className="text-sm text-content-muted">{t('history.empty')}</p>
+        <p className="text-label text-content-muted">{t('history.empty')}</p>
       )}
 
       <div className="space-y-3">
@@ -93,19 +90,22 @@ export function HistoryPage() {
   );
 }
 
+/**
+ * Spelled out per verdict rather than built from a `${state}` template. Tailwind scans source text
+ * and never sees an interpolated class, so the templated form compiles to no rule at all and the
+ * badge renders unstyled — the same trap `/primitives` documents.
+ */
+const VOTE_CLASS = {
+  liked: 'border-success-border bg-success-surface text-success-on',
+  disliked: 'border-danger-border bg-danger-surface text-danger-on',
+  unvoted: 'border-brand-border text-content-muted',
+} as const;
+
 function VoteBadge({ liked }: { liked: boolean | null }) {
   const { t } = useTranslation('generate');
   const key = liked === null ? 'unvoted' : liked ? 'liked' : 'disliked';
-  const color = liked === null ? 'var(--text-muted)' : liked ? 'var(--ok-rgb)' : 'var(--bad-rgb)';
   return (
-    <span
-      className="text-xs font-medium px-2 py-0.5 rounded-full"
-      style={
-        liked === null
-          ? { border: '1px solid rgb(var(--brand-rgb) / 0.2)', color: `rgb(${color})` }
-          : { background: `rgb(${color} / 0.12)`, border: `1px solid rgb(${color} / 0.3)`, color: `rgb(${color})` }
-      }
-    >
+    <span className={`rounded-pill border px-2 py-0.5 text-caption font-medium ${VOTE_CLASS[key]}`}>
       {t(`history.badge.${key}`)}
     </span>
   );
@@ -122,26 +122,29 @@ function HistoryRow({
 }) {
   const { t, i18n } = useTranslation('generate');
   const prospect = [item.prospectName, item.prospectCompany].filter(Boolean).join(' · ');
+  // A2 asks for the subject line in the row. It is what tells two drafts to the same prospect apart,
+  // and it was only visible after expanding — which is the one thing the row is meant to save you.
+  const subject = item.emails.find((email) => email.subject)?.subject;
 
   return (
-    <div className={`${cardClass} rounded-2xl p-5`}>
+    <div className="rounded-panel border border-brand-border bg-surface-card/60 p-5 backdrop-blur-card">
       <button type="button" onClick={onToggle} className="w-full text-left" aria-expanded={expanded}>
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <p className="text-sm font-semibold text-content-primary">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-label font-semibold text-content-primary">
               {prospect || t('history.noProspect')}
             </p>
-            <p className="text-xs text-content-faint mt-0.5">
+            {subject && (
+              <p className="mt-0.5 truncate text-label text-content-secondary">{subject}</p>
+            )}
+            <p className="mt-0.5 text-caption text-content-muted">
               {t(`history.feature.${item.feature}`)} ·{' '}
               {new Date(item.createdAt).toLocaleString(i18n.language)}
             </p>
           </div>
           <div className="flex items-center gap-2">
             {item.correctedEmails && (
-              <span
-                className="text-xs font-medium px-2 py-0.5 rounded-full"
-                style={{ background: 'rgb(var(--brand-rgb) / 0.12)', border: '1px solid rgb(var(--brand-rgb) / 0.3)' }}
-              >
+              <span className="rounded-pill border border-brand-border bg-brand-surface px-2 py-0.5 text-caption font-medium text-brand-on">
                 {t('history.badge.corrected')}
               </span>
             )}

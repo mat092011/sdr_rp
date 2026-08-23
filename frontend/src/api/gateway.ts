@@ -574,10 +574,11 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  researchHistory: (params?: { page?: number; limit?: number }) => {
+  researchHistory: (params?: { page?: number; limit?: number; company?: string }) => {
     const q = new URLSearchParams();
     if (params?.page) q.set('page', String(params.page));
     if (params?.limit) q.set('limit', String(params.limit));
+    if (params?.company) q.set('company', params.company);
     const qs = q.toString();
     return gatewayFetch<{ data: ResearchRun[]; total: number; page: number; limit: number }>(
       `/ai/research/history${qs ? `?${qs}` : ''}`,

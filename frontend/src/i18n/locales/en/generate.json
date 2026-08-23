@@ -225,6 +225,7 @@
       "sequences": "Sequence"
     },
     "reason": "Reason: {{reason}}",
-    "noProspect": "No prospect recorded"
+    "noProspect": "No prospect recorded",
+    "filterLabel": "Filter by verdict"
   }
 }

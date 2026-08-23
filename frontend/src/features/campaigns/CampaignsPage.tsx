@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { campaignApi, aiApi } from '../../api/gateway';
 import { Spinner, ConfirmDialog } from '../../components/ui';
+import { Tabs } from '../../components/ui/base';
 import type { Campaign, CampaignStatus } from '../../types';
 import { CampaignCard } from './components/CampaignCard';
 
@@ -60,63 +61,62 @@ export function CampaignsPage() {
     setSearchParams(params, { replace: true });
   };
 
+  const list = isLoading ? (
+    <div className="py-16 text-center text-label text-content-muted">{t('loading')}</div>
+  ) : filtered.length === 0 ? (
+    tab === 'active' ? (
+      <EmptyState onCreate={() => setWizardOpen(true)} />
+    ) : (
+      <div className="py-16 text-center text-label text-content-muted">{t('historyEmpty')}</div>
+    )
+  ) : (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {filtered.map((c) => (
+        <CampaignCard
+          key={c.id}
+          campaign={c}
+          onDelete={(id) => setDeleteTarget(campaigns.find((x) => x.id === id) ?? null)}
+        />
+      ))}
+    </div>
+  );
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div className="mx-auto w-[min(960px,92%)] py-8">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-content-primary">{t('title')}</h1>
-          <p className="text-sm text-content-muted mt-1">{t('subtitle')}</p>
+          <h1 className="text-heading font-semibold text-content-primary">{t('title')}</h1>
+          <p className="mt-0.5 text-label text-content-muted">{t('subtitle')}</p>
         </div>
         <button
           onClick={() => setWizardOpen(true)}
           style={{ background: 'var(--brand-gradient)' }}
-          className="px-4 py-2 rounded-lg text-sm font-semibold text-white whitespace-nowrap"
+          className="whitespace-nowrap rounded-control px-4 py-2 text-label font-semibold text-white transition-opacity hover:opacity-90"
         >
           {t('newCampaign')}
         </button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 mb-6">
-        {(['active', 'history'] as Tab[]).map((id) => (
-          <button
-            key={id}
-            onClick={() => switchTab(id)}
-            className="px-4 py-1.5 rounded-lg text-sm font-medium transition-all"
-            style={{
-              background: tab === id ? 'rgb(var(--brand-600-rgb) / 0.22)' : 'rgb(var(--surface-page) / 0.5)',
-              border: tab === id ? '1px solid rgb(var(--accent-rgb) / 0.5)' : '1px solid rgb(var(--brand-rgb) / 0.15)',
-              color: tab === id ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-            }}
-          >
-            {t(`tabs.${id}`)}
-          </button>
-        ))}
-      </div>
-
-      {wizardOpen && <CreateCampaignWizard onClose={handleCloseWizard} />}
-
-      {/* List */}
-      {isLoading ? (
-        <div className="text-center text-content-muted py-16 text-sm">{t('loading')}</div>
-      ) : filtered.length === 0 ? (
-        tab === 'active' ? (
-          <EmptyState onCreate={() => setWizardOpen(true)} />
-        ) : (
-          <div className="text-center text-content-muted py-16 text-sm">{t('historyEmpty')}</div>
-        )
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {filtered.map((c) => (
-            <CampaignCard
-              key={c.id}
-              campaign={c}
-              onDelete={(id) => setDeleteTarget(campaigns.find((x) => x.id === id) ?? null)}
-            />
+      {/* Real tabs (A5). The pair of buttons this replaces had no tablist, no arrow keys and no
+          association with the list below it — it looked like a tab strip and was two buttons. */}
+      <Tabs.Root value={tab} onValueChange={(next) => switchTab(next as Tab)}>
+        <Tabs.List className="mb-5">
+          {(['active', 'history'] as Tab[]).map((id) => (
+            <Tabs.Tab key={id} value={id}>
+              {t(`tabs.${id}`)}
+            </Tabs.Tab>
           ))}
-        </div>
-      )}
+          <Tabs.Indicator />
+        </Tabs.List>
+
+        {wizardOpen && <CreateCampaignWizard onClose={handleCloseWizard} />}
+
+        {(['active', 'history'] as Tab[]).map((id) => (
+          <Tabs.Panel key={id} value={id}>
+            {tab === id && list}
+          </Tabs.Panel>
+        ))}
+      </Tabs.Root>
 
       {deleteTarget && (
         <ConfirmDialog
@@ -212,10 +212,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div
-      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-      className="rounded-xl p-5 mb-6 space-y-4"
-    >
+    <div className="mb-6 space-y-4 rounded-card border border-brand-border bg-surface-card/60 p-5">
       {step === 'inputs' && (
         <>
           <div>
@@ -304,7 +301,7 @@ function CreateCampaignWizard({ onClose }: { onClose: () => void }) {
 
       {step === 'error' && (
         <div className="py-4 space-y-3">
-          <p className="text-sm text-red-300">{errorMessage}</p>
+          <p className="rounded-control border border-danger-border bg-danger-surface px-3 py-2 text-label text-danger-on">{errorMessage}</p>
           <div className="flex gap-2">
             <button
               onClick={runCreate}
@@ -339,19 +336,19 @@ function Field({
   placeholder?: string;
   multiline?: boolean;
 }) {
+  // Was `rgba(255,255,255,0.05)` over a white card in the light theme: a field with no visible
+  // background at all.
   const sharedClass =
-    'w-full rounded-lg px-3 py-2 text-sm text-content-primary placeholder-content-faint outline-hidden focus:border-brand-400/50 transition-colors';
-  const sharedStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' };
+    'w-full rounded-control border border-brand-border bg-surface-input/70 px-3 py-2 text-label text-content-primary placeholder-content-faint outline-hidden transition-colors focus:border-brand';
   return (
     <div className="space-y-1">
-      <label className="text-xs font-medium text-content-muted">{label}</label>
+      <label className="text-caption font-medium text-content-muted">{label}</label>
       {multiline ? (
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           rows={3}
-          style={sharedStyle}
           className={`${sharedClass} resize-none`}
         />
       ) : (
@@ -359,7 +356,6 @@ function Field({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          style={sharedStyle}
           className={sharedClass}
         />
       )}

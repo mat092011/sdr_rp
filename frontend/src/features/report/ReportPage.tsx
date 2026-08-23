@@ -155,7 +155,7 @@ export function ReportPage() {
         <p className="text-content-muted text-sm mb-4">{t('report:empty')}</p>
         <button
           onClick={() => navigate('/train')}
-          className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
+          className="text-label font-medium text-brand-on transition-colors hover:text-content-primary"
         >
           {t('report:startCall')}
         </button>
@@ -168,7 +168,7 @@ export function ReportPage() {
       <div className="max-w-3xl mx-auto px-4 py-16 flex flex-col items-center gap-4 text-center">
         <Spinner size="lg" />
         <p className="text-sm text-content-muted">{t('report:loading')}</p>
-        <p className="text-xs text-brand">{t('report:loadingHint')}</p>
+        <p className="text-caption text-content-muted">{t('report:loadingHint')}</p>
       </div>
     );
   }
@@ -179,7 +179,7 @@ export function ReportPage() {
         <p className="text-content-muted text-sm mb-4">{t('report:notEnoughConversation')}</p>
         <button
           onClick={() => navigate('/train')}
-          className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
+          className="text-label font-medium text-brand-on transition-colors hover:text-content-primary"
         >
           {t('report:startCall')}
         </button>
@@ -203,7 +203,7 @@ export function ReportPage() {
           </button>
           <button
             onClick={() => navigate('/train')}
-            className="text-sm font-medium text-brand hover:text-content-muted transition-colors"
+            className="text-label font-medium text-brand-on transition-colors hover:text-content-primary"
           >
             {t('report:backToTraining')}
           </button>
@@ -366,7 +366,7 @@ export function ReportPage() {
       {/* Next drill */}
       {report.nextDrill?.name && (
       <div className="rounded-panel border border-brand-border bg-brand-surface p-6">
-        <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-1">{t('report:nextDrill')}</p>
+        <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">{t('report:nextDrill')}</p>
         <p className="text-sm font-semibold text-content-primary mb-1">{report.nextDrill.name}</p>
         <p className="text-sm text-content-muted">{report.nextDrill.description}</p>
         <button

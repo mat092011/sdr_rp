@@ -225,6 +225,7 @@
       "sequences": "Sequenz"
     },
     "reason": "Grund: {{reason}}",
-    "noProspect": "Kein Kontakt erfasst"
+    "noProspect": "Kein Kontakt erfasst",
+    "filterLabel": "Nach Bewertung filtern"
   }
 }

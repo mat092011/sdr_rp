@@ -26,7 +26,7 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
         {pillars.map((p) => (
           <div key={p.label}>
             <PillarBar label={p.label} score={p.score} />
-            <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--brand)' }}>{p.feedback}</p>
+            <p className="mt-1 text-caption leading-relaxed text-content-secondary">{p.feedback}</p>
           </div>
         ))}
       </div>
@@ -34,14 +34,14 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {report.bestMoment?.quote && (
             <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.2)' }}>
-              <p className="text-xs font-semibold text-green-400">{t('dashboard:history.bestMoment')}</p>
+              <p className="text-caption font-semibold text-success-on">{t('dashboard:history.bestMoment')}</p>
               <p className="text-xs italic" style={{ color: 'rgb(var(--text-secondary))' }}>"{report.bestMoment.quote}"</p>
               <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{report.bestMoment.why}</p>
             </div>
           )}
           {report.worstMoment?.quote && (
             <div className="rounded-xl p-3 space-y-1" style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.2)' }}>
-              <p className="text-xs font-semibold text-red-400">{t('dashboard:history.worstMoment')}</p>
+              <p className="text-caption font-semibold text-danger-on">{t('dashboard:history.worstMoment')}</p>
               <p className="text-xs italic" style={{ color: 'rgb(var(--text-secondary))' }}>"{report.worstMoment.quote}"</p>
               <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{report.worstMoment.why}</p>
             </div>
@@ -53,7 +53,7 @@ export function ReportDetail({ report }: { report: CoachingReport }) {
           <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'rgb(var(--text-muted))' }}>{t('dashboard:history.topImprovements')}</p>
           {(report.topImprovements ?? []).map((item, i) => (
             <div key={i} className="flex gap-2 text-sm" style={{ color: 'rgb(var(--text-secondary))' }}>
-              <span className="font-bold shrink-0" style={{ color: 'var(--brand)' }}>{i + 1}.</span>
+              <span className="shrink-0 font-bold text-brand-on">{i + 1}.</span>
               <span>{item}</span>
             </div>
           ))}
@@ -91,16 +91,15 @@ export function HistoryCard({ report: r }: { report: CallReport }) {
             {r.campaign && (
               <Link
                 to={`/campaigns/${r.campaign.id}`}
-                className="text-xs px-2 py-0.5 rounded-full hover:opacity-80 transition-opacity"
-                style={{ background: 'rgba(167,139,250,0.15)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.3)' }}
+                className="rounded-pill border border-info-border bg-info-surface px-2 py-0.5 text-caption text-info-on transition-opacity hover:opacity-80"
               >
                 {r.campaign.name}
               </Link>
             )}
           </div>
           <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-            <span className="text-xs" style={{ color: 'var(--brand)' }}>{date} · {time}</span>
-            <span className="text-xs" style={{ color: 'var(--brand)' }}>{t('history.turns', { count: turns })}</span>
+            <span className="text-caption text-content-muted">{date} · {time}</span>
+            <span className="text-caption text-content-muted">{t('history.turns', { count: turns })}</span>
             <span className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
               {t('history.warmth')}: <span className="font-semibold" style={{ color: r.warmthFinal >= 7 ? 'rgb(var(--ok-text))' : r.warmthFinal >= 4 ? 'rgb(var(--warn-text))' : 'rgb(var(--bad-text))' }}>
                 {Number(r.warmthFinal).toFixed(1)}/10
@@ -204,7 +203,7 @@ export function CallHistorySection({ limit = 10 }: { limit?: number }) {
           >
             ← Prev
           </button>
-          <span className="text-xs" style={{ color: 'var(--brand)' }}>{page} / {totalPages}</span>
+          <span className="text-caption text-content-muted">{page} / {totalPages}</span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}

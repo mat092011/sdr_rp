@@ -9,7 +9,8 @@ import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass, inputClass } from '../../lib/styles';
 import { DemoUsagePill, ConfirmDialog } from '../../components/ui';
-import type { ResearchResult, ResearchRun, Signal } from '../../types';
+import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
+import type { ResearchResult, ResearchRun, ResearchRunGroup, Signal } from '../../types';
 
 // Stage labels cycled while a research request is in flight (perceived progress).
 const STAGE_KEYS = ['stage.searching', 'stage.reading', 'stage.analyzing', 'stage.scoring'] as const;
@@ -226,11 +227,8 @@ export function ResearchPage() {
       </div>
 
       {campaign && (
-        <div
-          className="mb-6 rounded-xl px-4 py-3"
-          style={{ background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.3)' }}
-        >
-          <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
+        <div className="mb-6 rounded-card border border-brand-border bg-brand-surface px-4 py-3">
+          <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">
             {t('campaignActive', { name: campaign.name })}
           </p>
           <p className="text-sm text-content-secondary">
@@ -245,7 +243,7 @@ export function ResearchPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-content-muted mb-1">
-                {t('form.company')} <span className="text-red-400">{t('form.required')}</span>
+                {t('form.company')} <span className="text-danger-on">{t('form.required')}</span>
               </label>
               <input
                 type="text"
@@ -312,10 +310,7 @@ export function ResearchPage() {
           </div>
 
           {researchMutation.error && (
-            <div
-              className="rounded-lg px-3 py-2 text-sm text-red-300"
-              style={{ background: 'rgb(var(--error-rgb) / 0.1)', border: '1px solid rgb(var(--error-rgb) / 0.25)' }}
-            >
+            <div className="rounded-control border border-danger-border bg-danger-surface px-3 py-2 text-label text-danger-on">
               {(researchMutation.error as Error).message}
             </div>
           )}
@@ -397,7 +392,7 @@ export function ResearchPage() {
               <button
                 type="button"
                 onClick={() => setDeleteTarget({ id: focusedRun.id })}
-                className="text-sm text-content-muted hover:text-red-400 flex items-center gap-1 transition-colors"
+                className="flex items-center gap-1 text-label text-content-muted transition-colors hover:text-danger-on"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -419,11 +414,8 @@ export function ResearchPage() {
             </div>
             <p className="text-sm text-content-secondary leading-relaxed mb-3">{result.companyOverview}</p>
             {result.outreachAngle && (
-              <div
-                className="rounded-lg px-3 py-2"
-                style={{ background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.25)' }}
-              >
-                <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-1">
+              <div className="rounded-control border border-brand-border bg-brand-surface px-3 py-2">
+                <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">
                   {t('result.recommendedAngle')}
                 </p>
                 <p className="text-sm text-content-secondary">{result.outreachAngle}</p>
@@ -449,7 +441,7 @@ export function ResearchPage() {
               </div>
             </div>
           ) : (
-            <div className={`${cardClass} text-center py-8 text-sm text-brand rounded-xl`}>
+            <div className={`${cardClass} rounded-card py-8 text-center text-label text-content-muted`}>
               {t('result.noSignals')}
             </div>
           )}
@@ -468,8 +460,7 @@ export function ResearchPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     title={src.title}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs text-brand hover:underline"
-                    style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
+                    className="inline-flex items-center gap-1 rounded-control border border-brand-border bg-brand-surface px-2 py-0.5 text-caption text-brand-on hover:underline"
                   >
                     {domainOf(src.url)}
                   </a>
@@ -492,60 +483,23 @@ export function ResearchPage() {
             <svg className="w-8 h-8 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <p className="text-sm text-brand">{t('empty')}</p>
+            <p className="text-label text-content-muted">{t('empty')}</p>
           </div>
 
-          {/* Recent research history */}
+          {/* Research history, grouped by company (A4) */}
           {history && history.data.length > 0 && (
             <div className="mt-6">
-              <h3 className="text-sm font-semibold text-content-primary mb-3">{t('history.title')}</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <h3 className="mb-3 text-label font-semibold text-content-primary">{t('history.title')}</h3>
+              <ul className="divide-y divide-brand-border overflow-hidden rounded-panel border border-brand-border bg-surface-card/60">
                 {history.data.map((group) => (
-                  <div
+                  <CompanyHistoryGroup
                     key={group.latest.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleOpenRun(group.latest)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleOpenRun(group.latest); } }}
-                    className={`${cardClass} rounded-xl p-4 text-left transition-all hover:opacity-80 cursor-pointer`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-sm font-medium text-content-primary truncate">{group.company}</span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-content-faint">
-                          {new Date(group.latest.createdAt).toLocaleDateString()}
-                        </span>
-                        {group.latest.campaignId === null && (
-                          <button
-                            type="button"
-                            aria-label={t('history.delete')}
-                            title={t('history.delete')}
-                            onClick={(e) => { e.stopPropagation(); setDeleteTarget({ id: group.latest.id }); }}
-                            className="text-content-faint hover:text-red-400 transition-colors"
-                          >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs text-content-muted">
-                        {t('history.signalCount', { count: group.latest.signals.length })}
-                      </p>
-                      {group.runCount > 1 && (
-                        <span
-                          className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-medium text-content-muted"
-                          style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-                        >
-                          {t('history.researchCount', { count: group.runCount })}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                    group={group}
+                    onOpenRun={handleOpenRun}
+                    onDelete={(id) => setDeleteTarget({ id })}
+                  />
                 ))}
-              </div>
+              </ul>
             </div>
           )}
         </>
@@ -563,5 +517,137 @@ export function ResearchPage() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * One company in the research history (A4): its name, how many runs it has, and when the last one
+ * was — expanding to the individual runs.
+ *
+ * The row used to open the newest run directly, which meant the other runs on an account were
+ * reachable only by knowing their URL. `runCount` was already on screen saying "3 runs" with no way
+ * to see the other two.
+ *
+ * A single company is the common case, so a group of one skips the disclosure entirely and stays a
+ * link — a chevron that expands into one row is a control that never pays for itself.
+ */
+function CompanyHistoryGroup({
+  group,
+  onOpenRun,
+  onDelete,
+}: {
+  group: ResearchRunGroup;
+  onOpenRun: (run: ResearchRun) => void;
+  onDelete: (id: string) => void;
+}) {
+  const { t, i18n } = useTranslation('research');
+  const [open, setOpen] = useState(false);
+  const expandable = group.runCount > 1;
+
+  // Fetched only while the group is open, so a page of twenty companies makes one request, not
+  // twenty-one.
+  const { data: runs, isLoading } = useQuery({
+    queryKey: qk.researchByCompany(group.company),
+    queryFn: () => aiApi.researchHistory({ company: group.company, limit: 50 }),
+    enabled: open,
+    ...USER_CONTENT_QUERY,
+  });
+
+  const summary = (
+    <>
+      <span className="min-w-0 flex-1 truncate text-label text-content-primary">{group.company}</span>
+      <span className="shrink-0 text-caption text-content-muted">
+        {t('history.signalCount', { count: group.latest.signals.length })}
+      </span>
+      {expandable && (
+        <span className="shrink-0 rounded-pill border border-brand-border bg-brand-surface px-1.5 py-0.5 text-caption font-medium text-brand-on">
+          {t('history.researchCount', { count: group.runCount })}
+        </span>
+      )}
+      <span className="w-20 shrink-0 text-right text-caption text-content-muted tabular-nums">
+        {new Date(group.latest.createdAt).toLocaleDateString(i18n.language, {
+          day: 'numeric',
+          month: 'short',
+        })}
+      </span>
+    </>
+  );
+
+  return (
+    <li>
+      <div className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-brand-surface">
+        {expandable ? (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          >
+            <svg
+              className={`size-3.5 shrink-0 text-content-muted transition-transform ${open ? 'rotate-90' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+              aria-hidden="true"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+            {summary}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onOpenRun(group.latest)}
+            className="flex min-w-0 flex-1 items-center gap-3 pl-[1.375rem] text-left"
+          >
+            {summary}
+          </button>
+        )}
+
+        {group.latest.campaignId === null && (
+          <button
+            type="button"
+            aria-label={t('history.delete')}
+            title={t('history.delete')}
+            onClick={() => onDelete(group.latest.id)}
+            className="shrink-0 text-content-muted transition-colors hover:text-danger-on"
+          >
+            <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <ul className="border-t border-brand-border bg-surface-page/30">
+          {isLoading && (
+            <li className="px-4 py-2.5 pl-10 text-caption text-content-muted">{t('history.loadingRuns')}</li>
+          )}
+          {runs?.data.map((run) => (
+            <li key={run.id}>
+              <button
+                type="button"
+                onClick={() => onOpenRun(run)}
+                className="flex w-full items-center gap-3 px-4 py-2.5 pl-10 text-left transition-colors hover:bg-brand-surface"
+              >
+                <span className="min-w-0 flex-1 truncate text-caption text-content-secondary">
+                  {t('history.signalCount', { count: run.signals.length })}
+                </span>
+                <span className="shrink-0 text-caption text-content-muted tabular-nums">
+                  {new Date(run.createdAt).toLocaleString(i18n.language, {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }

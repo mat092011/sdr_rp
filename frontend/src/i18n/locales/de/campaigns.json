@@ -15,6 +15,20 @@
       "ready": "Kontext bereit",
       "banner": "Der Kampagnenkontext ist bereit — verfeinern Sie ihn unten weiter oder gehen Sie zurück.",
       "backToCampaign": "Zurück zur Kampagne"
+    },
+    "established": {
+      "title": "Bisher geklärt",
+      "empty": "Noch nichts — beantworten Sie ein paar Fragen, dann füllt sich das hier.",
+      "stillNeeded": "Noch offen",
+      "fields": {
+        "goal": "Kampagnenziel",
+        "productName": "Produkt",
+        "productDescription": "Was es tut",
+        "painPoints": "Schmerzpunkte",
+        "industries": "Branchen",
+        "titles": "Positionen",
+        "companySizes": "Unternehmensgrößen"
+      }
     }
   },
   "title": "Kampagnen",
@@ -171,6 +185,33 @@
       "title": "Gespeicherte E-Mails",
       "empty": "Noch keine E-Mails gespeichert.",
       "framework": "Framework"
+    },
+    "brief": {
+      "empty": "Noch kein Kontext. Öffnen Sie den AI-Chat, um das Briefing zu erstellen.",
+      "groups": {
+        "goal": "Ziel",
+        "product": "Produkt",
+        "commercial": "Kommerziell",
+        "icp": "ICP",
+        "outreach": "Ansprache"
+      },
+      "rows": {
+        "campaignGoal": "Kampagnenziel",
+        "name": "Name",
+        "description": "Was es tut",
+        "capabilities": "Fähigkeiten",
+        "painPoints": "Schmerzpunkte",
+        "acv": "ACV",
+        "dealCycle": "Deal-Zyklus",
+        "industries": "Branchen",
+        "companySizes": "Unternehmensgrößen",
+        "titles": "Positionen",
+        "geographies": "Regionen",
+        "bestPractices": "Best Practices",
+        "objections": "Einwände",
+        "competition": "Wettbewerb",
+        "tone": "Tonalität"
+      }
     }
   },
   "readiness": {
