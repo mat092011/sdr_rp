@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { createAppError } from '../../types/index.js';
 import * as tenantService from '../../services/tenant.service.js';
-import { deleteAuthUser } from '../../services/auth-users.service.js';
+import { deleteAuthUser, setAuthUserName } from '../../services/auth-users.service.js';
 import { getDb, json } from '../../lib/db.js';
 import { ROLES, assignableRoles, hasRole, canEditUser } from '../../lib/roles.js';
 import { PLATFORM_TENANT_ID } from '../../lib/constants.js';
@@ -295,6 +295,10 @@ export async function userSelfRoutes(fastify: FastifyInstance) {
     } catch {
       throw createAppError('DB_ERROR', 'Failed to update profile', 500);
     }
+
+    // The session cookie carries `auth_user.name`, not this row, so the header and the dashboard
+    // greeting go on showing the old name until that table is told as well.
+    if (fullName !== undefined) await setAuthUserName(request.user.id, fullName);
 
     return reply.send({
       id: row.id,

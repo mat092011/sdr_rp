@@ -1336,6 +1336,31 @@ export interface LeadApplicationInput {
   pageUrl?: string;
 }
 
+export type InvitePreview =
+  | { valid: true; organisation: string | null; email: string; name: string | null }
+  | { valid: false; reason: 'expired' | 'unknown' };
+
+/**
+ * The accept-invite page's two calls. Both are unauthenticated by definition — the caller is
+ * somebody who does not have an account yet — and both authenticate with the one-time token from
+ * their own URL. See `gateway/src/services/invite.service.ts` for what that token is allowed to
+ * unlock.
+ */
+export const invitesApi = {
+  preview: (token: string) =>
+    gatewayFetch<InvitePreview>('/invites/preview', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+
+  /** Set the invitee's own name. Called *before* the password, so the first session carries it. */
+  setName: (token: string, fullName: string) =>
+    gatewayFetch<void>('/invites/name', {
+      method: 'POST',
+      body: JSON.stringify({ token, fullName }),
+    }),
+};
+
 export const leadApplicationsApi = {
   // Public — the visitor submitting this has no session. gatewayFetch still fits:
   // it only throws on 401, so an anonymous request is not mistaken for an expired one.

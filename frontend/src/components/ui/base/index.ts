@@ -11,8 +11,9 @@
  * predates the component, and left the mobile sidebar with nowhere to go.
  *
  * `Tooltip` joins them in Phase 3, for the activity calendar's per-day breakdown,
- * `RadioGroup` in Phase 4 for the call-setup pickers, and `Tabs` in Phase 5 for the
- * campaign list.
+ * `RadioGroup` in Phase 4 for the call-setup pickers, `Tabs` in Phase 5 for the
+ * campaign list, and `Field`/`Form` in Phase 6 — auth is the first phase whose
+ * screens are entirely forms, which is what that row of the mapping was waiting for.
  *
  * `components/ui/Modal.tsx` and `ConfirmDialog.tsx` keep their own prop APIs but
  * are built on `Dialog` and `AlertDialog` from here as of Phase 2, so every
@@ -28,3 +29,5 @@ export { Drawer } from './Drawer';
 export { Tooltip, TooltipProvider } from './Tooltip';
 export { RadioGroup } from './RadioGroup';
 export { Tabs } from './Tabs';
+export { Field } from './Field';
+export { Form } from './Form';

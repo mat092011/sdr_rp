@@ -4,6 +4,8 @@ import {
   AlertDialog,
   Collapsible,
   Dialog,
+  Field,
+  Form,
   Menu,
   RadioGroup,
   ScrollArea,
@@ -343,6 +345,32 @@ export function PrimitivesPage() {
               </RadioGroup.Item>
             ))}
           </RadioGroup>
+        </Section>
+
+        <Section
+          title="Field"
+          hint="Label, description and error are wired to the control by generated id, so the message is part of the input rather than text near it. Submit the form empty to see it — and note the message is the app's, not the browser's, which is why these carry no `required`."
+        >
+          <Form
+            className="max-w-sm space-y-4"
+            onSubmit={(e) => e.preventDefault()}
+          >
+            <Field.Root
+              name="demo-email"
+              validate={(value) => (String(value).trim() ? null : 'Enter your email address.')}
+            >
+              <Field.Label>Work email</Field.Label>
+              <Field.Control type="email" aria-required="true" placeholder="you@company.com" />
+              <Field.Description>Use the address you sign in with.</Field.Description>
+              <Field.Error />
+            </Field.Root>
+            <button
+              type="submit"
+              className="rounded-control border border-brand-border px-3 py-2 text-label text-content-secondary"
+            >
+              Validate
+            </button>
+          </Form>
         </Section>
 
         <Section

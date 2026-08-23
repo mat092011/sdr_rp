@@ -16,6 +16,9 @@ interface CachedUser {
 // Keyed by auth user id; TTL 45 s — short enough that role/deactivation changes apply quickly.
 export const userCache = createTtlCache<string, CachedUser>(45_000);
 
+/** Exported so a test can assert the set has not quietly grown (see invite-preview.test.ts). */
+export const PUBLIC_INVITE_ROUTES = new Set(['/invites/preview', '/invites/name']);
+
 export const authPlugin = fp(async (fastify: FastifyInstance) => {
   fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.url === '/health') return;
@@ -33,6 +36,12 @@ export const authPlugin = fp(async (fastify: FastifyInstance) => {
     // submits it has no account by definition. Gated by method rather than by path:
     // reading and triaging those leads on the same URL stays super-admin only.
     if (request.method === 'POST' && request.url === '/lead-applications') return;
+    // The accept-invite page names the workspace you are joining and collects the invitee's
+    // own name, and it is reached by definition without a session — it is where the invitee
+    // sets the password that gets them one. The one-time token in the body is the credential;
+    // see invite.service.ts. Listed rather than matched on a `/invites/` prefix, so a route
+    // added there later is private until someone decides otherwise.
+    if (request.method === 'POST' && PUBLIC_INVITE_ROUTES.has(request.url)) return;
 
     // Session lives in an httpOnly cookie; Better Auth validates it from the signed
     // cookie cache, so this is not a DB round-trip on every request.

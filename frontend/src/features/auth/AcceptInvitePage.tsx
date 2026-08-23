@@ -1,150 +1,194 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '../../lib/authClient';
-import { LanguageSwitcher } from '../../components/LanguageSwitcher';
+import { invitesApi } from '../../api/gateway';
 import { Spinner } from '../../components/ui';
-import { BRAND } from '../../i18n';
+import { Field, Form } from '../../components/ui/base';
+import { AuthLayout } from './AuthLayout';
+import { AuthError, PrimaryButton } from './components/controls';
+import { NewPasswordFields } from './components/NewPasswordFields';
 
-type SessionState = 'pending' | 'ready' | 'invalid';
-
+/**
+ * Accept an invite (`STITCH_BRIEF.md` X3): "shows which organisation the user is joining, and
+ * collects the name and password needed to finish."
+ *
+ * Neither of those was possible before, and the reason was not the screen. The browser arrives
+ * holding one thing — a one-time token in the query string — and the token says nothing about
+ * itself, so the page could only say "Welcome to Neurobound" and ask for a password. Whose
+ * workspace, and at which address, were unanswerable. `POST /invites/preview` is what this phase
+ * added to answer them; see `gateway/src/services/invite.service.ts` for why a signed-out caller
+ * is allowed to ask.
+ *
+ * Two things the old screen got wrong that were invisible in the code:
+ *
+ * - It said `// Password set; sign in with it so the invitee lands authenticated.` and then called
+ *   `navigate('/login')`. The comment described an intention the code did not carry out: a new
+ *   user's reward for setting a password was a login form asking for the password they had just
+ *   set. It signs in here.
+ * - The name on the account was whatever the admin typed into the invite modal, permanently. The
+ *   invitee never saw it and could not correct it, and it is the name the product greets them by.
+ *
+ * The order of the three calls at the end is load-bearing and documented on the route: name first,
+ * because `auth_user.name` rides in the session cookie and Better Auth caches that cookie for five
+ * minutes — a name set after sign-in would leave the first screen greeting them by the old one.
+ */
 export function AcceptInvitePage() {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sessionState, setSessionState] = useState<SessionState>('pending');
-  const [invalidKey, setInvalidKey] = useState<'invalidLink' | 'alreadyUsed'>('invalidLink');
-
-  // Better Auth issues a one-time token in the query string. Accepting an invite is
-  // the same underlying flow as a password reset, so there is no session to bind and
-  // nothing to rescue from the URL hash before the SDK clears it.
+  // Better Auth issues a one-time token in the query string. Accepting an invite is the same
+  // underlying flow as a password reset, so there is no session to bind and nothing to rescue
+  // from the URL hash before the SDK clears it.
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
 
-  useEffect(() => {
-    if (token) {
-      setSessionState('ready');
-      return;
-    }
-    // A consumed or expired one-time link arrives with an error code instead.
-    setInvalidKey(searchParams.get('error') ? 'alreadyUsed' : 'invalidLink');
-    setSessionState('invalid');
-  }, [token, searchParams]);
+  const [name, setName] = useState('');
+  const [nameEdited, setNameEdited] = useState(false);
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [isPending, setIsPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password !== confirm) {
-      setError(t('invite.errors.mismatch'));
-      return;
-    }
-    if (password.length < 8) {
-      setError(t('invite.errors.tooShort'));
-      return;
-    }
+  const {
+    data: preview,
+    isLoading,
+    error: previewError,
+  } = useQuery({
+    queryKey: ['invitePreview', token],
+    queryFn: () => invitesApi.preview(token!),
+    enabled: Boolean(token),
+    // A single-use token resolves to the same answer every time until it is spent, and this page
+    // is open for as long as it takes to choose a password. Refetching on focus would be a
+    // request per tab switch, answering a question that cannot have changed.
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+  });
+
+  // The admin typed a name at invite time; it is a starting point, not an answer. Seeded once,
+  // then left alone — re-seeding on every render would overwrite what the invitee is typing.
+  const suggestedName = preview?.valid ? (preview.name ?? '') : '';
+  const nameValue = nameEdited ? name : suggestedName;
+
+  const accept = async () => {
     setError(null);
-    setIsLoading(true);
+    setIsPending(true);
     try {
+      await invitesApi.setName(token!, nameValue.trim());
       const { error: resetError } = await authClient.resetPassword({
         newPassword: password,
-        token: token ?? '',
+        token: token!,
       });
       if (resetError) {
-        setError(resetError.message ?? t('invite.errors.mismatch'));
+        setError(resetError.message ?? t('errors.linkExpired'));
         return;
       }
-      // Password set; sign in with it so the invitee lands authenticated.
-      navigate('/login', { replace: true });
+      // Sign in with the password just set, so the invitee lands in the product rather than on a
+      // login form asking for it again.
+      const { error: signInError } = await authClient.signIn.email({
+        email: preview?.valid ? preview.email : '',
+        password,
+      });
+      if (signInError) {
+        // The account exists and the password is set, so this is recoverable by signing in — say
+        // that, rather than implying the invite failed.
+        setError(t('invite.errors.signInAfter'));
+        return;
+      }
+      navigate('/dashboard', { replace: true });
+    } catch {
+      setError(t('errors.unexpected'));
     } finally {
-      setIsLoading(false);
+      setIsPending(false);
     }
   };
 
+  const organisation = preview?.valid ? preview.organisation : null;
+  const title = organisation ? t('invite.titleWithOrg', { organisation }) : t('invite.title');
+
+  const backToSignIn = (
+    <Link to="/login" className="text-content-secondary underline">
+      {t('layout.backToSignIn')}
+    </Link>
+  );
+
+  // ── The link itself is missing, dead or unreadable ────────────────────────
+  // `previewError` is a transport failure, not a verdict on the token; it is folded in here
+  // because from the invitee's side both mean "this did not work, ask for another one".
+  const failure = !token
+    ? 'invalidLink'
+    : previewError
+      ? 'unreachable'
+      : preview && !preview.valid
+        ? (preview.reason === 'expired' ? 'expiredLink' : 'invalidLink')
+        : null;
+
+  if (failure) {
+    return (
+      <AuthLayout title={t('invite.title')} subtitle={t('invite.subtitle')} footer={backToSignIn}>
+        <AuthError message={t(`invite.errors.${failure}`)} />
+      </AuthLayout>
+    );
+  }
+
+  if (isLoading || !preview?.valid) {
+    return (
+      <AuthLayout title={t('invite.title')} subtitle={t('invite.subtitle')} footer={backToSignIn}>
+        <div className="flex justify-center py-8">
+          <Spinner />
+        </div>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center relative">
-      <div className="absolute top-4 right-4 z-10">
-        <LanguageSwitcher />
-      </div>
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center mb-8">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg bg-brand-600 flex items-center justify-center">
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-            <span className="text-xl font-bold text-gray-900 tracking-tight">Neurobound</span>
-          </div>
+    <AuthLayout title={title} subtitle={t('invite.subtitle')} footer={backToSignIn}>
+      <Form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void accept();
+        }}
+      >
+        <AuthError message={error} />
+
+        {/* Which account this is. An invite sent to the wrong mailbox is catchable here and
+            nowhere later — after the password is set it is somebody else's account. */}
+        <div className="rounded-card border border-brand-border bg-brand-surface px-3.5 py-2.5">
+          <p className="text-caption text-content-muted">{t('invite.joiningAs')}</p>
+          <p className="truncate text-label font-medium text-content-primary">{preview.email}</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-200 px-8 py-10">
-          <h1 className="text-2xl font-bold text-gray-900 text-center mb-1">
-            {t('invite.welcome', { brand: BRAND })}
-          </h1>
-          <p className="text-sm text-gray-500 text-center mb-8">{t('invite.subtitle')}</p>
+        <Field.Root
+          name="name"
+          validate={(value) => (String(value).trim() ? null : t('errors.nameRequired'))}
+        >
+          <Field.Label>{t('invite.name')}</Field.Label>
+          <Field.Control
+            type="text"
+            autoComplete="name"
+            aria-required="true"
+            placeholder={t('invite.namePlaceholder')}
+            value={nameValue}
+            onChange={(e) => { setNameEdited(true); setName(e.target.value); }}
+          />
+          <Field.Description>{t('invite.nameHint')}</Field.Description>
+          <Field.Error />
+        </Field.Root>
 
-          {sessionState === 'pending' && (
-            <div className="flex justify-center py-8">
-              <Spinner />
-            </div>
-          )}
+        <NewPasswordFields
+          password={password}
+          confirm={confirm}
+          onPasswordChange={setPassword}
+          onConfirmChange={setConfirm}
+          passwordLabel={t('invite.password')}
+        />
 
-          {sessionState === 'invalid' && (
-            <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-              {t(`invite.errors.${invalidKey}`)}
-            </div>
-          )}
-
-          {sessionState === 'ready' && (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-                  {error}
-                </div>
-              )}
-              <div>
-                <label htmlFor="invite-password" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('invite.password')}
-                </label>
-                <input
-                  id="invite-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t('invite.placeholders.password')}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                />
-              </div>
-              <div>
-                <label htmlFor="invite-confirm" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('invite.confirmPassword')}
-                </label>
-                <input
-                  id="invite-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  placeholder={t('invite.placeholders.confirmPassword')}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors"
-              >
-                {isLoading ? t('invite.submitting') : t('invite.submit')}
-              </button>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+        <PrimaryButton disabled={isPending}>
+          {isPending ? t('invite.submitting') : t('invite.submit')}
+        </PrimaryButton>
+      </Form>
+    </AuthLayout>
   );
 }
