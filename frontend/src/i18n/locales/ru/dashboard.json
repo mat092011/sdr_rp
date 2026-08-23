@@ -1,53 +1,43 @@
 {
   "greeting": "Привет, {{name}}",
   "greetingFallback": "коллега",
-  "subtitle": "Выберите тип звонка и начните тренироваться.",
-  "simulator": {
-    "title": "Симулятор звонков",
-    "aiPowered": "С помощью ИИ",
-    "callType": "Тип звонка",
-    "difficulty": "Сложность клиента",
-    "startCta": "Начать тренировку →"
-  },
-  "callTypes": {
-    "cold_call": "Холодный звонок",
-    "discovery": "Выявление",
-    "demo": "Демо продукта",
-    "closing": "Закрытие",
-    "negotiation": "Переговоры"
-  },
-  "difficulty": {
-    "warm": "Лёгкий",
-    "realistic": "Реалистичный",
-    "brutal": "Жёсткий"
-  },
-  "goals": {
-    "title": "Цели",
-    "edit": "Изменить",
-    "daily": "День",
-    "weekly": "Неделя",
-    "monthly": "Месяц",
-    "modalTitle": "Цели тренировки",
-    "modalSubtitle": "Укажите количество звонков, которые хотите выполнить.",
-    "save": "Сохранить",
-    "cancel": "Отмена"
-  },
-  "tools": {
-    "title": "Другие инструменты",
-    "generate": {
-      "label": "Генерация писем",
-      "desc": "Холодные письма от ИИ"
+  "subtitle": "Вот чем вы занимались.",
+  "activity": {
+    "title": "Активность",
+    "rangeLabel": "Период",
+    "range": {
+      "all": "Всё",
+      "30d": "30 д",
+      "7d": "7 д"
     },
-    "research": {
-      "label": "Исследование",
-      "desc": "Аналитика по клиентам"
+    "dayShort": " д",
+    "failed": "Не удалось загрузить вашу активность",
+    "empty": "Пока пусто. Проведите звонок, напишите письмо или изучите компанию — и это появится здесь.",
+    "tiles": {
+      "calls": "Звонков",
+      "emails": "Писем создано",
+      "research": "Исследований",
+      "activeDays": "Активных дней",
+      "currentStreak": "Текущая серия",
+      "longestStreak": "Лучшая серия"
     }
   },
-  "activeCampaigns": {
-    "title": "Активные кампании",
-    "empty": "Активных кампаний нет. Создайте, чтобы организовать outreach.",
-    "newButton": "+ Новая кампания",
-    "historyButton": "История кампаний"
+  "calendar": {
+    "less": "Меньше",
+    "more": "Больше",
+    "dayLabel": "{{date}}: {{summary}}",
+    "calls_one": "{{count}} звонок",
+    "calls_few": "{{count}} звонка",
+    "calls_many": "{{count}} звонков",
+    "calls_other": "{{count}} звонков",
+    "emails_one": "{{count}} письмо",
+    "emails_few": "{{count}} письма",
+    "emails_many": "{{count}} писем",
+    "emails_other": "{{count}} писем",
+    "research_one": "{{count}} исследование",
+    "research_few": "{{count}} исследования",
+    "research_many": "{{count}} исследований",
+    "research_other": "{{count}} исследований"
   },
   "recentCalls": "Недавние звонки",
   "history": {

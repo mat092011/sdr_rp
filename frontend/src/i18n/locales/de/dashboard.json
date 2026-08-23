@@ -1,53 +1,43 @@
 {
   "greeting": "Hallo, {{name}}",
   "greetingFallback": "zusammen",
-  "subtitle": "Wählen Sie einen Anruftyp und beginnen Sie mit dem Training.",
-  "simulator": {
-    "title": "Anruf-Simulator",
-    "aiPowered": "KI-gestützt",
-    "callType": "Anruftyp",
-    "difficulty": "Schwierigkeit des Prospects",
-    "startCta": "Training starten →"
-  },
-  "callTypes": {
-    "cold_call": "Kaltakquise",
-    "discovery": "Discovery",
-    "demo": "Produkt-Demo",
-    "closing": "Abschluss",
-    "negotiation": "Verhandlung"
-  },
-  "difficulty": {
-    "warm": "Warm",
-    "realistic": "Realistisch",
-    "brutal": "Brutal"
-  },
-  "goals": {
-    "title": "Ziele",
-    "edit": "Bearbeiten",
-    "daily": "Täglich",
-    "weekly": "Wöchentlich",
-    "monthly": "Monatlich",
-    "modalTitle": "Trainingsziele festlegen",
-    "modalSubtitle": "Legen Sie fest, wie viele Anrufe Sie absolvieren möchten.",
-    "save": "Speichern",
-    "cancel": "Abbrechen"
-  },
-  "tools": {
-    "title": "Weitere Tools",
-    "generate": {
-      "label": "E-Mail generieren",
-      "desc": "KI-geschriebene Kalt-E-Mails"
+  "subtitle": "Das haben Sie bisher gemacht.",
+  "activity": {
+    "title": "Aktivität",
+    "rangeLabel": "Zeitraum",
+    "range": {
+      "all": "Alle",
+      "30d": "30 T",
+      "7d": "7 T"
     },
-    "research": {
-      "label": "Recherche",
-      "desc": "Prospect-Intelligence"
+    "dayShort": "T",
+    "failed": "Ihre Aktivität konnte nicht geladen werden",
+    "empty": "Noch nichts hier. Führen Sie einen Anruf, schreiben Sie eine E-Mail oder recherchieren Sie ein Unternehmen.",
+    "tiles": {
+      "calls": "Anrufe",
+      "emails": "E-Mails erstellt",
+      "research": "Recherchen",
+      "activeDays": "Aktive Tage",
+      "currentStreak": "Aktuelle Serie",
+      "longestStreak": "Längste Serie"
     }
   },
-  "activeCampaigns": {
-    "title": "Aktive Kampagnen",
-    "empty": "Keine aktiven Kampagnen. Starten Sie eine, um Ihre Outreach zu organisieren.",
-    "newButton": "+ Neue Kampagne",
-    "historyButton": "Kampagnenverlauf"
+  "calendar": {
+    "less": "Weniger",
+    "more": "Mehr",
+    "dayLabel": "{{date}}: {{summary}}",
+    "calls_one": "{{count}} Anruf",
+    "calls_few": "{{count}} Anrufe",
+    "calls_many": "{{count}} Anrufe",
+    "calls_other": "{{count}} Anrufe",
+    "emails_one": "{{count}} E-Mail",
+    "emails_few": "{{count}} E-Mails",
+    "emails_many": "{{count}} E-Mails",
+    "emails_other": "{{count}} E-Mails",
+    "research_one": "{{count}} Recherche",
+    "research_few": "{{count}} Recherchen",
+    "research_many": "{{count}} Recherchen",
+    "research_other": "{{count}} Recherchen"
   },
   "recentCalls": "Letzte Anrufe",
   "history": {

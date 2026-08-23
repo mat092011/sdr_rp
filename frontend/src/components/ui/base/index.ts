@@ -3,12 +3,14 @@
  *
  * Scope is deliberate: this is the subset the Phase 2 navigation shell consumes.
  * The remaining components in the §4.1 mapping (Tabs, Meter, Combobox, Toast,
- * Progress, Tooltip, Switch, Avatar, the Field/Form family) are added here as
+ * Progress, Switch, Avatar, the Field/Form family) are added here as
  * their own phase arrives, per the locked adoption rule — a skin with no
  * consumer is a guess about what the consumer will need.
  *
  * `Drawer` joins them in Phase 2 and is *not* in the §4.1 mapping: that table
  * predates the component, and left the mobile sidebar with nowhere to go.
+ *
+ * `Tooltip` joins them in Phase 3, for the activity calendar's per-day breakdown.
  *
  * `components/ui/Modal.tsx` and `ConfirmDialog.tsx` keep their own prop APIs but
  * are built on `Dialog` and `AlertDialog` from here as of Phase 2, so every
@@ -21,3 +23,4 @@ export { ToggleGroup, ToggleGroupItem } from './ToggleGroup';
 export { Collapsible } from './Collapsible';
 export { ScrollArea } from './ScrollArea';
 export { Drawer } from './Drawer';
+export { Tooltip, TooltipProvider } from './Tooltip';

@@ -140,6 +140,76 @@ export async function usageRoutes(fastify: FastifyInstance) {
     });
   });
 
+  /**
+   * GET /usage/activity — the signed-in user's whole daily activity history.
+   *
+   * Backs the dashboard: stat tiles and the year-grid activity calendar (§2.4 item 3). Per-type
+   * counts per day rather than one total, because decision 6 puts the breakdown in the cell tooltip
+   * and a totals-only endpoint would need a second pass to add it.
+   *
+   * Two halves, and the seam is the point. `rollup_usage_daily_user()` rewrites the last two days
+   * every hour, so those two days are still moving; this reads them live from `usage_events`
+   * instead, and takes the rollup only for days it will never touch again. The alternative — read
+   * the rollup for everything before today — leaves yesterday under-reporting by up to an hour
+   * whenever the day rolls over between two runs of the timer.
+   *
+   * Uncapped on purpose. The rollup is one row per active day, so a year of daily use is 365 rows
+   * and "all time" costs the same as "last 30 days" — which is what lets the range control mean
+   * all-time rather than a window we picked.
+   */
+  fastify.get('/usage/activity', async (request, reply) => {
+    const tenantId = request.user.tenantId;
+    const userId = request.user.id;
+
+    // `to_char` rather than letting pg hand back a `date`: node-pg parses OID 1082 into a JS Date at
+    // *local* midnight, so a browser west of UTC would render every cell one day early.
+    let result;
+    try {
+      result = await sql<{
+        date: string;
+        calls: number;
+        emails: number;
+        research: number;
+      }>`
+        SELECT
+          to_char(date, 'YYYY-MM-DD') AS date,
+          calls_completed AS calls,
+          emails_generated AS emails,
+          signals_researched AS research
+        FROM public.usage_daily_user
+        WHERE tenant_id = ${tenantId}::uuid
+          AND user_id = ${userId}::uuid
+          AND date < current_date - 1
+        UNION ALL
+        SELECT
+          to_char(date_trunc('day', created_at)::date, 'YYYY-MM-DD'),
+          COUNT(*) FILTER (WHERE event_type = 'call_completed')::int,
+          COUNT(*) FILTER (WHERE event_type = 'email_generated')::int,
+          COUNT(*) FILTER (WHERE event_type = 'signal_researched')::int
+        FROM public.usage_events
+        WHERE tenant_id = ${tenantId}::uuid
+          AND user_id = ${userId}::uuid
+          AND created_at >= date_trunc('day', now()) - INTERVAL '1 day'
+          AND event_type IN ('call_completed', 'email_generated', 'signal_researched')
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `.execute(getDb());
+    } catch (error) {
+      throw createAppError('DB_ERROR', (error as Error).message, 500);
+    }
+
+    // Both halves already exclude every other event type, so a returned day always has activity —
+    // the frontend can treat "absent" as "nothing happened" without checking for zero rows.
+    const days = result.rows.map((row) => ({
+      date: row.date,
+      calls: Number(row.calls),
+      emails: Number(row.emails),
+      research: Number(row.research),
+    }));
+
+    return reply.send({ days });
+  });
+
   // GET /admin/usage — super-admin: all tenants usage
   fastify.get('/admin/usage', { preHandler: [requireRole(ROLES.SUPERADMIN)] }, async (_request, reply) => {
     const thirtyDaysAgo = isoDaysAgo(30);

@@ -16,6 +16,7 @@ import type {
   CoachingReport,
   TranscriptTurn,
   UsageDaily,
+  ActivityDay,
   CallReport,
   Campaign,
   CampaignContext,
@@ -893,6 +894,14 @@ export const usageApi = {
 
   getStats: () =>
     gatewayFetch<{ totalCalls: number; successfulCalls: number; totalEmails: number }>('/usage/stats'),
+
+  /**
+   * The signed-in user's whole daily activity history — the dashboard's only data source.
+   *
+   * Returns only days that had activity, so the calendar fills the gaps itself rather than the
+   * endpoint shipping ~340 empty rows to say nothing happened.
+   */
+  getActivity: () => gatewayFetch<{ days: ActivityDay[] }>('/usage/activity'),
 
   getAdminUsage: () => gatewayFetch<unknown[]>('/admin/usage'),
 

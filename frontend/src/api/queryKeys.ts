@@ -11,7 +11,10 @@ export const qk = {
   adminSpend: (days: number) => ['admin-spend', days] as const,
   usageSummary: ['usage-summary'] as const,
   usageStats: ['usage-stats'] as const,
+  usageActivity: ['usage-activity'] as const,
   callReports: (page: number) => ['call-reports', page] as const,
+  /** Same endpoint as `callReports(1)`, five rows instead of ten — see `sidebarRecent` below. */
+  dashboardRecentCalls: ['dashboard-recent-calls'] as const,
   trainAbandonedSession: ['train-abandoned-session'] as const,
   trainPromptGlobals: ['train-prompt-globals'] as const,
   aiPrompts: ['ai-prompts'] as const,
