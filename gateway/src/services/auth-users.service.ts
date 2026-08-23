@@ -94,3 +94,29 @@ export async function deleteAuthUser(id: string): Promise<void> {
 export function newUserId(): string {
   return randomUUID();
 }
+
+/**
+ * Keep `auth_user.name` in step with `public.users.full_name`.
+ *
+ * Two tables hold the same fact and only one of them was ever written. `full_name` is what the
+ * profile page and every admin table read; `auth_user.name` is what rides in the session cookie,
+ * which is where the sidebar's account row and the dashboard greeting get their name from
+ * (`AuthProvider` → `data.user.name`). Editing your own name therefore changed the profile screen
+ * and nothing else — the header kept greeting you as whoever the admin typed at invite time.
+ *
+ * Phase 6 made that impossible to leave: the accept-invite page collects the invitee's own name,
+ * so without this the first screen a new user sees greets them by the wrong one.
+ *
+ * `updatedAt` is written explicitly because Better Auth owns the column and Postgres has no
+ * trigger on it — the schema declares it NOT NULL with no default on update.
+ */
+export async function setAuthUserName(id: string, name: string): Promise<void> {
+  await getDb()
+    .updateTable('auth_user')
+    .set({ name, updatedAt: new Date() })
+    .where('id', '=', id)
+    .execute()
+    // The profile update itself has already succeeded by the time this runs; a failure here is a
+    // stale header, not a lost edit, and must not turn a saved profile into an error.
+    .catch(() => undefined);
+}
