@@ -72,6 +72,56 @@ describe('useCallHeartbeat', () => {
     expect(mockedHeartbeat).toHaveBeenCalledTimes(2);
   });
 
+  // Phase 4 — the beat's second job. Its failures used to vanish into `.catch(() => {})`; they are
+  // now the only regular evidence the page has that the gateway is still there (§2.4 item 5).
+  it('counts consecutive failures', async () => {
+    mockedHeartbeat.mockRejectedValue(new Error('offline'));
+    const { result } = setup({ callSessionId: SESSION_ID, state: 'active' });
+    expect(result.current).toBe(0);
+
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current).toBe(1);
+
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current).toBe(2);
+  });
+
+  it('clears the run on the first success — the question is whether the gateway is there now', async () => {
+    mockedHeartbeat.mockRejectedValue(new Error('offline'));
+    const { result } = setup({ callSessionId: SESSION_ID, state: 'active' });
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current).toBe(1);
+
+    mockedHeartbeat.mockResolvedValue({ alive: true });
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current).toBe(0);
+  });
+
+  it('starts a new call from zero rather than inheriting the last one’s failures', async () => {
+    mockedHeartbeat.mockRejectedValue(new Error('offline'));
+    const { result, rerender } = setup({ callSessionId: SESSION_ID, state: 'active' });
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current).toBe(1);
+
+    rerender({ callSessionId: '99999999-8888-7777-6666-555555555555', state: 'active' });
+    expect(result.current).toBe(0);
+  });
+
   it('stops beating on unmount', () => {
     const { unmount } = setup({ callSessionId: SESSION_ID, state: 'active' });
     unmount();

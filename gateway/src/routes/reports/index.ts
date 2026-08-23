@@ -2,6 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { getDb } from '../../lib/db.js';
 import { createAppError } from '../../types/index.js';
 
+type CallType = 'cold_call' | 'discovery' | 'demo' | 'closing' | 'negotiation';
+
+/** Allow-list for the `callType` query parameter — an unrecognised value is ignored, not rejected. */
+const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'closing', 'negotiation'];
+
 interface DbCallReport {
   id: string;
   tenant_id: string;
@@ -57,32 +62,47 @@ function withCampaign(row: JoinedReportRow): DbCallReport {
 export async function reportsRoutes(fastify: FastifyInstance) {
   // GET /reports — user's own call reports, newest first
   fastify.get('/reports', async (request, reply) => {
-    const { id: userId } = request.user;
-    const query = request.query as { page?: string; limit?: string };
+    const { id: userId, tenantId } = request.user;
+    const query = request.query as { page?: string; limit?: string; callType?: string };
     const page = Math.max(1, parseInt(query.page ?? '1', 10));
     const limit = Math.min(parseInt(query.limit ?? '20', 10), 100);
     const offset = (page - 1) * limit;
+    // Filtered in SQL, not in the browser (T7). The page used to fetch ten rows and filter the
+    // array, so "Discovery" showed however many of the newest ten happened to be discovery calls
+    // and the pager still counted every call type — a filter that quietly means something else.
+    const callType = ALL_CALL_TYPES.includes(query.callType as CallType)
+      ? (query.callType as CallType)
+      : null;
 
     const db = getDb();
     let rows;
     let totalRow;
     try {
+      // The `tenant_id` predicates are the isolation rule, not the filter: user ids are unique so
+      // this reads the same rows either way, but a query without one is a leak waiting for the day
+      // ids stop being the only thing standing between two tenants (CLAUDE.md, "no RLS").
+      let listQuery = db
+        .selectFrom('call_reports')
+        .leftJoin('campaigns', 'campaigns.id', 'call_reports.campaign_id')
+        .selectAll('call_reports')
+        .select(['campaigns.id as joined_campaign_id', 'campaigns.name as joined_campaign_name'])
+        .where('call_reports.tenant_id', '=', tenantId)
+        .where('call_reports.user_id', '=', userId);
+
+      let countQuery = db
+        .selectFrom('call_reports')
+        .select((eb) => eb.fn.countAll().as('count'))
+        .where('tenant_id', '=', tenantId)
+        .where('user_id', '=', userId);
+
+      if (callType) {
+        listQuery = listQuery.where('call_reports.call_type', '=', callType);
+        countQuery = countQuery.where('call_type', '=', callType);
+      }
+
       [rows, totalRow] = await Promise.all([
-        db
-          .selectFrom('call_reports')
-          .leftJoin('campaigns', 'campaigns.id', 'call_reports.campaign_id')
-          .selectAll('call_reports')
-          .select(['campaigns.id as joined_campaign_id', 'campaigns.name as joined_campaign_name'])
-          .where('call_reports.user_id', '=', userId)
-          .orderBy('call_reports.created_at', 'desc')
-          .limit(limit)
-          .offset(offset)
-          .execute(),
-        db
-          .selectFrom('call_reports')
-          .select((eb) => eb.fn.countAll().as('count'))
-          .where('user_id', '=', userId)
-          .executeTakeFirstOrThrow(),
+        listQuery.orderBy('call_reports.created_at', 'desc').limit(limit).offset(offset).execute(),
+        countQuery.executeTakeFirstOrThrow(),
       ]);
     } catch (error) {
       throw createAppError('DB_ERROR', (error as Error).message, 500);
@@ -95,7 +115,7 @@ export async function reportsRoutes(fastify: FastifyInstance) {
   // GET /reports/:id — single call report
   fastify.get('/reports/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { id: userId } = request.user;
+    const { id: userId, tenantId } = request.user;
 
     const row = await getDb()
       .selectFrom('call_reports')
@@ -103,6 +123,7 @@ export async function reportsRoutes(fastify: FastifyInstance) {
       .selectAll('call_reports')
       .select(['campaigns.id as joined_campaign_id', 'campaigns.name as joined_campaign_name'])
       .where('call_reports.id', '=', id)
+      .where('call_reports.tenant_id', '=', tenantId)
       .where('call_reports.user_id', '=', userId)
       .executeTakeFirst()
       .catch(() => undefined);

@@ -190,10 +190,7 @@ export function ReportPage() {
   if (error || !report) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div
-          className="rounded-xl p-6 text-sm text-red-300 mb-4"
-          style={{ background: 'rgb(var(--bad-rgb) / 0.08)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
-        >
+        <div className="mb-4 rounded-card border border-danger-border bg-danger-surface p-6 text-label text-danger-on">
           {error ?? t('report:reportUnavailable')}
         </div>
         <div className="flex items-center justify-center gap-4">
@@ -253,10 +250,9 @@ export function ReportPage() {
     });
   };
 
-  const CARD_STYLE = {
-    background: 'rgba(255,255,255,0.02)',
-    border: '1px solid rgb(var(--brand-rgb) / 0.12)',
-  } as const;
+  // Was `rgba(255,255,255,0.02)` — a white wash that is invisible on the light theme's white card
+  // and was the only thing separating these panels from the page there.
+  const CARD_CLASS = 'rounded-panel border border-brand-border bg-surface-card/60 p-6';
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
@@ -276,18 +272,18 @@ export function ReportPage() {
       </div>
 
       {/* Overview card */}
-      <div style={CARD_STYLE} className="rounded-2xl p-6">
+      <div className={CARD_CLASS}>
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
           <OverallGauge score={report.overallScore} grade={report.grade ?? '?'} />
           <div className="flex-1">
-            {report.summary && <p className="text-sm text-[#d0dcff] leading-relaxed mb-4">{report.summary}</p>}
+            {report.summary && <p className="mb-4 text-body leading-relaxed text-content-secondary">{report.summary}</p>}
             {typeof report.talkRatio === 'number' && <TalkRatioBar ratio={report.talkRatio} />}
           </div>
         </div>
       </div>
 
       {/* Pillar chart */}
-      <div style={CARD_STYLE} className="rounded-2xl p-6">
+      <div className={CARD_CLASS}>
         <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:performanceByPillar')}</h2>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
@@ -317,7 +313,7 @@ export function ReportPage() {
       </div>
 
       {/* Pillar details */}
-      <div style={CARD_STYLE} className="rounded-2xl p-6">
+      <div className={CARD_CLASS}>
         <h2 className="text-sm font-semibold text-content-primary mb-5">{t('report:pillarBreakdown')}</h2>
         <div className="space-y-5">
           {pillars.map((p) => (
@@ -330,27 +326,21 @@ export function ReportPage() {
       {(report.bestMoment?.quote || report.worstMoment?.quote) && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {report.bestMoment?.quote && (
-            <div
-              className="rounded-2xl p-5"
-              style={{ background: 'rgb(var(--ok-rgb) / 0.07)', border: '1px solid rgb(var(--ok-rgb) / 0.25)' }}
-            >
-              <p className="text-xs font-semibold text-green-400 uppercase tracking-wide mb-2">{t('report:bestMoment')}</p>
-              <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
+            <div className="rounded-panel border border-success-border bg-success-surface p-5">
+              <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-success-on">{t('report:bestMoment')}</p>
+              <blockquote className="mb-2 text-body italic leading-relaxed text-content-secondary">
                 "{report.bestMoment.quote}"
               </blockquote>
-              <p className="text-xs text-green-300">{report.bestMoment.why}</p>
+              <p className="text-caption text-success-on">{report.bestMoment.why}</p>
             </div>
           )}
           {report.worstMoment?.quote && (
-            <div
-              className="rounded-2xl p-5"
-              style={{ background: 'rgb(var(--bad-rgb) / 0.07)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
-            >
-              <p className="text-xs font-semibold text-red-400 uppercase tracking-wide mb-2">{t('report:worstMoment')}</p>
-              <blockquote className="text-sm text-[#d0dcff] italic leading-relaxed mb-2">
+            <div className="rounded-panel border border-danger-border bg-danger-surface p-5">
+              <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-danger-on">{t('report:worstMoment')}</p>
+              <blockquote className="mb-2 text-body italic leading-relaxed text-content-secondary">
                 "{report.worstMoment.quote}"
               </blockquote>
-              <p className="text-xs text-red-300">{report.worstMoment.why}</p>
+              <p className="text-caption text-danger-on">{report.worstMoment.why}</p>
             </div>
           )}
         </div>
@@ -358,15 +348,12 @@ export function ReportPage() {
 
       {/* Top improvements */}
       {(report.topImprovements ?? []).length > 0 && (
-      <div style={CARD_STYLE} className="rounded-2xl p-6">
+      <div className={CARD_CLASS}>
         <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:topImprovements')}</h2>
         <ol className="space-y-2">
           {(report.topImprovements ?? []).map((item, i) => (
-            <li key={i} className="flex gap-3 text-sm text-[#d0dcff]">
-              <span
-                className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-content-muted"
-                style={{ background: 'rgb(var(--brand-rgb) / 0.15)', border: '1px solid rgb(var(--brand-rgb) / 0.3)' }}
-              >
+            <li key={i} className="flex gap-3 text-body text-content-secondary">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-pill border border-brand-border bg-brand-surface text-caption font-bold text-brand-on">
                 {i + 1}
               </span>
               <span>{item}</span>
@@ -378,10 +365,7 @@ export function ReportPage() {
 
       {/* Next drill */}
       {report.nextDrill?.name && (
-      <div
-        className="rounded-2xl p-6"
-        style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
-      >
+      <div className="rounded-panel border border-brand-border bg-brand-surface p-6">
         <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-1">{t('report:nextDrill')}</p>
         <p className="text-sm font-semibold text-content-primary mb-1">{report.nextDrill.name}</p>
         <p className="text-sm text-content-muted">{report.nextDrill.description}</p>

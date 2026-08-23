@@ -43,23 +43,53 @@
   "callTypeInfo": {
     "cold_call": {
       "description": "Interrupt a stranger, earn 30 seconds, book the meeting.",
-      "pillars": ["Hook", "Permission to Talk", "Qualification", "Value Teaser", "Next Step"]
+      "pillars": [
+        "Hook",
+        "Permission to Talk",
+        "Qualification",
+        "Value Teaser",
+        "Next Step"
+      ]
     },
     "discovery": {
       "description": "Uncover pain, map stakeholders, earn the demo.",
-      "pillars": ["Question Quality", "Active Listening", "Pain Uncovering", "Stakeholder Mapping", "Next Steps"]
+      "pillars": [
+        "Question Quality",
+        "Active Listening",
+        "Pain Uncovering",
+        "Stakeholder Mapping",
+        "Next Steps"
+      ]
     },
     "demo": {
       "description": "Show the product through the lens of their pain.",
-      "pillars": ["Personalization", "Storytelling", "Feature → Benefit", "Handling Questions", "Call to Action"]
+      "pillars": [
+        "Personalization",
+        "Storytelling",
+        "Feature → Benefit",
+        "Handling Questions",
+        "Call to Action"
+      ]
     },
     "closing": {
       "description": "Remove final blockers and get a decision.",
-      "pillars": ["Trial Close", "Urgency", "Objection Handling", "Value Reaffirmation", "Commitment"]
+      "pillars": [
+        "Trial Close",
+        "Urgency",
+        "Objection Handling",
+        "Value Reaffirmation",
+        "Commitment"
+      ]
     },
     "negotiation": {
       "description": "Protect value while building a deal both sides want.",
-      "pillars": ["Anchoring", "Concessions", "Value vs Price", "Walk-Away Discipline", "Deal Structure"]
+      "pillars": [
+        "Anchoring",
+        "Concessions",
+        "Value vs Price",
+        "Walk-Away Discipline",
+        "Deal Structure"
+      ]
     }
   },
   "difficulty": {
@@ -134,16 +164,27 @@
       "empty": "Tips will appear here as you talk.",
       "show": "Show coach",
       "hide": "Hide coach"
-    }
+    },
+    "showTranscript": "Show transcript",
+    "hideTranscript": "Hide transcript",
+    "inputModeLabel": "How you talk"
   },
   "completed": {
     "title": "Call ended",
-    "summary_one": "{{count}} turn completed. Final warmth: {{score}}/10",
-    "summary_few": "{{count}} turns completed. Final warmth: {{score}}/10",
-    "summary_many": "{{count}} turns completed. Final warmth: {{score}}/10",
-    "summary_other": "{{count}} turns completed. Final warmth: {{score}}/10",
     "newCall": "New Call",
     "viewReport": "View Coaching Report",
-    "nothingToReport": "You didn't speak during this call, so there's no report to generate."
+    "nothingToReport": "You didn't speak during this call, so there's no report to generate.",
+    "duration": "Duration",
+    "turns": "Turns",
+    "notSavedYet": "This call is not saved yet. Generate the coach report to keep it — untouched calls are deleted after 24 hours."
+  },
+  "phone": {
+    "ariaLabel": "Call with {{name}} — {{state}}",
+    "state": {
+      "connecting": "Connecting…",
+      "live": "On the line",
+      "degraded": "Reconnecting…",
+      "lost": "Connection lost"
+    }
   }
 }

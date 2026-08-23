@@ -4,20 +4,39 @@ import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty, Gender } from '../../../types';
 import type { CallConfig } from '../useCallSession';
 import { openerIdentity } from '../openers';
-import { Card } from '../../../components/ui';
+import { Select } from '../../../components/ui';
+import { ToggleGroup, ToggleGroupItem, RadioGroup } from '../../../components/ui/base';
 import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
 
-const ALL_CALL_TYPES: CallType[] = [
-  'cold_call', 'discovery', 'demo', 'closing', 'negotiation',
-];
-
+const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'closing', 'negotiation'];
 const GENDERS: Gender[] = ['female', 'male'];
+const DIFFICULTIES: Difficulty[] = [1, 2, 3];
+const LANGUAGES = ['en', 'de', 'ru', 'uk'] as const;
 
 const DIFFICULTY_KEY: Record<Difficulty, 'warm' | 'realistic' | 'brutal'> = {
   1: 'warm',
   2: 'realistic',
   3: 'brutal',
 };
+
+/**
+ * Call setup (T1) — the screen before a call starts. A single centred column.
+ *
+ * Recomposed on Base UI (§7 step 3) rather than restyled. The three pickers were hand-rolled button
+ * grids: five, three and two separate tab stops, no arrow-key movement, and nothing telling a screen
+ * reader that pressing one un-presses the others.
+ *
+ * They are not all the same control, and the difference is the reason there are two primitives here.
+ * Call type and prospect gender are `ToggleGroup` — a row of equal options where the pressed one is
+ * the answer. Difficulty is a `RadioGroup`, because each option carries a description and the set
+ * must always have exactly one member: a toggle group can be emptied by pressing the pressed half,
+ * and "no difficulty" is not a state a call can start in.
+ *
+ * The language control stays a native `<select>`. §4.1 lists Base UI's `Select`, and the adoption
+ * rule is per screen rather than per component — a native select is already keyboard-accessible,
+ * already announces correctly, and gets the platform picker on mobile, so replacing it with a
+ * portalled listbox would be work spent to end up level.
+ */
 
 interface SetupScreenProps {
   onStart: (config: CallConfig) => void;
@@ -29,7 +48,15 @@ interface SetupScreenProps {
   campaignId?: string;
 }
 
-export function SetupScreen({ onStart, initialPersona, initialCallType, initialDifficulty, campaignName, campaignContext, campaignId }: SetupScreenProps) {
+export function SetupScreen({
+  onStart,
+  initialPersona,
+  initialCallType,
+  initialDifficulty,
+  campaignName,
+  campaignContext,
+  campaignId,
+}: SetupScreenProps) {
   const { t } = useTranslation('train');
   const [callType, setCallType] = useState<CallType>(initialCallType ?? 'cold_call');
   const [difficulty, setDifficulty] = useState<Difficulty>(initialDifficulty ?? 2);
@@ -39,11 +66,8 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
   const [gender, setGender] = useState<Gender>('female');
 
   const handleStart = () => {
-    // Defensive: state is already constrained by the pickers, but guard before sending upstream.
-    const safeCallType = ALL_CALL_TYPES.includes(callType) ? callType : 'cold_call';
-    const safeDifficulty = ([1, 2, 3] as Difficulty[]).includes(difficulty) ? difficulty : 2;
     onStart({
-      callType: safeCallType,
+      callType,
       persona: {
         // Name is fixed per (language × gender) so the pre-recorded opener pronounces it correctly.
         name: openerIdentity(language, gender).name,
@@ -52,146 +76,139 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
         gender,
       },
       language,
-      difficulty: safeDifficulty,
+      difficulty,
       campaignContext,
       campaignId,
     });
   };
 
-  const currentCallInfo = useMemo(
+  const callInfo = useMemo(
     () => t(`callTypeInfo.${callType}`, { returnObjects: true }) as { description: string; pillars: string[] },
     [t, callType],
   );
-  const currentDifficultyTips = useMemo(
+  const difficultyTips = useMemo(
     () => t(`difficulty.${DIFFICULTY_KEY[difficulty]}.tips`, { returnObjects: true }) as string[],
     [t, difficulty],
   );
-  const currentDifficultyDesc = useMemo(() => t(`difficulty.${DIFFICULTY_KEY[difficulty]}.desc`), [t, difficulty]);
-  const currentDifficulty = DIFFICULTY_STYLES[difficulty];
+  const difficultyStyle = DIFFICULTY_STYLES[difficulty];
 
   return (
-    <div className="max-w-[min(1040px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
-      <div className="mb-6">
+    <div className="mx-auto w-[min(680px,92%)] space-y-5 py-8">
+      <header>
         {campaignId && (
           <Link
             to={`/campaigns/${campaignId}`}
-            className="inline-flex items-center gap-1 text-sm text-content-muted hover:text-content-primary mb-3 transition-colors"
+            className="mb-3 inline-flex items-center gap-1 text-label text-content-muted transition-colors hover:text-content-primary"
           >
-            ← {t('setup.backToCampaign', { defaultValue: 'Back to campaign' })}
+            ← {t('setup.backToCampaign')}
           </Link>
         )}
-        <h1 className="text-2xl font-bold text-content-primary">{t('setup.title')}</h1>
-        <p className="text-sm text-content-muted mt-1">{t('setup.subtitle')}</p>
+        <h1 className="text-heading font-semibold text-content-primary">{t('setup.title')}</h1>
+        <p className="mt-0.5 text-label text-content-muted">{t('setup.subtitle')}</p>
         {campaignName && (
-          <div
-            style={{ background: 'rgba(0,180,100,0.08)', border: '1px solid rgba(0,180,100,0.2)' }}
-            className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-[#00c875]"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
+          <p className="mt-3 inline-flex items-center gap-2 rounded-control border border-success-border bg-success-surface px-3 py-1.5 text-caption text-success-on">
             {t('setup.practising', { name: campaignName })}
-          </div>
+          </p>
         )}
-      </div>
+      </header>
 
-      <Card className="rounded-2xl p-6 space-y-5">
-        {/* Call type */}
-        <div>
-          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.callType')}</label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {ALL_CALL_TYPES.map((ct) => (
-              <button
-                key={ct}
-                type="button"
-                onClick={() => setCallType(ct)}
-                className="py-2 px-3 rounded-lg text-sm font-medium transition-all"
-                style={{
-                  background: callType === ct ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
-                  border: callType === ct
-                    ? '2px solid rgb(var(--accent-rgb) / 0.5)'
-                    : '2px solid rgb(var(--brand-rgb) / 0.15)',
-                  color: callType === ct ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-                }}
-              >
-                {t(`callTypes.${ct}`)}
-              </button>
-            ))}
-          </div>
-          {/* Call type info */}
-          <div
-            className="mt-3 rounded-xl px-4 py-3 space-y-2"
-            style={{ background: 'rgb(var(--brand-600-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+      <div className="space-y-6 rounded-panel border border-brand-border bg-surface-card/60 p-6 backdrop-blur-card">
+        {/* ── Call type ────────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="mb-2 text-label font-semibold text-content-primary">{t('setup.callType')}</h2>
+          <ToggleGroup
+            value={[callType]}
+            onValueChange={(next) => {
+              const picked = next[0];
+              if (ALL_CALL_TYPES.includes(picked as CallType)) setCallType(picked as CallType);
+            }}
+            aria-label={t('setup.callType')}
+            className="flex-wrap"
           >
-            <p className="text-xs text-content-muted">{currentCallInfo.description}</p>
+            {ALL_CALL_TYPES.map((ct) => (
+              <ToggleGroupItem key={ct} value={ct}>
+                {t(`callTypes.${ct}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+
+          <div className="mt-3 space-y-2 rounded-card border border-brand-border bg-surface-page/40 px-4 py-3">
+            <p className="text-caption text-content-secondary">{callInfo.description}</p>
             <div className="flex flex-wrap gap-1.5">
-              {currentCallInfo.pillars.map((pillar) => (
+              {callInfo.pillars.map((pillar) => (
                 <span
                   key={pillar}
-                  className="text-xs px-2 py-0.5 rounded-md font-medium"
-                  style={{ background: 'rgb(var(--brand-rgb) / 0.15)', color: 'rgb(var(--brand-text))' }}
+                  className="rounded-control bg-brand-surface px-2 py-0.5 text-caption font-medium text-brand-on"
                 >
                   {pillar}
                 </span>
               ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Difficulty */}
-        <div>
-          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.difficulty')}</label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {([1, 2, 3] as Difficulty[]).map((id) => {
-              const d = DIFFICULTY_STYLES[id];
-              const isActive = difficulty === id;
+        {/* ── Difficulty ───────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="mb-2 text-label font-semibold text-content-primary">{t('setup.difficulty')}</h2>
+          <RadioGroup
+            value={difficulty}
+            onValueChange={(next) => setDifficulty(next as Difficulty)}
+            aria-label={t('setup.difficulty')}
+            className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          >
+            {DIFFICULTIES.map((id) => {
+              const style = DIFFICULTY_STYLES[id];
+              const active = difficulty === id;
               const key = DIFFICULTY_KEY[id];
               return (
-                <button
+                <RadioGroup.Item
                   key={id}
-                  type="button"
-                  onClick={() => setDifficulty(id)}
-                  className="text-left px-3 py-2.5 rounded-lg transition-all"
+                  value={id}
+                  className="rounded-control px-3 py-2.5"
                   style={{
-                    background: isActive ? d.activeColor : d.color,
-                    border: isActive ? d.borderActive : d.borderInactive,
+                    background: active ? style.activeColor : style.color,
+                    border: active ? style.borderActive : style.borderInactive,
                   }}
                 >
-                  <p className="text-sm font-semibold" style={{ color: isActive ? 'rgb(var(--text-primary))' : d.text }}>
+                  <span
+                    className="block text-label font-semibold"
+                    style={{ color: active ? 'rgb(var(--text-primary))' : style.text }}
+                  >
                     {t(`difficulty.${key}.label`)}
-                  </p>
-                  <p className="text-xs mt-0.5" style={{ color: isActive ? 'rgb(var(--text-primary) / 0.7)' : 'rgb(var(--text-muted) / 0.7)' }}>
+                  </span>
+                  <span className="mt-0.5 block text-caption text-content-secondary">
                     {t(`difficulty.${key}.desc`)}
-                  </p>
-                </button>
+                  </span>
+                </RadioGroup.Item>
               );
             })}
-          </div>
-          {/* Difficulty tips */}
-          <div
-            className="mt-3 rounded-xl px-4 py-3"
-            style={{ background: currentDifficulty.color, border: currentDifficulty.borderInactive }}
-            data-desc={currentDifficultyDesc}
-          >
-            <ul className="space-y-1">
-              {currentDifficultyTips.map((tip) => (
-                <li key={tip} className="flex items-start gap-2 text-xs" style={{ color: 'rgb(var(--text-primary) / 0.65)' }}>
-                  <span style={{ color: currentDifficulty.text }} className="mt-0.5 shrink-0">›</span>
-                  {tip}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+          </RadioGroup>
 
-        {/* Prospect details */}
-        <div>
-          <label className="block text-sm font-semibold text-content-primary mb-2">
-            {t('setup.prospectDetails')} <span className="text-content-faint font-normal">{t('setup.optional')}</span>
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <ul
+            className="mt-3 space-y-1 rounded-card px-4 py-3"
+            style={{ background: difficultyStyle.color, border: difficultyStyle.borderInactive }}
+          >
+            {difficultyTips.map((tip) => (
+              <li key={tip} className="flex items-start gap-2 text-caption text-content-secondary">
+                <span aria-hidden="true" className="mt-0.5 shrink-0" style={{ color: difficultyStyle.text }}>
+                  ›
+                </span>
+                {tip}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* ── Prospect ─────────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="mb-2 text-label font-semibold text-content-primary">
+            {t('setup.prospectDetails')}{' '}
+            <span className="font-normal text-content-muted">{t('setup.optional')}</span>
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               type="text"
+              aria-label={t('setup.titlePlaceholder')}
               placeholder={t('setup.titlePlaceholder')}
               value={personaTitle}
               onChange={(e) => setPersonaTitle(e.target.value)}
@@ -199,63 +216,58 @@ export function SetupScreen({ onStart, initialPersona, initialCallType, initialD
             />
             <input
               type="text"
+              aria-label={t('setup.companyPlaceholder')}
               placeholder={t('setup.companyPlaceholder')}
               value={personaCompany}
               onChange={(e) => setPersonaCompany(e.target.value)}
               className={inputClass}
             />
           </div>
-          {/* Gender — drives the prospect voice + the fixed name (each voice has a pre-recorded opener). */}
-          <div className="mt-3">
-            <span className="block text-xs font-medium text-content-muted mb-1.5">{t('setup.gender')}</span>
-            <div className="inline-grid grid-cols-2 gap-2">
-              {GENDERS.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGender(g)}
-                  className="py-2 px-5 rounded-lg text-sm font-medium transition-all"
-                  style={{
-                    background: gender === g ? 'rgb(var(--brand-600-rgb) / 0.2)' : 'rgb(var(--surface-page) / 0.5)',
-                    border: gender === g
-                      ? '2px solid rgb(var(--accent-rgb) / 0.5)'
-                      : '2px solid rgb(var(--brand-rgb) / 0.15)',
-                    color: gender === g ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-                  }}
-                >
-                  {openerIdentity(language, g).name} ({t(`setup.genders.${g}`)})
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
 
-        {/* Language */}
-        <div>
-          <label className="block text-sm font-semibold text-content-primary mb-2">{t('setup.language')}</label>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            className={inputClass}
-          >
-            <option value="en" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.en')}</option>
-            <option value="de" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.de')}</option>
-            <option value="ru" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.ru')}</option>
-            <option value="uk" style={{ background: 'rgb(var(--surface-page))' }}>{t('setup.languages.uk')}</option>
-          </select>
-        </div>
+          {/* Gender drives the prospect voice *and* the fixed name — each (language × gender) pair
+              has its own pre-recorded opener, so the two cannot be chosen independently. */}
+          <div className="mt-3">
+            <span className="mb-1.5 block text-caption font-medium text-content-muted">
+              {t('setup.gender')}
+            </span>
+            <ToggleGroup
+              value={[gender]}
+              onValueChange={(next) => {
+                const picked = next[0];
+                if (GENDERS.includes(picked as Gender)) setGender(picked as Gender);
+              }}
+              aria-label={t('setup.gender')}
+            >
+              {GENDERS.map((g) => (
+                <ToggleGroupItem key={g} value={g}>
+                  {openerIdentity(language, g).name} ({t(`setup.genders.${g}`)})
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        </section>
+
+        {/* ── Language ─────────────────────────────────────────────────────── */}
+        <Select
+          label={t('setup.language')}
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
+        >
+          {LANGUAGES.map((code) => (
+            <option key={code} value={code} style={{ background: 'rgb(var(--surface-page))' }}>
+              {t(`setup.languages.${code}`)}
+            </option>
+          ))}
+        </Select>
 
         <button
           onClick={handleStart}
-          className="w-full text-white font-semibold py-3 rounded-xl text-sm transition-all"
-          style={{
-            background: 'var(--brand-gradient)',
-            boxShadow: '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
-          }}
+          className="w-full rounded-card py-3 text-label font-semibold text-white transition-opacity hover:opacity-90"
+          style={{ background: 'var(--brand-gradient)' }}
         >
           {t('setup.start')}
         </button>
-      </Card>
+      </div>
     </div>
   );
 }

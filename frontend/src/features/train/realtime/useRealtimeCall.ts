@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type RefObject } from 'react';
 import { aiApi } from '../../../api/gateway';
 import type { CallConfig, CallSession } from '../useCallSession';
+import type { RealtimePhase } from '../connectionState';
 
 const WARMTH_DELTA_RE = /WARMTH_DELTA:\s*[-+]?\d+/g;
 const MAX_RECONNECTS = 1;
@@ -57,6 +58,14 @@ function stripWarmthDelta(text: string): string {
 
 export function useRealtimeCall(options: RealtimeCallOptions) {
   const [isRealtimeActive, setIsRealtimeActive] = useState(false);
+  /**
+   * What the peer connection is doing, for the phone's connection state (§2.4 item 5).
+   *
+   * The peer already knew all of this — `onconnectionstatechange` was read for exactly one value
+   * (`failed`) and the rest was discarded. Reporting it costs nothing and is the difference between
+   * a phone that says "reconnecting" and one that says nothing while the rep keeps talking.
+   */
+  const [realtimePhase, setRealtimePhase] = useState<RealtimePhase | null>(null);
   const [hasRealtimeSession, setHasRealtimeSession] = useState(false);
   const [streamingContent, setStreamingContent] = useState('');
   const [speaking, setSpeaking] = useState({ user: false, prospect: false });
@@ -159,12 +168,15 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
       if (stoppedRef.current) return;
       if (reconnectsRef.current < MAX_RECONNECTS && configRef.current) {
         reconnectsRef.current += 1;
+        setRealtimePhase('interrupted');
         teardown();
         void connect(configRef.current, true).catch(() => {
+          setRealtimePhase('failed');
           setIsRealtimeActive(false);
           options.onFatal();
         });
       } else {
+        setRealtimePhase('failed');
         teardown();
         setIsRealtimeActive(false);
         options.onFatal();
@@ -261,6 +273,12 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
       }
     };
     pc.onconnectionstatechange = () => {
+      // `disconnected` is recoverable and often does recover on its own — ICE says the path went
+      // quiet, not that it is gone. Reported so the phone can show it, but deliberately NOT a
+      // trigger for `retryOrFail`: tearing the peer down on every transient blip would turn a
+      // half-second of packet loss into a full reconnect.
+      if (pc.connectionState === 'disconnected') setRealtimePhase('interrupted');
+      if (pc.connectionState === 'connected') setRealtimePhase('connected');
       if (pc.connectionState === 'failed') retryOrFail();
     };
     const offer = await pc.createOffer();
@@ -292,7 +310,16 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     setHints([]);
     setSpeaking({ user: false, prospect: false });
     setStreamingContent('');
-    await connect(config, false);
+    setRealtimePhase('connecting');
+    try {
+      await connect(config, false);
+    } catch (error) {
+      // The caller falls back to the HTTP lane on a throw. Marked failed rather than left on
+      // 'connecting', or the phone would show a handshake that is never going to complete.
+      setRealtimePhase('failed');
+      throw error;
+    }
+    setRealtimePhase('connected');
     setIsRealtimeActive(true);
     setHasRealtimeSession(true);
   }, [connect]);
@@ -310,6 +337,7 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     }
     teardown();
     setIsRealtimeActive(false);
+    setRealtimePhase(null);
     const usage = {
       ...usageRef.current,
       durationMs: startedAtRef.current ? Date.now() - startedAtRef.current : 0,
@@ -325,6 +353,7 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     stop,
     isRealtimeActive,
     hasRealtimeSession,
+    realtimePhase,
     streamingContent,
     speaking,
     hints,

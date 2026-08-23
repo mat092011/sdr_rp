@@ -80,6 +80,16 @@
     "turns_many": "{{count}} Runden",
     "turns_other": "{{count}} Runden",
     "warmth": "Wärme:",
-    "score": "Score:"
+    "score": "Score:",
+    "filterLabel": "Nach Anruftyp filtern",
+    "emptyFiltered": "Noch keine Anrufe dieses Typs"
+  },
+  "overallScore": "Gesamtbewertung",
+  "talkRatio": {
+    "label": "Redeanteil",
+    "you": "Sie ({{pct}}%)",
+    "prospect": "Kunde ({{pct}}%)",
+    "good": "Guter Redeanteil — Sie hören gut zu.",
+    "tooMuch": "Sie reden zu viel. Zielen Sie auf unter 50%."
   }
 }

@@ -80,6 +80,16 @@
     "turns_many": "{{count}} turns",
     "turns_other": "{{count}} turns",
     "warmth": "Warmth:",
-    "score": "Score:"
+    "score": "Score:",
+    "filterLabel": "Filter by call type",
+    "emptyFiltered": "No calls of this type yet"
+  },
+  "overallScore": "Overall score",
+  "talkRatio": {
+    "label": "Talk ratio",
+    "you": "You ({{pct}}%)",
+    "prospect": "Prospect ({{pct}}%)",
+    "good": "Good talk ratio — you are listening well.",
+    "tooMuch": "You are talking too much. Aim for under 50%."
   }
 }

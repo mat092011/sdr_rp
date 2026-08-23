@@ -5,7 +5,7 @@ export function ScoreBar({ label, score, feedback }: { label: string; score: num
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-sm">
-        <span className="font-medium text-[#d0dcff]">{label}</span>
+        <span className="font-medium text-content-secondary">{label}</span>
         <span className="font-semibold text-content-primary">{score.toFixed(1)}/10</span>
       </div>
       <div
