@@ -1,5 +1,5 @@
 /* ──────────────────────────────────────────────────────────────
-   Landing page styles — buttons, marquee, and section primitives.
+   Landing page styles — buttons and section primitives.
    Tokens come from index.css; keyframes are global there too.
    ────────────────────────────────────────────────────────────── */
 
@@ -50,48 +50,6 @@
   transform: translateY(-2px);
 }
 .lp-btn-ghost:active { transform: translateY(0) scale(0.98); }
-
-/* ── Logo marquee ───────────────────────────────────────────── */
-.lp-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee 38s linear infinite;
-}
-.lp-marquee-mask {
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-}
-.lp-marquee-mask:hover .lp-marquee { animation-play-state: paused; }
-
-@media (prefers-reduced-motion: reduce) {
-  .lp-marquee {
-    animation: none;
-    flex-wrap: wrap;
-    justify-content: center;
-    width: 100%;
-  }
-  .lp-marquee-mask { -webkit-mask-image: none; mask-image: none; }
-}
-
-/* ── Stats row (hairline-divided, no cards) ─────────────────── */
-.lp-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-.lp-stat { border-left: 1px solid rgb(var(--brand-rgb) / 0.15); }
-.lp-stat:first-child { border-left: none; }
-
-@media (max-width: 768px) {
-  .lp-stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .lp-stat {
-    border-left: none;
-    border-top: 1px solid rgb(var(--brand-rgb) / 0.12);
-    padding: 1.25rem 0;
-  }
-  .lp-stat:nth-child(odd) { border-right: 1px solid rgb(var(--brand-rgb) / 0.12); }
-  .lp-stat:nth-child(-n + 2) { border-top: none; }
-}
 
 /* ── Feature showcase (tab rail + product panel) ────────────── */
 .lp-showcase {

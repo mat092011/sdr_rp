@@ -402,11 +402,6 @@ body { position: relative; }
   from { transform: translateY(110%); }
   to   { transform: translateY(0); }
 }
-/* Seamless logo marquee track */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
 
 /* Honour reduced-motion globally: kill decorative animation + smooth scroll */
 @media (prefers-reduced-motion: reduce) {

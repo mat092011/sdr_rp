@@ -4,11 +4,8 @@ import './landing.css';
 import { Seo } from '../../seo/Seo';
 import { PublicFooter } from './components/PublicFooter';
 import { HeroSection } from './components/HeroSection';
-import { TrustedBySection } from './components/TrustedBySection';
-import { StatsSection } from './components/StatsSection';
 import { FeaturesSection } from './components/FeaturesSection';
 import { HowItWorksSection } from './components/HowItWorksSection';
-import { TestimonialsSection } from './components/TestimonialsSection';
 import { FinalCTASection } from './components/FinalCTASection';
 import { useLocale } from '../../contexts/LocaleContext';
 import { localePath } from '../../i18n/routing';
@@ -36,15 +33,20 @@ export function LandingPage() {
         onSeeHowClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
       />
 
-      <TrustedBySection />
+      {/*
+        No social proof between the hero and the features, deliberately (roadmap §8 decision 11).
+        There used to be three sections here — a partner marquee, a stats row and testimonials — and
+        every fact in all three was invented: six companies that do not exist, three named people
+        quoted about a product they never used, and four figures led by "847 companies onboarded"
+        for a product whose own comment two lines above records that there is no self-serve signup.
 
-      <StatsSection />
-
+        They come back one at a time, each when there is something real behind it. Until then the
+        product mocks in `FeaturesSection` are the only evidence the page offers, and they are the
+        only evidence it had that was true.
+      */}
       <FeaturesSection />
 
       <HowItWorksSection />
-
-      <TestimonialsSection />
 
       <FinalCTASection onCtaClick={() => navigate(applyPath)} />
 

@@ -8,13 +8,6 @@
     "secondaryCta": "So funktioniert es",
     "scroll": "scrollen"
   },
-  "trustedBy": "Vertraut von zukunftsorientierten Sales-Teams",
-  "stats": {
-    "companies": "Onboardete Unternehmen",
-    "emails": "Generierte E-Mails",
-    "satisfaction": "Zufriedenheitsrate",
-    "replyLift": "Durchschnittliche Steigerung der Antwortrate"
-  },
   "features": {
     "label": "Plattform",
     "headlineLine1": "Drei Tools.",
@@ -72,30 +65,10 @@
       }
     ]
   },
-  "testimonials": {
-    "headline": "Was Sales-Teams sagen",
-    "items": [
-      {
-        "quote": "Wir sind von 200 personalisierten E-Mails pro Woche auf über 2.000 gekommen — ohne zusätzliche Mitarbeiter. {{brand}} hat komplett verändert, was unser SDR-Team für möglich hielt.",
-        "name": "Sarah Chen",
-        "role": "VP of Sales, Meridian AI"
-      },
-      {
-        "quote": "Der Anruf-Simulator ist der Wahnsinn. Meine neuen Reps handhaben am 5. Tag Einwände, für die man früher Monate brauchte. Das Coaching-Feedback nach jedem Anruf ist chirurgisch präzise.",
-        "name": "Marcus Webb",
-        "role": "Head of Growth, Stackline"
-      },
-      {
-        "quote": "Recherche bedeutete früher 30 Minuten pro Account. Jetzt sind es 8 Sekunden und ich weiß tatsächlich, was ich sagen soll. Unsere Antwortraten haben sich im ersten Monat verdreifacht.",
-        "name": "Priya Nair",
-        "role": "Senior SDR, Vaultex"
-      }
-    ]
-  },
   "finalCta": {
     "headlineLine1": "Bereit für Outbound in",
     "headlineLine2": "neuronaler Geschwindigkeit?",
-    "subtitle": "Schließen Sie sich 847+ Unternehmen an, die {{brand}} bereits nutzen, um ihr Outbound zu skalieren, ohne Mitarbeiter aufzubauen.",
+    "subtitle": "Skalieren Sie Ihr Outbound mit {{brand}} — ohne Mitarbeiter aufzubauen.",
     "cta": "Als Kunde bewerben",
     "footnote": "Jede Bewerbung wird beantwortet · Ein 30-minütiges Gespräch · Preis nach Teamgröße",
     "footnotes": ["Jede Bewerbung wird beantwortet", "Ein 30-minütiges Gespräch", "Preis nach Teamgröße"]

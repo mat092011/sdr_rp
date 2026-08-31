@@ -8,13 +8,6 @@
     "secondaryCta": "See How It Works",
     "scroll": "scroll"
   },
-  "trustedBy": "Trusted by forward-thinking sales teams",
-  "stats": {
-    "companies": "Companies onboarded",
-    "emails": "Emails generated",
-    "satisfaction": "Satisfaction rate",
-    "replyLift": "Average reply rate lift"
-  },
   "features": {
     "label": "Platform",
     "headlineLine1": "Three tools.",
@@ -72,30 +65,10 @@
       }
     ]
   },
-  "testimonials": {
-    "headline": "What sales teams say",
-    "items": [
-      {
-        "quote": "We went from 200 personalized emails a week to over 2,000 — without adding headcount. {{brand}} completely changed what our SDR team thought was possible.",
-        "name": "Sarah Chen",
-        "role": "VP of Sales, Meridian AI"
-      },
-      {
-        "quote": "The call simulator is insane. My new reps are handling objections on day 5 that used to take months to learn. The coaching feedback after each call is surgical.",
-        "name": "Marcus Webb",
-        "role": "Head of Growth, Stackline"
-      },
-      {
-        "quote": "Research used to mean 30 minutes per account. Now it's 8 seconds and I actually know what to say. Our reply rates tripled in the first month.",
-        "name": "Priya Nair",
-        "role": "Senior SDR, Vaultex"
-      }
-    ]
-  },
   "finalCta": {
     "headlineLine1": "Ready to outbound at",
     "headlineLine2": "neural speed?",
-    "subtitle": "Join 847+ companies already using {{brand}} to scale their outbound without scaling headcount.",
+    "subtitle": "Scale your outbound with {{brand}} — without scaling headcount.",
     "cta": "Apply as a client",
     "footnote": "Every application gets a reply · A 30-minute call · Priced around your team",
     "footnotes": ["Every application gets a reply", "A 30-minute call", "Priced around your team"]
