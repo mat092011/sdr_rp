@@ -6,7 +6,7 @@ export function ResearchMock() {
     { label: 'New VP Sales hired', strength: 'med', ago: '3w ago' },
     { label: 'Tech stack: Salesforce, Outreach', strength: 'low', ago: '1mo ago' },
   ];
-  const colors: Record<string, string> = { high: '#00d4ff', med: '#f59e0b', low: '#6b7280' };
+  const colors: Record<string, string> = { high: 'rgb(var(--accent-cyan-rgb))', med: 'rgb(var(--warn-text))', low: 'rgb(var(--text-muted))' };
   return (
     <div style={{ borderRadius: 16, border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgb(var(--surface-card) / 0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
       <div style={{ padding: '0.875rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -14,7 +14,7 @@ export function ResearchMock() {
           <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.95rem', color: 'rgb(var(--text-primary))' }}>Stackline</div>
           <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: 'var(--brand)' }}>stackline.com · 340 employees · SaaS</div>
         </div>
-        <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.7rem', color: '#00d4ff', background: 'rgba(0,212,255,0.08)', border: '1px solid rgba(0,212,255,0.2)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
+        <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.7rem', color: 'rgb(var(--accent-cyan-rgb))', background: 'rgb(var(--accent-cyan-rgb) / 0.08)', border: '1px solid rgb(var(--accent-cyan-rgb) / 0.2)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
           HIGH SIGNAL
         </div>
       </div>

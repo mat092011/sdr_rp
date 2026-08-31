@@ -235,9 +235,9 @@ export function MarketingHeader() {
                 boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
               }}>
                 <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
-                  <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>{t('header.signedInAs')}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'rgb(var(--text-muted))', fontFamily: 'Outfit, sans-serif' }}>{t('header.signedInAs')}</div>
                   <div style={{
-                    fontSize: '0.8rem', color: '#c8d8ff', fontFamily: 'Outfit, sans-serif',
+                    fontSize: '0.8rem', color: 'rgb(var(--text-secondary))', fontFamily: 'Outfit, sans-serif',
                     fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
                     {user?.email}
@@ -281,8 +281,8 @@ export function MarketingHeader() {
                 </button>
                 <button
                   onClick={handleSignOut}
-                  style={{ ...dropdownItemStyle, color: '#ff7878' }}
-                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,80,80,0.08)'}
+                  style={{ ...dropdownItemStyle, color: 'rgb(var(--bad-text))' }}
+                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgb(var(--bad-rgb) / 0.08)'}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
                 >
                   {t('header.signOut')}
@@ -297,7 +297,7 @@ export function MarketingHeader() {
             style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
               padding: '0.5rem 1rem', borderRadius: 10,
-              background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0055ff)',
+              background: 'var(--brand-gradient)',
               color: 'white', border: 'none', cursor: 'pointer',
               boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.35)', transition: 'all 0.2s ease',
               whiteSpace: 'nowrap',
@@ -404,7 +404,7 @@ export function MarketingHeader() {
                 marginTop: '1.25rem', width: '100%', padding: '1rem',
                 fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1.05rem',
                 borderRadius: 12, border: 'none', cursor: 'pointer', color: '#fff',
-                background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)) 0%, #0066ff 100%)',
+                background: 'var(--brand-gradient)',
                 boxShadow: '0 0 40px rgb(var(--brand-600-rgb) / 0.4)',
               }}
             >

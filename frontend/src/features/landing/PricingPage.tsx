@@ -77,7 +77,7 @@ export function PricingPage() {
             marginBottom: '1rem',
           }}>
             {t('pricing.headlineLine1')}<br />
-            <span style={{ background: 'linear-gradient(135deg, var(--brand), #00d4ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span style={{ background: 'linear-gradient(135deg, var(--brand), rgb(var(--accent-cyan-rgb)))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               {t('pricing.headlineLine2')}
             </span>
           </h1>

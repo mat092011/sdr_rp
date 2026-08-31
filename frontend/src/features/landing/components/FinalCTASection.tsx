@@ -29,7 +29,7 @@ export function FinalCTASection({ onCtaClick }: { onCtaClick: () => void }) {
           }}>
             {t('finalCta.headlineLine1')}<br />
             <span style={{
-              background: 'linear-gradient(115deg, var(--brand), #00d4ff)',
+              background: 'linear-gradient(115deg, var(--brand), rgb(var(--accent-cyan-rgb)))',
               WebkitBackgroundClip: 'text',
               backgroundClip: 'text',
               WebkitTextFillColor: 'transparent',

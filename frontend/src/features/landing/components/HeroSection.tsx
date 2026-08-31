@@ -41,7 +41,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
           marginBottom: '2rem',
           animation: 'fadeInDown 0.6s var(--ease-out-expo) both',
         }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00d4ff', display: 'inline-block', boxShadow: '0 0 8px #00d4ff', animation: 'pulse 2s infinite' }} />
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'rgb(var(--accent-cyan-rgb))', display: 'inline-block', boxShadow: '0 0 8px rgb(var(--accent-cyan-rgb))', animation: 'pulse 2s infinite' }} />
           <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgb(var(--text-muted))', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
             {t('hero.badge')}
           </span>
@@ -64,7 +64,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
           <span style={lineMask}>
             <span style={{
               display: 'block',
-              background: 'linear-gradient(115deg, var(--brand) 0%, #00d4ff 45%, var(--brand) 100%)',
+              background: 'linear-gradient(115deg, var(--brand) 0%, rgb(var(--accent-cyan-rgb)) 45%, var(--brand) 100%)',
               backgroundSize: '220% 100%',
               WebkitBackgroundClip: 'text',
               backgroundClip: 'text',

@@ -17,7 +17,7 @@ export function GenerateMock() {
           <p>Worth a 15-minute conversation?</p>
         </div>
         <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid rgb(var(--brand-rgb) / 0.1)', display: 'flex', gap: 8 }}>
-          <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0066ff)', color: 'white', border: 'none', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>Copy</button>
+          <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'var(--brand-gradient)', color: 'white', border: 'none', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>Copy</button>
           <button style={{ padding: '0.35rem 0.75rem', borderRadius: 7, background: 'rgb(var(--brand-rgb) / 0.08)', color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', cursor: 'pointer' }}>Regenerate</button>
         </div>
       </div>

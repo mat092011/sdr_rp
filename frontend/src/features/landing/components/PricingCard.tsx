@@ -1,7 +1,7 @@
 import { Reveal } from './Reveal';
 
 const CHECK = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--accent-cyan-rgb))" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
@@ -31,10 +31,10 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
       <div style={{
         borderRadius: 20,
         background: plan.highlight
-          ? 'linear-gradient(160deg, rgb(var(--brand-600-rgb) / 0.22) 0%, rgba(0,180,255,0.08) 100%)'
+          ? 'linear-gradient(160deg, rgb(var(--brand-600-rgb) / 0.22) 0%, rgb(var(--brand-gradient-end-rgb) / 0.08) 100%)'
           : 'rgb(var(--surface-card) / 0.55)',
         border: plan.highlight
-          ? '1px solid rgba(0,100,255,0.5)'
+          ? '1px solid rgb(var(--accent-rgb) / 0.5)'
           : '1px solid rgb(var(--brand-rgb) / 0.12)',
         padding: '2rem',
         position: 'relative',
@@ -81,7 +81,7 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
             cursor: 'pointer', marginBottom: '1.75rem',
             border: 'none', transition: 'all 0.2s ease',
             background: plan.highlight
-              ? 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0066ff)'
+              ? 'var(--brand-gradient)'
               : 'rgb(var(--brand-rgb) / 0.1)',
             color: plan.highlight ? 'white' : 'rgb(var(--text-muted))',
             boxShadow: plan.highlight ? '0 0 30px rgb(var(--brand-600-rgb) / 0.35)' : 'none',

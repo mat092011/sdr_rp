@@ -266,7 +266,8 @@
 
   /* effects */
   --blur-card: 16px;
-  --brand-gradient: linear-gradient(135deg, #0033e6, #00b4ff);
+  --brand-gradient-end-rgb: 0 180 255; /* #00b4ff — the cyan end, also used as a tint */
+  --brand-gradient: linear-gradient(135deg, rgb(var(--brand-600-rgb)), rgb(var(--brand-gradient-end-rgb)));
 
   /* Elevation, surfaced as --shadow-card/-popover/-modal in @theme. Dark needs a
      near-black shadow to read at all; light needs a much weaker one or every
@@ -275,6 +276,23 @@
   --elev-1: 0 1px 2px rgb(2 6 20 / 0.4);
   --elev-2: 0 8px 24px -6px rgb(2 6 20 / 0.55), 0 2px 6px rgb(2 6 20 / 0.35);
   --elev-3: 0 24px 60px -12px rgb(2 6 20 / 0.7), 0 8px 20px rgb(2 6 20 / 0.4);
+
+  /* ── Landing accent ── */
+  /* The landing's second accent, painted by hand as #00d4ff in sixteen places
+     across ten files and named nowhere — so it never got a light-theme override
+     and was never reviewed as part of the palette. Named here at its exact
+     current value, so the cyan itself is unchanged on screen, and the light flip
+     (roadmap §8 decision 14) becomes an edit to one line rather than a hunt.
+
+     It deliberately gets no `data-theme='light'` entry yet. It measures 11.12:1
+     on the dark page and 1.68:1 on the light one, so it cannot survive the flip
+     as it stands — but what replaces it is exactly the open sub-decision under
+     §8/15 (graphite CTA or brand blue). This is where that decision lands.
+
+     Note it is a third cyan: --brand-gradient ends at #00b4ff and --accent-rgb
+     is #0078ff. Collapsing the three is a palette decision, not a refactor, so
+     they are merely all named now and the choice is left open. */
+  --accent-cyan-rgb: 0 212 255;  /* #00d4ff */
 
   /* ── Landing rhythm ── */
   /* The three --fs-* names are kept as aliases of the type scale rather than as

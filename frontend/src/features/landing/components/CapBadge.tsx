@@ -6,7 +6,7 @@ export function CapBadge({ children }: { children: string }) {
       background: 'rgb(var(--brand-600-rgb) / 0.1)', border: '1px solid rgb(var(--brand-600-rgb) / 0.2)',
       fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgb(var(--text-muted))',
     }}>
-      <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#00d4ff', flexShrink: 0 }} />
+      <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'rgb(var(--accent-cyan-rgb))', flexShrink: 0 }} />
       {children}
     </span>
   );

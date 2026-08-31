@@ -115,7 +115,7 @@ export function FeatureShowcase() {
                   <ul style={{ listStyle: 'none', padding: '0 0 0 52px', margin: '0.9rem 0 0' }}>
                     {(t(`features.${tab.key}.capabilities`, { returnObjects: true }) as string[]).map(cap => (
                       <li key={cap} style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-display)', fontSize: '0.82rem', color: 'rgb(var(--text-secondary))', marginBottom: '0.4rem' }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #00d4ff)', flexShrink: 0 }} />
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), rgb(var(--accent-cyan-rgb)))', flexShrink: 0 }} />
                         {cap}
                       </li>
                     ))}

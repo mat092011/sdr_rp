@@ -49,7 +49,7 @@ export function PlatformPage() {
             marginBottom: '1.25rem',
           }}>
             {t('platform.headlineLine1')}<br />
-            <span style={{ background: 'linear-gradient(135deg, var(--brand), #00d4ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span style={{ background: 'linear-gradient(135deg, var(--brand), rgb(var(--accent-cyan-rgb)))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               {t('platform.headlineLine2')}
             </span>
           </h1>

@@ -45,7 +45,7 @@ export function ContactPage() {
             marginBottom: '1rem',
           }}>
             {t('contact.headlineLine1')}<br />
-            <span style={{ background: 'linear-gradient(135deg, var(--brand), #00d4ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span style={{ background: 'linear-gradient(135deg, var(--brand), rgb(var(--accent-cyan-rgb)))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               {t('contact.headlineLine2')}
             </span>
           </h1>

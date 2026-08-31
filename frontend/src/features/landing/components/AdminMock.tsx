@@ -25,10 +25,10 @@ export function AdminMock() {
               <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: 'rgb(var(--text-secondary))', background: 'transparent' }}>{r.users}</td>
               <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: 'rgb(var(--text-secondary))', background: 'transparent' }}>{r.emails.toLocaleString()}</td>
               <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
-                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: 4, background: r.plan === 'Pro' ? 'rgb(var(--brand-600-rgb) / 0.2)' : r.plan === 'Demo' ? 'rgba(245,158,11,0.1)' : 'rgb(var(--brand-rgb) / 0.08)', color: r.plan === 'Pro' ? 'rgb(var(--text-muted))' : r.plan === 'Demo' ? '#f59e0b' : '#6b7280' }}>{r.plan}</span>
+                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: 4, background: r.plan === 'Pro' ? 'rgb(var(--brand-600-rgb) / 0.2)' : r.plan === 'Demo' ? 'rgb(var(--warn-rgb) / 0.1)' : 'rgb(var(--brand-rgb) / 0.08)', color: r.plan === 'Pro' ? 'rgb(var(--text-muted))' : r.plan === 'Demo' ? 'rgb(var(--warn-text))' : 'rgb(var(--text-muted) / 0.7)' }}>{r.plan}</span>
               </td>
               <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: r.status === 'active' ? '#22c55e' : '#f59e0b', display: 'inline-block', marginRight: 6 }} />
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: r.status === 'active' ? 'rgb(var(--ok-rgb))' : 'rgb(var(--warn-rgb))', display: 'inline-block', marginRight: 6 }} />
                 <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: 'rgb(var(--text-muted) / 0.7)' }}>{r.status}</span>
               </td>
             </tr>

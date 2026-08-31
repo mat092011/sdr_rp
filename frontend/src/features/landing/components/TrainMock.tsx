@@ -8,7 +8,7 @@ export function TrainMock() {
   return (
     <div style={{ borderRadius: 16, border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgb(var(--surface-card) / 0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
       <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)', display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#00d4ff', boxShadow: '0 0 8px #00d4ff', animation: 'pulse 2s infinite' }} />
+        <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'rgb(var(--accent-cyan-rgb))', boxShadow: '0 0 8px rgb(var(--accent-cyan-rgb))', animation: 'pulse 2s infinite' }} />
         <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgb(var(--text-muted))' }}>Live call simulation — AI Buyer: Sarah, VP Ops</span>
       </div>
       <div style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: 220, overflowY: 'auto' }}>
@@ -29,7 +29,7 @@ export function TrainMock() {
         <div style={{ flex: 1, padding: '0.4rem 0.75rem', borderRadius: 8, background: 'rgb(var(--brand-rgb) / 0.06)', border: '1px solid rgb(var(--brand-rgb) / 0.15)', fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: 'rgb(var(--text-muted) / 0.4)' }}>
           Your response...
         </div>
-        <button style={{ padding: '0.4rem 0.7rem', borderRadius: 8, background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0066ff)', border: 'none', cursor: 'pointer' }}>
+        <button style={{ padding: '0.4rem 0.7rem', borderRadius: 8, background: 'var(--brand-gradient)', border: 'none', cursor: 'pointer' }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
         </button>
       </div>

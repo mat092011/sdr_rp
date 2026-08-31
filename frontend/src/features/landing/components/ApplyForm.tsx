@@ -32,7 +32,7 @@ const FIELD: CSSProperties = {
 const ERROR_TEXT: CSSProperties = {
   fontFamily: 'Outfit, sans-serif',
   fontSize: '0.78rem',
-  color: '#ff7a7a',
+  color: 'rgb(var(--bad-text))',
   marginTop: '0.35rem',
 };
 
@@ -234,7 +234,7 @@ export function ApplyForm() {
             color: 'white',
             cursor: mutation.isPending ? 'progress' : 'pointer',
             opacity: mutation.isPending ? 0.6 : 1,
-            background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0066ff)',
+            background: 'var(--brand-gradient)',
             boxShadow: '0 0 40px rgb(var(--brand-600-rgb) / 0.35)',
             transition: 'all 0.25s ease',
           }}

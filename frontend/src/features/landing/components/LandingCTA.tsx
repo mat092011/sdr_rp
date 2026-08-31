@@ -13,7 +13,7 @@ const BASE: CSSProperties = {
 
 const PRIMARY: CSSProperties = {
   ...BASE,
-  background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0066ff)',
+  background: 'var(--brand-gradient)',
   color: 'white',
   border: 'none',
   boxShadow: '0 0 40px rgb(var(--brand-600-rgb) / 0.4)',
