@@ -39,7 +39,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
           padding: '0.4rem 1rem', borderRadius: 999,
           background: 'rgb(var(--brand-600-rgb) / 0.12)', border: '1px solid rgb(var(--brand-600-rgb) / 0.3)',
           marginBottom: '2rem',
-          animation: 'fadeInDown 0.6s var(--ease-out-expo) both',
+          animation: 'fadeInDown var(--dur-entrance) var(--ease-out-expo) both',
         }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'rgb(var(--accent-cyan-rgb))', display: 'inline-block', boxShadow: '0 0 8px rgb(var(--accent-cyan-rgb))', animation: 'pulse 2s infinite' }} />
           <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgb(var(--text-muted))', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
@@ -57,7 +57,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
           marginBottom: '1.5rem',
         }}>
           <span style={lineMask}>
-            <span style={{ display: 'block', animation: 'riseIn 0.85s var(--ease-out-expo) 0.15s both' }}>
+            <span style={{ display: 'block', animation: 'riseIn var(--dur-editorial) var(--ease-out-expo) 0.15s both' }}>
               {t('hero.headlineLine1')}
             </span>
           </span>
@@ -69,7 +69,7 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
               WebkitBackgroundClip: 'text',
               backgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
-              animation: 'riseIn 0.85s var(--ease-out-expo) 0.28s both, sweep 1.4s var(--ease-out-expo) 0.6s both',
+              animation: 'riseIn var(--dur-editorial) var(--ease-out-expo) 0.28s both, sweep 1.4s var(--ease-out-expo) 0.6s both',
             }}>
               {t('hero.headlineLine2')}
             </span>
@@ -83,12 +83,12 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
           maxWidth: 600,
           margin: '0 auto 2.5rem',
           lineHeight: 1.65,
-          animation: 'fadeInUp 0.7s var(--ease-out-expo) 0.45s both',
+          animation: 'fadeInUp var(--dur-entrance) var(--ease-out-expo) 0.45s both',
         }}>
           {t('hero.subtitle', { brand: BRAND })}
         </p>
 
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap', animation: 'fadeInUp 0.7s var(--ease-out-expo) 0.58s both' }}>
+        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap', animation: 'fadeInUp var(--dur-entrance) var(--ease-out-expo) 0.58s both' }}>
           <MagneticButton
             onClick={onStartClick}
             className="lp-btn lp-btn-primary"

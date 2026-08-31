@@ -1,6 +1,11 @@
 /**
- * Bans hard-coded colour from growing back — as Tailwind palette classes, and
- * as raw hex.
+ * Bans hand-typed design values from growing back: colour as Tailwind palette
+ * classes, colour as raw hex, and timing as literal durations.
+ *
+ * It was `check-palette.ts` until the third rule arrived. A file named for one
+ * of the three it guards is the same drift the rules themselves exist to catch,
+ * so it was renamed rather than left to accumulate exceptions. The two colour
+ * baselines keep their own names; they are per-rule, not per-file.
  *
  * `bg-green-50`, `text-red-700`, `border-amber-200` and friends do not
  * participate in theming at all: they are baked light-mode values that render
@@ -26,6 +31,15 @@
  *     same correct answer `text-white` is, which is why `white`/`black` are
  *     absent from FAMILIES below.
  *
+ * WHY DURATIONS. Colour got its rules only after the debt existed — thirty
+ * literals on one page, several of them the exact palette the first rule bans.
+ * The motion scale (§8 decision 18) landed the other way round: the tokens and
+ * this rule arrived together, before the first animation was written, so the
+ * hand-typed-number stage is skipped rather than unpicked later. Two kinds of
+ * literal are legitimate and sit in the baseline — a stagger delay, which is
+ * positional rather than a scale value, and a loop like `pulse 2s infinite`,
+ * which is a heartbeat rather than a transition.
+ *
  * WHY A RATCHET RATHER THAN A BAN. There are a few hundred of these already, in
  * screens that are scheduled to be redesigned anyway (redesign roadmap §4.1
  * migrates a screen's markup in the screen's own phase). Rewriting them all now
@@ -45,8 +59,8 @@
  *
  * Also runnable on its own while migrating a screen:
  *
- *     bun scripts/check-palette.ts            # check
- *     bun scripts/check-palette.ts --update   # re-record, downward only
+ *     bun scripts/check-tokens.ts            # check
+ *     bun scripts/check-tokens.ts --update   # re-record, downward only
  */
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -74,7 +88,20 @@ type Baseline = Record<string, number>;
 interface Ratchet {
   /** Appears in the summary line and in the failure header. */
   name: string;
+  /** What is being held still, for the failure header. Not every rule is colour. */
+  subject: string;
   baseline: string;
+  /**
+   * Optional first stage. When present, `pattern` is counted only *inside* the
+   * regions this matches, rather than across the whole file.
+   *
+   * The duration rule needs it and a single regex cannot do the job: a value
+   * like `riseIn 0.85s … 0.28s both, sweep 1.4s …` holds several literals in one
+   * declaration, and a one-pass regex anchored on `animation:` matches once and
+   * then resumes *after* its own match — so every literal but the first slips
+   * through silently. Scope first, count second, and they are all seen.
+   */
+  scope?: RegExp;
   pattern: RegExp;
   /** Printed on failure — what to reach for instead. */
   remedy: string[];
@@ -83,6 +110,7 @@ interface Ratchet {
 const RATCHETS: Ratchet[] = [
   {
     name: 'classes',
+    subject: 'Hard-coded colour',
     baseline: new URL('../palette-baseline.json', import.meta.url).pathname,
     pattern: new RegExp(
       `\\b(?:${UTILITIES.join('|')})-(?:${FAMILIES.join('|')})-(?:50|[1-9]00)\\b`,
@@ -98,6 +126,7 @@ const RATCHETS: Ratchet[] = [
   },
   {
     name: 'hex',
+    subject: 'Hard-coded colour',
     baseline: new URL('../hex-baseline.json', import.meta.url).pathname,
     pattern: /#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b/g,
     remedy: [
@@ -107,6 +136,30 @@ const RATCHETS: Ratchet[] = [
       '',
       '    rgb(var(--text-muted))   rgb(var(--bad-text))   rgb(var(--ok-rgb) / 0.12)',
       '    var(--brand-gradient)    rgb(var(--accent-cyan-rgb))',
+    ],
+  },
+  {
+    // §8 decision 18. The colour rules were written after the debt existed; this
+    // one lands before it, which is the whole point of adding it now rather than
+    // once there are thirty hand-typed numbers to unpick.
+    name: 'durations',
+    subject: 'Hand-typed timing',
+    baseline: new URL('../duration-baseline.json', import.meta.url).pathname,
+    scope: /(?:transition|animation)[a-zA-Z-]*:\s*['"`][^'"`]*['"`]|animate-\[[^\]]*\]/g,
+    pattern: /\b\d*\.?\d+m?s\b/g,
+    remedy: [
+      'Durations belong to the motion scale, not to the component. Use a token so',
+      'the next retiming is one edit rather than a sweep:',
+      '',
+      '    var(--dur-fast)      150ms  colour, opacity — a control answering the pointer',
+      '    var(--dur-base)      200ms  hover lifts, dialogs, menus',
+      '    var(--dur-slow)      300ms  composite work — size, position, backdrop-filter',
+      '    var(--dur-entrance)  700ms  arriving on screen',
+      '    var(--dur-editorial) 850ms  hero one-shots, marketing only',
+      '',
+      'Two things are legitimately literal and sit in the baseline: a stagger',
+      'delay, which is positional rather than a scale value, and a loop such as',
+      '`pulse 2s infinite`, which is a heartbeat rather than a transition.',
     ],
   },
 ];
@@ -145,11 +198,14 @@ const SOURCES = sourceFiles(SRC).map((file) => ({
   body: stripComments(readFileSync(file, 'utf8')),
 }));
 
-function currentCounts(pattern: RegExp): Baseline {
+function currentCounts({ scope, pattern }: Ratchet): Baseline {
   const counts: Baseline = {};
   for (const { path, body } of SOURCES) {
-    const hits = body.match(pattern);
-    if (hits?.length) counts[path] = hits.length;
+    // Without a scope the whole file is the region, which is how the two colour
+    // rules have always worked.
+    const regions = scope ? (body.match(scope) ?? []) : [body];
+    const hits = regions.reduce((n, region) => n + (region.match(pattern)?.length ?? 0), 0);
+    if (hits) counts[path] = hits;
   }
   return counts;
 }
@@ -172,7 +228,7 @@ const update = process.argv.includes('--update');
 
 /** @returns the summary line, or null if the ratchet failed (already reported). */
 function run(ratchet: Ratchet): string | null {
-  const counts = currentCounts(ratchet.pattern);
+  const counts = currentCounts(ratchet);
   const recorded = readBaseline(ratchet.baseline);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
@@ -183,7 +239,7 @@ function run(ratchet: Ratchet): string | null {
     if (!update) {
       console.error(`No baseline for ${ratchet.name} (${relative(SRC, ratchet.baseline)}).`);
       console.error('Record the starting mark first:\n');
-      console.error('    bun scripts/check-palette.ts --update\n');
+      console.error('    bun scripts/check-tokens.ts --update\n');
       return null;
     }
     writeBaseline(ratchet.baseline, counts);
@@ -197,7 +253,7 @@ function run(ratchet: Ratchet): string | null {
 
   if (update) {
     if (regressions.length) {
-      console.error(`palette baseline (${ratchet.name}): refusing to record an increase.\n`);
+      console.error(`token baseline (${ratchet.name}): refusing to record an increase.\n`);
       for (const [file, n] of regressions) {
         console.error(`  ${file}: ${recorded[file] ?? 0} → ${n}`);
       }
@@ -210,7 +266,7 @@ function run(ratchet: Ratchet): string | null {
   }
 
   if (regressions.length) {
-    console.error(`Hard-coded colour is banned from growing (${ratchet.name}).\n`);
+    console.error(`${ratchet.subject} is banned from growing (${ratchet.name}).\n`);
     for (const [file, n] of regressions) {
       const was = recorded[file];
       console.error(
@@ -222,7 +278,7 @@ function run(ratchet: Ratchet): string | null {
     console.error('');
     for (const line of ratchet.remedy) console.error(line);
     console.error('\nIf you removed some elsewhere and genuinely need to re-record:');
-    console.error('    bun scripts/check-palette.ts --update\n');
+    console.error('    bun scripts/check-tokens.ts --update\n');
     return null;
   }
 
@@ -236,4 +292,4 @@ function run(ratchet: Ratchet): string | null {
 // of it, not send you round again for the second half.
 const lines = RATCHETS.map(run);
 if (lines.some((line) => line === null)) process.exit(1);
-console.log(`palette — ${lines.join(' · ')}`);
+console.log(`tokens — ${lines.join(' · ')}`);

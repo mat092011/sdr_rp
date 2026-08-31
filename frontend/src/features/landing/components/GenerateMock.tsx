@@ -13,7 +13,7 @@ export function GenerateMock() {
         <div style={{ fontFamily: 'Outfit, sans-serif', color: 'rgb(var(--text-secondary))', lineHeight: 1.65, fontSize: '0.82rem' }}>
           <p style={{ marginBottom: '0.5rem' }}>Hi Marcus,</p>
           <p style={{ marginBottom: '0.5rem' }}>Noticed Stackline just expanded into EU markets — congrats on the Series B. With a new region often comes an 3–4× increase in outbound volume needs.</p>
-          <p style={{ marginBottom: '0.5rem' }}>We help sales teams like yours scale that volume without scaling headcount. Meridian AI went from 200 to 2,000 personalized emails/week in their first month.</p>
+          <p style={{ marginBottom: '0.5rem' }}>We help sales teams like yours hit that volume with the reps they already have. Meridian AI went from 200 to 2,000 personalized emails/week in their first month.</p>
           <p>Worth a 15-minute conversation?</p>
         </div>
         <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid rgb(var(--brand-rgb) / 0.1)', display: 'flex', gap: 8 }}>

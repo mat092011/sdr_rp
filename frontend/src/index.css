@@ -184,6 +184,54 @@
   --shadow-popover: var(--elev-2);
   --shadow-modal: var(--elev-3);
 
+  /* ── Motion ───────────────────────────────────────────────────────────── */
+  /* Named for the kind of change, not for a component. Unlike --radius-* and
+     --shadow-*, a duration attaches to what is moving rather than to what is
+     moved, so "control" and "card" are the wrong axis here.
+
+     The values were counted, not chosen. 150ms is Tailwind's own default and
+     therefore what 114 bare `transition-*` utilities in this codebase already
+     run at; 200ms is the explicit choice at 33 sites; 700ms is `Reveal`'s
+     default; 850ms is the hero's `riseIn`. Naming them moves nothing on screen.
+     This block's job is that the next animation has somewhere to look — not
+     that the existing ones get relitigated, which is the same contract the
+     colour pass held to in `2150445`.
+
+     Loops are deliberately absent. `pulse 2s infinite` is a heartbeat, not a
+     transition, and giving it a scale name would invite it into places where a
+     transition belongs. */
+  --dur-fast: 150ms;       /* colour, opacity, border — a control answering the pointer */
+  --dur-base: 200ms;       /* the deliberate default: hover lifts, dialogs, menus */
+  --dur-slow: 300ms;       /* composite work — backdrop-filter, size, position */
+  --dur-entrance: 700ms;   /* an element arriving on screen for the first time */
+  --dur-editorial: 850ms;  /* hero one-shots. Marketing only. */
+
+  /* Pinned rather than inherited. Tailwind's default is also 150ms today, so
+     this is a no-op on screen and a guard against a future minor version
+     retiming 114 elements at once without anyone editing this repo. */
+  --default-transition-duration: var(--dur-fast);
+
+  /* Moved up from the plumbing block. It was always reachable as
+     `var(--ease-out-expo)` — all 15 call sites use it that way and none were
+     broken — but Tailwind only builds `ease-*` utilities from `@theme`, so the
+     class did not exist. An easing that components author with belongs in the
+     authoring contract. Tailwind already supplies --ease-in / -out / -in-out. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Settles past its mark and comes back. Added ahead of its first use on
+     purpose: the mode pill's thumb (§8 decision 12) is the next thing built and
+     wants exactly this curve, so the alternative is a magic cubic-bezier typed
+     inline — the drift this whole block exists to stop.
+
+     It is absent from the built CSS until something references it, and that is
+     correct: Tailwind emits only the `@theme` variables it can see used. Which
+     is also the trap in this block — the scanner reads *source text*, so
+     `var(--dur-slow)` written literally is found, in a class or an inline style
+     alike, but a duration assembled at runtime (`var(--dur-${size})`) is not,
+     and the variable is dropped with no build error and no duration at all.
+     Write the token name out in full. */
+  --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+
   /* ── Type faces & effects ─────────────────────────────────────────────── */
   /* `display` and `mono` used to sit in the plumbing block below, where they
      shadowed Tailwind's defaults by cascade accident (unlayered `:root` beats
@@ -305,7 +353,6 @@
   --ls-display: var(--text-display--letter-spacing);
   --section-pad: clamp(4.5rem, 9vw, 7.5rem);
   --container: 1140px;
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Light theme — overrides structural surfaces + text only; brand/accent/semantic
@@ -434,6 +481,6 @@ body { position: relative; }
 /* Global scrollbar */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: rgb(var(--brand-rgb) / 0.04); border-radius: 999px; }
-::-webkit-scrollbar-thumb { background: rgb(var(--brand-rgb) / 0.2); border-radius: 999px; transition: background 0.2s; }
+::-webkit-scrollbar-thumb { background: rgb(var(--brand-rgb) / 0.2); border-radius: 999px; transition: background var(--dur-base); }
 ::-webkit-scrollbar-thumb:hover { background: rgb(var(--brand-rgb) / 0.5); }
 * { scrollbar-width: thin; scrollbar-color: rgb(var(--brand-rgb) / 0.2) rgb(var(--brand-rgb) / 0.04); }

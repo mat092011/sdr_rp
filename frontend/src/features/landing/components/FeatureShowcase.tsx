@@ -72,7 +72,7 @@ export function FeatureShowcase() {
                 borderRadius: 16,
                 border: isActive ? '1px solid rgb(var(--accent-rgb) / 0.45)' : '1px solid rgb(var(--brand-rgb) / 0.12)',
                 background: isActive ? 'rgb(var(--brand-600-rgb) / 0.12)' : 'rgb(var(--surface-card) / 0.4)',
-                transition: 'border-color 0.25s ease, background 0.25s ease',
+                transition: 'border-color var(--dur-base) ease, background var(--dur-base) ease',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -82,7 +82,7 @@ export function FeatureShowcase() {
                   background: isActive ? 'var(--brand-gradient)' : 'rgb(var(--brand-rgb) / 0.1)',
                   color: isActive ? '#fff' : 'rgb(var(--text-muted))',
                   boxShadow: isActive ? '0 4px 18px rgb(var(--brand-600-rgb) / 0.4)' : 'none',
-                  transition: 'all 0.25s ease',
+                  transition: 'all var(--dur-base) ease',
                 }}>
                   {tab.icon}
                 </span>
@@ -101,7 +101,7 @@ export function FeatureShowcase() {
                 style={{
                   display: 'grid',
                   gridTemplateRows: isActive ? '1fr' : '0fr',
-                  transition: reduced ? 'none' : 'grid-template-rows 0.35s var(--ease-out-expo)',
+                  transition: reduced ? 'none' : 'grid-template-rows var(--dur-slow) var(--ease-out-expo)',
                 }}
               >
                 <div style={{ overflow: 'hidden' }}>
@@ -136,7 +136,7 @@ export function FeatureShowcase() {
           <div style={{ padding: '1rem' }}>
             <div
               key={active}
-              style={{ animation: reduced ? 'none' : 'fadeInUp 0.4s var(--ease-out-expo) both' }}
+              style={{ animation: reduced ? 'none' : 'fadeInUp var(--dur-slow) var(--ease-out-expo) both' }}
             >
               <ActiveMock />
             </div>

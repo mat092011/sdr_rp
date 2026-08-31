@@ -1,8 +1,8 @@
 {
   "hero": {
     "badge": "KI-native Sales-Intelligenz",
-    "headlineLine1": "Deals abschließen mit der",
-    "headlineLine2": "Geschwindigkeit des Denkens",
+    "headlineLine1": "Wir ersetzen keine Menschen.",
+    "headlineLine2": "Wir machen sie besser.",
     "subtitle": "{{brand}} verbindet neuronale Intelligenz mit Ihrem Outbound. Generieren Sie personalisierte E-Mails, recherchieren Sie Prospects in Sekunden und trainieren Sie Reps mit KI-simulierten Anrufen.",
     "primaryCta": "Als Kunde bewerben",
     "secondaryCta": "So funktioniert es",
@@ -66,9 +66,9 @@
     ]
   },
   "finalCta": {
-    "headlineLine1": "Bereit für Outbound in",
-    "headlineLine2": "neuronaler Geschwindigkeit?",
-    "subtitle": "Skalieren Sie Ihr Outbound mit {{brand}} — ohne Mitarbeiter aufzubauen.",
+    "headlineLine1": "Deals abschließen mit der",
+    "headlineLine2": "Geschwindigkeit des Denkens",
+    "subtitle": "{{brand}} gibt jedem Rep Recherche, E-Mails und Anruftraining — damit dasselbe Team mehr schafft.",
     "cta": "Als Kunde bewerben",
     "footnote": "Jede Bewerbung wird beantwortet · Ein 30-minütiges Gespräch · Preis nach Teamgröße",
     "footnotes": ["Jede Bewerbung wird beantwortet", "Ein 30-minütiges Gespräch", "Preis nach Teamgröße"]
@@ -176,8 +176,8 @@
   },
   "pricing": {
     "label": "Preise",
-    "headlineLine1": "Skalieren Sie Ihr Outbound.",
-    "headlineLine2": "Nicht Ihre Mitarbeiterzahl.",
+    "headlineLine1": "Ihr ganzes Team.",
+    "headlineLine2": "Nicht pro Platz.",
     "subtitle": "Ein Enterprise-Plan, dessen Preis wir im Gespräch festlegen — sobald wir Teamgröße und Volumen kennen.",
     "plans": {
       "enterprise": {

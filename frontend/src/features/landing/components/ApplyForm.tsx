@@ -236,7 +236,7 @@ export function ApplyForm() {
             opacity: mutation.isPending ? 0.6 : 1,
             background: 'var(--brand-gradient)',
             boxShadow: '0 0 40px rgb(var(--brand-600-rgb) / 0.35)',
-            transition: 'all 0.25s ease',
+            transition: 'all var(--dur-base) ease',
           }}
         >
           {mutation.isPending ? t('apply.submitting') : t('apply.submit')}

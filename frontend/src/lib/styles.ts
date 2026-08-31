@@ -195,5 +195,5 @@ export const dropdownItemStyle: CSSProperties = {
   fontFamily: 'Outfit, sans-serif',
   fontSize: '0.875rem',
   cursor: 'pointer',
-  transition: 'background 0.15s',
+  transition: 'background var(--dur-fast)',
 };

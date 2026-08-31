@@ -1,8 +1,8 @@
 {
   "hero": {
     "badge": "AI-Native Sales Intelligence",
-    "headlineLine1": "Close Deals at the",
-    "headlineLine2": "Speed of Thought",
+    "headlineLine1": "We don’t replace people.",
+    "headlineLine2": "We make them better.",
     "subtitle": "{{brand}} binds neural intelligence to your outbound. Generate personalized emails, research prospects in seconds, and train reps with AI-simulated calls.",
     "primaryCta": "Apply as a client",
     "secondaryCta": "See How It Works",
@@ -66,9 +66,9 @@
     ]
   },
   "finalCta": {
-    "headlineLine1": "Ready to outbound at",
-    "headlineLine2": "neural speed?",
-    "subtitle": "Scale your outbound with {{brand}} — without scaling headcount.",
+    "headlineLine1": "Close deals at the",
+    "headlineLine2": "speed of thought",
+    "subtitle": "{{brand}} gives every rep research, writing and call practice — so the same team covers more ground.",
     "cta": "Apply as a client",
     "footnote": "Every application gets a reply · A 30-minute call · Priced around your team",
     "footnotes": ["Every application gets a reply", "A 30-minute call", "Priced around your team"]
@@ -176,8 +176,8 @@
   },
   "pricing": {
     "label": "Pricing",
-    "headlineLine1": "Scale your outbound.",
-    "headlineLine2": "Not your headcount.",
+    "headlineLine1": "Your whole team.",
+    "headlineLine2": "Not a seat count.",
     "subtitle": "One Enterprise plan, priced on a call once we know your team size and volume.",
     "plans": {
       "enterprise": {

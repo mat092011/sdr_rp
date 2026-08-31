@@ -107,7 +107,7 @@ export function MarketingHeader() {
         background: scrolled ? 'rgb(var(--surface-page) / 0.92)' : 'transparent',
         backdropFilter: scrolled ? 'blur(18px)' : 'none',
         borderBottom: scrolled ? '1px solid rgb(var(--brand-rgb) / 0.12)' : '1px solid transparent',
-        transition: 'background 0.3s ease, backdrop-filter 0.3s ease, border-color 0.3s ease',
+        transition: 'background var(--dur-slow) ease, backdrop-filter var(--dur-slow) ease, border-color var(--dur-slow) ease',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -148,7 +148,7 @@ export function MarketingHeader() {
               style={{
                 fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
                 color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-                textDecoration: 'none', transition: 'color 0.2s', cursor: 'pointer',
+                textDecoration: 'none', transition: 'color var(--dur-base)', cursor: 'pointer',
                 borderBottom: active ? '1px solid rgb(var(--brand-rgb) / 0.5)' : '1px solid transparent',
                 paddingBottom: 2,
               }}
@@ -168,7 +168,7 @@ export function MarketingHeader() {
               padding: '0.5rem 1rem', borderRadius: 10,
               background: 'rgb(var(--brand-rgb) / 0.12)',
               color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer',
-              transition: 'all 0.2s ease', whiteSpace: 'nowrap',
+              transition: 'all var(--dur-base) ease', whiteSpace: 'nowrap',
             }}
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.22)'; (e.currentTarget as HTMLElement).style.color = 'rgb(var(--text-primary))'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; (e.currentTarget as HTMLElement).style.color = 'rgb(var(--text-muted))'; }}
@@ -198,7 +198,7 @@ export function MarketingHeader() {
                 padding: '0.4rem 0.6rem', borderRadius: 10,
                 background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.06)',
                 color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--brand-rgb) / 0.2)', cursor: 'pointer',
-                transition: 'all 0.2s ease',
+                transition: 'all var(--dur-base) ease',
               }}
               onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; }}
               onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--text-primary) / 0.06)'; }}
@@ -221,7 +221,7 @@ export function MarketingHeader() {
                 {displayName}
               </span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-                style={{ flexShrink: 0, transform: dropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+                style={{ flexShrink: 0, transform: dropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur-base)' }}>
                 <polyline points="6 9 12 15 18 9" />
               </svg>
             </button>
@@ -299,7 +299,7 @@ export function MarketingHeader() {
               padding: '0.5rem 1rem', borderRadius: 10,
               background: 'var(--brand-gradient)',
               color: 'white', border: 'none', cursor: 'pointer',
-              boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.35)', transition: 'all 0.2s ease',
+              boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.35)', transition: 'all var(--dur-base) ease',
               whiteSpace: 'nowrap',
             }}
             onMouseEnter={e => {
@@ -327,7 +327,7 @@ export function MarketingHeader() {
               background: publicMenuOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.04)',
               border: '1px solid rgb(var(--brand-rgb) / 0.18)',
               color: 'rgb(var(--text-primary))', cursor: 'pointer',
-              transition: 'background 0.15s',
+              transition: 'background var(--dur-fast)',
             }}
           >
             {publicMenuOpen ? (
@@ -362,7 +362,7 @@ export function MarketingHeader() {
             display: 'flex', flexDirection: 'column',
             padding: '1.5rem',
             gap: '0.5rem',
-            animation: 'fadeIn 0.2s ease both',
+            animation: 'fadeIn var(--dur-base) ease both',
           }}
         >
           <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>

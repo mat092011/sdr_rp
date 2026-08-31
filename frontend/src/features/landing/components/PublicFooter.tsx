@@ -55,7 +55,7 @@ export function PublicFooter() {
             <Link
               key={href}
               to={href}
-              style={{ textAlign: 'left', padding: 0, fontFamily: 'var(--font-display)', fontSize: '0.9rem', color: 'rgb(var(--text-muted))', textDecoration: 'none', transition: 'color 0.2s' }}
+              style={{ textAlign: 'left', padding: 0, fontFamily: 'var(--font-display)', fontSize: '0.9rem', color: 'rgb(var(--text-muted))', textDecoration: 'none', transition: 'color var(--dur-base)' }}
               onMouseEnter={e => (e.currentTarget.style.color = 'rgb(var(--text-primary))')}
               onMouseLeave={e => (e.currentTarget.style.color = 'rgb(var(--text-muted))')}
             >

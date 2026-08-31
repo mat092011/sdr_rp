@@ -8,7 +8,7 @@ const BASE: CSSProperties = {
   padding: '0.9rem 2.25rem',
   borderRadius: 12,
   cursor: 'pointer',
-  transition: 'all 0.25s ease',
+  transition: 'all var(--dur-base) ease',
 };
 
 const PRIMARY: CSSProperties = {

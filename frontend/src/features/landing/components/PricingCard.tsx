@@ -79,7 +79,7 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
             width: '100%', padding: '0.75rem', borderRadius: 11,
             fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.9rem',
             cursor: 'pointer', marginBottom: '1.75rem',
-            border: 'none', transition: 'all 0.2s ease',
+            border: 'none', transition: 'all var(--dur-base) ease',
             background: plan.highlight
               ? 'var(--brand-gradient)'
               : 'rgb(var(--brand-rgb) / 0.1)',

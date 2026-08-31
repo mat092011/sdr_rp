@@ -134,7 +134,7 @@ function AppShellInner() {
     // Only while there is a sidebar to collapse. Animating padding costs a layout
     // pass per frame, and it was being paid on every chromeless page — where the
     // padding is a constant 0 and nothing can ever transition.
-    transition: hasSidebar ? 'padding-left 0.2s' : undefined,
+    transition: hasSidebar ? 'padding-left var(--dur-base)' : undefined,
   } as React.CSSProperties;
 
   return (

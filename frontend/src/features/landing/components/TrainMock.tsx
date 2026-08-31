@@ -3,7 +3,7 @@ export function TrainMock() {
     { role: 'ai', text: "Thanks for reaching out. We're actually pretty happy with our current solution — what makes you think we'd need to switch?" },
     { role: 'user', text: "Totally fair. I'm not here to push a switch — just to understand if there's a gap. What's your current outbound volume per rep per week?" },
     { role: 'ai', text: "Maybe 80–100 emails. Takes up most of their morning." },
-    { role: 'user', text: "That makes sense. What if that time dropped to 20 minutes and volume tripled — would that change how you think about headcount?" },
+    { role: 'user', text: "That makes sense. What if that morning dropped to 20 minutes and volume tripled — what would your team do with the time back?" },
   ];
   return (
     <div style={{ borderRadius: 16, border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgb(var(--surface-card) / 0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
