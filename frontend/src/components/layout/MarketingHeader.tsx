@@ -119,7 +119,6 @@ export function MarketingHeader() {
             width: 34, height: 34, borderRadius: 10,
             background: 'var(--brand-gradient)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 0 16px rgb(var(--brand-600-rgb) / 0.5)',
             flexShrink: 0,
           }}>
             <LogoMark />
@@ -293,23 +292,7 @@ export function MarketingHeader() {
         ) : (
           <button
             onClick={() => navigate('/login')}
-            className={showPublicMenu ? 'hidden sm:inline-flex' : undefined}
-            style={{
-              fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
-              padding: '0.5rem 1rem', borderRadius: 10,
-              background: 'var(--brand-gradient)',
-              color: 'white', border: 'none', cursor: 'pointer',
-              boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.35)', transition: 'all var(--dur-base) ease',
-              whiteSpace: 'nowrap',
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgb(var(--brand-600-rgb) / 0.6)';
-              (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgb(var(--brand-600-rgb) / 0.35)';
-              (e.currentTarget as HTMLElement).style.transform = 'none';
-            }}
+            className={`mkt-btn mkt-btn-primary whitespace-nowrap${showPublicMenu ? ' hidden sm:inline-flex' : ''}`}
           >
             {t('actions.getStarted')}
           </button>
@@ -400,13 +383,7 @@ export function MarketingHeader() {
 
             <button
               onClick={() => { setPublicMenuOpen(false); navigate('/login'); }}
-              style={{
-                marginTop: '1.25rem', width: '100%', padding: '1rem',
-                fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1.05rem',
-                borderRadius: 12, border: 'none', cursor: 'pointer', color: '#fff',
-                background: 'var(--brand-gradient)',
-                boxShadow: '0 0 40px rgb(var(--brand-600-rgb) / 0.4)',
-              }}
+              className="mkt-btn mkt-btn-primary mt-5 w-full"
             >
               {t('actions.getStarted')}
             </button>

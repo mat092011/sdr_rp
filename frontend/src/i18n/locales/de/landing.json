@@ -1,12 +1,10 @@
 {
   "hero": {
-    "badge": "KI-native Sales-Intelligenz",
     "headlineLine1": "Wir ersetzen keine Menschen.",
     "headlineLine2": "Wir machen sie besser.",
-    "subtitle": "{{brand}} verbindet neuronale Intelligenz mit Ihrem Outbound. Generieren Sie personalisierte E-Mails, recherchieren Sie Prospects in Sekunden und trainieren Sie Reps mit KI-simulierten Anrufen.",
+    "subtitle": "{{brand}} übernimmt die Recherche und schreibt den ersten Entwurf. Ihre Reps üben das Gespräch mit einem KI-Käufer — und führen es dann selbst.",
     "primaryCta": "Als Kunde bewerben",
-    "secondaryCta": "So funktioniert es",
-    "scroll": "scrollen"
+    "secondaryCta": "So funktioniert es"
   },
   "features": {
     "label": "Plattform",

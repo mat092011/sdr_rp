@@ -103,9 +103,24 @@ interface Ratchet {
    */
   scope?: RegExp;
   pattern: RegExp;
+  /**
+   * Which files this rule reads. Defaults to component source, because the two
+   * colour rules must not read CSS: hex in `index.css` is how a token is
+   * *defined*, and banning it there would ban the fix.
+   *
+   * Durations are the opposite case. `--dur-*` is defined in CSS and *spent* in
+   * CSS, and skipping stylesheets left a live hole: three hand-typed `0.2s` in
+   * `landing.css` survived the whole decision-18 migration and the rule reported
+   * green over them, because the file was never opened. They were on `.lp-btn`
+   * — the hero's own button.
+   */
+  files?: RegExp;
   /** Printed on failure — what to reach for instead. */
   remedy: string[];
 }
+
+/** What a rule reads when it does not say. */
+const COMPONENT_SOURCE = /\.(ts|tsx)$/;
 
 const RATCHETS: Ratchet[] = [
   {
@@ -145,7 +160,13 @@ const RATCHETS: Ratchet[] = [
     name: 'durations',
     subject: 'Hand-typed timing',
     baseline: new URL('../duration-baseline.json', import.meta.url).pathname,
-    scope: /(?:transition|animation)[a-zA-Z-]*:\s*['"`][^'"`]*['"`]|animate-\[[^\]]*\]/g,
+    files: /\.(ts|tsx|css)$/,
+    // Three shapes, in this order: a quoted value (`transition: 'opacity 200ms'`
+    // in a style object), a Tailwind arbitrary animation utility, and a bare CSS
+    // declaration. The third deliberately refuses to match anything containing a
+    // quote or a brace, so it cannot swallow a JSX ternary or a template literal
+    // that the first alternative already handles properly.
+    scope: /(?:transition|animation)[a-zA-Z-]*:\s*['"`][^'"`]*['"`]|animate-\[[^\]]*\]|(?:transition|animation)[a-zA-Z-]*:[^'"`;{}]*;/g,
     pattern: /\b\d*\.?\d+m?s\b/g,
     remedy: [
       'Durations belong to the motion scale, not to the component. Use a token so',
@@ -157,9 +178,13 @@ const RATCHETS: Ratchet[] = [
       '    var(--dur-entrance)  700ms  arriving on screen',
       '    var(--dur-editorial) 850ms  hero one-shots, marketing only',
       '',
-      'Two things are legitimately literal and sit in the baseline: a stagger',
-      'delay, which is positional rather than a scale value, and a loop such as',
-      '`pulse 2s infinite`, which is a heartbeat rather than a transition.',
+      'Three things are legitimately literal and sit in the baseline, so check',
+      'against these before reaching for a token: a stagger delay, which is',
+      'positional rather than a scale value; a loop such as `pulse 2s infinite`,',
+      'which is a heartbeat rather than a transition; and the `0.001ms` pair in',
+      "the `prefers-reduced-motion: reduce` block, which is not a duration on the",
+      'scale but the absence of one — naming it would invite it to be used as a',
+      'way of switching motion off somewhere it should never have been on.',
     ],
   },
 ];
@@ -170,7 +195,7 @@ function sourceFiles(dir: string): string[] {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
       out.push(...sourceFiles(full));
-    } else if (/\.(ts|tsx)$/.test(entry)) {
+    } else if (/\.(ts|tsx|css)$/.test(entry)) {
       out.push(full);
     }
   }
@@ -198,9 +223,10 @@ const SOURCES = sourceFiles(SRC).map((file) => ({
   body: stripComments(readFileSync(file, 'utf8')),
 }));
 
-function currentCounts({ scope, pattern }: Ratchet): Baseline {
+function currentCounts({ scope, pattern, files = COMPONENT_SOURCE }: Ratchet): Baseline {
   const counts: Baseline = {};
   for (const { path, body } of SOURCES) {
+    if (!files.test(path)) continue;
     // Without a scope the whole file is the region, which is how the two colour
     // rules have always worked.
     const regions = scope ? (body.match(scope) ?? []) : [body];

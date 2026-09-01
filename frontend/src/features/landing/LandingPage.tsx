@@ -10,7 +10,7 @@ import { FinalCTASection } from './components/FinalCTASection';
 import { useLocale } from '../../contexts/LocaleContext';
 import { localePath } from '../../i18n/routing';
 
-const DARK_BG = 'rgb(var(--surface-page))';
+const PAGE_BG = 'var(--color-mkt-canvas)';
 
 export function LandingPage() {
   const navigate = useNavigate();
@@ -25,7 +25,7 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div style={{ background: DARK_BG, minHeight: '100vh', overflowX: 'hidden' }}>
+    <div style={{ background: PAGE_BG, minHeight: '100vh', overflowX: 'hidden' }}>
       <Seo route="/" />
 
       <HeroSection

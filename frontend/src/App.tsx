@@ -138,7 +138,16 @@ function AppShellInner() {
   } as React.CSSProperties;
 
   return (
-    <div style={{ background: 'rgb(var(--surface-page))', minHeight: '100vh' }}>
+    // `data-surface` is how marketing goes light-only (roadmap §8 decision 14).
+    // The attribute re-declares the light token values for this subtree in
+    // index.css, so nothing is written to localStorage and the marketing path
+    // list is not copied into a place that cannot import `isMarketingPath`.
+    // It rides on `isMarketing`, which this component already computes for the
+    // header split — the same seam decision 14 names.
+    <div
+      data-surface={isMarketing ? 'marketing' : undefined}
+      style={{ background: 'rgb(var(--surface-page))', minHeight: '100vh' }}
+    >
       <DemoBanner />
       {!hideHeader && (isMarketing ? <MarketingHeader /> : <AppHeader />)}
       <AppSidebar />

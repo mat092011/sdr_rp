@@ -1,12 +1,10 @@
 {
   "hero": {
-    "badge": "AI-Native Sales Intelligence",
     "headlineLine1": "We don’t replace people.",
     "headlineLine2": "We make them better.",
-    "subtitle": "{{brand}} binds neural intelligence to your outbound. Generate personalized emails, research prospects in seconds, and train reps with AI-simulated calls.",
+    "subtitle": "{{brand}} does the research and writes the first draft. Your reps practise the call against an AI buyer, then make it themselves.",
     "primaryCta": "Apply as a client",
-    "secondaryCta": "See How It Works",
-    "scroll": "scroll"
+    "secondaryCta": "See how it works"
   },
   "features": {
     "label": "Platform",

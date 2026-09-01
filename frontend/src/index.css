@@ -232,6 +232,76 @@
      Write the token name out in full. */
   --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
 
+  /* ── Marketing surface ────────────────────────────────────────────────── */
+  /* Its own namespace, because marketing and the app are two design systems now
+     (§8 decisions 14 and 16). Marketing is light-only and monochrome; the app
+     keeps both themes and the brand blue. Prefixing rather than theming the
+     shared tokens is what makes that separation cost nothing: `--text-caption`
+     alone has 108 app call sites, and the reference's own `@theme` block would
+     have silently redefined it — along with `--spacing-8`, which would have
+     turned `p-8` from thirty-two pixels into eight across 66 utilities.
+
+     Every value below is fixed, not theme-swapped. That is the point: a section
+     migrated onto these reads light whatever `data-theme` says, so the surface
+     can be converted one component at a time instead of in one commit.
+
+     THREE VALUES DEVIATE FROM THE REFERENCE, and all three are measured rather
+     than preferred — the reference is a machine extract of somebody's marketing
+     site and carries their failures with their successes:
+
+       - `faint` is #737373 (4.54:1), not the reference's #a3a3a3 (2.42:1). Its
+         stated role there is helper text and inactive nav, which is text, and
+         AA wants 4.5.
+       - `border-control` is new. The reference gives ghost buttons and inputs
+         the same #e5e7eb it gives dividers — 1.19:1, where a control boundary
+         needs 3.0 (WCAG 1.4.11). An input whose edge you cannot find is a
+         usability failure, not a house style, so the hairline splits in two:
+         `hairline` stays decorative, `border-control` (#919191, 3.02:1) is for
+         anything you can click or type into.
+       - `display` caps at 72px, not the reference's 96px. Measured against the
+         longest line this site actually has to set: German's "Wir ersetzen keine
+         Menschen." is 28 characters, which at 96px in Inter 700 wants ~1300px
+         and would wrap the deliberate two-line headline into three. The
+         reference has no breakpoints at all and specifies tracking in pixels
+         locked to each size, so nothing in it survives responsive scaling
+         anyway — every size here is a clamp.
+
+     Leading on `display` is 1.06 rather than the reference's 1.0 for a concrete
+     reason: at 1.0 the descender of "replace people" collides with the ascenders
+     of "We make them better" on the line below. The reference's own hero is one
+     line, so it never had to answer this. */
+  --color-mkt-canvas: #fafafa;      /* page */
+  --color-mkt-card: #ededed;        /* one lightness step up — grouping without elevation */
+  --color-mkt-hairline: #e5e7eb;    /* decorative: dividers, frames */
+  --color-mkt-divider: #dadada;     /* section transitions */
+  --color-mkt-border-control: #919191; /* load-bearing: button and input edges. 3.02:1 */
+  --color-mkt-ink: #171717;         /* body and headings. 17.18:1 */
+  --color-mkt-pencil: #5c5c5c;      /* subheads, descriptions. 6.41:1 */
+  --color-mkt-faint: #737373;       /* metadata, inactive. 4.54:1 */
+  --color-mkt-graphite: #242424;    /* the one filled surface. 14.87:1 */
+  --color-mkt-on-graphite: #fafafa; /* and what reads on it */
+
+  --text-mkt-display: clamp(2.25rem, 6.4vw, 4.5rem);
+  --text-mkt-display--line-height: 1.06;
+  --text-mkt-display--letter-spacing: -0.05em;
+  --text-mkt-heading: clamp(1.875rem, 4vw, 3rem);
+  --text-mkt-heading--line-height: 1.13;
+  --text-mkt-heading--letter-spacing: -0.025em;
+  /* 1.45 rather than the reference's 1.33: its subhead is one line, ours wraps. */
+  --text-mkt-lead: clamp(1.0625rem, 1.4vw, 1.125rem);
+  --text-mkt-lead--line-height: 1.45;
+  --text-mkt-lead--letter-spacing: -0.025em;
+  --text-mkt-control: 0.875rem;
+  --text-mkt-control--line-height: 1;
+  --text-mkt-control--letter-spacing: -0.005em;
+
+  /* Two radii, not the app's four. Containers are softer than controls, which is
+     the reference's rule and the opposite of the app's. */
+  --radius-mkt-control: 1rem;
+  --radius-mkt-container: 1.5rem;
+
+  --container-mkt: 75rem; /* 1200px */
+
   /* ── Type faces & effects ─────────────────────────────────────────────── */
   /* `display` and `mono` used to sit in the plumbing block below, where they
      shadowed Tailwind's defaults by cascade accident (unlayered `:root` beats
@@ -357,8 +427,31 @@
 
 /* Light theme — overrides structural surfaces + text only; brand/accent/semantic
    vars stay (they read fine on a light background). Applied via the
-   `data-theme="light"` attribute set on <html> (boot script + ThemeContext). */
-:root[data-theme='light'] {
+   `data-theme="light"` attribute set on <html> (boot script + ThemeContext).
+
+   THE SECOND SELECTOR IS HOW MARKETING GOES LIGHT-ONLY (§8 decision 14), and it
+   is deliberately not the obvious implementation. The roadmap assumed the pin
+   would go into `index.html`'s boot script, which would have meant a fourth copy
+   of the marketing path list in a place that cannot import `isMarketingPath` —
+   and the third copy of a path list is already on record as having put an app
+   sidebar over `/de/pricing`. Routing through `ThemeProvider` is worse still:
+   `applyTheme` writes to localStorage, so merely visiting the landing page would
+   overwrite the theme the visitor chose for the workspace.
+
+   So the light values are re-declared on the marketing subtree instead. `App.tsx`
+   already computes `isMarketing` for the header split — decision 14's own stated
+   seam — and hangs `data-surface="marketing"` off the shell's outer div there.
+   Nothing is stored, no list is duplicated, and the prerendered HTML carries the
+   attribute because it is part of the React tree.
+
+   Two consequences to know about. The attribute sits below <html>, so anything
+   portalled to <body> from a marketing page escapes this scope and would render
+   in the stored theme; nothing on the marketing surface portals today, and the
+   fix when something does is to give the portal the attribute too. And <body>'s
+   own background is still the root theme's, which shows during overscroll — hence
+   the `:has()` rule further down. */
+:root[data-theme='light'],
+[data-surface='marketing'] {
   --surface-page: 247 249 252;   /* #f7f9fc */
   --surface-page-alt: 238 242 248; /* #eef2f8 — darker band sections (light) */
   --surface-card: 255 255 255;   /* translucent white via existing /0.6 alpha */
@@ -403,6 +496,15 @@
 
 html, body {
   background-color: rgb(var(--surface-page));
+}
+
+/* Marketing pages paint their own canvas, but <body> sits behind them and is
+   still on the root theme — visible as a dark band when a dark-theme visitor
+   rubber-bands past the end of a light page. `:has()` is safe here: it predates
+   Tailwind v4's own browser floor (Safari 16.4 / Chrome 111 / Firefox 128) in
+   every engine, so the check that gates the whole stylesheet gates this too. */
+html:has([data-surface='marketing']) {
+  background-color: var(--color-mkt-canvas);
 }
 
 /*
@@ -476,6 +578,84 @@ body { position: relative; }
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ── Marketing buttons ──────────────────────────────────────────────────
+   Here rather than in `landing.css` because `MarketingHeader` wears them and it
+   renders on all twenty marketing pages, while `landing.css` is imported by
+   `LandingPage` alone. Caught by grepping the built stylesheet that `/pricing`
+   actually loads: the class was absent from it, so the header's CTA would have
+   been an unstyled browser button on four of the five marketing routes.
+   New classes rather than a restyle of `.lp-btn-*` above, and that is a
+   sequencing decision rather than a naming one: the old pair is still worn by
+   `FinalCTASection`, `LandingCTA`, `PricingCard` and the header, all of which
+   are still drawn against the dark page. Repainting `.lp-btn-primary` graphite
+   would put a near-black button on a near-black section on nineteen pages that
+   have not been converted yet. The old classes retire when the last of those
+   does.
+
+   Graphite over brand blue is §8 decision 15's open sub-decision, settled
+   2026-09-01. Three things followed from it: #242424 on #fafafa measures
+   14.87:1, so the reference-faithful answer is also the louder one — brand blue
+   on white is 3.69:1; it closes the §10 finding on the gradient CTA (4.01:1,
+   below AA) outright instead of carrying it forward; and it is what makes
+   decision 15's own sentence true, that the mode pill is the brand colour's
+   primary home and therefore the only colour on the page.
+   ────────────────────────────────────────────────────────────── */
+.mkt-btn {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--text-mkt-control);
+  letter-spacing: var(--text-mkt-control--letter-spacing);
+  line-height: 1;
+  /* The reference sets 8px 20px on every button, hero included. Kept the type
+     size and opened the vertical padding to 12px: at 8px this is a 30px target,
+     and this is the page's one conversion action on a phone. */
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-mkt-control);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+/* The reference has no focus ring anywhere — a real gap rather than a style, and
+   a sharper one in a system with no accent to ring with. Brand blue is the
+   answer decision 15 already implies: functional, used nowhere else on the page,
+   and 3.69:1 on canvas, which clears the 3:1 that non-text contrast asks for. */
+.mkt-btn:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: 2px;
+}
+
+.mkt-btn-primary {
+  background: var(--color-mkt-graphite);
+  color: var(--color-mkt-on-graphite);
+  border: none;
+  /* The system's signature: even the loud element is pressed in rather than
+     raised. A top highlight and a bottom shade inside the fill, no drop shadow. */
+  box-shadow: inset 0 4px 4px -2px rgb(255 255 255 / 0.25),
+    inset 0 -4px 4px -2px rgb(0 0 0 / 0.25);
+}
+/* No lift and no scale: this system separates surfaces by lightness, never by
+   elevation, so a button that rises off the page contradicts it. It darkens. */
+.mkt-btn-primary:hover { background: var(--color-mkt-ink); }
+.mkt-btn-primary:active {
+  box-shadow: inset 0 4px 6px -2px rgb(0 0 0 / 0.3);
+}
+
+.mkt-btn-ghost {
+  background: transparent;
+  color: var(--color-mkt-ink);
+  border: 1px solid var(--color-mkt-border-control);
+}
+.mkt-btn-ghost:hover {
+  background: var(--color-mkt-card);
+  border-color: var(--color-mkt-ink);
 }
 
 /* Global scrollbar */

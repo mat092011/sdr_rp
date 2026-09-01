@@ -3,10 +3,16 @@
    Tokens come from index.css; keyframes are global there too.
    ────────────────────────────────────────────────────────────── */
 
-/* Hero fills the viewport; dvh falls back to vh on older browsers. */
-.lp-hero {
-  min-height: 100vh;
-  min-height: 100dvh;
+/* The hero is a padded stack, not a viewport-filling panel — the one deliberate
+   departure from what was here, and it is a consequence of what was deleted. A
+   100dvh hero worked when a canvas animation, a badge and a gradient filled it;
+   with a headline, a line of copy and two buttons on warm white it would be four
+   hundred pixels of content in nine hundred pixels of nothing. Letting the next
+   section break the fold also replaces the scroll cue that used to sit at the
+   bottom (`hero.scroll`, a key with no call site for long enough that removing
+   it broke no test). */
+.mkt-hero {
+  padding-block: clamp(4.5rem, 11vh, 8.5rem) clamp(4rem, 9vh, 7rem);
 }
 
 /* ── Buttons ────────────────────────────────────────────────── */
@@ -16,7 +22,7 @@
   cursor: pointer;
   border-radius: 12px;
   transition: transform var(--dur-base) var(--ease-out-expo), box-shadow var(--dur-base) ease,
-    background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    background var(--dur-base) ease, color var(--dur-base) ease, border-color var(--dur-base) ease;
   will-change: transform;
   text-decoration: none;
   display: inline-flex;
