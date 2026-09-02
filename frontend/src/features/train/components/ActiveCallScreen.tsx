@@ -138,7 +138,6 @@ export function ActiveCallScreen({
                     key={mode}
                     value={mode}
                     disabled={isRecording || isProcessingState}
-                    className="px-2.5 py-1 text-caption"
                   >
                     {t(`session.modes.${mode}`)}
                   </ToggleGroupItem>

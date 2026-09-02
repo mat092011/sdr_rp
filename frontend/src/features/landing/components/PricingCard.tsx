@@ -44,7 +44,7 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
           <div style={{
             position: 'absolute', top: -14, left: '50%', transform: 'translateX(-50%)',
             background: 'var(--brand-gradient)',
-            color: 'white', fontSize: '0.72rem', fontFamily: 'Outfit, sans-serif',
+            color: 'white', fontSize: '0.72rem', fontFamily: 'var(--font-display)',
             fontWeight: 600, padding: '0.25rem 0.9rem', borderRadius: 999,
             letterSpacing: '0.06em', textTransform: 'uppercase',
             boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.4)',
@@ -55,20 +55,20 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
         )}
 
         <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.1rem', color: 'rgb(var(--text-primary))', marginBottom: '0.4rem' }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.1rem', color: 'rgb(var(--text-primary))', marginBottom: '0.4rem' }}>
             {plan.name}
           </div>
           {plan.price && (
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: '0.75rem' }}>
-              <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '2.75rem', color: 'rgb(var(--text-primary))', letterSpacing: '-0.03em' }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '2.75rem', color: 'rgb(var(--text-primary))', letterSpacing: '-0.03em' }}>
                 {plan.price}
               </span>
               {plan.period && (
-                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.9rem', color: 'rgb(var(--text-muted))' }}>{plan.period}</span>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.9rem', color: 'rgb(var(--text-muted))' }}>{plan.period}</span>
               )}
             </div>
           )}
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', color: 'rgb(var(--text-muted))', lineHeight: 1.6, margin: 0 }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', color: 'rgb(var(--text-muted))', lineHeight: 1.6, margin: 0 }}>
             {plan.description}
           </p>
         </div>
@@ -77,7 +77,7 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
           onClick={onCtaClick}
           style={{
             width: '100%', padding: '0.75rem', borderRadius: 11,
-            fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.9rem',
+            fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.9rem',
             cursor: 'pointer', marginBottom: '1.75rem',
             border: 'none', transition: 'all var(--dur-base) ease',
             background: plan.highlight
@@ -108,7 +108,7 @@ export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: nu
             <div key={f.label} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ flexShrink: 0 }}>{f.included ? CHECK : CROSS}</span>
               <span style={{
-                fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem',
+                fontFamily: 'var(--font-display)', fontSize: '0.85rem',
                 color: f.included ? 'rgb(var(--text-secondary))' : 'rgb(var(--text-muted) / 0.45)',
               }}>
                 {f.label}

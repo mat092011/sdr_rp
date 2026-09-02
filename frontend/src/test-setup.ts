@@ -6,3 +6,18 @@ import './i18n';
 afterEach(() => {
   cleanup();
 });
+
+/**
+ * jsdom implements no layout, so it ships no `ResizeObserver` either. The skinned
+ * `ToggleGroup` uses one to keep its thumb on the pressed item when the group
+ * reflows — a locale swap, a late font, a wrap to a second line. A no-op stub is
+ * the honest shape here: there is nothing to observe in a tree with no boxes, and
+ * guarding the component instead would put a branch in production code for a
+ * capability every supported browser has had since 2020.
+ */
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;

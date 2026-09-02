@@ -32,18 +32,18 @@ export function FeatureRow({
           }}>
             {icon}
           </div>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: 'var(--brand)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.72rem', color: 'var(--brand)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
             {label}
           </div>
           <h3 style={{
-            fontFamily: 'Outfit, sans-serif', fontWeight: 700,
+            fontFamily: 'var(--font-display)', fontWeight: 700,
             fontSize: 'clamp(1.6rem, 3vw, 2.25rem)',
             color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', lineHeight: 1.15,
             marginBottom: '1rem',
           }}>
             {title}
           </h3>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', lineHeight: 1.75, marginBottom: '1.5rem' }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', lineHeight: 1.75, marginBottom: '1.5rem' }}>
             {subtitle}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>

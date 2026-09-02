@@ -11,10 +11,10 @@ export function ResearchMock() {
     <div style={{ borderRadius: 16, border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgb(var(--surface-card) / 0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
       <div style={{ padding: '0.875rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.95rem', color: 'rgb(var(--text-primary))' }}>Stackline</div>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: 'var(--brand)' }}>stackline.com · 340 employees · SaaS</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.95rem', color: 'rgb(var(--text-primary))' }}>Stackline</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.72rem', color: 'var(--brand)' }}>stackline.com · 340 employees · SaaS</div>
         </div>
-        <div style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.7rem', color: 'rgb(var(--accent-cyan-rgb))', background: 'rgb(var(--accent-cyan-rgb) / 0.08)', border: '1px solid rgb(var(--accent-cyan-rgb) / 0.2)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'rgb(var(--accent-cyan-rgb))', background: 'rgb(var(--accent-cyan-rgb) / 0.08)', border: '1px solid rgb(var(--accent-cyan-rgb) / 0.2)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
           HIGH SIGNAL
         </div>
       </div>
@@ -23,9 +23,9 @@ export function ResearchMock() {
           <div key={s.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.4rem 0', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.06)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: colors[s.strength], flexShrink: 0, boxShadow: `0 0 6px ${colors[s.strength]}` }} />
-              <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgb(var(--text-secondary))' }}>{s.label}</span>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgb(var(--text-secondary))' }}>{s.label}</span>
             </div>
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.7rem', color: 'rgb(var(--text-muted) / 0.4)' }}>{s.ago}</span>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.7rem', color: 'rgb(var(--text-muted) / 0.4)' }}>{s.ago}</span>
           </div>
         ))}
       </div>

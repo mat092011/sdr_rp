@@ -63,12 +63,12 @@ export function PricingPage() {
             background: 'rgb(var(--brand-600-rgb) / 0.1)', border: '1px solid rgb(var(--brand-600-rgb) / 0.25)',
             marginBottom: '1.5rem',
           }}>
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: 'rgb(var(--text-muted))', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.78rem', color: 'rgb(var(--text-muted))', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               {t('pricing.label')}
             </span>
           </div>
           <h1 style={{
-            fontFamily: 'Outfit, sans-serif',
+            fontFamily: 'var(--font-display)',
             fontWeight: 800,
             fontSize: 'clamp(2.5rem, 6vw, 4rem)',
             color: 'rgb(var(--text-primary))',
@@ -81,7 +81,7 @@ export function PricingPage() {
               {t('pricing.headlineLine2')}
             </span>
           </h1>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: 'rgb(var(--text-muted))', maxWidth: 520, margin: '0 auto 0.75rem', lineHeight: 1.7 }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.05rem', color: 'rgb(var(--text-muted))', maxWidth: 520, margin: '0 auto 0.75rem', lineHeight: 1.7 }}>
             {t('pricing.subtitle')}
           </p>
         </Reveal>
@@ -96,14 +96,14 @@ export function PricingPage() {
       <section id="apply" style={{ padding: '0 2rem 6rem', scrollMarginTop: 90 }}>
         <Reveal>
           <h2 style={{
-            fontFamily: 'Outfit, sans-serif', fontWeight: 700,
+            fontFamily: 'var(--font-display)', fontWeight: 700,
             fontSize: 'clamp(1.5rem, 3.5vw, 2.1rem)',
             color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em',
             marginBottom: '0.75rem', textAlign: 'center',
           }}>
             {t('apply.headline')}
           </h2>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', textAlign: 'center', maxWidth: 480, margin: '0 auto 2.5rem', lineHeight: 1.7 }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', textAlign: 'center', maxWidth: 480, margin: '0 auto 2.5rem', lineHeight: 1.7 }}>
             {t('apply.subtitle')}
           </p>
         </Reveal>
@@ -115,7 +115,7 @@ export function PricingPage() {
         <div style={{ maxWidth: 740, margin: '0 auto' }}>
           <Reveal>
             <h2 style={{
-              fontFamily: 'Outfit, sans-serif', fontWeight: 700,
+              fontFamily: 'var(--font-display)', fontWeight: 700,
               fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
               color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em',
               marginBottom: '3rem', textAlign: 'center',
@@ -135,10 +135,10 @@ export function PricingPage() {
       {/* ── CTA ── */}
       <section style={{ padding: '6rem 2rem', textAlign: 'center' }}>
         <Reveal>
-          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
             {t('pricing.ctaTitle')}
           </h2>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: 'rgb(var(--text-muted))', marginBottom: '2rem' }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'rgb(var(--text-muted))', marginBottom: '2rem' }}>
             {t('pricing.ctaSubtitle')}
           </p>
           <LandingCTA onClick={scrollToApply}>{t('pricing.ctaButton')}</LandingCTA>

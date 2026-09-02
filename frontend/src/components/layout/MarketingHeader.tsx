@@ -124,7 +124,7 @@ export function MarketingHeader() {
             <LogoMark />
           </div>
           <span style={{
-            fontFamily: 'Outfit, sans-serif',
+            fontFamily: 'var(--font-display)',
             fontWeight: 700, fontSize: '1rem',
             color: 'rgb(var(--text-primary))', letterSpacing: '0.01em',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
@@ -145,7 +145,7 @@ export function MarketingHeader() {
               to={href}
               className="hidden sm:inline"
               style={{
-                fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
+                fontFamily: 'var(--font-display)', fontSize: '0.875rem',
                 color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                 textDecoration: 'none', transition: 'color var(--dur-base)', cursor: 'pointer',
                 borderBottom: active ? '1px solid rgb(var(--brand-rgb) / 0.5)' : '1px solid transparent',
@@ -163,7 +163,7 @@ export function MarketingHeader() {
           <button
             onClick={() => navigate('/dashboard')}
             style={{
-              fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
+              fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: '0.875rem',
               padding: '0.5rem 1rem', borderRadius: 10,
               background: 'rgb(var(--brand-rgb) / 0.12)',
               color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer',
@@ -193,7 +193,7 @@ export function MarketingHeader() {
               onClick={() => setDropdownOpen(o => !o)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 8,
-                fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
+                fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: '0.875rem',
                 padding: '0.4rem 0.6rem', borderRadius: 10,
                 background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.06)',
                 color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--brand-rgb) / 0.2)', cursor: 'pointer',
@@ -234,9 +234,9 @@ export function MarketingHeader() {
                 boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
               }}>
                 <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
-                  <div style={{ fontSize: '0.7rem', color: 'rgb(var(--text-muted))', fontFamily: 'Outfit, sans-serif' }}>{t('header.signedInAs')}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'rgb(var(--text-muted))', fontFamily: 'var(--font-display)' }}>{t('header.signedInAs')}</div>
                   <div style={{
-                    fontSize: '0.8rem', color: 'rgb(var(--text-secondary))', fontFamily: 'Outfit, sans-serif',
+                    fontSize: '0.8rem', color: 'rgb(var(--text-secondary))', fontFamily: 'var(--font-display)',
                     fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
                     {user?.email}
@@ -251,7 +251,7 @@ export function MarketingHeader() {
                     borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
                   }}
                 >
-                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'Outfit, sans-serif' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'var(--font-display)' }}>
                     {t('header.languageLabel')}
                   </span>
                   <LanguageSwitcher variant="inline" label={t('header.languageLabel')} />
@@ -265,7 +265,7 @@ export function MarketingHeader() {
                     borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
                   }}
                 >
-                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'Outfit, sans-serif' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'var(--font-display)' }}>
                     {t('header.themeLabel')}
                   </span>
                   <ThemeToggle />
@@ -358,7 +358,7 @@ export function MarketingHeader() {
                   onClick={() => setPublicMenuOpen(false)}
                   style={{
                     textAlign: 'left',
-                    fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1.5rem',
+                    fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1.5rem',
                     color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                     textDecoration: 'none',
                     padding: '0.85rem 0.25rem',
@@ -375,7 +375,7 @@ export function MarketingHeader() {
               padding: '1.1rem 0.25rem',
               borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
             }}>
-              <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))' }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.95rem', color: 'rgb(var(--text-muted))' }}>
                 {t('header.languageLabel')}
               </span>
               <LanguageSwitcher label={t('header.languageLabel')} />

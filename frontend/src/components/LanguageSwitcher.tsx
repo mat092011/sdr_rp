@@ -54,7 +54,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
           display: 'flex',
           alignItems: 'center',
           gap: 6,
-          fontFamily: 'Outfit, sans-serif',
+          fontFamily: 'var(--font-display)',
           fontWeight: 500,
           fontSize: isInline ? '0.75rem' : '0.85rem',
           padding: isInline ? '0.35rem 0.65rem' : '0.4rem 0.75rem',

@@ -60,7 +60,7 @@ export function HistoryPage() {
         className="mb-5 flex-wrap"
       >
         {FILTERS.map((name) => (
-          <ToggleGroupItem key={name} value={name} className="px-2.5 py-1 text-caption">
+          <ToggleGroupItem key={name} value={name}>
             {t(`history.filters.${name}`)}
           </ToggleGroupItem>
         ))}

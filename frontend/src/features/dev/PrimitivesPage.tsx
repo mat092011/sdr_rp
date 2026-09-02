@@ -14,12 +14,26 @@ import {
   Tooltip,
   TooltipProvider,
 } from '../../components/ui/base';
+import { ModePill } from '../../components/ui';
 import { PhoneFrame } from '../train/components/PhoneFrame';
 import type { ConnectionState } from '../train/connectionState';
 
 const CONNECTION_STATES: ConnectionState[] = ['connecting', 'live', 'degraded', 'lost'];
 
 const DEMO_PERSONA = { name: 'Sofia Klein', title: 'VP of Operations', company: 'Northwind Freight' };
+
+const PILL_ICONS = {
+  train: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+    </svg>
+  ),
+  agent: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+    </svg>
+  ),
+};
 
 /**
  * The design-system reference page: every token the app defines and every Base
@@ -98,6 +112,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 export function PrimitivesPage() {
   const { theme, toggle } = useTheme();
   const [mode, setMode] = useState<string[]>(['train']);
+  const [pill, setPill] = useState<'train' | 'agent'>('train');
 
   return (
     <div className="min-h-screen bg-surface-page text-content-primary px-6 py-10">
@@ -192,8 +207,51 @@ export function PrimitivesPage() {
         </Section>
 
         <Section
+          title="Mode pill"
+          hint="The Train ⇄ Agent switch (§8 decision 12) — the one glass object in the product. Toggle the theme: the lens is re-cut for light, not re-tinted."
+        >
+          <div className="flex flex-col items-start gap-8">
+            <div>
+              <ModePill
+                value={pill}
+                onChange={setPill}
+                size="hero"
+                label="Mode"
+                options={[
+                  { value: 'train', label: 'Train', icon: PILL_ICONS.train },
+                  { value: 'agent', label: 'Agent', icon: PILL_ICONS.agent },
+                ]}
+              />
+              <p className="text-caption text-content-muted mt-3">
+                hero — the landing's size, taken off the reference by proportion: about as tall as
+                the headline's own font size, so it reads as an object on the page
+              </p>
+            </div>
+
+            <div>
+              <ModePill
+                value={pill}
+                onChange={setPill}
+                label="Mode"
+                options={[
+                  { value: 'train', label: 'Train', icon: PILL_ICONS.train },
+                  { value: 'agent', label: 'Agent', icon: PILL_ICONS.agent },
+                ]}
+              />
+              <p className="text-caption text-content-muted mt-3">
+                control — what fits a 64px app header. Same material, four CSS variables apart
+              </p>
+            </div>
+          </div>
+          <p className="text-caption text-content-muted mt-6">
+            selected: {pill} · both are the same state · the thumb stretches along its travel and
+            settles square
+          </p>
+        </Section>
+
+        <Section
           title="Toggle group"
-          hint="One tab stop, arrow keys move between items — the Train ⇄ Agent mode switch."
+          hint="One tab stop, arrow keys move between items. Same material as the mode pill through the --pill-* tokens, minus its lens, grain and sheen — and the thumb is measured off the pressed item rather than assuming equal halves, because these labels are translated."
         >
           <ToggleGroup value={mode} onValueChange={setMode}>
             <ToggleGroupItem value="train">Train</ToggleGroupItem>

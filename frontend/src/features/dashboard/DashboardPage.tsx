@@ -77,7 +77,7 @@ export function DashboardPage() {
             aria-label={t('activity.rangeLabel')}
           >
             {RANGES.map((option) => (
-              <ToggleGroupItem key={option} value={option} className="px-2.5 py-1 text-caption">
+              <ToggleGroupItem key={option} value={option}>
                 {t(`activity.range.${option}`)}
               </ToggleGroupItem>
             ))}

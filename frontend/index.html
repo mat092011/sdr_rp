@@ -21,23 +21,26 @@
       costs a DNS + TLS + request round trip before any text can render, which on a
       throttled mobile connection is most of FCP. `media="print"` makes it a
       non-render-blocking fetch that is promoted once it arrives; `display=swap`
-      means text is painted in the fallback face meanwhile. Outfit 300 is dropped —
-      nothing uses it.
+      means text is painted in the fallback face meanwhile. Two variable files, not
+      three static families: Geist covers body, UI and display, Geist Mono covers
+      identifiers. Both carry cyrillic and cyrillic-ext, which Outfit and Share Tech
+      Mono did not — ru and uk are half of SUPPORTED_LANGUAGES and were falling back
+      to the system sans on every heading.
     -->
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..700&display=swap"
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..700&display=swap"
       rel="stylesheet"
       media="print"
       onload="this.media='all'"
     />
     <noscript>
       <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..700&display=swap"
         rel="stylesheet"
       />
     </noscript>

@@ -23,11 +23,13 @@ import { BRAND } from '../../../i18n';
  *     on this page; painting it in a moving gradient made the treatment the
  *     message. Ink at 17.18:1 is louder than any gradient at 4.01:1.
  *
- * The headline is Inter, not Outfit. The reference's signature at display size
- * is -0.05em tracking, which Inter is drawn to take and Outfit's round geometric
- * forms are not — and Inter is already in the font link, so this costs nothing to
- * load. Outfit stays the app's display face; the seam is `isMarketingPath`, the
- * same one the theme and the header split on.
+ * The headline is `font-sans`, not a separate display face, and that is now the
+ * whole system rather than a marketing exception. Inter and Outfit were replaced
+ * together by one superfamily, so `--font-sans` and `--font-display` both resolve
+ * to Geist; the hero's -0.05em tracking is a weight-and-tracking gesture the body
+ * face is drawn to take, which is exactly what the round geometric forms it
+ * replaced could not do. There is no font seam at `isMarketingPath` any more —
+ * only the theme and the header split there.
  */
 
 /**

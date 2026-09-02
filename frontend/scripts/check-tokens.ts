@@ -187,6 +187,41 @@ const RATCHETS: Ratchet[] = [
       'way of switching motion off somewhere it should never have been on.',
     ],
   },
+  {
+    // Added after the Inter/Outfit/Share Tech Mono → Geist swap. The bug this
+    // exists to prevent is not aesthetic drift, it is a silent locale failure:
+    // Outfit and Share Tech Mono had no cyrillic, ru and uk are half of
+    // SUPPORTED_LANGUAGES, and Google Fonts serves a latin-only family with a
+    // 200 and no warning. Every heading on every RU and UK page rendered in the
+    // system sans for as long as those faces were named directly in components,
+    // and nothing here, in eslint, in tsc or in the prerender caught it — the
+    // pages built, they were just set in the wrong face for half the audience.
+    //
+    // A hard-coded family bypasses the token, so it also bypasses the one place
+    // where coverage was verified. The baseline is zero and is meant to stay
+    // zero; there is no legitimate reason for a component to name a face.
+    name: 'fonts',
+    subject: 'Hard-coded font family',
+    baseline: new URL('../font-baseline.json', import.meta.url).pathname,
+    files: /\.(ts|tsx|css)$/,
+    // Matches a font-family declaration whose value does not begin with a
+    // `--font-*` token. `inherit` and friends are exempt: they hand the decision
+    // back to an ancestor that already made it through a token.
+    pattern:
+      /(?:font-family|fontFamily)\s*:\s*(?!['"`]?(?:var\(--font-|inherit|initial|unset|revert))['"`]?[A-Za-z'"`]/g,
+    remedy: [
+      'Name the role, not the face. The three type tokens live in src/index.css:',
+      '',
+      '    var(--font-sans)     body, controls, everything unmarked',
+      '    var(--font-display)  headings and the wordmark (currently the same face)',
+      '    var(--font-mono)     model ids, slugs, keys, the call timer',
+      '',
+      'Tailwind utilities font-sans / font-display / font-mono resolve to the same',
+      'three. If you are introducing a new face rather than using one, probe its',
+      'unicode coverage first — ru and uk are half of SUPPORTED_LANGUAGES and a',
+      'latin-only family fails silently, in production, on every page.',
+    ],
+  },
 ];
 
 function sourceFiles(dir: string): string[] {

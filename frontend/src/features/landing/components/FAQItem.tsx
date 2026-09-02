@@ -14,12 +14,12 @@ export function FAQItem({ q, a, delay }: { q: string; a: string; delay: number }
         onMouseLeave={e => (e.currentTarget.style.background = DARK_BG)}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', gap: 16 }}>
-          <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.95rem', color: 'rgb(var(--text-primary))' }}>{q}</span>
+          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.95rem', color: 'rgb(var(--text-primary))' }}>{q}</span>
           <span style={{ color: 'var(--brand)', fontSize: '1.25rem', flexShrink: 0, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform var(--dur-base)', lineHeight: 1 }}>+</span>
         </div>
         {open && (
           <div style={{ padding: '0 1.5rem 1.25rem' }}>
-            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem', color: 'rgb(var(--text-muted))', lineHeight: 1.75, margin: 0 }}>{a}</p>
+            <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.875rem', color: 'rgb(var(--text-muted))', lineHeight: 1.75, margin: 0 }}>{a}</p>
           </div>
         )}
       </div>

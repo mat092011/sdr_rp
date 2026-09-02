@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 
 const BASE: CSSProperties = {
-  fontFamily: 'Outfit, sans-serif',
+  fontFamily: 'var(--font-display)',
   fontWeight: 600,
   fontSize: '1rem',
   padding: '0.9rem 2.25rem',

@@ -43,7 +43,7 @@ export function PlatformPage() {
         <Reveal>
           <SectionLabel>{t('platform.label')}</SectionLabel>
           <h1 style={{
-            fontFamily: 'Outfit, sans-serif', fontWeight: 700,
+            fontFamily: 'var(--font-display)', fontWeight: 700,
             fontSize: 'clamp(2.5rem, 6vw, 4.25rem)',
             color: 'rgb(var(--text-primary))', letterSpacing: '-0.03em', lineHeight: 1.08,
             marginBottom: '1.25rem',
@@ -53,7 +53,7 @@ export function PlatformPage() {
               {t('platform.headlineLine2')}
             </span>
           </h1>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.1rem', color: 'rgb(var(--text-muted))', maxWidth: 560, margin: '0 auto', lineHeight: 1.75 }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'rgb(var(--text-muted))', maxWidth: 560, margin: '0 auto', lineHeight: 1.75 }}>
             {t('platform.subtitle', { brand: BRAND })}
           </p>
         </Reveal>
@@ -63,8 +63,8 @@ export function PlatformPage() {
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '2.5rem' }}>
             {pills.map(({ val, label }) => (
               <div key={label} style={{ padding: '0.5rem 1.25rem', borderRadius: 999, background: 'rgb(var(--brand-600-rgb) / 0.08)', border: '1px solid rgb(var(--brand-600-rgb) / 0.2)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: '0.9rem', color: 'var(--brand)' }}>{val}</span>
-                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgb(var(--text-muted))' }}>{label}</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', color: 'var(--brand)' }}>{val}</span>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgb(var(--text-muted))' }}>{label}</span>
               </div>
             ))}
           </div>
@@ -139,10 +139,10 @@ export function PlatformPage() {
       {/* ── CTA ── */}
       <section style={{ padding: '6rem 2rem', textAlign: 'center' }}>
         <Reveal>
-          <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', marginBottom: '1rem' }}>
             {t('platform.ctaTitle')}
           </h2>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1rem', color: 'rgb(var(--text-muted))', marginBottom: '2rem' }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'rgb(var(--text-muted))', marginBottom: '2rem' }}>
             {t('platform.ctaSubtitle')}
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>

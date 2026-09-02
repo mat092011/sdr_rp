@@ -9,7 +9,7 @@ const TEAM_SIZES: LeadTeamSize[] = ['1-10', '11-50', '51-200', '200+'];
 
 const LABEL: CSSProperties = {
   display: 'block',
-  fontFamily: 'Outfit, sans-serif',
+  fontFamily: 'var(--font-display)',
   fontSize: '0.78rem',
   letterSpacing: '0.06em',
   textTransform: 'uppercase',
@@ -24,13 +24,13 @@ const FIELD: CSSProperties = {
   background: 'rgb(var(--surface-card) / 0.6)',
   border: '1px solid rgb(var(--brand-rgb) / 0.18)',
   color: 'rgb(var(--text-primary))',
-  fontFamily: 'Outfit, sans-serif',
+  fontFamily: 'var(--font-display)',
   fontSize: '0.92rem',
   outline: 'none',
 };
 
 const ERROR_TEXT: CSSProperties = {
-  fontFamily: 'Outfit, sans-serif',
+  fontFamily: 'var(--font-display)',
   fontSize: '0.78rem',
   color: 'rgb(var(--bad-text))',
   marginTop: '0.35rem',
@@ -111,10 +111,10 @@ export function ApplyForm() {
             border: '1px solid rgb(var(--brand-600-rgb) / 0.3)',
           }}
         >
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.35rem', color: 'rgb(var(--text-primary))', marginBottom: '0.6rem' }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.35rem', color: 'rgb(var(--text-primary))', marginBottom: '0.6rem' }}>
             {t('apply.success.title')}
           </div>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', lineHeight: 1.7, margin: 0 }}>
             {t('apply.success.body')}
           </p>
         </div>
@@ -228,7 +228,7 @@ export function ApplyForm() {
             padding: '0.9rem 1.5rem',
             borderRadius: 12,
             border: 'none',
-            fontFamily: 'Outfit, sans-serif',
+            fontFamily: 'var(--font-display)',
             fontWeight: 600,
             fontSize: '1rem',
             color: 'white',
@@ -242,7 +242,7 @@ export function ApplyForm() {
           {mutation.isPending ? t('apply.submitting') : t('apply.submit')}
         </button>
 
-        <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: 'rgb(var(--text-muted) / 0.7)', textAlign: 'center', margin: 0 }}>
+        <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.78rem', color: 'rgb(var(--text-muted) / 0.7)', textAlign: 'center', margin: 0 }}>
           {t('apply.footnote')}
         </p>
       </form>

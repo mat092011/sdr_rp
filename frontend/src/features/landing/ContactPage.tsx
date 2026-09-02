@@ -31,12 +31,12 @@ export function ContactPage() {
             background: 'rgb(var(--brand-600-rgb) / 0.1)', border: '1px solid rgb(var(--brand-600-rgb) / 0.25)',
             marginBottom: '1.5rem',
           }}>
-            <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.78rem', color: 'rgb(var(--text-muted))', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.78rem', color: 'rgb(var(--text-muted))', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               {t('contact.label')}
             </span>
           </div>
           <h1 style={{
-            fontFamily: 'Outfit, sans-serif',
+            fontFamily: 'var(--font-display)',
             fontWeight: 800,
             fontSize: 'clamp(2.5rem, 6vw, 4rem)',
             color: 'rgb(var(--text-primary))',
@@ -49,7 +49,7 @@ export function ContactPage() {
               {t('contact.headlineLine2')}
             </span>
           </h1>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.05rem', color: 'rgb(var(--text-muted))', maxWidth: 520, margin: '0 auto', lineHeight: 1.7 }}>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.05rem', color: 'rgb(var(--text-muted))', maxWidth: 520, margin: '0 auto', lineHeight: 1.7 }}>
             {t('contact.subtitle')}
           </p>
         </Reveal>
@@ -67,7 +67,7 @@ export function ContactPage() {
                 padding: '1rem 1.1rem', borderRadius: 14,
                 background: 'rgb(var(--surface-card) / 0.4)',
                 border: '1px solid rgb(var(--brand-rgb) / 0.1)',
-                fontFamily: 'Outfit, sans-serif', fontSize: '0.85rem', lineHeight: 1.6,
+                fontFamily: 'var(--font-display)', fontSize: '0.85rem', lineHeight: 1.6,
                 color: 'rgb(var(--text-secondary))',
               }}>
                 <span style={{ display: 'block', color: 'rgb(var(--brand-600-rgb))', fontWeight: 700, marginBottom: '0.35rem' }}>
