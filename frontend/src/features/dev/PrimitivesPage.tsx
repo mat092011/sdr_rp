@@ -15,6 +15,7 @@ import {
   TooltipProvider,
 } from '../../components/ui/base';
 import { ModePill } from '../../components/ui';
+import { MarketingModePill } from '../landing/components/MarketingModePill';
 import { PhoneFrame } from '../train/components/PhoneFrame';
 import type { ConnectionState } from '../train/connectionState';
 
@@ -208,14 +209,13 @@ export function PrimitivesPage() {
 
         <Section
           title="Mode pill"
-          hint="The Train ⇄ Agent switch (§8 decision 12) — the one glass object in the product. Toggle the theme: the lens is re-cut for light, not re-tinted."
+          hint="Two components since 2026-09-02, not one with a size prop. They share the empty-array guard and the lens map; everything visual is each one's own, and they are meant to drift."
         >
           <div className="flex flex-col items-start gap-8">
             <div>
               <ModePill
                 value={pill}
                 onChange={setPill}
-                size="hero"
                 label="Mode"
                 options={[
                   { value: 'train', label: 'Train', icon: PILL_ICONS.train },
@@ -223,29 +223,49 @@ export function PrimitivesPage() {
                 ]}
               />
               <p className="text-caption text-content-muted mt-3">
-                hero — the landing's size, taken off the reference by proportion: about as tall as
-                the headline's own font size, so it reads as an object on the page
+                <code className="font-mono">ModePill</code> — in-app, sized for the 64px header.
+                Frozen as the working version. Toggle the theme: the lens is re-cut for light, not
+                re-tinted
               </p>
             </div>
 
             <div>
-              <ModePill
-                value={pill}
-                onChange={setPill}
-                label="Mode"
-                options={[
-                  { value: 'train', label: 'Train', icon: PILL_ICONS.train },
-                  { value: 'agent', label: 'Agent', icon: PILL_ICONS.agent },
-                ]}
-              />
+              {/* Staged on the marketing canvas rather than on the workbench's own
+                  background. This pill's tokens are fixed light, so on the app's
+                  dark page its labels would sit at a contrast it never actually
+                  ships at — the inventory would be lying about the component. The
+                  stage is the surface it lives on. */}
+              {/* p-24, not p-8: the lamp's outermost shadow stop reaches ~154px
+                  (120px blur + 34px spread) and the reflection hangs below the
+                  pill's own box. The stage has to be wider than the effect or the
+                  inventory shows it cut off against a different ground — which
+                  reads as the glow having an edge, a defect this pill has already
+                  been fixed for once. */}
+              <div
+                className="inline-flex rounded-panel p-24"
+                style={{ background: 'var(--color-mkt-canvas)' }}
+              >
+                <MarketingModePill
+                  value={pill}
+                  onChange={setPill}
+                  label="Mode"
+                  options={[
+                    { value: 'train', label: 'Train', icon: PILL_ICONS.train },
+                    { value: 'agent', label: 'Agent', icon: PILL_ICONS.agent },
+                  ]}
+                />
+              </div>
               <p className="text-caption text-content-muted mt-3">
-                control — what fits a 64px app header. Same material, four CSS variables apart
+                <code className="font-mono">MarketingModePill</code> — the landing's, at the hero
+                proportion, shown on the marketing canvas it is pinned to. Its tokens are fixed
+                rather than theme-swapped, so it does not follow the toggle above: a dark recipe
+                here would be dead code that read as live
               </p>
             </div>
           </div>
           <p className="text-caption text-content-muted mt-6">
-            selected: {pill} · both are the same state · the thumb stretches along its travel and
-            settles square
+            selected: {pill} · both are driven from the same state · the thumb stretches along its
+            travel and settles square
           </p>
         </Section>
 

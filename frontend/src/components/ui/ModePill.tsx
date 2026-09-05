@@ -1,23 +1,26 @@
-import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group';
 import { Toggle as BaseToggle } from '@base-ui/react/toggle';
 import { MODE_PILL_LENS } from './modePillLens';
+import { useModePill } from './useModePill';
 
 /**
- * The Train ⇄ Agent switch (roadmap §8, decision 12), in glass.
+ * The Train ⇄ Agent switch **inside the product** (roadmap §8, decision 12), in
+ * glass. Sized for the 64px app header and for nothing else.
+ *
+ * **Frozen 2026-09-02.** This is the settled in-app version. It used to carry a
+ * `size` prop with a `hero` variant that the landing wore; that half moved to
+ * `features/landing/components/MarketingModePill.tsx` so the two surfaces can be
+ * worked on separately. They share `useModePill` (correctness) and the lens map
+ * (physics) and nothing else — see that file's header before merging them back.
  *
  * **Why it is not the `ToggleGroup` skin.** That primitive is also worn by the
  * dashboard's period filter and the history page's vote filter, where a lens
  * sliding under "7d / 30d / 90d" would be nonsense. Base UI's group is still
- * underneath — single tab stop, roving tabindex, arrow keys — and the
- * empty-array guard below is the same one `ModeToggle` carries, because Base UI
- * models a toggle group's value as an array even when `multiple` is false and
- * pressing the pressed half empties it.
+ * underneath — single tab stop, roving tabindex, arrow keys.
  *
  * **Presentational on purpose.** It holds no mode state, so the app header can
- * drive it from `ModeContext` while the landing's showcase drives it from local
- * state and the two cannot drift — which is decision 12's actual requirement.
+ * drive it from `ModeContext` without this file knowing what a mode is.
  *
  * ## The glass
  *
@@ -35,10 +38,7 @@ import { MODE_PILL_LENS } from './modePillLens';
  * 2. **Rim** — a conic specular ring, bright where the light is and dim opposite,
  *    carrying a warm fringe on one flank and a cool one on the other. Real glass
  *    disperses; a uniform 1px border is the thing that reads as a chip.
- * 3. **Sheen** — a highlight that tracks the pointer across the control. Written
- *    to CSS variables through a ref rather than through state: it fires on every
- *    `pointermove` and re-rendering React at that rate to move a gradient would
- *    be a waste of a frame.
+ * 3. **Sheen** — a highlight that tracks the pointer across the control.
  * 4. **Gloss** — the static caustic pooled in the upper half, in CSS.
  *
  * Everything above the refraction layer works in every supported browser.
@@ -56,7 +56,6 @@ export function ModePill<T extends string>({
   onChange,
   options,
   label,
-  size = 'control',
   className,
 }: {
   value: T;
@@ -64,44 +63,18 @@ export function ModePill<T extends string>({
   /** Exactly two. The thumb is half the track wide; a third half is a different object. */
   options: readonly [ModePillOption<T>, ModePillOption<T>];
   label: string;
-  /**
-   * `control` sits in a 64px header. `hero` is the landing's, sized off the
-   * reference by proportion — about as tall as the headline's own font size —
-   * so it reads as an object on the page rather than as a control in a bar.
-   * Four CSS variables apart; the material is identical.
-   */
-  size?: 'control' | 'hero';
   className?: string;
 }) {
-  // Unique per instance: the header's pill and the showcase's pill can be on one
-  // page, and two <filter> elements sharing an id is one filter with two owners.
-  const lensId = `mode-pill-lens-${useId().replace(/:/g, '')}`;
-  const thumbRef = useRef<HTMLSpanElement>(null);
-  // True only while the thumb is in flight. The stretch is applied from here
-  // rather than baked into the transition because a lens elongating as it travels
-  // and settling when it lands is two movements, and CSS alone cannot tell
-  // arriving from departing.
-  const [moving, setMoving] = useState(false);
+  const { lensId, thumbRef, moving, onValueChange, onPointerMove, onThumbTransitionEnd } =
+    useModePill(value, onChange);
   const atEnd = options.findIndex((o) => o.value === value) === 1;
 
   return (
     <BaseToggleGroup
       value={[value]}
-      onValueChange={(next) => {
-        const picked = next[0] as T | undefined;
-        if (picked === undefined || picked === value) return;
-        setMoving(true);
-        onChange(picked);
-      }}
-      onPointerMove={(e) => {
-        const thumb = thumbRef.current;
-        if (!thumb) return;
-        const box = thumb.getBoundingClientRect();
-        thumb.style.setProperty('--sheen-x', `${((e.clientX - box.left) / box.width) * 100}%`);
-        thumb.style.setProperty('--sheen-y', `${((e.clientY - box.top) / box.height) * 100}%`);
-      }}
+      onValueChange={onValueChange}
+      onPointerMove={onPointerMove}
       aria-label={label}
-      data-size={size}
       className={['mode-pill', className ?? ''].join(' ')}
     >
       {/* Off-canvas by CSS, not by `display:none` — a hidden filter is not applied. */}
@@ -121,11 +94,7 @@ export function ModePill<T extends string>({
         className="mode-pill-thumb"
         data-side={atEnd ? 'end' : 'start'}
         data-moving={moving ? '' : undefined}
-        // Only the stretch settles here. Waiting on the slide instead would hold
-        // the thumb elongated for the whole journey and then snap it square.
-        onTransitionEnd={(e) => {
-          if (e.propertyName === 'scale') setMoving(false);
-        }}
+        onTransitionEnd={onThumbTransitionEnd}
       >
         {/* Inline rather than in the stylesheet because the filter id is per
             instance. An engine that will not take `url()` here drops the
