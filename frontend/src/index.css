@@ -267,19 +267,26 @@
          usability failure, not a house style, so the hairline splits in two:
          `hairline` stays decorative, `border-control` (#919191, 3.02:1) is for
          anything you can click or type into.
-       - `display` caps at 72px, not the reference's 96px. Measured against the
-         longest line this site actually has to set: German's "Wir ersetzen keine
-         Menschen." is 28 characters, which at 96px wants ~1300px and would wrap
-         the deliberate two-line headline into three. Measured in Inter 700, the
-         face this predates; Geist sets that string ~3% narrower, which moves the
-         number and not the conclusion. The reference has no breakpoints at all
-         and specifies tracking in pixels locked to each size, so nothing in it
-         survives responsive scaling anyway — every size here is a clamp.
+       - `display` caps at 96px, matching the reference, and the German objection
+         that once held it at 72px is answered rather than overruled. Re-measured
+         in Geist 700 with wrapping switched off: "Wir ersetzen keine Menschen."
+         wants 1273px at 96px, against 1102 for en/uk and 1073 for ru. The old cap
+         existed because that 1273 did not fit a 1200px measure. So the headline
+         got its own wider measure (82rem, `.mkt-hero h1` in `landing.css`) and the
+         vw term was lowered to 6.8 so the type shrinks BEFORE the line runs out of
+         room. German now holds two lines from roughly 600px up; below that it
+         wraps, which it already did at 72px and which is what a phone should do.
+         The reference has no breakpoints at all and locks tracking in pixels to
+         each size, so nothing in it survives responsive scaling anyway — every
+         size here is a clamp.
 
-     Leading on `display` is 1.06 rather than the reference's 1.0 for a concrete
-     reason: at 1.0 the descender of "replace people" collides with the ascenders
-     of "We make them better" on the line below. The reference's own hero is one
-     line, so it never had to answer this. */
+     Leading on `display` is 1.04, between the reference's 1.0 and the 1.06 this
+     held while the cap was 72px. 1.0 was rejected on a measurement — the descender
+     of "replace people" collided with the ascenders of the line below — and the
+     collision is a function of the ratio, not of the size, so raising the cap does
+     not retire it. 1.04 is the tightest setting where the two lines still clear;
+     each line is its own `overflow: hidden` window in `HeroSection`, so a collision
+     here shows up as a clipped descender rather than as touching letters. */
   --color-mkt-canvas: #fafafa;      /* page */
   --color-mkt-card: #ededed;        /* one lightness step up — grouping without elevation */
   --color-mkt-hairline: #e5e7eb;    /* decorative: dividers, frames */
@@ -288,12 +295,40 @@
   --color-mkt-ink: #171717;         /* body and headings. 17.18:1 */
   --color-mkt-pencil: #5c5c5c;      /* subheads, descriptions. 6.41:1 */
   --color-mkt-faint: #737373;       /* metadata, inactive. 4.54:1 */
-  --color-mkt-graphite: #242424;    /* the one filled surface. 14.87:1 */
-  --color-mkt-on-graphite: #fafafa; /* and what reads on it */
+  /* The one filled surface. Was #242424 graphite until 2026-09-05; the brief asked
+     for the brand colour back, and the deep end of the brand ramp is what makes
+     that affordable. Measured: white on `--brand-600-rgb` is 8.03:1 and the fill
+     against this canvas is 7.69:1, so the button clears AA text and 1.4.11 non-text
+     with room, where the *gradient* CTA it replaces measured 4.01:1 — that number
+     was never brand blue's fault, it was the cyan end of the gradient, and the
+     lighter `--brand-rgb` (3.86:1) is the other value that cannot carry white.
 
-  --text-mkt-display: clamp(2.25rem, 6.4vw, 4.5rem);
-  --text-mkt-display--line-height: 1.06;
+     Written as the brand token rather than a copy of its hex on purpose. A second
+     name for one colour is how this file already grew three cyans (see the note
+     under `--accent-cyan-rgb`), and "the action colour is the brand colour" is a
+     relationship worth keeping true through the next palette change rather than a
+     coincidence to re-verify. It stays theme-invariant like its neighbours because
+     `--brand-600-rgb` has no light override.
+
+     One consequence, stated rather than discovered: §8 decision 15 said the mode
+     pill is brand blue's primary home "and therefore the only colour on the page".
+     That sentence is no longer true — the page now has two blue things, and the
+     pill's claim is to being the only *material*, not the only colour. */
+  --color-mkt-action: rgb(var(--brand-600-rgb));
+  --color-mkt-action-hover: color-mix(in oklab, rgb(var(--brand-600-rgb)) 85%, black);
+  --color-mkt-on-action: #fafafa;   /* and what reads on it */
+
+  --text-mkt-display: clamp(2.5rem, 6.8vw, 6rem);
+  --text-mkt-display--line-height: 1.04;
   --text-mkt-display--letter-spacing: -0.05em;
+  /* An interior page's `<h1>`. One step below `display`, and the step is the
+     point: 96px is the landing hero's single moment, and giving /platform the same
+     size put its five-word headline on five lines. This is measured against the
+     longest of them — German's "Jedes Tool, das Ihr Sales-Team braucht — in einem
+     neuronalen Stack" — which sets on two lines at 64px in a 52rem measure. */
+  --text-mkt-title: clamp(2.25rem, 5vw, 4rem);
+  --text-mkt-title--line-height: 1.08;
+  --text-mkt-title--letter-spacing: -0.035em;
   --text-mkt-heading: clamp(1.875rem, 4vw, 3rem);
   --text-mkt-heading--line-height: 1.13;
   --text-mkt-heading--letter-spacing: -0.025em;
@@ -597,6 +632,20 @@
   --pill-label: rgb(15 23 42 / 0.7);
   --pill-label-on: rgb(15 23 42 / 1);
 
+  /* The landing accent, finally given the light value its `:root` comment was
+     holding open. #00d4ff measures 1.68:1 here, which is why that comment said it
+     "cannot survive the flip"; the sub-decision it was waiting on — brand blue
+     over graphite — landed on 2026-09-05, so the light cyan is cut deep enough to
+     be usable as text rather than kept bright and restricted to decoration:
+     6.01:1 on canvas and 5.36:1 on card.
+
+     What this does NOT do is rescue the gradient headlines it was mostly spent
+     on. Those are gone, replaced by ink, on the same reasoning the hero used when
+     it dropped its own — a headline is the loudest thing on a page and painting it
+     in a 4:1 gradient makes the treatment the message. The token survives for what
+     it was always better at: a dot beside a signal, a badge, a hairline. */
+  --accent-cyan-rgb: 0 104 138; /* #00688a */
+
   /* Elevation — a light UI cannot carry the dark theme's near-opaque shadows
      without looking smudged, so the same three steps are re-cut much weaker. */
   --elev-1: 0 1px 2px rgb(15 23 42 / 0.06);
@@ -694,6 +743,18 @@ html[data-focus-src='pointer'] :focus-visible {
   from { transform: translateY(110%); }
   to   { transform: translateY(0); }
 }
+/* The hero's exit, driven by scroll position rather than by time — see
+   `.mkt-hero-inner` in `landing.css`. Only `opacity` and `scale` move, so the
+   whole thing is compositor work and never repaints the largest text on the page.
+   There is no `from`: the implicit start is whatever the element already computes
+   to, which is what lets this compose with the one-shot `riseIn` entrance on the
+   same subtree instead of fighting it. */
+@keyframes mkt-hero-recede {
+  to {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
 
 /* Honour reduced-motion globally: kill decorative animation + smooth scroll */
 @media (prefers-reduced-motion: reduce) {
@@ -711,21 +772,24 @@ html[data-focus-src='pointer'] :focus-visible {
    `LandingPage` alone. Caught by grepping the built stylesheet that `/pricing`
    actually loads: the class was absent from it, so the header's CTA would have
    been an unstyled browser button on four of the five marketing routes.
-   New classes rather than a restyle of `.lp-btn-*` above, and that is a
-   sequencing decision rather than a naming one: the old pair is still worn by
-   `FinalCTASection`, `LandingCTA`, `PricingCard` and the header, all of which
-   are still drawn against the dark page. Repainting `.lp-btn-primary` graphite
-   would put a near-black button on a near-black section on nineteen pages that
-   have not been converted yet. The old classes retire when the last of those
-   does.
+   These began as new classes beside `.lp-btn-*` rather than a restyle of it,
+   because the old pair was still drawn against the dark page on nineteen
+   unconverted routes and a near-black button on a near-black section is not a
+   migration step. That sequencing is finished: `.lp-btn-*` is gone, and every
+   filled button on the marketing surface — header, hero, closing CTAs, pricing
+   card, the application form's submit — is this one recipe. There is no second
+   button system to keep in sync, which is what made a colour change visible as a
+   split down the middle of the page the last time one was attempted.
 
-   Graphite over brand blue is §8 decision 15's open sub-decision, settled
-   2026-09-01. Three things followed from it: #242424 on #fafafa measures
-   14.87:1, so the reference-faithful answer is also the louder one — brand blue
-   on white is 3.69:1; it closes the §10 finding on the gradient CTA (4.01:1,
-   below AA) outright instead of carrying it forward; and it is what makes
-   decision 15's own sentence true, that the mode pill is the brand colour's
-   primary home and therefore the only colour on the page.
+   THE FILL IS BRAND BLUE, and it was graphite between 2026-09-01 and 09-05.
+   Graphite won §8 decision 15's open sub-decision on a contrast argument that
+   was sound and imprecise: it compared #242424 (14.87:1) against *light* brand
+   blue at 3.69:1 and against the gradient CTA at 4.01:1, and concluded blue
+   could not carry white. Both of those numbers are real and neither is the deep
+   end of the ramp — `--brand-600-rgb` measures 8.03:1 for white text and 7.69:1
+   against the canvas. So the finding that graphite existed to close stays closed
+   with the brand colour in place, and the one thing genuinely given up is
+   decision 15's claim that the page has exactly one colour.
    ────────────────────────────────────────────────────────────── */
 .mkt-btn {
   font-family: var(--font-sans);
@@ -749,26 +813,34 @@ html[data-focus-src='pointer'] :focus-visible {
 }
 
 /* The reference has no focus ring anywhere — a real gap rather than a style, and
-   a sharper one in a system with no accent to ring with. Brand blue is the
-   answer decision 15 already implies: functional, used nowhere else on the page,
-   and 3.69:1 on canvas, which clears the 3:1 that non-text contrast asks for. */
+   a sharper one in a system with no accent to ring with. The ring is the *light*
+   brand blue, which measures 3.69:1 on canvas and clears the 3:1 non-text asks
+   for. It used to be justified as "used nowhere else on the page"; since the fill
+   went blue that is no longer why it works. What makes it still legible on the
+   primary button is the 2px offset: the ring is drawn on the canvas, not on the
+   fill, so the contrast that matters is ring-against-page and the two blues never
+   touch. Shrink that offset to zero and this ring stops being visible. */
 .mkt-btn:focus-visible {
   outline: 2px solid rgb(var(--brand-rgb));
   outline-offset: 2px;
 }
 
 .mkt-btn-primary {
-  background: var(--color-mkt-graphite);
-  color: var(--color-mkt-on-graphite);
+  background: var(--color-mkt-action);
+  color: var(--color-mkt-on-action);
   border: none;
   /* The system's signature: even the loud element is pressed in rather than
-     raised. A top highlight and a bottom shade inside the fill, no drop shadow. */
+     raised. A top highlight and a bottom shade inside the fill, no drop shadow.
+     Kept through the graphite→blue swap: these are light and shade on a surface,
+     not a colour, so they model the same pressed-in fill whatever it is filled
+     with. No glow returns with the blue — the old gradient CTA's `0 0 40px` was
+     elevation by another name on a system that has none. */
   box-shadow: inset 0 4px 4px -2px rgb(255 255 255 / 0.25),
     inset 0 -4px 4px -2px rgb(0 0 0 / 0.25);
 }
 /* No lift and no scale: this system separates surfaces by lightness, never by
    elevation, so a button that rises off the page contradicts it. It darkens. */
-.mkt-btn-primary:hover { background: var(--color-mkt-ink); }
+.mkt-btn-primary:hover { background: var(--color-mkt-action-hover); }
 .mkt-btn-primary:active {
   box-shadow: inset 0 4px 6px -2px rgb(0 0 0 / 0.3);
 }
@@ -781,6 +853,386 @@ html[data-focus-src='pointer'] :focus-visible {
 .mkt-btn-ghost:hover {
   background: var(--color-mkt-card);
   border-color: var(--color-mkt-ink);
+}
+
+/* ── Marketing page primitives ──────────────────────────────────────────
+   The four non-landing routes each opened with their own `DARK_BG` constant, their
+   own padding numbers and their own copy of the eyebrow/headline/lead stack — all
+   of it written for the dark page and all of it still running after the surface was
+   pinned light. Named here so the pages stop restating the layout and so the next
+   change to it is one edit rather than four.
+
+   Sizes come from the `--text-mkt-*` scale, which is where the hero already gets
+   them, so a page heading and the landing's cannot drift apart.
+   ────────────────────────────────────────────────────────────── */
+.mkt-page {
+  background: var(--color-mkt-canvas);
+  min-height: 100vh;
+}
+
+/* ── Contour-field ground ───────────────────────────────────────────────
+   A section that wants the topographic field behind it wraps its content in
+   `.mkt-ground` and puts `TopographyBackground` inside with `.mkt-ground-bg`.
+   `MarketingGround` does both.
+
+   This lives in `index.css` and not in `landing.css` on purpose. `landing.css` is
+   imported by `LandingPage` alone, so a rule written there is invisible to the
+   other four routes — the exact bug that left the footer without its grid on four
+   of five pages, and the reason `.mkt-btn` moved here too. The field is now used
+   on /platform as well, so its rules have to be somewhere every route can see.
+
+   Two things this class must own rather than leave to the caller:
+
+   1. `isolation: isolate`. The canvas sits at z-index -1 so content needs no
+      z-index of its own; without a stacking context here that -1 escapes to the
+      root and disappears under the page background.
+   2. The section's own colour. An element paints its background above every
+      negative-z-index descendant of its stacking context, so a wrapped section
+      that keeps its own fill covers the field completely — the canvas mounts,
+      sizes, renders, and nothing reaches the screen. The ground moves up here;
+      `data-tone="card"` is for the sections that were the darker tone.
+   ────────────────────────────────────────────────────────────── */
+.mkt-ground {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-mkt-canvas);
+}
+.mkt-ground[data-tone='card'] {
+  background: var(--color-mkt-card);
+}
+
+/* The mask is what makes a moving texture safe under type, and it is two layers
+   multiplied together by `mask-composite: intersect` — the darker of the pair wins
+   at every pixel, so the hole stays a hole and the fade still fades.
+
+   The radial layer thins the field where the copy is. It is a dip and not a hole
+   because on the landing the headline is nearly as wide as the section: an ellipse
+   big enough to clear it is bigger than the box, and the field vanishes entirely.
+   `--mkt-ground-core` is the alpha left in the middle; set it to `black` and the
+   layer is a no-op, which is what a section whose cards already cover their own
+   text wants.
+
+   The linear layer dissolves the bottom edge. Contours cut off by a straight
+   horizontal line read as a seam rather than as a background, which is exactly what
+   appeared the moment the footer stopped sharing the landing's field. */
+.mkt-ground-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  --mkt-ground-hole: 62% 58% at 50% 50%;
+  --mkt-ground-core: rgb(0 0 0 / 0.06);
+  --mkt-ground-mid: rgb(0 0 0 / 0.5);
+  --mkt-ground-top: 0%;
+  --mkt-ground-fade: 58%;
+
+  -webkit-mask-image:
+    radial-gradient(ellipse var(--mkt-ground-hole), var(--mkt-ground-core) 24%, var(--mkt-ground-mid) 58%, black 100%),
+    linear-gradient(to bottom, transparent 0%, black var(--mkt-ground-top), black var(--mkt-ground-fade), transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(ellipse var(--mkt-ground-hole), var(--mkt-ground-core) 24%, var(--mkt-ground-mid) 58%, black 100%),
+    linear-gradient(to bottom, transparent 0%, black var(--mkt-ground-top), black var(--mkt-ground-fade), transparent 100%);
+  mask-composite: intersect;
+}
+
+/* Three shapes, because three kinds of section want the field for different
+   reasons. The default above is `dip`, tuned on the landing hero, where measured
+   worst-pixel contrast came out at 5.83:1 for the subtitle and 13.22:1 for the
+   headline.
+
+   `open` is for a short centred block — a closing CTA is one line of lead over a
+   button, nothing like a hero's measure — so the middle can go fully transparent
+   instead of merely thin.
+
+   `edges` is for a section whose content already covers its own text: a grid of
+   opaque cards never lets the contours near a word, so the radial layer is
+   switched off entirely (`core` and `mid` both opaque) and the field simply fades
+   in and out at the two horizontal boundaries. Without the top fade a band of
+   contours would start against a hard edge, which is the seam this whole mask
+   exists to avoid.
+
+   That top fade runs to 34% and not to the 14% it started at, because the cards
+   are not the whole section — the eyebrow and heading sit above them on open
+   ground. Measured on /platform's security grid, the 12px eyebrow came out at
+   4.08:1 over a contour line and still 4.46:1 after the field was dropped to the
+   default opacity; the fix was not less ink everywhere but no ink where the small
+   type is. It clears the header block and reaches full strength at the first row
+   of cards. */
+.mkt-ground[data-field='open'] .mkt-ground-bg {
+  --mkt-ground-hole: 46% 44% at 50% 50%;
+  --mkt-ground-core: transparent;
+  --mkt-ground-mid: rgb(0 0 0 / 0.62);
+  --mkt-ground-fade: 62%;
+}
+.mkt-ground[data-field='edges'] .mkt-ground-bg {
+  --mkt-ground-core: black;
+  --mkt-ground-mid: black;
+  --mkt-ground-top: 34%;
+  --mkt-ground-fade: 82%;
+}
+.mkt-section {
+  padding-inline: 1.5rem;
+  padding-block: var(--section-pad);
+}
+.mkt-wrap {
+  max-width: var(--container-mkt);
+  margin-inline: auto;
+}
+/* There was a `.mkt-wrap-narrow` here for a page hero's whole stack. It was the
+   wrong shape: constraining the headline and the subtitle to one measure means the
+   headline is set to the paragraph's line length, which put German's /platform
+   headline on five lines. The headline takes the full measure and `.mkt-lead`
+   carries its own — the same pairing the landing hero already uses. */
+.mkt-eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-mkt-pencil);
+  margin-bottom: 1rem;
+}
+/* Interior pages, not the landing. `display` (96px) belongs to the hero alone.
+   `text-wrap: balance` because these headlines are authored as two lines and
+   translated into four languages, so which words land where is not something the
+   copy can decide: German's /platform headline broke across "Sales-" / "Team"
+   without it. Unsupported browsers get ordinary wrapping, which is what they had. */
+.mkt-h1 {
+  font-weight: 700;
+  font-size: var(--text-mkt-title);
+  line-height: var(--text-mkt-title--line-height);
+  letter-spacing: var(--text-mkt-title--letter-spacing);
+  color: var(--color-mkt-ink);
+  text-wrap: balance;
+}
+.mkt-h2 {
+  font-weight: 700;
+  font-size: var(--text-mkt-heading);
+  line-height: var(--text-mkt-heading--line-height);
+  letter-spacing: var(--text-mkt-heading--letter-spacing);
+  color: var(--color-mkt-ink);
+  text-wrap: balance;
+}
+/* Narrow by itself, so a page hero can put the headline on the full measure and
+   still keep its subtitle at a readable line length — the same pairing the landing
+   hero uses. */
+.mkt-lead {
+  font-size: var(--text-mkt-lead);
+  line-height: var(--text-mkt-lead--line-height);
+  letter-spacing: var(--text-mkt-lead--letter-spacing);
+  color: var(--color-mkt-pencil);
+  max-width: 42rem;
+  margin-inline: auto;
+}
+/* Moved out of `landing.css` on 2026-09-06, and the reason is the one this file
+   already records for `.mkt-btn`: `PublicFooter` renders on all five marketing
+   routes, `landing.css` is imported by `LandingPage` alone, so on `/platform`,
+   `/pricing`, `/contact` and `/privacy` the footer was rendering with no grid and
+   collapsing its three columns into one. It had been doing that since the split,
+   and nothing catches it — the markup is valid, the styles simply are not there.
+   Anything worn by shared marketing chrome belongs in this file. */
+.mkt-footer {
+  max-width: var(--container-mkt);
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 2.5rem;
+  flex-wrap: wrap;
+}
+/* Marketing header nav link. `data-active` rather than a class so the component
+   can set it alongside `aria-current` in one place. */
+.mkt-nav-link {
+  font-size: 0.875rem;
+  color: var(--color-mkt-pencil);
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+  transition: color var(--dur-base) ease, border-color var(--dur-base) ease;
+}
+.mkt-nav-link:hover,
+.mkt-nav-link:focus-visible {
+  color: var(--color-mkt-ink);
+}
+.mkt-nav-link[data-active] {
+  color: var(--color-mkt-ink);
+  border-bottom-color: var(--color-mkt-action);
+}
+
+/* The FAQ row's trigger. A real button, so it needs the button reset undone: full
+   width, left-aligned, transparent, and its own focus ring rather than the one it
+   would otherwise inherit from nothing. */
+.mkt-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: background var(--dur-base) ease;
+}
+.mkt-faq-trigger:hover {
+  background: var(--color-mkt-card);
+}
+.mkt-faq-trigger:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: -2px;
+}
+
+.mkt-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0.85rem;
+  text-decoration: none;
+}
+/* Hover in CSS rather than in a pair of mouse handlers writing `style.color`.
+   The handlers were not only more code: they cannot fire for `:focus-visible`, so
+   a keyboard user tabbing the footer got no state change at all. */
+.mkt-footer-link {
+  color: var(--color-mkt-pencil);
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: color var(--dur-base) ease;
+}
+.mkt-footer-link:hover,
+.mkt-footer-link:focus-visible {
+  color: var(--color-mkt-ink);
+}
+
+/* Grouping without elevation: a step in lightness and a hairline, never a shadow.
+   That is the one rule this whole surface is built on. */
+.mkt-card {
+  border-radius: var(--radius-mkt-container);
+  border: 1px solid var(--color-mkt-hairline);
+  background: var(--color-mkt-card);
+  padding: 1.5rem;
+}
+
+/* ── Marketing form controls ────────────────────────────────────────────
+   The application form is the only interactive thing on this surface, and it was
+   the least finished: every field carried `outline: none` with nothing put back,
+   so on four of five marketing routes there was no way to see where the keyboard
+   was. That is a defect, not a style gap, and it is why these exist as real rules
+   rather than as another inline style object.
+   ────────────────────────────────────────────────────────────── */
+.mkt-label {
+  display: block;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-mkt-pencil);
+  margin-bottom: 0.45rem;
+}
+.mkt-field {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-mkt-control);
+  background: var(--color-mkt-canvas);
+  /* `border-control`, the 3.02:1 token that exists precisely so an input's edge
+     can be found. The decorative hairline would be 1.19:1 here. */
+  border: 1px solid var(--color-mkt-border-control);
+  color: var(--color-mkt-ink);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+}
+.mkt-field::placeholder {
+  color: var(--color-mkt-faint);
+}
+.mkt-field:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: 2px;
+  border-color: var(--color-mkt-action);
+}
+/* Invalid is carried by the border as well as by the message, because a message
+   below a field is out of view on a phone the moment the keyboard opens. */
+.mkt-field[aria-invalid='true'] {
+  border-color: rgb(var(--bad-solid));
+}
+.mkt-error {
+  font-size: 0.78rem;
+  color: rgb(var(--bad-solid));
+  margin-top: 0.35rem;
+}
+
+/* ── Product mocks ──────────────────────────────────────────────────────
+   The four drawn screenshots of the app. They are the only evidence this page
+   offers — the invented logos, stats and testimonials were deleted in §8
+   decision 11 — so they are chrome for content, not decoration, and they get a
+   shared recipe rather than four copies of one inline style.
+
+   They separate by lightness and hairline like everything else on this surface:
+   the frame is canvas on the section's card tone, rows inside step to card, and
+   nothing is lifted by a shadow. The old versions were built for the dark page
+   and carried `backdrop-filter: blur(12px)` over a translucent card — glass with
+   nothing behind it to refract once the page went light.
+   ────────────────────────────────────────────────────────────── */
+.mkt-mock {
+  border-radius: var(--radius-mkt-container);
+  border: 1px solid var(--color-mkt-hairline);
+  background: var(--color-mkt-canvas);
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--color-mkt-ink);
+}
+.mkt-mock-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--color-mkt-hairline);
+  background: var(--color-mkt-card);
+  font-size: 0.78rem;
+  color: var(--color-mkt-pencil);
+}
+.mkt-mock-body {
+  padding: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--color-mkt-pencil);
+}
+/* A chip: a framework name, a signal grade, a scored pillar. */
+.mkt-mock-chip {
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--color-mkt-card);
+  color: var(--color-mkt-pencil);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.mkt-mock-chip[data-on] {
+  background: var(--color-mkt-action);
+  color: var(--color-mkt-on-action);
+}
+.mkt-mock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--color-mkt-hairline);
+}
+.mkt-mock-row:last-child {
+  border-bottom: none;
+}
+.mkt-mock-label {
+  font-weight: 600;
+  color: var(--color-mkt-ink);
+}
+/* `pencil`, not `faint`, and the reason generalises beyond this file.
+   `--color-mkt-faint` carries "4.54:1" in its own comment, and that number is
+   against the CANVAS. Measured on `--color-mkt-card` — which is what a mock's
+   header bar and the showcase section are both painted in — the same token comes
+   out at 4.05:1 and fails AA. The rule: `faint` is a canvas-only colour, and
+   anything sitting on card starts at `pencil`. */
+.mkt-mock-meta {
+  color: var(--color-mkt-pencil);
+  font-size: 0.72rem;
+  white-space: nowrap;
 }
 
 /* ── Mode pill (in-app) ─────────────────────────────────────────────────

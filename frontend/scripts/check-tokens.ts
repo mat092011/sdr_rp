@@ -66,6 +66,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SRC = new URL('../src/', import.meta.url).pathname;
+const SCRIPTS = new URL('.', import.meta.url).pathname;
 
 /**
  * Tailwind's default palette families. `brand` is ours and is theme-aware, so it
@@ -115,6 +116,17 @@ interface Ratchet {
    * — the hero's own button.
    */
   files?: RegExp;
+  /**
+   * Also walk `frontend/scripts/`. Off by default and only `fonts` turns it on.
+   *
+   * The other three rules would be meaningless there: these files emit standalone
+   * documents with no token layer to reference, so a hex literal and a palette
+   * class are the only things they *could* write, and there are no transitions to
+   * time. A face is different — naming one is how a locale breaks silently, and
+   * the swap that replaced Outfit everywhere else missed `build-og.ts` for a whole
+   * release precisely because nothing looked here.
+   */
+  alsoScripts?: boolean;
   /** Printed on failure — what to reach for instead. */
   remedy: string[];
 }
@@ -198,12 +210,22 @@ const RATCHETS: Ratchet[] = [
     // pages built, they were just set in the wrong face for half the audience.
     //
     // A hard-coded family bypasses the token, so it also bypasses the one place
-    // where coverage was verified. The baseline is zero and is meant to stay
-    // zero; there is no legitimate reason for a component to name a face.
+    // where coverage was verified. The baseline is zero for `src/` and is meant to
+    // stay zero; there is no legitimate reason for a component to name a face.
+    //
+    // `scripts/` is the exception, and the reason is worth stating rather than
+    // discovering. `build-og.ts` writes a standalone 1200x630 document that links
+    // no stylesheet of ours, so there is no token for it to reference — it has to
+    // name a face, the way the reduced-motion block has to write `0.001ms`. It sits
+    // in the baseline as one deliberate entry so the *second* one still fails, and
+    // it is in scope at all because that file spent a release in Outfit after the
+    // swap: the ratchet could not see `scripts/`, and the ru and uk cards were
+    // being rasterised in a fallback face where nothing but the PNG would show it.
     name: 'fonts',
     subject: 'Hard-coded font family',
     baseline: new URL('../font-baseline.json', import.meta.url).pathname,
     files: /\.(ts|tsx|css)$/,
+    alsoScripts: true,
     // Matches a font-family declaration whose value does not begin with a
     // `--font-*` token. `inherit` and friends are exempt: they hand the decision
     // back to an ancestor that already made it through a token.
@@ -258,9 +280,23 @@ const SOURCES = sourceFiles(SRC).map((file) => ({
   body: stripComments(readFileSync(file, 'utf8')),
 }));
 
-function currentCounts({ scope, pattern, files = COMPONENT_SOURCE }: Ratchet): Baseline {
+/**
+ * The build scripts, read separately and keyed `scripts/…` so a key here can never
+ * collide with a `src/`-relative one in the same baseline file.
+ */
+const SCRIPT_SOURCES = sourceFiles(SCRIPTS).map((file) => ({
+  path: join('scripts', relative(SCRIPTS, file)),
+  body: stripComments(readFileSync(file, 'utf8')),
+}));
+
+function currentCounts({
+  scope,
+  pattern,
+  files = COMPONENT_SOURCE,
+  alsoScripts,
+}: Ratchet): Baseline {
   const counts: Baseline = {};
-  for (const { path, body } of SOURCES) {
+  for (const { path, body } of alsoScripts ? [...SOURCES, ...SCRIPT_SOURCES] : SOURCES) {
     if (!files.test(path)) continue;
     // Without a scope the whole file is the region, which is how the two colour
     // rules have always worked.

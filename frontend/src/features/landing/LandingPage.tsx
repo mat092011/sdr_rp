@@ -5,8 +5,8 @@ import { Seo } from '../../seo/Seo';
 import { PublicFooter } from './components/PublicFooter';
 import { HeroSection } from './components/HeroSection';
 import { FeaturesSection } from './components/FeaturesSection';
-import { HowItWorksSection } from './components/HowItWorksSection';
 import { FinalCTASection } from './components/FinalCTASection';
+import { MarketingGround } from './components/MarketingGround';
 import { useLocale } from '../../contexts/LocaleContext';
 import { localePath } from '../../i18n/routing';
 
@@ -25,13 +25,28 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div style={{ background: PAGE_BG, minHeight: '100vh', overflowX: 'hidden' }}>
+    // `overflow-x: clip`, not `hidden`. There is no such thing as hidden on one
+    // axis: `overflow-x: hidden` forces the used value of `overflow-y` to `auto`,
+    // which makes this div a scroll container — and a `position: sticky` child
+    // then sticks to a box that never scrolls, so the showcase would simply not
+    // pin. `clip` suppresses the overflow without creating a scrollport.
+    <div style={{ background: PAGE_BG, minHeight: '100vh', overflowX: 'clip' }}>
       <Seo route="/" />
 
-      <HeroSection
-        onStartClick={() => navigate(applyPath)}
-        onSeeHowClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
-      />
+      {/*
+        The contour field also stands behind the hero. It did not, until 2026-09-06:
+        the argument written into `HeroSection` was that nothing should move under
+        the largest text on the page, and it still holds — which is why the mask
+        below cuts a hole through the middle of the field rather than dimming it.
+        The lines live in the margins the headline leaves empty; where there is
+        something to read the ground is bare canvas, exactly as before.
+      */}
+      <MarketingGround opacity={0.28} scale={1.35}>
+        <HeroSection
+          onStartClick={() => navigate(applyPath)}
+          onSeeHowClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
+        />
+      </MarketingGround>
 
       {/*
         No social proof between the hero and the features, deliberately (roadmap §8 decision 11).
@@ -46,9 +61,24 @@ export function LandingPage() {
       */}
       <FeaturesSection />
 
-      <HowItWorksSection />
-
-      <FinalCTASection onCtaClick={() => navigate(applyPath)} />
+      {/*
+        `HowItWorksSection` — "From zero to pipeline in minutes" — stood here until
+        2026-09-05. Three numbered steps whose content the showcase above now shows
+        rather than describes: connect a workspace, research and generate, train and
+        close. Once the showcase became a walk through the product itself, the
+        timeline was the same story told twice, and the weaker telling.
+      */}
+      {/*
+        The closing CTA gets the field; the footer does not, and the boundary is
+        deliberate. A footer is the page's colophon — small type, dense links, the
+        one block a visitor reads to leave rather than to be persuaded — and putting
+        a moving texture behind it costs contrast on the smallest text on the page
+        to decorate the part nobody came for. The field ends where the persuasion
+        does.
+      */}
+      <MarketingGround field="open">
+        <FinalCTASection onCtaClick={() => navigate(applyPath)} />
+      </MarketingGround>
 
       <PublicFooter />
     </div>

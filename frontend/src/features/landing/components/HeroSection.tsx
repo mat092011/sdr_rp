@@ -10,10 +10,25 @@ import { BRAND } from '../../../i18n';
  *     recognisable single visual of the AI-startup genre, it ran a
  *     requestAnimationFrame loop directly under the LCP element, and it argued
  *     against the thing the new system is built on — that type carries the
- *     visual weight. Still imported by `FinalCTASection`, so the file survives
- *     until that section is reworked; it is on the delete list, not deleted yet.
- *   - `MagneticButton`. Cursor magnetism reads as a 2021 template. Same
- *     disposition: `FinalCTASection` still holds the last reference.
+ *     visual weight. Deleted outright on 2026-09-05 once `FinalCTASection`, its
+ *     last consumer, gave up painting its own ground.
+ *   - `MagneticButton`. Cursor magnetism reads as a 2021 template. Deleted with
+ *     it, and for the same reason: the same section held the last reference.
+ *
+ * The contour field does now stand behind this section (`MarketingGround`, mounted
+ * by `LandingPage` since 2026-09-06), and the objection above is answered rather
+ * than dropped. It was never to animation as such — it was to animation under the
+ * largest text on the page. The field's mask cuts a transparent ellipse over the
+ * whole copy column, so the lines exist only in the margins the headline leaves
+ * empty and every word here still sits on bare canvas. What is gone is the
+ * particle network that ran directly beneath the glyphs.
+ *
+ * That is also why this section no longer paints `bg-mkt-canvas` itself. An
+ * element's own background is drawn above every negative-z-index descendant of
+ * its stacking context, so the opaque fill here covered the field completely —
+ * the canvas was mounted, sized and rendering, and nothing reached the screen.
+ * The ground moved up to `.mkt-ground`, which is the box the field is
+ * positioned against.
  *   - The badge. A pill, a pulsing neon dot and an acronym stacked above the
  *     headline. Nothing replaces it: the mode pill belongs to `FeatureShowcase`,
  *     where it has a panel to switch, and a pill in the hero would be a control
@@ -48,8 +63,8 @@ const lineMask: React.CSSProperties = {
 export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () => void; onSeeHowClick: () => void }) {
   const { t } = useTranslation('landing');
   return (
-    <section className="mkt-hero bg-mkt-canvas">
-      <div className="mx-auto max-w-mkt px-6 text-center">
+    <section className="mkt-hero">
+      <div className="mkt-hero-inner px-6 text-center">
         <h1 className="font-sans font-bold text-mkt-display text-mkt-ink">
           <span style={lineMask}>
             <span className="block" style={{ animation: 'riseIn var(--dur-editorial) var(--ease-out-expo) 0.05s both' }}>

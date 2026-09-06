@@ -1,13 +1,24 @@
 import { Reveal } from './Reveal';
 
+/**
+ * The plan card. There is one plan and no figure to print, so what the card
+ * carries is the list of what a workspace includes.
+ *
+ * Ported to the `--mkt-*` layer 2026-09-06. The highlighted variant used to
+ * announce itself with a blue-to-cyan gradient fill, a cyan border and a
+ * `0 0 60px` bloom — three signals for a card that is the only card on the page.
+ * It is a step in lightness and an action-blue edge now, which is the whole
+ * emphasis vocabulary this surface has.
+ */
+
 const CHECK = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--accent-cyan-rgb))" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--accent-cyan-rgb))" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 
 const CROSS = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--text-muted) / 0.25)" strokeWidth="2" strokeLinecap="round">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-mkt-faint)" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
   </svg>
 );
@@ -28,91 +39,82 @@ export interface Plan {
 export function PricingCard({ plan, delay, onCtaClick }: { plan: Plan; delay: number; onCtaClick: () => void }) {
   return (
     <Reveal delay={delay}>
-      <div style={{
-        borderRadius: 20,
-        background: plan.highlight
-          ? 'linear-gradient(160deg, rgb(var(--brand-600-rgb) / 0.22) 0%, rgb(var(--brand-gradient-end-rgb) / 0.08) 100%)'
-          : 'rgb(var(--surface-card) / 0.55)',
-        border: plan.highlight
-          ? '1px solid rgb(var(--accent-rgb) / 0.5)'
-          : '1px solid rgb(var(--brand-rgb) / 0.12)',
-        padding: '2rem',
-        position: 'relative',
-        boxShadow: plan.highlight ? '0 0 60px rgb(var(--brand-600-rgb) / 0.18)' : 'none',
-      }}>
+      <div
+        style={{
+          borderRadius: 'var(--radius-mkt-container)',
+          background: plan.highlight ? 'var(--color-mkt-card)' : 'var(--color-mkt-canvas)',
+          border: `1px solid ${plan.highlight ? 'var(--color-mkt-action)' : 'var(--color-mkt-hairline)'}`,
+          padding: '2rem',
+          position: 'relative',
+        }}
+      >
         {plan.badge && (
-          <div style={{
-            position: 'absolute', top: -14, left: '50%', transform: 'translateX(-50%)',
-            background: 'var(--brand-gradient)',
-            color: 'white', fontSize: '0.72rem', fontFamily: 'var(--font-display)',
-            fontWeight: 600, padding: '0.25rem 0.9rem', borderRadius: 999,
-            letterSpacing: '0.06em', textTransform: 'uppercase',
-            boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.4)',
-            whiteSpace: 'nowrap',
-          }}>
+          <div
+            style={{
+              position: 'absolute',
+              top: -13,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              background: 'var(--color-mkt-action)',
+              color: 'var(--color-mkt-on-action)',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              padding: '0.25rem 0.9rem',
+              borderRadius: 999,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+            }}
+          >
             {plan.badge}
           </div>
         )}
 
         <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.1rem', color: 'rgb(var(--text-primary))', marginBottom: '0.4rem' }}>
+          <div style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--color-mkt-ink)', marginBottom: '0.4rem' }}>
             {plan.name}
           </div>
           {plan.price && (
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: '0.75rem' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '2.75rem', color: 'rgb(var(--text-primary))', letterSpacing: '-0.03em' }}>
+              <span style={{ fontWeight: 700, fontSize: '2.75rem', color: 'var(--color-mkt-ink)', letterSpacing: '-0.03em' }}>
                 {plan.price}
               </span>
               {plan.period && (
-                <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.9rem', color: 'rgb(var(--text-muted))' }}>{plan.period}</span>
+                <span style={{ fontSize: '0.9rem', color: 'var(--color-mkt-pencil)' }}>{plan.period}</span>
               )}
             </div>
           )}
-          <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', color: 'rgb(var(--text-muted))', lineHeight: 1.6, margin: 0 }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--color-mkt-pencil)', lineHeight: 1.6, margin: 0 }}>
             {plan.description}
           </p>
         </div>
 
+        {/* The card's own fill carries the emphasis; the button carries the action.
+            Both doing it said the same thing twice. */}
         <button
+          type="button"
           onClick={onCtaClick}
-          style={{
-            width: '100%', padding: '0.75rem', borderRadius: 11,
-            fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '0.9rem',
-            cursor: 'pointer', marginBottom: '1.75rem',
-            border: 'none', transition: 'all var(--dur-base) ease',
-            background: plan.highlight
-              ? 'var(--brand-gradient)'
-              : 'rgb(var(--brand-rgb) / 0.1)',
-            color: plan.highlight ? 'white' : 'rgb(var(--text-muted))',
-            boxShadow: plan.highlight ? '0 0 30px rgb(var(--brand-600-rgb) / 0.35)' : 'none',
-            outline: plan.highlight ? 'none' : '1px solid rgb(var(--brand-rgb) / 0.2)',
-          }}
-          onMouseEnter={e => {
-            const el = e.currentTarget as HTMLElement;
-            el.style.transform = 'translateY(-2px)';
-            if (plan.highlight) el.style.boxShadow = '0 0 50px rgb(var(--brand-600-rgb) / 0.5)';
-            else { el.style.background = 'rgb(var(--brand-rgb) / 0.18)'; el.style.color = 'rgb(var(--text-primary))'; }
-          }}
-          onMouseLeave={e => {
-            const el = e.currentTarget as HTMLElement;
-            el.style.transform = 'none';
-            if (plan.highlight) el.style.boxShadow = '0 0 30px rgb(var(--brand-600-rgb) / 0.35)';
-            else { el.style.background = 'rgb(var(--brand-rgb) / 0.1)'; el.style.color = 'rgb(var(--text-muted))'; }
-          }}
+          className={`mkt-btn w-full mb-7 ${plan.highlight ? 'mkt-btn-primary' : 'mkt-btn-ghost'}`}
         >
           {plan.cta}
         </button>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-          {plan.features.map(f => (
+          {plan.features.map((f) => (
             <div key={f.label} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ flexShrink: 0 }}>{f.included ? CHECK : CROSS}</span>
-              <span style={{
-                fontFamily: 'var(--font-display)', fontSize: '0.85rem',
-                color: f.included ? 'rgb(var(--text-secondary))' : 'rgb(var(--text-muted) / 0.45)',
-              }}>
+              <span style={{ flexShrink: 0, display: 'flex' }}>{f.included ? CHECK : CROSS}</span>
+              <span
+                style={{
+                  fontSize: '0.85rem',
+                  color: f.included ? 'var(--color-mkt-ink)' : 'var(--color-mkt-faint)',
+                }}
+              >
                 {f.label}
-                {f.note && <span style={{ color: 'rgb(var(--text-muted) / 0.45)', fontSize: '0.78rem', marginLeft: 6 }}>({f.note})</span>}
+                {f.note && (
+                  <span style={{ color: 'var(--color-mkt-pencil)', fontSize: '0.78rem', marginLeft: 6 }}>
+                    ({f.note})
+                  </span>
+                )}
               </span>
             </div>
           ))}

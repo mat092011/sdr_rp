@@ -15,94 +15,236 @@
   padding-block: clamp(4.5rem, 11vh, 8.5rem) clamp(4rem, 9vh, 7rem);
 }
 
-/* ── Buttons ────────────────────────────────────────────────── */
-.lp-btn {
-  font-family: var(--font-display);
-  font-weight: 600;
-  cursor: pointer;
-  border-radius: 12px;
-  transition: transform var(--dur-base) var(--ease-out-expo), box-shadow var(--dur-base) ease,
-    background var(--dur-base) ease, color var(--dur-base) ease, border-color var(--dur-base) ease;
-  will-change: transform;
-  text-decoration: none;
-  display: inline-flex;
+/* The hero's column is wider than the page's. At 96px the longest line this site
+   has to set — German's "Wir ersetzen keine Menschen." — wants 1273px, and the
+   1200px `--container-mkt` is exactly what used to force the display cap down to
+   72px. The measure has to move on the CONTAINER, not on the `h1`: a max-width on
+   the heading cannot make it wider than the box it sits in, which is the version
+   of this fix that looks right in the stylesheet and changes nothing on screen.
+   Nothing else stretches with it — the subtitle keeps `max-w-2xl` and the buttons
+   are centred — so the body measure stays where it was.
+
+   84rem and not 82: the box is `border-box` and carries `px-6`, so 82rem left 1264
+   usable against German's 1273 and the line still wrapped — nine pixels, invisible
+   in the stylesheet and decisive on screen. 84rem leaves 1296. */
+.mkt-hero-inner {
+  max-width: 84rem;
+  margin-inline: auto;
+
+  /* How far the page scrolls while the hero recedes. A component token rather
+     than a literal because the duration ratchet reads CSS and because this is a
+     distance on a scroll timeline, which is not a value on the motion scale. */
+  --mkt-hero-recede-range: 62vh;
+}
+
+/* The hero fades and settles back as the page scrolls off it.
+   `animation-timeline` is Chrome/Edge 115+ and Safari 18+; Firefox still has it
+   behind a flag, so this is written as pure progressive enhancement — where the
+   feature is missing the hero simply does not move, and nothing else changes.
+   That is also the roadmap's standing rule for scroll-linked work: CSS behind
+   `@supports`, never a JS scroll listener driving layout.
+
+   The longhands are deliberate. The `animation` shorthand resets
+   `animation-duration` to `0s`, and a scroll-driven animation needs it to stay
+   `auto` — the value that means "map the whole range onto the timeline". Written
+   as a shorthand this animation completes instantly at scroll zero and the hero is
+   invisible before you touch the wheel. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mkt-hero-inner {
+      animation-name: mkt-hero-recede;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 var(--mkt-hero-recede-range);
+      will-change: opacity, scale;
+    }
+  }
+}
+
+/* Buttons used to live here. They are `.mkt-btn*` in `index.css` now — all of
+   them, on every marketing route — because this file is imported by `LandingPage`
+   alone and a button recipe that four of five routes cannot see is a bug waiting
+   for a header. The block header there records the rest. */
+
+/* The contour field behind the hero and the closing CTA is `.mkt-ground` in
+   `index.css`, and its two shapes are `data-field` values there. Nothing about it
+   is written here on purpose: this file is imported by `LandingPage` alone, and
+   /platform stands on the same field. A rule four of five routes cannot see is the
+   bug that left the footer without its grid. */
+
+/* ── Feature showcase (pinned four-step walk) ────────────────
+   The section is tall and its contents are pinned inside it: the height is what
+   buys the scroll, the sticky child is what stays still while it is spent, and
+   four absolutely-positioned sentinels divide it into the steps an
+   IntersectionObserver reports. `FeatureShowcase.tsx` documents the observer.
+
+   ONE DOM, TWO LAYOUTS. Everything below 900px — and anything at all under
+   `prefers-reduced-motion` — unpins and stacks. That is done here rather than by
+   branching in the component because the component renders on the server too, and
+   a JS branch on viewport width means the prerendered HTML and the hydrated tree
+   disagree about the shape of the page.
+   ────────────────────────────────────────────────────────────── */
+.mkt-showcase {
+  /* Clears the 64px fixed header with room to read the pill against. */
+  --mkt-showcase-top: 5.5rem;
+  /* Scroll spent per step. Below about 70vh the steps flick past faster than the
+     copy can be read; above about 110vh the section feels stuck rather than paced. */
+  --mkt-showcase-step: 90vh;
+
+  position: relative;
+  height: calc(100vh + 4 * var(--mkt-showcase-step));
+}
+
+.mkt-showcase-sentinels {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.mkt-showcase-sentinels > * {
+  flex: 1;
+}
+
+/* The pill sits at the top of the viewport, which is the brief, and everything
+   else centres in what is left. The height is capped rather than left at the full
+   remaining viewport: on a 900px screen the panel is about 300px of content
+   centred in 780px of box, and the result reads as a layout that lost something
+   rather than one that is breathing. Capping leaves the slack at the bottom,
+   where it looks intentional, instead of between the pill and the copy. */
+.mkt-showcase-sticky {
+  position: sticky;
+  top: var(--mkt-showcase-top);
+  height: min(calc(100vh - var(--mkt-showcase-top) - 2rem), 40rem);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  line-height: 1;
+  gap: 1.75rem;
 }
 
-.lp-btn-primary {
-  color: #fff;
-  border: none;
-  background: var(--brand-gradient);
-  box-shadow: 0 0 40px rgb(var(--brand-600-rgb) / 0.4), 0 4px 20px rgba(0, 0, 0, 0.3);
+.mkt-showcase-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
 }
-.lp-btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 60px rgb(var(--brand-600-rgb) / 0.6), 0 8px 30px rgba(0, 0, 0, 0.4);
-}
-.lp-btn-primary:active { transform: translateY(0) scale(0.98); }
 
-.lp-btn-ghost {
-  color: rgb(var(--text-secondary));
-  background: rgb(var(--brand-rgb) / 0.08);
-  border: 1px solid rgb(var(--brand-rgb) / 0.25);
-}
-.lp-btn-ghost:hover {
-  background: rgb(var(--brand-rgb) / 0.15);
-  color: rgb(var(--text-primary));
-  border-color: rgb(var(--brand-rgb) / 0.5);
-  transform: translateY(-2px);
-}
-.lp-btn-ghost:active { transform: translateY(0) scale(0.98); }
-
-/* ── Feature showcase (tab rail + product panel) ────────────── */
-.lp-showcase {
+/* All four panels stay in the DOM and in the accessibility tree; only their
+   opacity moves. Hiding the inactive three with `visibility` would need a
+   `0s` delay to keep them from vanishing mid-fade, and it would also mean a
+   screen reader hears one step where the stacked layout gives it four. The
+   sighted pin is an affordance, not the content. */
+.mkt-showcase-panel {
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: 2.5rem;
-  align-items: start;
+  /* The mock takes the larger half. It is the section's only evidence — the page
+     has no logos, no figures and no testimonials since §8 decision 11 — so it is
+     the thing that should be big enough to read, not the thing that fits in what
+     the copy leaves over. */
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: 3.5rem;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-out-expo);
 }
-.lp-showcase-rail {
+.mkt-showcase-mock .mkt-mock {
+  font-size: 0.9rem;
+}
+.mkt-showcase-panel[data-active] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mkt-showcase-copy {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
 }
-.lp-showcase-panel {
-  position: sticky;
-  top: 96px;
+/* The mode name is the pill's job while the section is pinned. */
+.mkt-showcase-mode {
+  display: none;
 }
-@media (max-width: 900px) {
-  .lp-showcase {
+/* The problem statement is the half of each step that earns the other half, so it
+   is `pencil` rather than `faint` — and it would have to be anyway: this section
+   is painted in `--color-mkt-card`, where `faint` measures 4.05:1. */
+.mkt-showcase-problem {
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-mkt-pencil);
+  margin: 0;
+}
+.mkt-showcase-title {
+  font-size: var(--text-mkt-heading);
+  line-height: var(--text-mkt-heading--line-height);
+  letter-spacing: var(--text-mkt-heading--letter-spacing);
+  font-weight: 700;
+  color: var(--color-mkt-ink);
+  margin: 0;
+}
+.mkt-showcase-solution {
+  font-size: var(--text-mkt-lead);
+  line-height: var(--text-mkt-lead--line-height);
+  color: var(--color-mkt-pencil);
+  max-width: 34rem;
+  margin: 0;
+}
+
+.mkt-showcase-progress {
+  display: flex;
+  gap: 0.4rem;
+}
+.mkt-showcase-progress > span {
+  width: 1.75rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-mkt-hairline);
+  transition: background var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-showcase-progress > span[data-on] {
+  background: var(--color-mkt-action);
+}
+
+@media (max-width: 900px), (prefers-reduced-motion: reduce) {
+  .mkt-showcase {
+    height: auto;
+  }
+  .mkt-showcase-sentinels,
+  .mkt-showcase-pill,
+  .mkt-showcase-progress {
+    display: none;
+  }
+  .mkt-showcase-sticky {
+    position: static;
+    height: auto;
+    display: block;
+  }
+  .mkt-showcase-stage {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 4.5rem;
+  }
+  .mkt-showcase-panel {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
     grid-template-columns: 1fr;
     gap: 1.5rem;
   }
-  .lp-showcase-panel {
-    position: static;
-    order: -1; /* show the live mock first on mobile */
+  /* With no pill on screen, each step has to say which mode it belongs to. */
+  .mkt-showcase-mode {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--color-mkt-action);
+    margin: 0;
   }
-}
-
-/* ── How it works (sticky intro + timeline) ─────────────────── */
-.lp-how {
-  max-width: var(--container);
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
-  gap: 3.5rem;
-  align-items: start;
-}
-.lp-how-intro {
-  position: sticky;
-  top: 120px;
-}
-@media (max-width: 860px) {
-  .lp-how {
-    grid-template-columns: 1fr;
-    gap: 2.5rem;
-  }
-  .lp-how-intro { position: static; }
 }
 
 /* ── Testimonials (featured + stacked) ──────────────────────── */
@@ -124,15 +266,11 @@
   .lp-testi-stack { margin-top: 0; }
 }
 
-/* ── Footer ─────────────────────────────────────────────────── */
-.lp-footer {
-  max-width: var(--container);
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 2.5rem;
-  flex-wrap: wrap;
-}
+/* The footer's grid used to live here, and `PublicFooter` renders on all five
+   marketing routes while this file is imported by `LandingPage` alone — so on
+   four of them the footer had no layout at all and collapsed into one column.
+   Exactly the bug `.mkt-btn` was moved out of `landing.css` to escape. It is
+   `.mkt-footer` in `index.css` now. */
 
 /* ── Browser-chrome frame for product mocks ─────────────────── */
 .lp-browser {

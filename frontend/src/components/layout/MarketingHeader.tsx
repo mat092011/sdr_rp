@@ -104,9 +104,16 @@ export function MarketingHeader() {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.75rem',
-        background: scrolled ? 'rgb(var(--surface-page) / 0.92)' : 'transparent',
+        // `color-mix` rather than `rgb(var(--x) / 0.92)`: the marketing canvas is a
+        // hex token, not an r-g-b triple, so the slash-alpha form silently produces
+        // an invalid colour and the bar renders fully transparent when scrolled.
+        background: scrolled
+          ? 'color-mix(in srgb, var(--color-mkt-canvas) 92%, transparent)'
+          : 'transparent',
         backdropFilter: scrolled ? 'blur(18px)' : 'none',
-        borderBottom: scrolled ? '1px solid rgb(var(--brand-rgb) / 0.12)' : '1px solid transparent',
+        borderBottom: scrolled
+          ? '1px solid var(--color-mkt-hairline)'
+          : '1px solid transparent',
         transition: 'background var(--dur-slow) ease, backdrop-filter var(--dur-slow) ease, border-color var(--dur-slow) ease',
       }}
     >
@@ -117,16 +124,15 @@ export function MarketingHeader() {
         >
           <div style={{
             width: 34, height: 34, borderRadius: 10,
-            background: 'var(--brand-gradient)',
+            background: 'var(--color-mkt-action)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
           }}>
             <LogoMark />
           </div>
           <span style={{
-            fontFamily: 'var(--font-display)',
             fontWeight: 700, fontSize: '1rem',
-            color: 'rgb(var(--text-primary))', letterSpacing: '0.01em',
+            color: 'var(--color-mkt-ink)', letterSpacing: '0.01em',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
             neurobound
@@ -140,19 +146,15 @@ export function MarketingHeader() {
         {navLinks.map(({ label, href }) => {
           const active = location.pathname === href;
           return (
+            // Hover and focus live in `.mkt-nav-link` now. The two handlers this
+            // replaces wrote `style.color` directly, which is more code for less
+            // behaviour: they could not fire for `:focus-visible`, so tabbing the
+            // header changed nothing on screen.
             <Link
               key={href}
               to={href}
-              className="hidden sm:inline"
-              style={{
-                fontFamily: 'var(--font-display)', fontSize: '0.875rem',
-                color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-                textDecoration: 'none', transition: 'color var(--dur-base)', cursor: 'pointer',
-                borderBottom: active ? '1px solid rgb(var(--brand-rgb) / 0.5)' : '1px solid transparent',
-                paddingBottom: 2,
-              }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'rgb(var(--text-primary))')}
-              onMouseLeave={e => (e.currentTarget.style.color = active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))')}
+              className="hidden sm:inline mkt-nav-link"
+              {...(active ? { 'data-active': '', 'aria-current': 'page' as const } : {})}
             >
               {label}
             </Link>
@@ -176,8 +178,13 @@ export function MarketingHeader() {
           </button>
         )}
 
-        {/* Theme toggle — always visible */}
-        <ThemeToggle />
+        {/* The theme toggle is for signed-in users only. On a marketing page it was
+            a control that changed nothing visible: this surface is pinned light by
+            `data-surface="marketing"` in `App.tsx`, and the `--mkt-*` tokens it is
+            drawn from are theme-invariant by design. Signed-in visitors still get
+            it here because the app they are about to return to does follow the
+            theme, so the setting is real for them. */}
+        {isAuthenticated && <ThemeToggle />}
         {isAuthenticated && <AssistantLauncher />}
 
         {/* Language switcher — unauthenticated users; hidden on mobile public (lives in menu) */}

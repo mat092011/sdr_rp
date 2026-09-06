@@ -3,24 +3,27 @@ import { useTranslation } from 'react-i18next';
 import { BRAND } from '../../../i18n';
 import { useLocale } from '../../../contexts/LocaleContext';
 import { localePath } from '../../../i18n/routing';
+import { LogoMark } from '../../../components/layout/logo';
 
-const LogoMark = (
-  <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--brand-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-      <circle cx="12" cy="12" r="2" /><circle cx="4" cy="6" r="2" /><circle cx="20" cy="6" r="2" />
-      <circle cx="4" cy="18" r="2" /><circle cx="20" cy="18" r="2" />
-      <line x1="6" y1="6" x2="10" y2="11" /><line x1="18" y1="6" x2="14" y2="11" />
-      <line x1="6" y1="18" x2="10" y2="13" /><line x1="18" y1="18" x2="14" y2="13" />
-    </svg>
-  </div>
-);
-
+/**
+ * Marketing footer, on all five public routes.
+ *
+ * Ported to the `--mkt-*` layer 2026-09-06. Three things came out with the dark
+ * styling. Its grid class was `.lp-footer`, defined in `landing.css` — a file
+ * only `LandingPage` imports — so on four of the five routes it wore no layout at
+ * all and its two columns stacked; that rule is `.mkt-footer` in `index.css` now.
+ * Its link hovers were a pair of `onMouseEnter`/`onMouseLeave` handlers writing
+ * `style.color`, which CSS does in one rule and which JS cannot do for
+ * `:focus-visible`. And it carried its own inline copy of the logo mark, a second
+ * one beside `components/layout/logo`, now deleted in favour of the shared export.
+ *
+ * The links are real anchors in the current locale on purpose: this footer is how
+ * a crawler discovers the other marketing pages, and a button carries no href.
+ */
 export function PublicFooter() {
   const { t } = useTranslation('landing');
   const { language } = useLocale();
 
-  // Real anchors, in the current locale: the footer is how crawlers discover the
-  // other marketing pages, and a button carries no href to follow.
   const links = [
     { label: t('platform.label'), href: localePath(language, '/platform') },
     { label: t('pricing.label'), href: localePath(language, '/pricing') },
@@ -28,53 +31,82 @@ export function PublicFooter() {
   ];
 
   return (
-    <footer style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.1)', padding: '3.5rem 1.5rem 2.5rem', background: 'rgb(var(--surface-page-alt))' }}>
-      <div className="lp-footer">
-        {/* Brand zone */}
-        <div style={{ maxWidth: 320 }}>
-          <Link
-            to={localePath(language, '/')}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.85rem', textDecoration: 'none' }}
-          >
-            {LogoMark}
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', color: 'rgb(var(--text-primary))' }}>
+    // No background of its own — the page behind it is already the right colour on
+    // every route. It shared the landing's closing ground until 2026-09-06, when
+    // the contour field was pulled back to the CTA above: a moving texture behind
+    // the smallest, densest type on the page spends contrast on the block nobody
+    // came for. Measured, the links went from 5.57:1 on the field to 6.41:1 off it.
+    <footer
+      style={{
+        borderTop: '1px solid var(--color-mkt-hairline)',
+        padding: '3.5rem 1.5rem 2.5rem',
+      }}
+    >
+      <div className="mkt-footer">
+        <div style={{ maxWidth: '20rem' }}>
+          <Link to={localePath(language, '/')} className="mkt-footer-brand">
+            <span
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                background: 'var(--color-mkt-action)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {/* The glyph strokes in white, not `currentColor`, so the tile has
+                  to be dark enough to carry it — #0033e6 measures 8.03:1. */}
+              <LogoMark size={14} />
+            </span>
+            <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--color-mkt-ink)' }}>
               neurobound
             </span>
           </Link>
-          <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.875rem', color: 'rgb(var(--text-muted))', lineHeight: 1.6, margin: 0 }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--color-mkt-pencil)', lineHeight: 1.6, margin: 0 }}>
             {t('footer.tagline', { brand: BRAND })}
           </p>
         </div>
 
-        {/* Links zone */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.75rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgb(var(--text-muted) / 0.5)' }}>
+          <div
+            style={{
+              fontSize: '0.75rem',
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: 'var(--color-mkt-pencil)',
+            }}
+          >
             {t('footer.product')}
           </div>
           {links.map(({ label, href }) => (
-            <Link
-              key={href}
-              to={href}
-              style={{ textAlign: 'left', padding: 0, fontFamily: 'var(--font-display)', fontSize: '0.9rem', color: 'rgb(var(--text-muted))', textDecoration: 'none', transition: 'color var(--dur-base)' }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'rgb(var(--text-primary))')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'rgb(var(--text-muted))')}
-            >
+            <Link key={href} to={href} className="mkt-footer-link">
               {label}
             </Link>
           ))}
         </div>
       </div>
 
-      <div style={{ maxWidth: 'var(--container)', margin: '2.5rem auto 0', paddingTop: '1.5rem', borderTop: '1px solid rgb(var(--brand-rgb) / 0.08)', display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between' }}>
-        <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgb(var(--text-muted) / 0.5)' }}>
-          {t('footer.copyright', { brand: BRAND })}
-        </span>
+      <div
+        style={{
+          maxWidth: 'var(--container-mkt)',
+          margin: '2.5rem auto 0',
+          paddingTop: '1.5rem',
+          borderTop: '1px solid var(--color-mkt-hairline)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          justifyContent: 'space-between',
+          fontSize: '0.8rem',
+          color: 'var(--color-mkt-pencil)',
+        }}
+      >
+        <span>{t('footer.copyright', { brand: BRAND })}</span>
         {/* Also where the consent banner sends people, and where the choice can be
             changed again — withdrawing has to be as easy as granting. */}
-        <Link
-          to={localePath(language, '/privacy')}
-          style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgb(var(--text-muted) / 0.5)', textDecoration: 'none' }}
-        >
+        <Link to={localePath(language, '/privacy')} className="mkt-footer-link">
           {t('privacy.label')}
         </Link>
       </div>

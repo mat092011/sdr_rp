@@ -6,7 +6,7 @@ import { Seo } from '../../seo/Seo';
 import { BRAND } from '../../i18n';
 import { consentStatus, setConsent, type ConsentStatus } from '../../lib/analytics';
 
-const PAGE_BG = 'rgb(var(--surface-page))';
+const PAGE_BG = 'var(--color-mkt-canvas)';
 
 interface Section {
   heading: string;
@@ -47,15 +47,15 @@ function ConsentControls() {
   };
 
   const button: React.CSSProperties = {
-    fontFamily: 'var(--font-display)',
+    fontFamily: 'var(--font-sans)',
     fontSize: '0.875rem',
     fontWeight: 600,
     padding: '0.55rem 1.1rem',
     borderRadius: 10,
     cursor: 'pointer',
-    border: '1px solid rgb(var(--brand-rgb) / 0.25)',
+    border: '1px solid var(--color-mkt-hairline)',
     background: 'transparent',
-    color: 'rgb(var(--text-primary))',
+    color: 'var(--color-mkt-ink)',
   };
 
   return (
@@ -63,16 +63,16 @@ function ConsentControls() {
       style={{
         padding: '1.5rem',
         borderRadius: 14,
-        border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-        background: 'rgb(var(--surface-card) / 0.5)',
+        border: '1px solid var(--color-mkt-hairline)',
+        background: 'var(--color-mkt-card)',
       }}
     >
       <h2
         style={{
-          fontFamily: 'var(--font-display)',
+          fontFamily: 'var(--font-sans)',
           fontSize: '1.25rem',
           fontWeight: 700,
-          color: 'rgb(var(--text-primary))',
+          color: 'var(--color-mkt-ink)',
           margin: '0 0 0.75rem',
         }}
       >
@@ -80,10 +80,10 @@ function ConsentControls() {
       </h2>
       <p
         style={{
-          fontFamily: 'var(--font-display)',
+          fontFamily: 'var(--font-sans)',
           fontSize: '0.95rem',
           lineHeight: 1.7,
-          color: 'rgb(var(--text-muted))',
+          color: 'var(--color-mkt-pencil)',
           margin: '0 0 1.25rem',
         }}
       >
@@ -119,28 +119,28 @@ export function PrivacyPage() {
   const rows = t('privacy.subprocessors.rows', { returnObjects: true }) as Subprocessor[];
 
   const headingStyle: React.CSSProperties = {
-    fontFamily: 'var(--font-display)',
+    fontFamily: 'var(--font-sans)',
     fontSize: '1.25rem',
     fontWeight: 700,
-    color: 'rgb(var(--text-primary))',
+    color: 'var(--color-mkt-ink)',
     margin: '2.5rem 0 0.85rem',
   };
 
   const bodyStyle: React.CSSProperties = {
-    fontFamily: 'var(--font-display)',
+    fontFamily: 'var(--font-sans)',
     fontSize: '0.95rem',
     lineHeight: 1.8,
-    color: 'rgb(var(--text-muted))',
+    color: 'var(--color-mkt-pencil)',
     margin: '0 0 0.85rem',
   };
 
   const cellStyle: React.CSSProperties = {
-    fontFamily: 'var(--font-display)',
+    fontFamily: 'var(--font-sans)',
     fontSize: '0.9rem',
     lineHeight: 1.6,
-    color: 'rgb(var(--text-muted))',
+    color: 'var(--color-mkt-pencil)',
     padding: '0.75rem 1rem',
-    borderTop: '1px solid rgb(var(--brand-rgb) / 0.1)',
+    borderTop: '1px solid var(--color-mkt-hairline)',
     textAlign: 'left',
     verticalAlign: 'top',
   };
@@ -153,10 +153,10 @@ export function PrivacyPage() {
         <Reveal>
           <h1
             style={{
-              fontFamily: 'var(--font-display)',
+              fontFamily: 'var(--font-sans)',
               fontWeight: 800,
               fontSize: 'clamp(2rem, 4.5vw, 3rem)',
-              color: 'rgb(var(--text-primary))',
+              color: 'var(--color-mkt-ink)',
               letterSpacing: '-0.03em',
               lineHeight: 1.15,
               margin: '0 0 0.75rem',
@@ -166,11 +166,11 @@ export function PrivacyPage() {
           </h1>
           <p
             style={{
-              fontFamily: 'var(--font-display)',
+              fontFamily: 'var(--font-sans)',
               fontSize: '0.8rem',
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
-              color: 'rgb(var(--text-muted) / 0.6)',
+              color: 'var(--color-mkt-pencil)',
               margin: '0 0 1.5rem',
             }}
           >
@@ -212,7 +212,7 @@ export function PrivacyPage() {
                       style={{
                         ...cellStyle,
                         borderTop: 'none',
-                        color: 'rgb(var(--text-primary))',
+                        color: 'var(--color-mkt-ink)',
                         fontWeight: 600,
                         fontSize: '0.8rem',
                         letterSpacing: '0.06em',
@@ -227,7 +227,7 @@ export function PrivacyPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.name}>
-                    <td style={{ ...cellStyle, color: 'rgb(var(--text-primary))', whiteSpace: 'nowrap' }}>{row.name}</td>
+                    <td style={{ ...cellStyle, color: 'var(--color-mkt-ink)', whiteSpace: 'nowrap' }}>{row.name}</td>
                     <td style={cellStyle}>{row.purpose}</td>
                     <td style={cellStyle}>{row.location}</td>
                   </tr>

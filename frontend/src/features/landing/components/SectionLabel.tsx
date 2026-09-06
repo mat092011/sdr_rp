@@ -1,11 +1,12 @@
+/**
+ * The uppercase eyebrow above a section heading.
+ *
+ * The two gradient hairlines it used to be flanked by are gone with the dark page:
+ * they were a `linear-gradient(to right, transparent, brand)` on each side, which
+ * is a decoration that only reads on a dark ground and which this system's own
+ * rule — separate by lightness and hairlines, never by glow — does not have a
+ * place for. What is left is the word, in `pencil`, which is what a label is.
+ */
 export function SectionLabel({ children }: { children: string }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '1rem' }}>
-      <span style={{ display: 'block', height: 1, width: 28, background: 'linear-gradient(to right, transparent, rgb(var(--brand-600-rgb)))' }} />
-      <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.72rem', color: 'rgb(var(--brand-600-rgb))', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
-        {children}
-      </span>
-      <span style={{ display: 'block', height: 1, width: 28, background: 'linear-gradient(to left, transparent, rgb(var(--brand-600-rgb)))' }} />
-    </div>
-  );
+  return <div className="mkt-eyebrow">{children}</div>;
 }

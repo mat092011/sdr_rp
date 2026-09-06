@@ -131,7 +131,12 @@ ${urls}
 function buildLlmsTxt(): string {
   const t = landingT('en');
   const brand = 'Neurobound';
-  const tools = ['generate', 'research', 'train'] as const;
+  // The same four steps the showcase walks, in the same order. It was three
+  // `features.<tool>` entries with a tagline and a capability list until
+  // 2026-09-06; that shape is gone, and this file is the one consumer of those
+  // keys outside the components — which is why deleting them failed the build
+  // here rather than showing up as an empty section in `llms.txt`.
+  const steps = ['call', 'report', 'research', 'generate'] as const;
   const faqs = t('pricing.faqs', { returnObjects: true }) as { q: string; a: string }[];
 
   /** Collapses a multi-line value: one link entry must stay on one line. */
@@ -159,13 +164,13 @@ function buildLlmsTxt(): string {
     '',
     '## Capabilities',
     '',
-    ...tools.map((tool) =>
+    // Problem then answer, the way the page states it. A crawler summarising this
+    // gets what each capability is *for*, which the old capability lists never said.
+    ...steps.map((step) =>
       link(
-        `${t(`features.${tool}.title`)} — ${t(`features.${tool}.tagline`)}`,
+        t(`features.steps.${step}.title`),
         '/platform',
-        `${t(`features.${tool}.description`)} Includes: ${(
-          (t(`features.${tool}.capabilities`, { returnObjects: true }) as string[]) ?? []
-        ).join('; ')}.`,
+        `${t(`features.steps.${step}.problem`)} ${t(`features.steps.${step}.solution`)}`,
       ),
     ),
     '',

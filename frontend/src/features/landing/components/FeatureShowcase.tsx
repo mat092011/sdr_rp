@@ -1,146 +1,163 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GenerateMock } from './GenerateMock';
+import { MarketingModePill } from './MarketingModePill';
+import { CallMock } from './CallMock';
+import { ReportMock } from './ReportMock';
 import { ResearchMock } from './ResearchMock';
-import { TrainMock } from './TrainMock';
-import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
+import { GenerateMock } from './GenerateMock';
 
-const PencilIcon = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-  </svg>
-);
-const SearchIcon = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-    <line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" />
-  </svg>
-);
+/**
+ * The product walk: four steps, two modes, driven by scroll position.
+ *
+ * WHAT THIS REPLACED, and why the shape changed rather than the styling. It was a
+ * rail of three cards beside a sticky panel, advancing itself every 8 seconds
+ * until you touched it. Three problems, all of them structural: a control that
+ * moves on its own does not read as a control; three tools was the org chart of
+ * the product rather than the order a visitor meets it in; and the copy described
+ * capabilities without ever naming what they were for.
+ *
+ * Each step now states a problem before it states an answer, and the four are
+ * grouped 2 + 2 under the same Train ⇄ Agent split the app itself uses.
+ *
+ * HOW THE STEP IS DRIVEN. Four sentinels, one IntersectionObserver, and a
+ * `rootMargin` of `-50% 0px -50%` that collapses the viewport to a line across its
+ * middle. Exactly one sentinel crosses that line at a time, so "which step" is
+ * whatever last reported `isIntersecting` — no scroll listener, no `scrollY`
+ * arithmetic, and nothing that reads layout during a scroll.
+ *
+ * THE PILL SWITCHES ITSELF, and that costs no new API: `MarketingModePill` is
+ * fully controlled, so the mode is just `step < 2`. Clicking it runs the same
+ * relationship backwards and scrolls to that mode's first step.
+ *
+ * ONE DOM FOR BOTH LAYOUTS. Below 900px, and whenever reduced motion is asked
+ * for, the pinning is switched off in CSS and the four panels stack in normal
+ * flow. That is a stylesheet decision on purpose — branching in JS would render a
+ * stacked page on the server and a pinned one after hydration, which is a
+ * mismatch, and pinning a section to the viewport on a phone is where these
+ * sequences usually break anyway. The observer keeps running there and simply
+ * drives an attribute nothing is reading.
+ */
+
+/**
+ * The two glyphs are the app's, path for path — the same pair `PrimitivesPage`
+ * draws in the real `ModePill`. The pill on this page is a picture of a control
+ * the visitor meets again after signing in, so it has to be the same picture: an
+ * icon that only exists in marketing is a promise the product does not keep.
+ *
+ * Agent was a radiating spark until 2026-09-06, and the spark was wrong twice
+ * over. It disagreed with the app, which draws an envelope, and it disagreed with
+ * the mode: Agent researches an account and writes the email, so the envelope is
+ * what the work produces. A generic sparkle means "AI happens here", which is the
+ * one thing every product in this category already claims.
+ */
 const PhoneIcon = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.62 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+  </svg>
+);
+const MailIcon = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
   </svg>
 );
 
-const TABS = [
-  { key: 'generate', icon: PencilIcon, Mock: GenerateMock },
-  { key: 'research', icon: SearchIcon, Mock: ResearchMock },
-  { key: 'train', icon: PhoneIcon, Mock: TrainMock },
+type Mode = 'train' | 'agent';
+
+const STEPS = [
+  { key: 'call', mode: 'train', Mock: CallMock },
+  { key: 'report', mode: 'train', Mock: ReportMock },
+  { key: 'research', mode: 'agent', Mock: ResearchMock },
+  { key: 'generate', mode: 'agent', Mock: GenerateMock },
 ] as const;
 
-const AUTO_MS = 8000;
+/** The first step of each mode, which is where the pill scrolls to. */
+const MODE_ENTRY: Record<Mode, number> = { train: 0, agent: 2 };
 
 export function FeatureShowcase() {
   const { t } = useTranslation('landing');
-  const [active, setActive] = useState(0);
-  const interacted = useRef(false);
-  const reduced = usePrefersReducedMotion();
+  const [step, setStep] = useState(0);
+  const sentinels = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Auto-advance until the user interacts (or reduced motion is requested).
   useEffect(() => {
-    if (reduced) return;
-    const id = window.setInterval(() => {
-      if (interacted.current) return;
-      setActive(a => (a + 1) % TABS.length);
-    }, AUTO_MS);
-    return () => window.clearInterval(id);
-  }, [reduced]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const index = Number((entry.target as HTMLElement).dataset.step);
+          if (!Number.isNaN(index)) setStep(index);
+        }
+      },
+      // A line across the middle of the viewport. Any smaller region and a fast
+      // scroll can jump the gap between two sentinels without either reporting.
+      { rootMargin: '-50% 0px -50% 0px', threshold: 0 },
+    );
+    for (const el of sentinels.current) if (el) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
-  const select = (i: number) => {
-    interacted.current = true;
-    setActive(i);
-  };
+  const mode: Mode = STEPS[step].mode;
 
-  const ActiveMock = TABS[active].Mock;
+  const onModeChange = useCallback((next: Mode) => {
+    // `block: 'center'` puts the sentinel on the same line the observer watches,
+    // so the step the pill selects is the step that ends up reported.
+    sentinels.current[MODE_ENTRY[next]]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
 
   return (
-    <div className="lp-showcase">
-      {/* Tab rail */}
-      <div className="lp-showcase-rail" role="tablist" aria-label={t('features.label')}>
-        {TABS.map((tab, i) => {
-          const isActive = i === active;
-          return (
-            <button
-              key={tab.key}
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => select(i)}
-              style={{
-                textAlign: 'left', cursor: 'pointer', width: '100%',
-                display: 'block',
-                padding: '1.25rem 1.35rem',
-                borderRadius: 16,
-                border: isActive ? '1px solid rgb(var(--accent-rgb) / 0.45)' : '1px solid rgb(var(--brand-rgb) / 0.12)',
-                background: isActive ? 'rgb(var(--brand-600-rgb) / 0.12)' : 'rgb(var(--surface-card) / 0.4)',
-                transition: 'border-color var(--dur-base) ease, background var(--dur-base) ease',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{
-                  width: 40, height: 40, borderRadius: 10, flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: isActive ? 'var(--brand-gradient)' : 'rgb(var(--brand-rgb) / 0.1)',
-                  color: isActive ? '#fff' : 'rgb(var(--text-muted))',
-                  boxShadow: isActive ? '0 4px 18px rgb(var(--brand-600-rgb) / 0.4)' : 'none',
-                  transition: 'all var(--dur-base) ease',
-                }}>
-                  {tab.icon}
-                </span>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.1rem', color: 'rgb(var(--text-primary))' }}>
-                    {t(`features.${tab.key}.title`)}
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', color: 'rgb(var(--text-muted))' }}>
-                    {t(`features.${tab.key}.tagline`)}
-                  </div>
-                </div>
-              </div>
-
-              {/* Expanded detail for the active tab */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateRows: isActive ? '1fr' : '0fr',
-                  transition: reduced ? 'none' : 'grid-template-rows var(--dur-slow) var(--ease-out-expo)',
-                }}
-              >
-                <div style={{ overflow: 'hidden' }}>
-                  <p style={{
-                    fontFamily: 'var(--font-display)', fontSize: '0.9rem',
-                    color: 'rgb(var(--text-muted))', lineHeight: 1.6,
-                    margin: '0.9rem 0 0', paddingLeft: 52,
-                  }}>
-                    {t(`features.${tab.key}.description`)}
-                  </p>
-                  <ul style={{ listStyle: 'none', padding: '0 0 0 52px', margin: '0.9rem 0 0' }}>
-                    {(t(`features.${tab.key}.capabilities`, { returnObjects: true }) as string[]).map(cap => (
-                      <li key={cap} style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-display)', fontSize: '0.82rem', color: 'rgb(var(--text-secondary))', marginBottom: '0.4rem' }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), rgb(var(--accent-cyan-rgb)))', flexShrink: 0 }} />
-                        {cap}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </button>
-          );
-        })}
+    <div className="mkt-showcase">
+      {/* Absolutely positioned so they add no height of their own: the section's
+          height is what buys the scroll, and these only divide it. */}
+      <div className="mkt-showcase-sentinels" aria-hidden="true">
+        {STEPS.map((s, i) => (
+          <div
+            key={s.key}
+            data-step={i}
+            ref={(el) => {
+              sentinels.current[i] = el;
+            }}
+          />
+        ))}
       </div>
 
-      {/* Product mock panel */}
-      <div className="lp-showcase-panel">
-        <div className="lp-browser">
-          <div className="lp-browser-bar">
-            <span className="lp-browser-dot" /><span className="lp-browser-dot" /><span className="lp-browser-dot" />
-          </div>
-          <div style={{ padding: '1rem' }}>
-            <div
-              key={active}
-              style={{ animation: reduced ? 'none' : 'fadeInUp var(--dur-slow) var(--ease-out-expo) both' }}
+      <div className="mkt-showcase-sticky">
+        <div className="mkt-showcase-pill">
+          <MarketingModePill<Mode>
+            value={mode}
+            onChange={onModeChange}
+            label={t('features.pillLabel')}
+            options={[
+              { value: 'train', label: t('features.modes.train'), icon: PhoneIcon },
+              { value: 'agent', label: t('features.modes.agent'), icon: MailIcon },
+            ]}
+          />
+        </div>
+
+        <div className="mkt-showcase-stage">
+          {STEPS.map((s, i) => (
+            <article
+              key={s.key}
+              className="mkt-showcase-panel"
+              {...(i === step ? { 'data-active': '' } : {})}
             >
-              <ActiveMock />
-            </div>
-          </div>
+              <div className="mkt-showcase-copy">
+                <p className="mkt-showcase-mode">{t(`features.modes.${s.mode}`)}</p>
+                <p className="mkt-showcase-problem">{t(`features.steps.${s.key}.problem`)}</p>
+                <h3 className="mkt-showcase-title">{t(`features.steps.${s.key}.title`)}</h3>
+                <p className="mkt-showcase-solution">{t(`features.steps.${s.key}.solution`)}</p>
+              </div>
+              <div className="mkt-showcase-mock">
+                <s.Mock />
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Where you are inside the current mode. Two steps per mode, so two
+            marks — a four-dot row would contradict the pill it sits under. */}
+        <div className="mkt-showcase-progress" aria-hidden="true">
+          {STEPS.filter((s) => s.mode === mode).map((s, i) => (
+            <span key={s.key} {...(step - MODE_ENTRY[mode] === i ? { 'data-on': '' } : {})} />
+          ))}
         </div>
       </div>
     </div>

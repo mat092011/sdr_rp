@@ -2,34 +2,59 @@ import { useTranslation } from 'react-i18next';
 import { Reveal } from './Reveal';
 import { SectionLabel } from './SectionLabel';
 
-const DARKER_BG = 'rgb(var(--surface-page-alt))';
-
-const ICONS = ['🔒', '🏢', '🔑', '📊', '🛡️', '⚡'];
-
+/**
+ * The six security facts on /platform.
+ *
+ * The emoji went with the dark styling, and not only because they looked out of
+ * place. `🔒🏢🔑📊🛡️⚡` render as six different pictures on six different
+ * platforms — colour on Apple, flat on Windows, missing glyphs on some Linux
+ * builds — so they were the one part of this page nobody could see the same way
+ * twice. On a surface whose stated principle is that type carries the visual
+ * weight, six headings do the job the emoji were standing in for.
+ */
 export function SecuritySection() {
   const { t } = useTranslation('landing');
-  const itemsData = t('security.items', { returnObjects: true }) as { title: string; body: string }[];
-  const items = itemsData.map((item, idx) => ({ ...item, icon: ICONS[idx] ?? '🔒' }));
+  const items = t('security.items', { returnObjects: true }) as { title: string; body: string }[];
 
   return (
-    <section style={{ padding: '5rem 2rem 7rem', background: DARKER_BG }}>
-      <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+    // No `background` here since 2026-09-06. The card tone moved to the
+    // `MarketingGround` wrapper on /platform, because an element paints its own
+    // background above every negative-z-index descendant of its stacking context —
+    // a section that keeps its fill covers the contour field completely, and the
+    // canvas renders into nothing with no error anywhere to say so.
+    <section className="mkt-section">
+      <div className="mkt-wrap">
         <Reveal>
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
             <SectionLabel>{t('security.label')}</SectionLabel>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em' }}>
-              {t('security.headline')}
-            </h2>
+            <h2 className="mkt-h2">{t('security.headline')}</h2>
           </div>
         </Reveal>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem' }}>
-          {items.map(({ icon, title, body }, i) => (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))',
+            gap: '1.5rem',
+          }}
+        >
+          {(Array.isArray(items) ? items : []).map(({ title, body }, i) => (
             <Reveal key={title} delay={i * 60}>
-              <div style={{ padding: '1.75rem', borderRadius: 16, background: 'rgb(var(--surface-card) / 0.5)', border: '1px solid rgb(var(--brand-rgb) / 0.1)', height: '100%' }}>
-                <div style={{ fontSize: '1.5rem', marginBottom: '0.875rem' }}>{icon}</div>
-                <h4 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', color: 'rgb(var(--text-primary))', marginBottom: '0.5rem' }}>{title}</h4>
-                <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', color: 'rgb(var(--text-muted))', lineHeight: 1.7, margin: 0 }}>{body}</p>
+              <div
+                style={{
+                  padding: '1.75rem',
+                  borderRadius: 'var(--radius-mkt-container)',
+                  background: 'var(--color-mkt-canvas)',
+                  border: '1px solid var(--color-mkt-hairline)',
+                  height: '100%',
+                }}
+              >
+                <h4 style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--color-mkt-ink)', marginBottom: '0.5rem' }}>
+                  {title}
+                </h4>
+                <p style={{ fontSize: '0.85rem', color: 'var(--color-mkt-pencil)', lineHeight: 1.7, margin: 0 }}>
+                  {body}
+                </p>
               </div>
             </Reveal>
           ))}

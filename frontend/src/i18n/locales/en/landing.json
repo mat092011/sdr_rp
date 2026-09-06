@@ -3,73 +3,48 @@
     "headlineLine1": "We don’t replace people.",
     "headlineLine2": "We make them better.",
     "subtitle": "{{brand}} does the research and writes the first draft. Your reps practise the call against an AI buyer, then make it themselves.",
-    "primaryCta": "Apply as a client",
+    "primaryCta": "Book a Demo",
     "secondaryCta": "See how it works"
   },
   "features": {
-    "label": "Platform",
-    "headlineLine1": "Three tools.",
-    "headlineLine2": "One neural stack.",
-    "generate": {
-      "title": "Generate",
-      "tagline": "Cold emails that convert",
-      "description": "Craft hyper-personalized cold emails in seconds. Our neural models analyze your prospect's role, company signals, and pain points to produce copy that converts.",
-      "capabilities": [
-        "Multi-framework email templates",
-        "Tone & length calibration",
-        "Signal-aware personalization",
-        "One-click regeneration"
-      ]
+    "label": "The product",
+    "headlineLine1": "One stack, two modes.",
+    "headlineLine2": "Four jobs your reps stop doing by hand.",
+    "pillLabel": "Switch between Train and Agent",
+    "modes": {
+      "train": "Train",
+      "agent": "Agent"
     },
-    "research": {
-      "title": "Research",
-      "tagline": "Know before you reach out",
-      "description": "Deep prospect intelligence in under 10 seconds. Surface hiring signals, funding events, tech stack shifts, and competitive triggers — all ranked by relevance.",
-      "capabilities": [
-        "Real-time company signal scraping",
-        "Hiring & funding triggers",
-        "Tech stack intelligence",
-        "Signal strength scoring"
-      ]
-    },
-    "train": {
-      "title": "Train",
-      "tagline": "Practice against an AI buyer",
-      "description": "Simulate real sales calls with an AI persona calibrated to your ideal customer profile. Get instant objection handling feedback and coaching after every session.",
-      "capabilities": [
-        "AI-powered call simulation",
-        "Objection handling practice",
-        "Real-time call coaching",
-        "Post-call performance report"
-      ]
-    }
-  },
-  "howItWorks": {
-    "label": "How It Works",
-    "headline": "From zero to pipeline in minutes",
-    "intro": "Three steps from a cold list to booked meetings. No engineering, no ramp-up.",
-    "steps": [
-      {
-        "title": "Connect your workspace",
-        "body": "Your team is onboarded in minutes. Roles, permissions, and AI provider config are set by your admin — no engineering needed."
+    "steps": {
+      "call": {
+        "title": "Practice calls",
+        "problem": "Reps get their practice on live prospects.",
+        "solution": "A buyer that pushes back, changes its mind and talks over you — in your language, at the difficulty you set. The first real call stops being the first call."
       },
-      {
-        "title": "Research and generate",
-        "body": "Paste a LinkedIn URL or company name. {{brand}} surfaces live signals, then writes tailored emails using proven frameworks — SPIN, AIDA, PAS, and more."
+      "report": {
+        "title": "The report",
+        "problem": "“Good call” is not coaching.",
+        "solution": "A score the moment you hang up, broken into the parts of the call, with the weakest one named and the timestamp to go back to."
       },
-      {
-        "title": "Train and close",
-        "body": "Run call simulations against an AI buyer. Get coached after each session. Ship better reps, faster."
+      "research": {
+        "title": "Research",
+        "problem": "A morning of tabs before the first email is written.",
+        "solution": "Funding, hiring, stack changes and the people who moved — found, dated and sourced, for one account or a whole list."
+      },
+      "generate": {
+        "title": "Generation",
+        "problem": "Templates get the reply rate templates deserve.",
+        "solution": "Every email written from that account's own evidence, in the framework you pick, with the claim it rests on attached."
       }
-    ]
+    }
   },
   "finalCta": {
     "headlineLine1": "Close deals at the",
     "headlineLine2": "speed of thought",
     "subtitle": "{{brand}} gives every rep research, writing and call practice — so the same team covers more ground.",
-    "cta": "Apply as a client",
-    "footnote": "Every application gets a reply · A 30-minute call · Priced around your team",
-    "footnotes": ["Every application gets a reply", "A 30-minute call", "Priced around your team"]
+    "cta": "Book a Demo",
+    "footnote": "Every request gets a reply · A 30-minute call · Priced around your team",
+    "footnotes": ["Every request gets a reply", "A 30-minute call", "Priced around your team"]
   },
   "footer": {
     "copyright": "© 2026 {{brand}}. All rights reserved.",
@@ -83,9 +58,9 @@
     "subtitle": "{{brand}} connects AI to every stage of your outbound motion — from research to email to call coaching — in a single, secure platform.",
     "pills": {
       "research": "prospect research",
-      "replyRate": "reply rate improvement",
+      "tools": "AI tools in one workspace",
       "serverSide": "server-side AI calls",
-      "soc2": "compliant architecture"
+      "encryption": "encryption on stored AI keys"
     },
     "rows": {
       "generate": {
@@ -126,20 +101,20 @@
       },
       "admin": {
         "label": "Admin",
-        "title": "Full tenant control and usage visibility",
-        "subtitle": "Workspace admins get a complete picture of team usage — emails generated, researches run, calls completed — plus user management and role-based access. Super admins can provision and monitor all tenants from a single dashboard.",
+        "title": "One view of everything your team does",
+        "subtitle": "Workspace admins see the whole company: everyone on the team, their role and status, and when each was last seen. Seats, invites and role changes happen on the same screen, and the workspace's own usage — emails, researches, calls — sits alongside it.",
         "caps": [
-          "Per-tenant usage dashboards",
+          "Usage across your workspace",
           "User management & roles",
-          "Demo mode with expiry",
-          "AI provider configuration",
-          "Global super-admin view"
+          "Seats, invites and removals",
+          "Status and last seen per user",
+          "Organisation profile"
         ]
       }
     },
     "ctaTitle": "See it in your own workspace",
-    "ctaSubtitle": "Apply as a client and we'll scope the platform — and the price — to your team.",
-    "ctaStart": "Apply as a client",
+    "ctaSubtitle": "Book a demo and we'll scope the platform — and the price — to your team.",
+    "ctaStart": "Book a Demo",
     "ctaPricing": "View pricing"
   },
   "security": {
@@ -148,11 +123,11 @@
     "items": [
       {
         "title": "API keys server-side only",
-        "body": "All AI calls originate from the gateway — never the browser. Compatible chat credentials and official OpenAI keys live only on the server."
+        "body": "All AI calls originate from the gateway — never the browser. Provider credentials live on the server and are never sent to the client."
       },
       {
         "title": "Full tenant isolation",
-        "body": "Every query is scoped to the caller's workspace. The gateway resolves tenant membership from the session before any row is read or written — no cross-tenant path exists."
+        "body": "Every query is scoped to the caller's workspace. The gateway resolves tenant membership from the session first, and carries that scope into every read and write it makes on your behalf."
       },
       {
         "title": "Session-based auth",
@@ -164,11 +139,11 @@
       },
       {
         "title": "Encrypted AI keys",
-        "body": "Tenant-provided AI keys are encrypted at rest using AES-256. Decrypted only at call time inside the gateway, never logged or exposed."
+        "body": "Provider keys are encrypted at rest using AES-256. Decrypted only at call time inside the gateway, never logged or exposed."
       },
       {
         "title": "Rate limiting & quotas",
-        "body": "Gateway-enforced rate limits and demo quotas prevent runaway usage. All limits are configurable per plan and enforced before any AI call is made."
+        "body": "A gateway-wide request ceiling and per-feature daily quotas on demo workspaces stop runaway usage. Both are checked inside the gateway, before any provider call is made."
       }
     ]
   },
@@ -181,7 +156,7 @@
       "enterprise": {
         "name": "Enterprise",
         "description": "The whole platform for your whole revenue team, scoped and priced around how you actually use it.",
-        "cta": "Apply as a client"
+        "cta": "Book a Demo"
       }
     },
     "features": {
@@ -190,28 +165,24 @@
       "frameworkLibrary": "Email framework library",
       "signalScoring": "Signal scoring",
       "coachingReports": "Post-call coaching reports",
-      "byoKey": "Bring your own AI key",
-      "customProvider": "Custom AI provider config",
       "usageDashboard": "Usage analytics dashboard",
       "dedicatedSla": "Dedicated support + SLA",
-      "ssoSaml": "SSO / SAML",
-      "securityReview": "Custom security review",
-      "onPrem": "On-prem deployment option"
+      "securityReview": "Custom security review"
     },
     "faqHeadline": "Common questions",
     "faqs": [
-      { "q": "How is the price decided?", "a": "On a call. It follows your team size, the email and research volume you run, and whether you bring your own AI keys — so there is no list price to negotiate down from." },
-      { "q": "What happens after I apply?", "a": "A person reads every application. If it looks like a fit we come back within two working days with a time to talk; if it isn't, we say so rather than leaving you waiting." },
-      { "q": "Can I bring my own API keys?", "a": "Yes. You can configure compatible chat credentials and an official OpenAI key, or use ours. Keys are encrypted at rest and never exposed to the browser." },
+      { "q": "How is the price decided?", "a": "On a call. It follows your team size and the email, research and call volume you run — so there is no list price to negotiate down from." },
+      { "q": "What happens after I ask for a demo?", "a": "A person reads every request. If it looks like a fit we come back within two working days with a time to talk; if it isn't, we say so rather than leaving you waiting." },
+      { "q": "Do we need our own OpenAI account?", "a": "No. AI access comes with the workspace — provider keys live on our servers, encrypted at rest, and never reach the browser. There is nothing for your team to set up or top up." },
       { "q": "How long does onboarding take?", "a": "We provision the workspace, so your team is signed in the same week the agreement is done. Importing a first campaign and getting the first emails out takes an afternoon." },
       { "q": "Is my data isolated from other tenants?", "a": "Completely. Every read and write is scoped to your workspace by the gateway, which resolves your tenant from the session first. Your data never touches another tenant's workspace." }
     ],
     "ctaTitle": "Let's talk numbers",
     "ctaSubtitle": "Tell us about your team and we'll come back with a price.",
-    "ctaButton": "Apply as a client"
+    "ctaButton": "Book a Demo"
   },
   "apply": {
-    "headline": "Apply as a client",
+    "headline": "Book a Demo",
     "subtitle": "Tell us who you are and what outbound problem you want solved. We'll come back with a time to talk.",
     "fields": {
       "fullName": "Full name",
@@ -232,9 +203,9 @@
     },
     "submit": "Request a call",
     "submitting": "Sending…",
-    "footnote": "Every application gets a reply from a person. No newsletter, no automated sequence.",
+    "footnote": "Every request gets a reply from a person. No newsletter, no automated sequence.",
     "success": {
-      "title": "Application received",
+      "title": "Request received",
       "body": "We have it. Expect an email within two working days with a time to talk."
     },
     "errors": {
@@ -248,9 +219,9 @@
     "label": "Contact",
     "headlineLine1": "Let's find out",
     "headlineLine2": "whether we fit.",
-    "subtitle": "{{brand}} is sold through a conversation, not a checkout. Apply and we take it from there.",
+    "subtitle": "{{brand}} is sold through a conversation, not a checkout. Ask for a demo and we take it from there.",
     "points": [
-      "You apply. Two minutes, nothing scheduled yet.",
+      "You send the form. Two minutes, nothing scheduled yet.",
       "We read it and reply within two working days.",
       "A 30-minute call: your motion, our fit, the price.",
       "If it works, your workspace is provisioned the same week."
@@ -267,10 +238,10 @@
     },
     "pricing": {
       "title": "Pricing — one Enterprise plan, quoted per team | {{brand}}",
-      "description": "{{brand}} runs on a single Enterprise plan, priced on a call around your team size and volume. Apply as a client and we come back within two working days."
+      "description": "{{brand}} runs on a single Enterprise plan, priced on a call around your team size and volume. Book a demo and we come back within two working days."
     },
     "contact": {
-      "title": "Apply as a client | {{brand}}",
+      "title": "Book a Demo | {{brand}}",
       "description": "Tell us about your outbound team and we come back with a time to talk and a price scoped to how you would use {{brand}}."
     },
     "privacy": {
