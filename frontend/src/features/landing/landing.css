@@ -116,7 +116,7 @@
 .mkt-showcase-sticky {
   position: sticky;
   top: var(--mkt-showcase-top);
-  height: min(calc(100vh - var(--mkt-showcase-top) - 2rem), 40rem);
+  height: min(calc(100vh - var(--mkt-showcase-top) - 2rem), 44rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -146,16 +146,112 @@
   grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
   gap: 3.5rem;
   align-items: center;
-  opacity: 0;
   pointer-events: none;
-  transition: opacity var(--dur-slow) var(--ease-out-expo);
-}
-.mkt-showcase-mock .mkt-mock {
-  font-size: 0.9rem;
+  /* Depth decides which card is in front, and the mock is the panel's only
+     visible layer once the copy is faded, so ordering the panel orders the deck. */
+  z-index: calc(10 - var(--cs-d));
 }
 .mkt-showcase-panel[data-active] {
-  opacity: 1;
   pointer-events: auto;
+}
+
+/* ── The deck ────────────────────────────────────────────────
+   The four mocks are one stack seen in perspective, not four panels taking turns
+   fading. Same idea as reactbits' CardSwap, arrived at from the other end: there
+   is no library and no GSAP here, because the section already knows which step it
+   is on and a depth is all a card needs to place itself. `--cs-d` is that depth —
+   0 is the front card, 3 the back — written by the component, and every offset
+   below is a multiple of it.
+
+   WHY THE OFFSETS ARE RESERVED AS PADDING. The receding cards need somewhere to
+   go, and both directions they travel in are somebody else's space: up is the
+   pill, right is the page gutter. The mock cell gives up a band on those two
+   edges instead, so the deck's full extent is inside the cell whatever the
+   viewport does. depth 3 lands exactly on the reserved band's edge.
+   ────────────────────────────────────────────────────────────── */
+.mkt-showcase-mock {
+  /* The band the receding cards travel into. Both directions they move in are
+     somebody else's space — up is the pill, right is the page gutter — so the
+     cell gives up an edge instead, and the deck's full extent stays inside it
+     whatever the viewport does. depth 3 travels 5.1rem in each direction and so
+     lands just inside the band; the band is not much bigger than that, because
+     every millimetre of it comes off the height of the card in front. */
+  --cs-band-top: 5.4rem;
+  --cs-band-right: 5.75rem;
+  --cs-dx: 1.7rem;
+  --cs-dy: 1.7rem;
+  --cs-shrink: 0.045;
+
+  position: relative;
+  align-self: stretch;
+}
+
+/* Uniform boxes, because a stack of four different heights reads as a pile of
+   paper rather than as one object turning — and `height: 100%` cannot deliver
+   that here. The cell is a grid item on an auto row, so the row grows to the
+   tallest card and the percentage resolves against a height the content itself
+   just set; measured, that gave four cards of 407, 495, 441 and 401 pixels.
+   Taking the card out of flow settles it: the row no longer sees the card, the
+   panel's own definite height sizes the cell, and the band is written as `inset`
+   rather than as padding — an absolutely positioned box is laid out against its
+   container's padding BOX, so padding on the cell would not have moved it. */
+.mkt-showcase-mock .mkt-mock {
+  position: absolute;
+  inset: var(--cs-band-top) var(--cs-band-right) 0 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+  box-shadow: 0 24px 50px -30px rgb(15 23 42 / 0.35);
+  /* Receding by SCALE and not by `translateZ`. A real perspective was the first
+     version and it produced a deck that drifted: `perspective-origin` defaults to
+     the centre of the perspective element, which is the whole panel, while the
+     cards sit in its right-hand column — so every card was projected toward a
+     vanishing point that was not on the deck, by a different amount at each
+     depth. Scaling about each card's own centre is the same picture at these
+     angles and has no origin to get wrong. */
+  transform: translate(calc(var(--cs-dx) * var(--cs-d)), calc(var(--cs-dy) * var(--cs-d) * -1))
+    scale(calc(1 - var(--cs-shrink) * var(--cs-d)));
+  transition: transform var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-showcase-mock .mkt-mock-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The card that just left the front. Without this it travels straight from depth
+   0 to depth 3 and passes through the three cards in between, which is the one
+   thing a stack of physical cards cannot do: it comes toward you and down first,
+   then goes back. The keyframe's 100% is the static transform above, so the
+   attribute can be dropped on `animationend` with nothing to land on. */
+@keyframes mkt-card-swap {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  38% {
+    transform: translate(calc(var(--cs-dx) * -1), 16%) scale(1.05) rotate(-2.5deg);
+  }
+  100% {
+    transform: translate(calc(var(--cs-dx) * var(--cs-d)), calc(var(--cs-dy) * var(--cs-d) * -1))
+      scale(calc(1 - var(--cs-shrink) * var(--cs-d))) rotate(0deg);
+  }
+}
+.mkt-showcase-panel[data-leaving] {
+  /* In front of everything for the length of the throw, including the card that
+     has just taken its place. */
+  z-index: 20;
+}
+.mkt-showcase-panel[data-leaving] .mkt-mock {
+  animation: mkt-card-swap var(--dur-editorial) var(--ease-out-expo) both;
+}
+
+/* The copy is the half that changes, so the copy is the half that fades. */
+.mkt-showcase-copy {
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-showcase-panel[data-active] .mkt-showcase-copy {
+  opacity: 1;
 }
 
 .mkt-showcase-copy {
@@ -230,10 +326,24 @@
   }
   .mkt-showcase-panel {
     position: static;
-    opacity: 1;
     pointer-events: auto;
     grid-template-columns: 1fr;
     gap: 1.5rem;
+    z-index: auto;
+  }
+  /* No deck here: with the section unpinned the four steps are read in order, and
+     a stack would hide three of them behind the first. */
+  .mkt-showcase-mock {
+    position: static;
+  }
+  .mkt-showcase-mock .mkt-mock {
+    position: static;
+    height: auto;
+    transform: none;
+    animation: none;
+  }
+  .mkt-showcase-copy {
+    opacity: 1;
   }
   /* With no pill on screen, each step has to say which mode it belongs to. */
   .mkt-showcase-mode {
@@ -245,6 +355,101 @@
     color: var(--color-mkt-action);
     margin: 0;
   }
+}
+
+/* ── The handset, on the marketing surface ───────────────────
+   The same device as the app's — `.nb-phone` in `index.css`, which is where the
+   frame, the radii and the island live — wearing a screen drawn in `--mkt-*`.
+   The split exists for this: the landing shows the product's actual call screen
+   rather than an artist's impression of it, and there is still only one recipe
+   for the object itself.
+
+   Only the screen is here, and only the parts that differ from the app's. It is
+   smaller, so the type does not scale with the device the way `.tp-screen`'s
+   does — below about 160px a proportional 8.5% timer is six pixels tall.
+   ────────────────────────────────────────────────────────────── */
+.mkt-phone {
+  /* Sized so the handset fills the deck card's body rather than floating in the
+     top of it — 978/462 makes the height 2.117× this. */
+  --nb-phone-w: 11.75rem;
+  flex-shrink: 0;
+  box-shadow: 0 18px 34px -22px rgb(15 23 42 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+.mkt-phone-screen {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.15rem 0.55rem 0.85rem;
+  background:
+    radial-gradient(125% 62% at 50% 0%, rgb(var(--brand-600-rgb) / 0.14), transparent 68%),
+    linear-gradient(180deg, var(--color-mkt-canvas), var(--color-mkt-card));
+  text-align: center;
+}
+.mkt-phone-status {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  color: var(--color-mkt-pencil);
+  font-size: 0.62rem;
+}
+.mkt-phone-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.mkt-phone-avatar {
+  display: flex;
+  width: 2.35rem;
+  height: 2.35rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--brand-600-rgb) / 0.13);
+  color: var(--color-mkt-action);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.mkt-phone-name {
+  margin: 0;
+  color: var(--color-mkt-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.mkt-phone-sub {
+  margin: 0;
+  color: var(--color-mkt-pencil);
+  font-size: 0.65rem;
+  line-height: 1.35;
+}
+.mkt-phone-timer {
+  margin: 0.15rem 0 0;
+  color: var(--color-mkt-ink);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.mkt-phone-keys {
+  display: flex;
+  gap: 0.85rem;
+}
+.mkt-phone-key {
+  display: flex;
+  width: 1.85rem;
+  height: 1.85rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--brand-600-rgb) / 0.1);
+  color: var(--color-mkt-pencil);
+}
+.mkt-phone-key[data-tone='end'] {
+  background: rgb(var(--bad-solid));
+  color: var(--color-mkt-on-action);
 }
 
 /* ── Testimonials (featured + stacked) ──────────────────────── */

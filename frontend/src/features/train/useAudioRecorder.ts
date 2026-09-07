@@ -54,6 +54,16 @@ interface AudioRecorderActions {
   /** Hands the microphone back. Call it when the call ends — not between turns. */
   releaseMic: () => void;
   /**
+   * Mute, at the track. `enabled = false` keeps the capture running and sends silence, which is what
+   * a handset's mute key does and the only version that behaves: stopping the track ends the
+   * microphone for the rest of the call, and `releaseMic` is the one thing allowed to do that.
+   *
+   * The flag is remembered, because the stream is not permanent — a device unplugged mid-call sends
+   * `acquireStream` back to `getUserMedia`, and a fresh track comes up live. A mic that un-mutes
+   * itself because a headset was replugged is the failure this exists to prevent.
+   */
+  setMicMuted: (muted: boolean) => void;
+  /**
    * Live text from the streaming uplink. Wire it to `useSttStream`'s `onInterim`: the stream is
    * constructed before this hook, so the setter cannot be handed over at construction and has to
    * come back out. It writes the same `interimTranscript` the local recognisers do, so there stays
@@ -187,6 +197,18 @@ export function useAudioRecorder(
     streamRef.current = null;
   }, [clearPrerollTimer]);
 
+  // A ref rather than state: nothing here renders on it, and `acquireStream` has to read the current
+  // value from inside a callback that must not take a new identity when mute changes — the barge-in
+  // controller keys its effect on `armRecording`'s identity, and re-running it mid-turn discards the
+  // pre-roll that hook exists to hold.
+  const mutedRef = useRef(false);
+  const setMicMuted = useCallback((muted: boolean) => {
+    mutedRef.current = muted;
+    streamRef.current?.getAudioTracks().forEach((track) => {
+      track.enabled = !muted;
+    });
+  }, []);
+
   // Leaving the page must not leave the mic indicator on.
   useEffect(() => releaseMic, [releaseMic]);
 
@@ -212,6 +234,8 @@ export function useAudioRecorder(
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
     });
+    // Before it is handed to anyone. A track acquired while muted must not come up live.
+    if (mutedRef.current) stream.getAudioTracks().forEach((track) => { track.enabled = false; });
     streamRef.current = stream;
     return stream;
   }, [releaseMic]);
@@ -447,6 +471,7 @@ export function useAudioRecorder(
     startRecording,
     stopRecording,
     releaseMic,
+    setMicMuted,
     reportUplinkInterim,
   };
 }

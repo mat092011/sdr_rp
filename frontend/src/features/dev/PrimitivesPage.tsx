@@ -17,6 +17,7 @@ import {
 import { ModePill } from '../../components/ui';
 import { MarketingModePill } from '../landing/components/MarketingModePill';
 import { PhoneFrame } from '../train/components/PhoneFrame';
+import { WarmthMeter } from '../train/components/WarmthMeter';
 import type { ConnectionState } from '../train/connectionState';
 
 const CONNECTION_STATES: ConnectionState[] = ['connecting', 'live', 'degraded', 'lost'];
@@ -452,8 +453,21 @@ export function PrimitivesPage() {
         </Section>
 
         <Section
+          title="Warmth meter — the three bands"
+          hint="The only live reading a rep gets during a call, so it is sized as an object rather than as a caption. Three carriers, none of them colour alone: the number, the word, and the fill. Shown at the boundaries — 3.9 and 4.0 are different bands, and so are 6.9 and 7.0."
+        >
+          <div className="flex flex-wrap gap-8">
+            {[2.4, 3.9, 4.0, 6.9, 7.0, 9.2].map((score) => (
+              <div key={score} className="w-[17.5rem]">
+                <WarmthMeter score={score} />
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section
           title="Call phone — the four connection states"
-          hint="§2.4 item 5. The glow is the state, not decoration: it is the difference between a live line and a dead one, readable from across a desk. All four here at once, because that comparison is the only way to tell whether they are actually distinguishable."
+          hint="§2.4 item 5. The glow is the state, not decoration: it is the difference between a live line and a dead one, readable from across a desk. All four here at once, because that comparison is the only way to tell whether they are actually distinguishable. The frame is daisyUI's mockup-phone; the skin and everything on the screen is .tp-* in index.css. Degraded also stands in for the muted mic, so the pressed key is on screen somewhere."
         >
           <div className="flex flex-wrap items-start gap-6">
             {CONNECTION_STATES.map((state) => (
@@ -465,6 +479,12 @@ export function PrimitivesPage() {
                   connection={state}
                   startedAt={Date.now() - 154_000}
                   compact
+                  // Inert, so the swatch is a picture of the whole screen rather than four fifths of
+                  // one. The controls are half of what the phone now is; leaving them out here would
+                  // mean the states are compared on a layout the product never renders.
+                  muted={state === 'degraded'}
+                  onToggleMute={() => {}}
+                  onEndCall={() => {}}
                 />
               </div>
             ))}

@@ -13,7 +13,6 @@ import { useFillerAudio } from './useFillerAudio';
 import { useStreamingTurn } from './useStreamingTurn';
 import { useOpenerLoading } from './useOpenerLoading';
 import { useBargeInController } from './useBargeInController';
-import { useRecordButtonHandlers } from './useRecordButtonHandlers';
 import { useCallHeartbeat } from './useCallHeartbeat';
 import { useConnectionState } from './useConnectionState';
 import { useReleaseOnUnload } from './useReleaseOnUnload';
@@ -28,7 +27,7 @@ import { DemoUsagePill } from '../../components/ui';
 import { SetupScreen } from './components/SetupScreen';
 import { CompletedScreen } from './components/CompletedScreen';
 import { AbandonedCallBanner } from './components/AbandonedCallBanner';
-import { ActiveCallScreen, type InputMode } from './components/ActiveCallScreen';
+import { ActiveCallScreen } from './components/ActiveCallScreen';
 
 // Map platform language codes → BCP-47 tags for the Web Speech API (rec.lang).
 // Bare 2-letter codes are unreliable for non-English recognition.
@@ -119,10 +118,13 @@ export function TrainPage() {
     && tenant.settings.features?.streamingStt !== false
     && typeof WebSocket !== 'undefined';
 
-  // Input mode: 'auto' = hands-free (barge-in + silence auto-stop, button disabled),
-  // 'walkie' = tap to start / tap to stop, 'hold' = push-to-talk.
-  const [inputMode, setInputMode] = useState<InputMode>('auto');
+  // Hands-free is the only mode (roadmap `D3·mode`): a phone call has one way to talk into it.
+  // `walkie` and `hold` — and the switcher, and `HoldToRecordButton` — went with that decision on
+  // 2026-09-06; `ActiveCallScreen`'s header records what it costs to ship it ahead of `C6c`.
   const [isProcessing, setIsProcessing] = useState(false);
+  // The rep's own mic switch, which is a control this screen never had. It has to live here rather
+  // than inside either lane, because both lanes hold a microphone and only one of them is running.
+  const [muted, setMuted] = useState(false);
 
   // Fallback live transcription source (used when browser Web Speech is unavailable).
   const transcribeChunk = useCallback(
@@ -169,13 +171,15 @@ export function TrainPage() {
     armRecording,
     commitRecording,
     disarmRecording,
-    startRecording,
     stopRecording,
     releaseMic,
+    setMicMuted,
     reportUplinkInterim,
   } = useAudioRecorder({
     lang: SPEECH_LANG[session.language ?? 'en'] ?? 'en-US',
-    silenceTimeoutMs: inputMode === 'auto' ? 1200 : null,
+    // Was `inputMode === 'auto' ? 1200 : null`. With hands-free the only mode the ternary had one
+    // reachable branch; the 1200 ms itself is `C6c`'s to replace with provider-side endpointing.
+    silenceTimeoutMs: 1200,
     transcribeChunk,
     sttStream,
     sttLanguage: session.language,
@@ -375,7 +379,7 @@ export function TrainPage() {
 
   // Arm/disarm hands-free barge-in based on the current call/recording state.
   useBargeInController({
-    inputMode: realtime.isRealtimeActive ? 'hold' : inputMode,
+    handsFree: !realtime.isRealtimeActive,
     sessionState: session.state,
     isRecording,
     // `isProcessingAudio` covers the gap between `recorder.stop()` and the blob existing. Without it
@@ -383,18 +387,26 @@ export function TrainPage() {
     // still owes us the turn.
     isProcessing: isProcessing || isProcessingAudio,
     isPlaying: ttsQueue.isPlaying,
+    muted,
     bargeIn,
     armRecording,
     disarmRecording,
   });
 
-  const { onPointerDown, onPointerUp } = useRecordButtonHandlers({
-    inputMode,
-    isRecording,
-    bargeIn,
-    startRecording,
-    stopRecording,
-  });
+  /**
+   * One switch, two lanes, and it has to write to both: the HTTP lane holds its microphone in
+   * `useAudioRecorder` and Realtime holds a different one on the peer connection, so a mute applied
+   * to only the running lane would come back off when the call fell back mid-session. Both calls are
+   * idempotent and cost nothing on the lane that is idle.
+   */
+  const toggleMute = useCallback(() => {
+    setMuted((on) => {
+      const next = !on;
+      setMicMuted(next);
+      realtime.setMuted(next);
+      return next;
+    });
+  }, [setMicMuted, realtime]);
 
   const finishCall = useCallback(
     (options?: { abandoned?: boolean }) => {
@@ -407,6 +419,11 @@ export function TrainPage() {
       // The mic is held for the whole call so a turn never starts before the track is live; the call
       // ending is the one moment it should go back.
       releaseMic();
+      // And the switch is released with it. Mute is a state of *this* call — carrying it into the
+      // next one would open a call whose mic is off, with nothing on the setup screen to say so.
+      setMuted(false);
+      setMicMuted(false);
+      realtime.setMuted(false);
       ttsQueue.reset();
       const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
       const bargeInCount = bargeInCountRef.current;
@@ -430,7 +447,7 @@ export function TrainPage() {
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
       void queryClient.invalidateQueries({ queryKey: qk.trainAbandonedSession });
     },
-    [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
+    [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, setMicMuted, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
   );
 
   const handleEndCall = () => finishCall();
@@ -675,10 +692,8 @@ export function TrainPage() {
       isRecording={isRecording}
       hideOpenerText={hideOpenerText}
       isProcessingState={isProcessingState}
-      inputMode={realtime.isRealtimeActive ? 'auto' : inputMode}
-      setInputMode={setInputMode}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
+      muted={muted}
+      onToggleMute={toggleMute}
       errorMessage={realtimeFallbackNotice ?? sessionError ?? recorderError}
       onEndCall={handleEndCall}
       audioRef={audioRef}
@@ -688,7 +703,6 @@ export function TrainPage() {
       hintsEnabled={realtime.hintsEnabled}
       onToggleHints={() => realtime.setHintsEnabled((enabled) => !enabled)}
       isResumed={!!resumePayload}
-      handsFreeOnly={realtime.isRealtimeActive}
     />
   );
 }

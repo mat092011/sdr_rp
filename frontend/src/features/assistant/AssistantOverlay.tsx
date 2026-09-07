@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { ToggleGroup, ToggleGroupItem } from '../../components/ui/base';
 import { useTranslation } from 'react-i18next';
 import { TranscriptFeed } from './TranscriptFeed';
 import { useAssistantSession } from './useAssistantSession';
@@ -48,15 +49,31 @@ export function AssistantOverlay() {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
           <div className="mx-auto flex w-full max-w-6xl animate-[overlayContentIn_var(--dur-base)_ease-out_both] flex-col items-center pt-[8vh]">
-            <div className="mb-4 inline-flex rounded-lg border border-brand/20 bg-surface-card/70 p-1" role="group" aria-label={t('mode.toggleLabel')}>
-              <button type="button" onClick={() => switchMode('text')} aria-pressed={mode === 'text'} title={t('mode.text')} className={`rounded-md p-2 transition-colors ${mode === 'text' ? 'bg-brand-600 text-white' : 'text-content-muted hover:bg-brand/10'}`}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg>
-                <span className="sr-only">{t('mode.text')}</span>
-              </button>
-              <button type="button" onClick={() => switchMode('voice')} aria-pressed={mode === 'voice'} title={t('mode.voice')} className={`rounded-md p-2 transition-colors ${mode === 'voice' ? 'bg-brand-600 text-white' : 'text-content-muted hover:bg-brand/10'}`}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path strokeLinecap="round" d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" /></svg>
-                <span className="sr-only">{t('mode.voice')}</span>
-              </button>
+            {/* The shared group selector, not a hand-drawn one (2026-09-07). This was
+                two buttons painted `bg-brand-600 text-white` when pressed — the same
+                control the dashboard's period filter and the history page's vote
+                filter already get from `.toggle-pill`, drawn a fourth way, with no
+                roving tabindex and no arrow keys. Base UI hands back an array even
+                with `multiple: false`, and pressing the pressed half empties it, so
+                the guard is the same one `ModeToggle` documents. */}
+            <div className="mb-4">
+              <ToggleGroup
+                value={[mode]}
+                onValueChange={(next) => {
+                  const picked = next[0];
+                  if (picked === 'text' || picked === 'voice') switchMode(picked);
+                }}
+                aria-label={t('mode.toggleLabel')}
+              >
+                <ToggleGroupItem value="text">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg>
+                  <span className="sr-only">{t('mode.text')}</span>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="voice">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path strokeLinecap="round" d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" /></svg>
+                  <span className="sr-only">{t('mode.voice')}</span>
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
             <Orb micStream={micStream} remoteStream={remoteStream} status={status} size={220} />
             <p className="mt-3 min-h-6 text-sm font-medium text-content-secondary">{label}</p>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ToggleGroup, ToggleGroupItem } from '../../components/ui/base';
 import { useTranslation } from 'react-i18next';
 import { useTenant } from '../../contexts/TenantContext';
 import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
@@ -76,27 +77,27 @@ export function DislikeFeedbackPopover({ emails, onSubmit, onClose }: Props) {
       className="absolute z-20 mt-2 w-[min(28rem,calc(100vw-3rem))] rounded-xl p-4 shadow-xl bg-surface-card border border-brand/20 backdrop-blur-card"
     >
       {isSuperadmin && (
-        <div className="flex gap-1 mb-3">
-          {(['feedback', 'correction'] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => setTab(name)}
-              aria-pressed={tab === name}
-              className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
-              style={
-                tab === name
-                  ? {
-                      background: 'rgb(var(--brand-rgb) / 0.15)',
-                      border: '1px solid rgb(var(--brand-rgb) / 0.35)',
-                      color: 'rgb(var(--brand-600-rgb))',
-                    }
-                  : { border: '1px solid rgb(var(--brand-rgb) / 0.15)' }
-              }
-            >
-              {t(`feedback.tabs.${name}`)}
-            </button>
-          ))}
+        <div className="mb-3">
+          {/* The shared group selector (2026-09-07). This was two buttons with
+              their own inline pressed/unpressed styling — a fifth drawing of a
+              control the app already has one recipe for, and the only one of them
+              with no roving tabindex. Base UI hands back an array even with
+              `multiple: false`, and pressing the pressed half empties it, hence
+              the guard. */}
+          <ToggleGroup
+            value={[tab]}
+            onValueChange={(next) => {
+              const picked = next[0];
+              if (picked === 'feedback' || picked === 'correction') setTab(picked);
+            }}
+            aria-label={t('feedback.reasonPrompt')}
+          >
+            {(['feedback', 'correction'] as const).map((name) => (
+              <ToggleGroupItem key={name} value={name}>
+                {t(`feedback.tabs.${name}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </div>
       )}
 

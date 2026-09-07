@@ -3,11 +3,19 @@ import type { CallState } from './useCallSession';
 import type { useBargeIn } from './useBargeIn';
 
 interface BargeInControllerArgs {
-  inputMode: 'auto' | 'walkie' | 'hold';
+  /**
+   * Whether this lane is the one that arms captures. False for Realtime, where the model listens to
+   * the peer connection continuously and a second recorder would be a second microphone on the same
+   * voice. It was `inputMode` until 2026-09-06; with `auto` the only mode left, a three-value union
+   * whose other two values were passed purely to mean "off" was a worse spelling of a boolean.
+   */
+  handsFree: boolean;
   sessionState: CallState;
   isRecording: boolean;
   isProcessing: boolean;
   isPlaying: boolean;
+  /** The rep has switched their mic off. Nothing to capture, so nothing is armed. */
+  muted: boolean;
   bargeIn: ReturnType<typeof useBargeIn>;
   /** Starts capturing and resolves the stream barge-in should listen to. */
   armRecording: () => Promise<MediaStream | null>;
@@ -15,20 +23,26 @@ interface BargeInControllerArgs {
 }
 
 /**
- * Owns the rep's half of the turn in hands-free mode: capture is armed only when it's safe — auto
- * mode, the call is active-idle, nothing is recording/processing, and the prospect's TTS has
- * finished (otherwise the mic hears the speaker output and the AI transcribes itself). Any other
- * state disarms it.
+ * Owns the rep's half of the turn in hands-free mode: capture is armed only when it's safe — this
+ * lane arms at all, the call is active-idle, nothing is recording/processing, the prospect's TTS has
+ * finished (otherwise the mic hears the speaker output and the AI transcribes itself), and the rep
+ * has not muted. Any other state disarms it.
+ *
+ * Mute is in that list rather than left to the track's `enabled` flag alone. A disabled track does
+ * produce silence, so nothing would be transcribed either way — but the capture would still be
+ * running, the barge-in monitor would still be spending a frame loop on it, and an armed recorder
+ * over a muted mic is a state whose only possible output is an empty turn.
  *
  * Arming starts the recorder *and* the barge-in monitor over the same stream, in that order. The
  * recorder is what preserves the onset of the reply; barge-in only decides when the rep began.
  */
 export function useBargeInController({
-  inputMode,
+  handsFree,
   sessionState,
   isRecording,
   isProcessing,
   isPlaying,
+  muted,
   bargeIn,
   armRecording,
   disarmRecording,
@@ -45,11 +59,12 @@ export function useBargeInController({
   bargeInRef.current = bargeIn;
 
   const shouldArm =
-    inputMode === 'auto' &&
+    handsFree &&
     sessionState === 'active' &&
     !isRecording &&
     !isProcessing &&
-    !isPlaying;
+    !isPlaying &&
+    !muted;
 
   useEffect(() => {
     if (!shouldArm) {

@@ -132,7 +132,7 @@ export function MarketingModePill<T extends string>({
       <svg className="mkt-mode-pill-defs" aria-hidden="true" focusable="false">
         <filter id={lensId} colorInterpolationFilters="sRGB">
           <feImage href={MODE_PILL_LENS} preserveAspectRatio="none" result="map" />
-          <feDisplacementMap in="SourceGraphic" in2="map" scale="7" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="8" xChannelSelector="R" yChannelSelector="G" />
         </filter>
         {/* The label's own lens. `preserveAspectRatio="none"` stretches the 128×48
             bevel across whatever box it is given, so over a word it lands neutral

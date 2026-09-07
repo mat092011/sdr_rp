@@ -2,6 +2,38 @@
 
 /*
   ─────────────────────────────────────────────────────────────────────────────
+  daisyUI — ONE component, deliberately
+  ─────────────────────────────────────────────────────────────────────────────
+
+  `mockup-phone` only, and the three options below are what make that true rather
+  than aspirational.
+
+  `themes: false` is not tidiness, it is the difference between this working and
+  breaking the whole app. daisyUI ships its palette as `[data-theme=light]` /
+  `[data-theme=dark]` rules — and `ThemeContext` writes exactly that attribute on
+  `<html>`. Left on, every theme swap in this product would also swap in a second,
+  foreign set of colour variables and daisyUI's `rootcolor` base would repaint
+  `html` from them. The token layer below would still be correct and would still
+  lose.
+
+  `include: mockup` is the same argument for size: the plugin's own filter runs
+  over base, components and utilities alike, so nothing outside that one file is
+  emitted — no reset, no `@property` block, no button, no card. What lands is
+  ~3 KB of `mockup-*` rules, of which we use the phone.
+
+  It arrives inside `@layer utilities`, so every rule this stylesheet writes for
+  `.mockup-phone` further down wins on layer order alone, without a single
+  `!important` or a specificity contest. That is the reason the device is skinned
+  in `.tp-phone` beside it rather than by overriding daisyUI in place.
+*/
+@plugin "daisyui" {
+  themes: false;
+  include: mockup;
+  logs: false;
+}
+
+/*
+  ─────────────────────────────────────────────────────────────────────────────
   THE TOKEN LAYER
   ─────────────────────────────────────────────────────────────────────────────
 
@@ -1582,10 +1614,16 @@ html[data-focus-src='pointer'] :focus-visible {
      pixel: the control stands roughly as tall as the headline's own font size,
      which is what makes it read as an object on the page instead of as a control
      in a bar. At this project's display cap of 72px that lands it at ~72px tall. */
-  --mkt-pill-pad: 9px;
-  --mkt-pill-item-pad: 1.15rem 2.5rem;
-  --mkt-pill-item-size: 1.0625rem;
-  --mkt-pill-icon: 18px;
+  /* Enlarged ~22% on 2026-09-07. Everything the object is built from is either a
+     percentage of the track or a multiple of `--mkt-pill-pad`, so these four are
+     the whole of its size — the thumb, the goo body, the lamp and the groove all
+     follow without a second number to keep in step. The one thing that does not
+     scale is the displacement map's `scale`, which is in pixels: it is nudged
+     7 → 8 at the call site so the refraction stays the same *relative* bend. */
+  --mkt-pill-pad: 11px;
+  --mkt-pill-item-pad: 1.4rem 3.1rem;
+  --mkt-pill-item-size: 1.25rem;
+  --mkt-pill-icon: 22px;
 
   /* Material. The light cut: a light thumb on a light groove has nothing darker
      to outline itself against, so the rim inverts — white gloss on top, and the
@@ -2449,6 +2487,435 @@ html[data-focus-src='pointer'] :focus-visible {
 .toggle-pill-item[data-pressed] { color: rgb(var(--brand-text)); }
 .toggle-pill-item:focus-visible { outline: 2px solid rgb(var(--brand-rgb)); outline-offset: 2px; }
 .toggle-pill-item[data-disabled] { opacity: 0.5; pointer-events: none; }
+
+/* ── The handset ────────────────────────────────────────────────────────
+   The device and nothing else: daisyUI's `mockup-phone`, skinned into an object.
+   No screen content, no state, and nothing themed — a phone body is a thing in
+   the room, and things in the room do not repaint when a user picks dark mode.
+
+   TWO SCREENS ARE MOUNTED IN IT and neither one is here: `.tp-screen` below, the
+   Train call on app tokens, and `.mkt-phone-screen` in `landing.css`, the same
+   call drawn on the marketing surface. Splitting the device from its screen is
+   what keeps the landing's handset from becoming a second recipe that drifts —
+   the way `.mode-pill` and `.mkt-mode-pill` deliberately did, and for a reason
+   that does not apply to a piece of hardware.
+
+   WHY A REAL PHONE AND NOT A ROUNDED CARD. The screen this replaces was already
+   trying to be one — a `2.25rem` radius, an 8px border and a notch drawn as a
+   `<span>` — and it stopped at "suggests a phone". The thing being practised is
+   a phone call, and the object the rep looks at while practising should be the
+   object they will be holding. `mockup-phone` costs under a kilobyte of CSS and
+   brings the two proportions that were being guessed at: `462 / 978`, and a
+   screen radius that is not the frame's.
+
+   ONE NUMBER DRIVES IT. `--nb-phone-w` sets the width; the corner radii, the rim,
+   the padding, the island and the screen's insets are all fractions of it. A
+   phone is a set of proportions rather than a set of pixel values, and scaling by
+   width is what keeps it reading as one at 150px and at 280px. daisyUI's own
+   numbers are the ratios: 65/462 frame, 54/462 screen, and 90/101 for the
+   superellipse variant, which needs a larger radius to describe the same curve.
+
+   The `@layer` note in the plugin block at the top of this file is what makes all
+   of this plain overrides — daisyUI's rules arrive inside `@layer utilities` and
+   every rule here is unlayered, so nothing below needs `!important` or a
+   specificity contest to win. */
+.nb-phone {
+  --nb-phone-r: calc(var(--nb-phone-w) * 0.141);
+  --nb-screen-r: calc(var(--nb-phone-w) * 0.117);
+
+  width: var(--nb-phone-w);
+  max-width: 100%;
+  padding: calc(var(--nb-phone-w) * 0.021);
+  border-width: calc(var(--nb-phone-w) * 0.012);
+  border-style: solid;
+  border-color: rgb(255 255 255 / 0.14);
+  border-radius: var(--nb-phone-r);
+  /* The angle puts a highlight on two opposite edges, which is the whole of what
+     makes an extruded shape read as metal rather than as a grey border. */
+  background: linear-gradient(155deg, #4a505d 0%, #1d2128 17%, #0c0f14 53%, #171b23 79%, #3d434f 100%);
+}
+/* The superellipse variant describes the same curve with a larger radius, which
+   is why daisyUI raises 65→90 and 54→101 under the same query. Ours has to move
+   with it or the squircle flattens. */
+@supports (corner-shape: superellipse(1.45)) {
+  .nb-phone {
+    --nb-phone-r: calc(var(--nb-phone-w) * 0.195);
+    --nb-screen-r: calc(var(--nb-phone-w) * 0.219);
+  }
+}
+/* The island. daisyUI's is a 28%-wide black bar; a modern phone's is narrower
+   and fully rounded, and at our widths its default reads as a letterbox. */
+.nb-phone .mockup-phone-camera {
+  width: 26%;
+  height: 2.5%;
+  margin-top: 2.4%;
+  border-radius: var(--radius-pill);
+  background: #05070a;
+}
+.nb-phone .mockup-phone-display {
+  border-radius: var(--nb-screen-r);
+}
+
+/* ── The call phone (Train) ─────────────────────────────────────────────
+   The handset above, sized for the call screen and carrying the connection
+   state. */
+.tp-phone-shell {
+  --nb-phone-w: 17.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* The transcript takes half the screen, so the phone gives width back (T3). */
+.tp-phone-shell[data-compact] {
+  --nb-phone-w: 14rem;
+}
+/* A short window gets a smaller phone rather than a scrollbar. This is the one
+   screen where scrolling to reach a control has a real cost: the rep is talking,
+   and End call is the control. */
+@media (max-height: 880px) {
+  .tp-phone-shell {
+    --nb-phone-w: 15rem;
+  }
+  .tp-phone-shell[data-compact] {
+    --nb-phone-w: 12.5rem;
+  }
+}
+
+.tp-phone {
+  /* No glow by default: `connecting` and `lost` are both states where a lit
+     screen would claim the prospect can hear you. */
+  --tp-glow: 0 0 0 0 rgb(0 0 0 / 0);
+
+  box-shadow:
+    var(--tp-glow),
+    0 30px 60px -26px rgb(15 23 42 / 0.55),
+    0 3px 8px -2px rgb(15 23 42 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  /* impeccable-disable-next-line layout-transition: the phone has to make room for the transcript
+     A transform cannot replace the width here. The transcript slides in *beside*
+     the phone, so scaling would shrink the picture while leaving a full-width
+     hole where the phone used to be. */
+  transition:
+    width var(--dur-slow) var(--ease-out-expo),
+    box-shadow var(--dur-slow) ease;
+}
+
+/* The glow IS the connection state, and it is the only reason the object can be
+   read from across a desk. Kept as one custom property inside the shadow stack
+   above so the device keeps its own depth in every state — a state that replaced
+   `box-shadow` outright would flatten the phone every time the line dropped. */
+.tp-phone[data-state='live'] {
+  --tp-glow: 0 0 70px -12px rgb(var(--brand-rgb) / 0.55);
+}
+.tp-phone[data-state='degraded'] {
+  --tp-glow: 0 0 52px -14px rgb(var(--warn-rgb) / 0.5);
+}
+
+/* ── The screen ──────────────────────────────────────────────────────── */
+.tp-screen {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  /* Top clears the island; bottom is where the thumb reaches on a real handset,
+     which is where the two call controls sit. */
+  padding: calc(var(--nb-phone-w) * 0.105) 0.9rem calc(var(--nb-phone-w) * 0.075);
+  text-align: center;
+  /* The lit screen. A wash of brand at the top rather than a flat fill: a screen
+     is emissive, and the one gradient says so in both themes without either one
+     needing its own recipe. */
+  background:
+    radial-gradient(125% 62% at 50% 0%, rgb(var(--brand-rgb) / 0.17), transparent 68%),
+    linear-gradient(180deg, var(--color-surface-card), var(--color-surface-pageAlt));
+  transition: background var(--dur-slow) ease;
+}
+/* Not lit yet — the line is not open, and the wash would say it was. */
+.tp-phone[data-state='connecting'] .tp-screen {
+  background:
+    radial-gradient(125% 62% at 50% 0%, rgb(var(--brand-rgb) / 0.07), transparent 68%),
+    linear-gradient(180deg, var(--color-surface-pageAlt), var(--color-surface-page));
+}
+/* Dead. No wash at all, so the difference from `degraded` is a fact about the
+   screen rather than a word on it. */
+.tp-phone[data-state='lost'] .tp-screen {
+  background: linear-gradient(180deg, var(--color-surface-pageAlt), var(--color-surface-page));
+}
+/* And the person goes grey. Two flat light greys a shade apart is not a difference
+   anyone reads across a desk, which is the bar this screen is held to; the avatar
+   is the one element that can lose its colour without taking a contrast ratio
+   with it, because the letter in it is decorative — the name is written below. */
+.tp-phone[data-state='lost'] .tp-avatar {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.tp-screen-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  color: var(--color-content-muted);
+  font-size: var(--text-caption);
+}
+.tp-phone[data-state='degraded'] .tp-screen-status {
+  color: var(--color-warning-on);
+}
+.tp-phone[data-state='lost'] .tp-screen-status {
+  color: var(--color-danger-on);
+}
+
+/* Signal bars. Four of them, and they are never the only carrier — the state is
+   written out in words beside them, which is why the glyph is `aria-hidden`. */
+.tp-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 0.68rem;
+}
+.tp-signal > span {
+  width: 2.5px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.22;
+  transition: opacity var(--dur-base) ease;
+}
+.tp-signal > span:nth-child(1) { height: 32%; }
+.tp-signal > span:nth-child(2) { height: 55%; }
+.tp-signal > span:nth-child(3) { height: 78%; }
+.tp-signal > span:nth-child(4) { height: 100%; }
+.tp-signal[data-level='1'] > span:nth-child(-n + 1),
+.tp-signal[data-level='2'] > span:nth-child(-n + 2),
+.tp-signal[data-level='4'] > span {
+  opacity: 1;
+}
+
+/* The middle block: who is on the line. `flex: 1` and centred, so the controls
+   sit on the bottom edge whatever the persona's name does to the height. */
+.tp-screen-who {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.tp-avatar {
+  display: flex;
+  width: calc(var(--nb-phone-w) * 0.235);
+  height: calc(var(--nb-phone-w) * 0.235);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-surface);
+  color: var(--color-brand-on);
+  font-size: calc(var(--nb-phone-w) * 0.1);
+  font-weight: 600;
+  /* The one piece of motion on the screen, and it answers "whose turn is it"
+     without a label. */
+  box-shadow: 0 0 0 0 rgb(var(--brand-rgb) / 0);
+  transition: box-shadow var(--dur-base) ease;
+}
+.tp-avatar[data-speaking] {
+  box-shadow: 0 0 0 6px rgb(var(--brand-rgb) / 0.22);
+}
+
+.tp-screen-name {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--color-content-primary);
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-screen-sub {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--color-content-secondary);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-screen-sub[data-quiet] {
+  color: var(--color-content-muted);
+}
+
+.tp-screen-timer {
+  color: var(--color-content-primary);
+  font-family: var(--font-mono);
+  font-size: calc(var(--nb-phone-w) * 0.085);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* The scenario, which is the closest thing this call has to a contact label. */
+.tp-screen-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--brand-rgb) / 0.09);
+  padding: 0.15rem 0.6rem;
+  color: var(--color-content-secondary);
+  font-size: var(--text-caption);
+}
+
+/* ── The two controls, on the phone ──────────────────────────────────── */
+.tp-screen-controls {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: center;
+  gap: calc(var(--nb-phone-w) * 0.09);
+}
+.tp-call-btn {
+  display: flex;
+  width: calc(var(--nb-phone-w) * 0.2);
+  height: calc(var(--nb-phone-w) * 0.2);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-brand-border);
+  border-radius: var(--radius-pill);
+  /* Tinted rather than `surface-input`, which on the light screen was white on
+     white and left the key readable only by its 1px rim. */
+  background: rgb(var(--brand-rgb) / 0.08);
+  color: var(--color-content-secondary);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+.tp-call-btn:hover {
+  border-color: rgb(var(--brand-rgb) / 0.5);
+  color: var(--color-content-primary);
+}
+.tp-call-btn:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: 2px;
+}
+/* Muted reads as a filled, inverted key — the same thing a handset does, and for
+   the same reason: this is the one control whose "on" state has to be readable
+   at a glance, because a muted mic is indistinguishable from a prospect who has
+   gone quiet until the rep works out which one it is. */
+.tp-call-btn[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-content-primary);
+  color: var(--color-surface-card);
+}
+.tp-call-btn[data-tone='end'] {
+  border-color: transparent;
+  background: var(--color-danger-solid);
+  color: var(--color-danger-on-solid);
+  box-shadow: 0 6px 16px -6px rgb(var(--bad-rgb) / 0.7);
+}
+.tp-call-btn[data-tone='end']:hover {
+  color: var(--color-danger-on-solid);
+  box-shadow: 0 8px 20px -6px rgb(var(--bad-rgb) / 0.85);
+}
+
+.tp-call-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+/* Visible, not only announced. Two round glyphs and no words is what every
+   handset does, and every handset gets away with it because its owner has
+   pressed them a thousand times; these are met once, mid-call. */
+.tp-call-control > span {
+  color: var(--color-content-muted);
+  font-size: var(--text-caption);
+}
+
+/* ── Warmth meter ───────────────────────────────────────────────────────
+   The one reading the rep gets *during* the call, and until now it was a 6px
+   hairline under the phone carrying a 12px label. It is the call's only live
+   feedback — the coach report arrives afterwards — so it is sized as the second
+   object on the screen rather than as a caption on the first.
+
+   Three things carry the value and none of them is colour alone: the number, the
+   word, and the fill. That is not an accessibility tax paid grudgingly, it is
+   what makes a glance work — 6.2 says how far, "Warm" says which way, and the
+   bar says both without being read.
+
+   The ticks are what turn a progress bar into a scale. A fill with no divisions
+   answers "how full", which is the wrong question; the rep needs "out of ten",
+   and five segments is the coarsest grid that still lets you count. */
+.tp-warmth {
+  width: 100%;
+}
+.tp-warmth-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.tp-warmth-label {
+  color: var(--color-content-muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tp-warmth-value {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.tp-warmth-score {
+  font-family: var(--font-mono);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.tp-warmth-word {
+  overflow: hidden;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-warmth-track {
+  position: relative;
+  overflow: hidden;
+  height: 0.625rem;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--brand-rgb) / 0.1);
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.18);
+}
+.tp-warmth-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  /* Flat first, gradient second. `color-mix` is the nicer face of this and a
+     browser without it drops the whole declaration — which would leave the bar
+     empty rather than plain, and an empty warmth bar is a wrong reading. */
+  background: currentColor;
+  background: linear-gradient(90deg, color-mix(in oklab, currentColor 62%, transparent), currentColor);
+  box-shadow: 0 0 12px -3px currentColor;
+  transition:
+    width var(--dur-slow) var(--ease-out-expo),
+    color var(--dur-slow) ease;
+}
+/* Divisions of two, cut out of the page colour so they read as gaps in the bar
+   rather than as marks drawn on it. */
+.tp-warmth-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(20% - 1.5px),
+    rgb(var(--surface-page) / 0.55) calc(20% - 1.5px) 20%
+  );
+  pointer-events: none;
+}
 
 /* Global scrollbar */
 ::-webkit-scrollbar { width: 5px; height: 5px; }

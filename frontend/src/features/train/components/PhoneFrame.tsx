@@ -7,37 +7,64 @@ import type { CallSession } from '../useCallSession';
  * The phone (T2/T4, §2.4 items 4–5) — the centre of the call screen and its status surface.
  *
  * The old screen was a transcript panel with controls under it: a chat window that happened to have
- * audio. The metaphor matters because the thing being practised is a *phone call* — a rep who can
- * read the prospect's next line before hearing it is not practising listening, and the transcript is
- * the single biggest reason the simulator felt like a chat. It is behind a button now, and this is
- * what is in front of it.
+ * audio. The metaphor matters because the thing being practised is a *phone call*, and a rep who can
+ * read the prospect's next line before hearing it is not practising listening. The transcript is
+ * behind a button, and this is what is in front of it.
  *
- * **The glow is the state, not decoration.** A lit screen means the line is open and the prospect is
- * listening; the glow drops the moment it is not. That is the whole reason the brief asks for one,
- * and it is why the Impeccable `dark-glow` finding is waived below rather than applied — removing it
- * would leave the four connection states distinguished only by a line of small text, which is
- * exactly the failure T4 exists to prevent ("must read at a glance from across a desk").
+ * **It is an actual handset now, not a card with a notch on it.** The frame is daisyUI's
+ * `mockup-phone`, scoped to that one component by the plugin block at the top of `index.css`. The
+ * device is `.nb-phone` there, shared with the landing's copy of this screen; `.tp-phone` adds the
+ * width and the connection glow, and `.tp-screen` is everything you can read. What the borrowed
+ * kilobyte buys is the pair of proportions the hand-drawn version was guessing at: `462 / 978`, and
+ * a screen radius that is not the frame's.
  *
- * Colour is not the only carrier. The dot is a colour and nothing else, so it is `aria-hidden` and
- * carries no information by itself — the words beside it do, the screen's own line does, and
- * `role="status"` announces both when they change.
+ * **The controls moved onto the screen, which is the point of drawing a phone at all.** End call is
+ * not a button in the page's toolbar any more, and mute is a control this screen never had: in
+ * hands-free mode the mic is armed the whole time the prospect is not speaking, so "stop listening
+ * to me for a moment" had no answer except hanging up. Both live where a handset puts them, and the
+ * mute key inverts to a filled cap when it is on — a muted mic and a prospect who has gone quiet
+ * look identical until something on screen says which.
+ *
+ * **The glow is the state, not decoration.** A lit screen and a lit room around it mean the line is
+ * open; both drop the moment it is not. That is the whole reason the brief asks for one, and why the
+ * Impeccable `dark-glow` finding is waived in the stylesheet rather than applied — removing it would
+ * leave the four connection states distinguished only by a line of small text, which is exactly the
+ * failure T4 exists to prevent ("must read at a glance from across a desk").
+ *
+ * Colour is never the only carrier. The signal bars are a shape and nothing else, so they are
+ * `aria-hidden`; the words beside them carry the state, and `role="status"` announces the change.
  */
 
-const RING_BY_STATE: Record<ConnectionState, string> = {
-  // Deliberately no glow while connecting — the line is not open yet, and a lit screen would claim
-  // the prospect can hear you before they can.
-  connecting: 'shadow-none',
-  live: 'shadow-[0_0_60px_-8px_rgb(var(--brand-rgb)/0.55)]',
-  degraded: 'shadow-[0_0_40px_-10px_rgb(var(--warn-rgb)/0.45)]',
-  lost: 'shadow-none',
+/** How many bars are lit. `connecting` shows one and pulses; `lost` shows none. */
+const SIGNAL_BY_STATE: Record<ConnectionState, number> = {
+  connecting: 1,
+  live: 4,
+  degraded: 2,
+  lost: 0,
 };
 
-const DOT_BY_STATE: Record<ConnectionState, string> = {
-  connecting: 'bg-content-muted animate-pulse',
-  live: 'bg-success',
-  degraded: 'bg-warning',
-  lost: 'bg-danger',
-};
+const MicIcon = (
+  <svg width="45%" height="45%" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 2a3 3 0 013 3v6a3 3 0 01-6 0V5a3 3 0 013-3z" />
+    <path d="M19 11a7 7 0 01-14 0M12 18v4" />
+  </svg>
+);
+
+/** The same mic with the line through it — the glyph every handset uses for "off". */
+const MicOffIcon = (
+  <svg width="45%" height="45%" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 9v2a3 3 0 004.6 2.54M15 10.5V5a3 3 0 00-5.8-1.1" />
+    <path d="M19 11a7 7 0 01-1.1 3.75M5 11a7 7 0 0011 6M12 18v4" />
+    <path d="M3 3l18 18" />
+  </svg>
+);
+
+/** Rotated, because a handset ends a call by putting the receiver back down. */
+const EndCallIcon = (
+  <svg width="45%" height="45%" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ transform: 'rotate(135deg)' }}>
+    <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.4 21 3 13.6 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z" />
+  </svg>
+);
 
 /** mm:ss from a start timestamp. Hours are not a case a practice call reaches. */
 function formatElapsed(ms: number): string {
@@ -57,11 +84,7 @@ function CallTimer({ startedAt }: { startedAt: number | null }) {
   }, [startedAt]);
 
   if (startedAt === null) return null;
-  return (
-    <span className="font-mono text-heading tabular-nums text-content-primary">
-      {formatElapsed(now - startedAt)}
-    </span>
-  );
+  return <span className="tp-screen-timer">{formatElapsed(now - startedAt)}</span>;
 }
 
 export function PhoneFrame({
@@ -71,6 +94,9 @@ export function PhoneFrame({
   startedAt,
   compact = false,
   speaking = false,
+  muted = false,
+  onToggleMute,
+  onEndCall,
 }: {
   persona: CallSession['persona'];
   callTypeLabel: string;
@@ -80,87 +106,106 @@ export function PhoneFrame({
   compact?: boolean;
   /** The prospect is talking right now. */
   speaking?: boolean;
+  /** The rep's mic is off. */
+  muted?: boolean;
+  /**
+   * Both optional, and the controls appear only with them — the workbench passes
+   * inert handlers so its four state swatches still show the whole screen.
+   */
+  onToggleMute?: () => void;
+  onEndCall?: () => void;
 }) {
   const { t } = useTranslation('train');
+  const stateWord = t(`phone.state.${connection}`);
 
   return (
-    <div
-      role="group"
-      // Named as a whole, so a screen reader reaching the phone hears what it is and what state it
-      // is in before it reaches the individual lines inside it.
-      aria-label={t('phone.ariaLabel', {
-        name: persona?.name ?? '',
-        state: t(`phone.state.${connection}`),
-      })}
-      className={[
-        'relative shrink-0 rounded-[2.25rem] border-8 border-surface-page bg-surface-page',
-        // impeccable-disable-next-line layout-transition: the phone has to make room for the transcript
-        // A transform cannot replace the width here. The transcript slides in *beside* the phone
-        // (T3), so scaling would shrink the picture while leaving a full-width hole where the phone
-        // used to be, and the panel would open into empty space.
-        'ring-1 ring-brand-border transition-[width,box-shadow] duration-500',
-        // impeccable-disable-next-line dark-glow: the glow IS the connection state (§2.4 item 5)
-        RING_BY_STATE[connection],
-        compact ? 'w-[13rem]' : 'w-[16.5rem]',
-      ].join(' ')}
-    >
-      {/* The notch. Purely there to make the object read as a phone rather than as a rounded card —
-          which is the whole job of the frame, and the reason the object works at all. */}
-      <span
-        aria-hidden="true"
-        className="absolute left-1/2 top-1 h-1.5 w-16 -translate-x-1/2 rounded-pill bg-brand-border"
-      />
-
+    <div className="tp-phone-shell" {...(compact ? { 'data-compact': '' } : {})}>
       <div
-        className={[
-          'flex flex-col items-center gap-4 rounded-[1.6rem] px-4 text-center transition-colors duration-500',
-          compact ? 'py-8' : 'py-12',
-          // The lit screen. `surface-card` is the app's raised surface, so a live call reads as the
-          // brightest thing on the page in both themes without needing its own colour.
-          connection === 'lost'
-            ? 'bg-surface-pageAlt'
-            : connection === 'connecting'
-              ? 'bg-surface-card/70'
-              : 'bg-surface-card',
-        ].join(' ')}
+        role="group"
+        // Named as a whole, so a screen reader reaching the phone hears what it is and what state it
+        // is in before it reaches the individual lines inside it.
+        aria-label={t('phone.ariaLabel', { name: persona?.name ?? '', state: stateWord })}
+        data-state={connection}
+        className="mockup-phone nb-phone tp-phone"
       >
-        <span
-          className={[
-            'flex items-center justify-center rounded-pill bg-brand-surface text-heading font-semibold text-brand-on',
-            compact ? 'size-12' : 'size-16',
-            // A ring that widens while the prospect speaks — the one piece of motion on the screen,
-            // and it answers "whose turn is it" without a label.
-            speaking ? 'ring-4 ring-brand/40' : 'ring-0 ring-transparent',
-            'transition-[box-shadow] duration-200',
-          ].join(' ')}
-          aria-hidden="true"
-        >
-          {(persona?.name ?? '?').charAt(0).toUpperCase()}
-        </span>
+        <div className="mockup-phone-camera" aria-hidden="true" />
+        <div className="mockup-phone-display">
+          <div className="tp-screen">
+            {/* Where a handset puts its carrier and signal, carrying the one fact that is
+                actually about the line. Announced, not just drawn — `role="status"` is polite,
+                so it never interrupts the prospect's audio and lands in the gap instead. */}
+            <p role="status" className="tp-screen-status">
+              <span
+                aria-hidden="true"
+                className={`tp-signal${connection === 'connecting' ? ' animate-pulse' : ''}`}
+                data-level={SIGNAL_BY_STATE[connection]}
+              >
+                <span />
+                <span />
+                <span />
+                <span />
+              </span>
+              {stateWord}
+            </p>
 
-        <div className="min-w-0">
-          <p className="truncate text-label font-semibold text-content-primary">{persona?.name}</p>
-          <p className="truncate text-caption text-content-secondary">{persona?.title}</p>
-          <p className="truncate text-caption text-content-muted">{persona?.company}</p>
-        </div>
+            <div className="tp-screen-who">
+              <span className="tp-avatar" aria-hidden="true" {...(speaking ? { 'data-speaking': '' } : {})}>
+                {(persona?.name ?? '?').charAt(0).toUpperCase()}
+              </span>
 
-        <div className="flex flex-col items-center gap-1.5">
-          {/* The timer keeps running while degraded — the call has not stopped, and freezing it
-              would say it had. What changes is the line underneath. */}
-          {connection === 'connecting' || connection === 'lost' ? (
-            <span className="text-label font-medium text-content-secondary">
-              {t(`phone.state.${connection}`)}
-            </span>
-          ) : (
-            <CallTimer startedAt={startedAt} />
-          )}
+              <div className="min-w-0 max-w-full">
+                <p className="tp-screen-name">{persona?.name}</p>
+                <p className="tp-screen-sub">{persona?.title}</p>
+                <p className="tp-screen-sub" data-quiet="">
+                  {persona?.company}
+                </p>
+              </div>
 
-          {/* Announced, not just drawn. `role="status"` is polite, so it never interrupts the
-              prospect's audio — it lands in the gap. */}
-          <p role="status" className="flex items-center gap-1.5 text-caption text-content-muted">
-            <span aria-hidden="true" className={`size-1.5 rounded-pill ${DOT_BY_STATE[connection]}`} />
-            {connection === 'degraded' ? t('phone.state.degraded') : callTypeLabel}
-          </p>
+              {/* The timer keeps running while degraded — the call has not stopped, and freezing
+                  it would say it had. What changes is the strip at the top. */}
+              <CallTimer startedAt={startedAt} />
+
+              {callTypeLabel && <span className="tp-screen-tag">{callTypeLabel}</span>}
+            </div>
+
+            {onToggleMute && onEndCall && (
+              <div className="tp-screen-controls">
+                <span className="tp-call-control">
+                  <button
+                    type="button"
+                    onClick={onToggleMute}
+                    aria-pressed={muted}
+                    // Same string as the label under it, both ways round. A button whose
+                    // accessible name says "Mute" under a visible word reading "Muted" is
+                    // the 2.5.3 failure, and it is also just two names for one key.
+                    aria-label={muted ? t('session.muted') : t('session.mute')}
+                    className="tp-call-btn"
+                  >
+                    {muted ? MicOffIcon : MicIcon}
+                  </button>
+                  <span>{muted ? t('session.muted') : t('session.mute')}</span>
+                </span>
+
+                <span className="tp-call-control">
+                  <button
+                    type="button"
+                    onClick={onEndCall}
+                    aria-label={t('session.endCall')}
+                    className="tp-call-btn"
+                    data-tone="end"
+                  >
+                    {EndCallIcon}
+                  </button>
+                  {/* One word under the key, the whole phrase in its name. "Anruf beenden" and
+                      "Завершити дзвінок" both wrap to two lines at this width, which left one key
+                      captioned on one line and its neighbour on two — and a handset's keys are
+                      labelled with one word each anyway. The short form is a prefix of the long one
+                      in every locale, so the accessible name still contains the visible label. */}
+                  <span>{t('session.endCallShort')}</span>
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

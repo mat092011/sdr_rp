@@ -78,6 +78,19 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const dcRef = useRef<RTCDataChannel | null>(null);
   const micRef = useRef<MediaStream | null>(null);
+  /**
+   * Mute for the Realtime lane. There is no recorder here to disarm — the mic track is on the peer
+   * connection and the model listens to it continuously — so `enabled = false` is the whole
+   * mechanism: the track keeps flowing and carries silence, and the WebRTC session never learns it
+   * was interrupted. Stopping the track instead would need renegotiation to undo.
+   */
+  const mutedRef = useRef(false);
+  const setMuted = useCallback((muted: boolean) => {
+    mutedRef.current = muted;
+    micRef.current?.getAudioTracks().forEach((track) => {
+      track.enabled = !muted;
+    });
+  }, []);
   const configRef = useRef<CallConfig | null>(null);
   const reconnectsRef = useRef(0);
   const stoppedRef = useRef(false);
@@ -156,6 +169,9 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
     pcRef.current = pc;
     dcRef.current = dc;
     micRef.current = stream;
+    // The lane is reconnected on failure, and a reconnect opens a new microphone. Re-applying the
+    // flag here is what stops a dropped call from coming back un-muted.
+    if (mutedRef.current) stream.getAudioTracks().forEach((track) => { track.enabled = false; });
     stream.getTracks().forEach((track) => pc.addTrack(track, stream));
     pc.ontrack = (event) => {
       const [remoteStream] = event.streams;
@@ -351,6 +367,7 @@ export function useRealtimeCall(options: RealtimeCallOptions) {
   return {
     start,
     stop,
+    setMuted,
     isRealtimeActive,
     hasRealtimeSession,
     realtimePhase,
