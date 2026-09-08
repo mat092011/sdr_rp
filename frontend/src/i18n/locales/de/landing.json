@@ -8,9 +8,12 @@
   },
   "features": {
     "label": "Das Produkt",
-    "headlineLine1": "Ein Stack, zwei Modi.",
+    "headlineLine1": "Ein Stack,",
+    "headlineAccent": "zwei Modi.",
     "headlineLine2": "Vier Aufgaben weniger von Hand.",
     "pillLabel": "Zwischen Training und Agent wechseln",
+    "prev": "Vorheriges Feature",
+    "next": "Nächstes Feature",
     "modes": {
       "train": "Training",
       "agent": "Agent"

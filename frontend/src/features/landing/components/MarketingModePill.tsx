@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group';
 import { Toggle as BaseToggle } from '@base-ui/react/toggle';
 import { MODE_PILL_LENS } from '../../../components/ui/modePillLens';
@@ -88,12 +88,62 @@ export interface MarketingModePillOption<T extends string> {
   icon?: ReactNode;
 }
 
+/**
+ * Which refraction the thumb runs.
+ *
+ * `snell` is the shipped lens: one displacement pass at 8px, the map straight off
+ * `gen-lens-map.ts`, achromatic. `chroma` is the reactbits **GlassSurface**
+ * adaptation — the backdrop is displaced three times at three scales and the red,
+ * green and blue channels are taken one from each pass, so the rim splits what it
+ * bends instead of merely moving it.
+ *
+ * That is dispersion, and it is the one part of glass this pill was still
+ * painting rather than computing. The warm and cool flanks on `.mkt-mode-pill-rim`
+ * are a conic gradient — a drawing OF dispersion, laid on the rim by hand, in
+ * fixed places, indifferent to what is behind the lens. Here the fringe is
+ * produced by the same map that does the bending: it appears where the bend is
+ * strong, points the way the bend points, and takes its colour from the backdrop,
+ * because a real medium has a different refractive index per wavelength and
+ * therefore three slightly different displacements rather than one.
+ *
+ * What is NOT taken from GlassSurface is its map. Theirs is built at runtime from
+ * two crossed linear gradients differenced together, with a blurred rect knocked
+ * out of the middle — a plausible-looking ramp, and it has to be regenerated on
+ * every resize through a `ResizeObserver`. This one already has a map derived from
+ * Snell's law at a real interface, and it is static, 3 KB, and stretched to any
+ * size by `feImage`. Swapping a computed surface for an eyeballed one to import an
+ * effect that only needs the *sampling* to change would be the trade backwards.
+ */
+export type MarketingModePillLens = 'snell' | 'chroma';
+
+/** Displacement in pixels at the map's strongest deflection, per lens. */
+const LENS_SCALE: Record<MarketingModePillLens, number> = { snell: 8, chroma: 13 };
+
+/**
+ * How far apart the three channels are sampled, in pixels of displacement.
+ *
+ * Real dispersion is a fraction of a percent of the deflection; this is 20% of
+ * it, which is the usual bargain a lens on a 40px control has to make — the
+ * physical figure at this size rounds to nothing. The ceiling is set by the base:
+ * past about a fifth of it the three channels stop overlapping and the fringe
+ * separates into three ghosts of the same edge.
+ */
+const CHROMA_SPREAD = 2.6;
+
+/** R, G and B taken one from each displacement pass, then screened back together. */
+const CHANNEL_MATRIX = {
+  r: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
+  g: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
+  b: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0',
+} as const;
+
 export function MarketingModePill<T extends string>({
   value,
   onChange,
   options,
   label,
   className,
+  lens = 'snell',
 }: {
   value: T;
   onChange: (next: T) => void;
@@ -101,6 +151,7 @@ export function MarketingModePill<T extends string>({
   options: readonly [MarketingModePillOption<T>, MarketingModePillOption<T>];
   label: string;
   className?: string;
+  lens?: MarketingModePillLens;
 }) {
   const { lensId, thumbRef, moving, onValueChange, onPointerMove, onThumbTransitionEnd } =
     useModePill(value, onChange);
@@ -123,6 +174,10 @@ export function MarketingModePill<T extends string>({
       // different fact about the same state: where the lens is, not where the
       // light is.
       data-side={atEnd ? 'end' : 'start'}
+      // Read by the thickness of the glass, not by the refraction: dispersion is
+      // an optical property of a denser medium, so the `chroma` lens also gets
+      // the deeper inner shadows that make an edge look like it has a body.
+      data-lens={lens}
       // Also on the root, not only on the thumb: the silhouette layer is a
       // sibling of the thumb and cannot read an attribute set on it.
       data-moving={moving ? '' : undefined}
@@ -130,9 +185,67 @@ export function MarketingModePill<T extends string>({
     >
       {/* Off-canvas by CSS, not by `display:none` — a hidden filter is not applied. */}
       <svg className="mkt-mode-pill-defs" aria-hidden="true" focusable="false">
-        <filter id={lensId} colorInterpolationFilters="sRGB">
-          <feImage href={MODE_PILL_LENS} preserveAspectRatio="none" result="map" />
-          <feDisplacementMap in="SourceGraphic" in2="map" scale="8" xChannelSelector="R" yChannelSelector="G" />
+        {/* THE FOUR REGION ATTRIBUTES BELOW ARE THE EFFECT, and their absence is why
+            this lens has been inert since it was written. `backdrop-filter` in
+            Chromium will not resolve an `feImage` unless the filter region and the
+            image are both pinned to the element's own box: with the defaults
+            (region −10% → 120%, image unsized) the map is never composited and the
+            displacement silently does nothing — measured on a ruled ground at
+            `scale="60"`, which moved not one pixel. The same filter applied through
+            `filter:` rather than `backdrop-filter:` worked the whole time, which is
+            what kept the fault invisible.
+
+            The fix is reactbits' GlassSurface plumbing exactly: `x="0%" y="0%"
+            width="100%" height="100%"` on both. Adapting that component turned out
+            to mean adopting its wiring more than its look. */}
+        <filter id={lensId} colorInterpolationFilters="sRGB" x="0%" y="0%" width="100%" height="100%">
+          <feImage
+            href={MODE_PILL_LENS}
+            x="0"
+            y="0"
+            width="100%"
+            height="100%"
+            preserveAspectRatio="none"
+            result="map"
+          />
+          {lens === 'chroma' ? (
+            <>
+              {(['r', 'g', 'b'] as const).map((ch, i) => (
+                <Fragment key={ch}>
+                  <feDisplacementMap
+                    in="SourceGraphic"
+                    in2="map"
+                    scale={LENS_SCALE.chroma + (i - 1) * CHROMA_SPREAD}
+                    xChannelSelector="R"
+                    yChannelSelector="G"
+                    result={`d${ch}`}
+                  />
+                  <feColorMatrix in={`d${ch}`} type="matrix" values={CHANNEL_MATRIX[ch]} result={ch} />
+                </Fragment>
+              ))}
+              {/* `screen` and not `lighten`: the three passes carry one channel
+                  each and zero in the other two, so screening is exactly addition
+                  here — it reassembles the pixel rather than compositing three
+                  pictures. */}
+              <feBlend in="r" in2="g" mode="screen" result="rg" />
+              <feBlend in="rg" in2="b" mode="screen" result="split" />
+              {/* Half a pixel, and it is doing structural work rather than
+                  softening: three displacement passes resample the backdrop three
+                  times on three different grids, and where the bend is steep the
+                  channels land on different pixel boundaries and stipple. This is
+                  below the fringe's own width, so the colour survives and the
+                  stair-stepping does not. */}
+              <feGaussianBlur in="split" stdDeviation="0.5" />
+            </>
+          ) : (
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="map"
+              scale={LENS_SCALE.snell}
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          )}
         </filter>
         {/* The label's own lens. `preserveAspectRatio="none"` stretches the 128×48
             bevel across whatever box it is given, so over a word it lands neutral
@@ -219,7 +332,14 @@ export function MarketingModePill<T extends string>({
         data-moving={moving ? '' : undefined}
         onTransitionEnd={onThumbTransitionEnd}
       >
-        <span className="mkt-mode-pill-refract" style={{ backdropFilter: `url(#${lensId})` }} />
+        {/* The saturation rides here rather than on the thumb, and `index.css` has
+            the reason: a `backdrop-filter` on the thumb makes it a backdrop root
+            and leaves this layer sampling an empty buffer. Written as one
+            declaration so the two compose. */}
+        <span
+          className="mkt-mode-pill-refract"
+          style={{ backdropFilter: lens === 'chroma' ? `url(#${lensId}) saturate(1.3)` : `url(#${lensId})` }}
+        />
         {/* The lamp seen through its own glass. Between the refraction and the
             bevel on purpose — the colour is INSIDE the lens, so the rim and the
             sheen have to sit on top of it or the glass stops containing it. */}

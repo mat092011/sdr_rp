@@ -96,6 +96,85 @@ const ELEVATIONS = [
   { name: 'shadow-modal', cls: 'shadow-modal' },
 ] as const;
 
+/**
+ * The two lenses, one state, one ground — the only variable is the filter.
+ *
+ * WHY A RULED GROUND IS HALF OF THIS. A displacement lens over a flat fill bends
+ * nothing you can see: every sample it fetches is the same colour it would have
+ * fetched anyway. The landing's pill stands on `--color-mkt-canvas`, so on the
+ * surface it actually ships on, the refraction is real and invisible, and a
+ * comparison staged there would be a comparison of two identical pictures. The
+ * grid is the instrument: straight rules go in, and what comes out is the shape of
+ * the map. The flat row is kept underneath it because that IS the shipping
+ * condition, and a lens that only looks good on a test pattern is not finished.
+ *
+ * Chromium only, and the section says so rather than degrading quietly: Safari and
+ * Firefox take `filter: url()` but not `url()` inside `backdrop-filter`, drop the
+ * declaration, and leave both rows as the same blurred thumb.
+ */
+const LENS_GROUNDS = {
+  ruled: {
+    label: 'On a 12px grid — the instrument, not the product',
+    style: {
+      backgroundColor: 'var(--color-mkt-canvas)',
+      backgroundImage:
+        'repeating-linear-gradient(90deg, var(--color-mkt-border-control) 0 1px, transparent 1px 12px), repeating-linear-gradient(0deg, var(--color-mkt-border-control) 0 1px, transparent 1px 12px)',
+    },
+  },
+  flat: {
+    label: 'On the marketing canvas — the surface it ships on',
+    style: { background: 'var(--color-mkt-canvas)' },
+  },
+} as const;
+
+type PillMode = 'train' | 'agent';
+
+function LensCompare({ value, onChange }: { value: PillMode; onChange: (next: PillMode) => void }) {
+  return (
+    <div className="flex flex-col gap-10">
+      {(['ruled', 'flat'] as const).map((ground) => (
+        <div key={ground}>
+          <p className="text-caption text-content-muted mb-3">{LENS_GROUNDS[ground].label}</p>
+          <div
+            className="flex flex-wrap items-center gap-x-20 gap-y-10 rounded-panel p-16"
+            style={LENS_GROUNDS[ground].style}
+          >
+            {(['snell', 'chroma'] as const).map((lens) => (
+              <div key={lens} className="flex flex-col items-center gap-3">
+                <MarketingModePill
+                  lens={lens}
+                  value={value}
+                  onChange={onChange}
+                  label={`Mode (${lens} lens)`}
+                  options={[
+                    { value: 'train', label: 'Train', icon: PILL_ICONS.train },
+                    { value: 'agent', label: 'Agent', icon: PILL_ICONS.agent },
+                  ]}
+                />
+                <code
+                  className="font-mono text-caption"
+                  style={{ color: 'var(--color-mkt-pencil)' }}
+                >
+                  {lens === 'snell'
+                    ? 'snell — one pass, achromatic'
+                    : 'chroma — three passes, one per channel'}
+                </code>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="text-caption text-content-muted">
+        The fringe on the lower rim is the whole of it: three displacement passes at 11.4 / 13 /
+        14.6 pixels, red green and blue taken one from each, screened back together. The chroma
+        thumb is also thinner — 0.42 → 0.19 white where the shipped one is 0.97 → 0.72 — because a
+        fringe is the backdrop&rsquo;s own colour split three ways and disappears entirely behind
+        an opaque fill. Both rows carry the region fix; before it, neither refracted anything.
+      </p>
+    </div>
+  );
+}
+
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="mb-12">
@@ -268,6 +347,13 @@ export function PrimitivesPage() {
             selected: {pill} · both are driven from the same state · the thumb stretches along its
             travel and settles square
           </p>
+        </Section>
+
+        <Section
+          title="Lens comparison — snell vs chroma"
+          hint="The shipped lens against the GlassSurface adaptation, on one state and one ground so the only variable is the filter. Refraction is Chromium-only: in Safari and Firefox both rows fall back to the same blurred thumb and this section shows nothing."
+        >
+          <LensCompare value={pill} onChange={setPill} />
         </Section>
 
         <Section

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group';
 import { Toggle as BaseToggle } from '@base-ui/react/toggle';
 import { MODE_PILL_LENS } from './modePillLens';
@@ -44,6 +44,23 @@ import { useModePill } from './useModePill';
  * Everything above the refraction layer works in every supported browser.
  */
 
+/** Displacement in pixels at the map's strongest deflection. */
+const LENS_SCALE = 9;
+/**
+ * How far apart the three channels are sampled, in pixels of displacement.
+ * Real dispersion is a fraction of a percent of the deflection; this is a fifth
+ * of it, which is the bargain a lens on a 32px control has to make — the physical
+ * figure at this size rounds to nothing.
+ */
+const CHROMA_SPREAD = 1.1;
+
+/** R, G and B taken one from each displacement pass, then screened back together. */
+const CHANNEL_MATRIX = {
+  r: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
+  g: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
+  b: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0',
+} as const;
+
 export interface ModePillOption<T extends string> {
   value: T;
   label: string;
@@ -79,12 +96,55 @@ export function ModePill<T extends string>({
     >
       {/* Off-canvas by CSS, not by `display:none` — a hidden filter is not applied. */}
       <svg className="mode-pill-defs" aria-hidden="true" focusable="false">
-        <filter id={lensId} colorInterpolationFilters="sRGB">
-          <feImage href={MODE_PILL_LENS} preserveAspectRatio="none" result="map" />
-          {/* `scale` is how many pixels the map's strongest deflection is worth.
+        {/* The four region attributes are the difference between a lens and a
+            decoration, and they were missing here for as long as this file has
+            existed. Chromium will not resolve an `feImage` inside a
+            `backdrop-filter` unless both the filter region and the image are
+            pinned to the element's own box; with the defaults the map is never
+            composited and the displacement does nothing at all. Proved on a ruled
+            ground at `scale="60"`, which moved not one pixel — and invisible until
+            then because the pill has only ever stood on flat fills, where a lens
+            over one colour and a lens over nothing produce the same picture. */}
+        <filter id={lensId} colorInterpolationFilters="sRGB" x="0%" y="0%" width="100%" height="100%">
+          <feImage
+            href={MODE_PILL_LENS}
+            x="0"
+            y="0"
+            width="100%"
+            height="100%"
+            preserveAspectRatio="none"
+            result="map"
+          />
+          {/* Three passes, one per channel, at three scales — dispersion, from
+              reactbits' GlassSurface. A denser medium has a different refractive
+              index per wavelength, so the rim splits what it bends instead of
+              merely moving it. `screen` is exactly addition here, because each
+              pass has been reduced to a single channel with zeroes in the other
+              two; it reassembles the pixel rather than compositing three pictures.
+
+              `scale` is how many pixels the map's strongest deflection is worth.
               Small on purpose: past ~10 the rim stops reading as glass and starts
               reading as a bug in the page behind it. */}
-          <feDisplacementMap in="SourceGraphic" in2="map" scale="7" xChannelSelector="R" yChannelSelector="G" />
+          {(['r', 'g', 'b'] as const).map((ch, i) => (
+            <Fragment key={ch}>
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="map"
+                scale={LENS_SCALE + (i - 1) * CHROMA_SPREAD}
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result={`d${ch}`}
+              />
+              <feColorMatrix in={`d${ch}`} type="matrix" values={CHANNEL_MATRIX[ch]} result={ch} />
+            </Fragment>
+          ))}
+          <feBlend in="r" in2="g" mode="screen" result="rg" />
+          <feBlend in="rg" in2="b" mode="screen" result="split" />
+          {/* Half a pixel. Three passes resample the backdrop on three grids, and
+              where the bend is steep they land on different pixel boundaries and
+              stipple; this is below the fringe's own width, so the colour survives
+              and the stair-stepping does not. */}
+          <feGaussianBlur in="split" stdDeviation="0.5" />
         </filter>
       </svg>
 
@@ -100,7 +160,16 @@ export function ModePill<T extends string>({
             instance. An engine that will not take `url()` here drops the
             declaration and this element becomes an invisible no-op, which is
             exactly the fallback we want. */}
-        <span className="mode-pill-refract" style={{ backdropFilter: `url(#${lensId})` }} />
+        {/* The frost rides here rather than on the thumb, and that move is the
+            second half of the fix above: an element with a `backdrop-filter`
+            becomes a BACKDROP ROOT, so the thumb's own `blur(6px)` left this layer
+            sampling an empty buffer even once the filter resolved. One pixel of
+            blur, not six — a blur averages neighbouring pixels and the three
+            channels are only distinguishable while those pixels still differ. */}
+        <span
+          className="mode-pill-refract"
+          style={{ backdropFilter: `url(#${lensId}) blur(1px) saturate(1.5)` }}
+        />
         <span className="mode-pill-rim" />
         <span className="mode-pill-sheen" />
       </span>

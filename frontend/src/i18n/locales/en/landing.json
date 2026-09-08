@@ -8,9 +8,12 @@
   },
   "features": {
     "label": "The product",
-    "headlineLine1": "One stack, two modes.",
+    "headlineLine1": "One stack,",
+    "headlineAccent": "two modes.",
     "headlineLine2": "Four jobs your reps stop doing by hand.",
     "pillLabel": "Switch between Train and Agent",
+    "prev": "Previous feature",
+    "next": "Next feature",
     "modes": {
       "train": "Train",
       "agent": "Agent"

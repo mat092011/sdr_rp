@@ -1,45 +1,47 @@
 /**
  * Buying signals found for one account, newest first.
  *
- * Rebuilt on the marketing token layer 2026-09-06; rebuilt against the real
- * screen 2026-09-07. What was missing was the half that makes the feature what it
- * is: `/research` takes a **target role** and an **industry** and ranks signals by
- * whether that person could act on them, not by whether the event happened — the
- * form's own hint says exactly that. A list of company news with no one to aim it
- * at is a news feed, which is the thing this is arguing against. So the inputs are
- * on the card, and so is the recommended angle the run produces.
+ * Rebuilt on the marketing token layer 2026-09-06; rebuilt against the real screen
+ * 2026-09-07, and recoloured the same day. What was missing structurally was the
+ * half that makes the feature what it is: `/research` takes a **target role** and
+ * an **industry** and ranks signals by whether that person could act on them, not
+ * by whether the event happened — the form's own hint says exactly that. A list of
+ * company news with no one to aim it at is a news feed, which is the thing this is
+ * arguing against.
  *
- * Strength is carried by ink weight rather than by hue. Three colours of dot were
- * three things to look up; a signal that matters is simply darker. The card the
- * old version was is also why: it graded signals in `--accent-cyan-rgb`, which
- * measures 1.68:1 on this surface.
+ * WHAT THE RECOLOURING FIXED. Strength was carried by one blue dot at two alphas,
+ * on the argument that "three colours of dot were three things to look up". That
+ * argument was right about the *old* card, which graded in `--accent-cyan-rgb` —
+ * a colour with no meaning attached and, at the time, 1.68:1. It is wrong here,
+ * because strong and weak are not two shades of one idea: the product already owns
+ * a scale that says so, and a reader who knows green-amber-red from every other
+ * screen in the app does not have to look anything up. What stays from that note
+ * is the discipline behind it — the dot never carries the meaning alone, so each
+ * row keeps its recency and the strong ones keep a word.
  */
 
-const SIGNALS = [
-  { label: 'Series B — $42M raised', strength: 'high', ago: '3d ago' },
-  { label: 'Hiring 12 SDRs in EU', strength: 'high', ago: '1w ago' },
-  { label: 'Migrated to Snowflake', strength: 'med', ago: '2w ago' },
-  { label: 'New VP Sales hired', strength: 'med', ago: '3w ago' },
-] as const;
+import { MockTitle } from './MockTitle';
 
-const DOT: Record<string, { background: string; opacity: number }> = {
-  high: { background: 'var(--color-mkt-action)', opacity: 1 },
-  med: { background: 'var(--color-mkt-action)', opacity: 0.45 },
-  low: { background: 'var(--color-mkt-faint)', opacity: 0.5 },
-};
+const SIGNALS = [
+  { label: 'Series B — $42M raised', tone: 'ok', tag: 'Actionable', ago: '3d' },
+  { label: 'Hiring 12 SDRs in EU', tone: 'ok', tag: 'Actionable', ago: '1w' },
+  { label: 'Migrated to Snowflake', tone: 'warn', tag: null, ago: '2w' },
+  { label: 'New VP Sales hired', tone: 'warn', tag: null, ago: '3w' },
+] as const;
 
 /** A filled-in form field, drawn. Two of them carry the ranking inputs. */
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div className="mkt-mock-meta" style={{ marginBottom: '0.25rem' }}>{label}</div>
+      <div className="mkt-mock-head" style={{ marginBottom: '0.22rem' }}>{label}</div>
       <div
         style={{
-          padding: '0.4rem 0.6rem',
-          borderRadius: '0.6rem',
-          border: '1px solid var(--color-mkt-hairline)',
-          background: 'var(--color-mkt-card)',
+          padding: '0.36rem 0.55rem',
+          borderRadius: '0.55rem',
+          border: '1px solid var(--color-mkt-border-control)',
+          background: 'var(--color-mkt-canvas)',
           color: 'var(--color-mkt-ink)',
+          fontWeight: 500,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -54,30 +56,30 @@ function Field({ label, value }: { label: string; value: string }) {
 export function ResearchMock() {
   return (
     <div className="mkt-mock">
-      <div className="mkt-mock-bar" style={{ alignItems: 'flex-start' }}>
-        <div>
-          <div className="mkt-mock-label" style={{ fontSize: '0.85rem' }}>Stackline</div>
-          <div className="mkt-mock-meta">stackline.com · 340 employees · B2B SaaS</div>
-        </div>
-        <span className="mkt-mock-chip" data-on="" style={{ marginLeft: 'auto' }}>
-          HIGH SIGNAL
-        </span>
+      <div className="mkt-mock-bar">
+        <MockTitle feature="research" />
+        <span className="mkt-mock-meta">Stackline · 340 employees · B2B SaaS</span>
+        <span className="mkt-mock-tag" data-tone="ok">High signal</span>
       </div>
 
       <div className="mkt-mock-body" style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', gap: '0.6rem', marginBottom: '0.85rem' }}>
-          <Field label="TARGET ROLE" value="VP Sales" />
-          <Field label="INDUSTRY" value="B2B SaaS" />
+        <div style={{ display: 'flex', gap: '0.6rem', marginBottom: '0.8rem' }}>
+          <Field label="Target role" value="VP Sales" />
+          <Field label="Industry" value="B2B SaaS" />
         </div>
 
+        <div className="mkt-mock-head" style={{ marginBottom: '0.2rem' }}>Signals · ranked for this role</div>
         {SIGNALS.map((s) => (
-          <div key={s.label} className="mkt-mock-row" style={{ padding: '0.38rem 0' }}>
+          <div key={s.label} className="mkt-mock-row" data-score={s.tone} style={{ padding: '0.34rem 0' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
               <span
                 aria-hidden="true"
-                style={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0, ...DOT[s.strength] }}
+                style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: 'currentColor' }}
               />
               <span style={{ color: 'var(--color-mkt-ink)' }}>{s.label}</span>
+              {s.tag ? (
+                <span className="mkt-mock-tag" data-tone="ok">{s.tag}</span>
+              ) : null}
             </span>
             <span className="mkt-mock-meta">{s.ago}</span>
           </div>
@@ -86,24 +88,19 @@ export function ResearchMock() {
         {/* What the run is actually for. The signals are the evidence; this is the
             sentence a rep can open with, and it is what the Generate step below
             picks up. */}
-        <div
-          style={{
-            marginTop: '0.85rem',
-            padding: '0.7rem 0.85rem',
-            borderRadius: '0.75rem',
-            background: 'var(--color-mkt-card)',
-          }}
-        >
-          <div className="mkt-mock-meta" style={{ marginBottom: '0.3rem' }}>RECOMMENDED ANGLE</div>
-          <p style={{ margin: 0 }}>
+        <div className="mkt-mock-stat" data-tone="info" style={{ marginTop: '0.8rem' }}>
+          <div className="mkt-mock-head" style={{ marginBottom: '0.28rem', color: 'var(--color-info-on)' }}>
+            Recommended angle
+          </div>
+          <p style={{ margin: 0, color: 'var(--color-mkt-ink)' }}>
             Twelve EU hires against a Series B means ramp time, not headcount, is the constraint —
             lead with time-to-first-meeting, not with coverage.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: '0.75rem', alignItems: 'center' }}>
-          <span className="mkt-mock-chip" data-on="">Write the email</span>
-          <span className="mkt-mock-meta" style={{ marginLeft: 'auto' }}>6 sources cited</span>
+        <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: '0.7rem', alignItems: 'center' }}>
+          <span className="mkt-mock-tag" data-tone="brand">Write the email</span>
+          <span className="mkt-mock-meta">6 sources cited</span>
         </div>
       </div>
     </div>
