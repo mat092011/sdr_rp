@@ -4,23 +4,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { FeatureShowcase } from '../features/landing/components/FeatureShowcase';
 import i18n from '../i18n';
 
-/**
- * The showcase's autoplay has no timer in it. The rail's active segment fills
- * over `--mkt-rail-dwell` and the deck advances on that animation's `animationend`
- * — the bar IS the clock, which is what keeps the progress you watch and the
- * moment it fires from drifting apart, and what makes every pause a line of CSS.
- *
- * That design is worth a test precisely because it is invisible from the source of
- * either file alone: `landing.css` owns the duration and the three pauses,
- * `FeatureShowcase.tsx` owns the advance, and the contract between them is one
- * animation NAME. A rename on either side breaks the carousel silently — nothing
- * throws, the deck simply stops moving — and this is the thing that would catch it.
- *
- * jsdom runs no animations, so the event is dispatched by hand. That is not a
- * weaker test than a real one: what is being checked is the wiring, and the
- * browser's own contribution — that a finished CSS animation fires `animationend`
- * on its element — is not ours to verify.
- */
+/** jsdom does not run CSS animations; browser checks cover timing and clipping.
+ * These tests cover the fill's completion event, selection and clock restart. */
 const RAIL_FILL = 'mkt-rail-fill';
 
 const title = (key: string) => i18n.t(`features.steps.${key}.title`, { ns: 'landing' });
@@ -37,6 +22,10 @@ function current() {
   return screen.getByRole('button', { current: 'step' });
 }
 
+function fill(button: HTMLElement) {
+  return button.querySelector('.mkt-rail-fill')!;
+}
+
 describe('FeatureShowcase', () => {
   it('renders one rail segment per step, the first one current', () => {
     render(<FeatureShowcase />);
@@ -50,7 +39,7 @@ describe('FeatureShowcase', () => {
   it('advances one step when the rail fill finishes', () => {
     render(<FeatureShowcase />);
 
-    fireEvent.animationEnd(current(), { animationName: RAIL_FILL });
+    fireEvent.animationEnd(fill(current()), { animationName: RAIL_FILL });
 
     expect(current()).toHaveTextContent(short('report'));
   });
@@ -61,7 +50,7 @@ describe('FeatureShowcase', () => {
     fireEvent.click(segment('generate'));
     expect(current()).toHaveTextContent(short('generate'));
 
-    fireEvent.animationEnd(current(), { animationName: RAIL_FILL });
+    fireEvent.animationEnd(fill(current()), { animationName: RAIL_FILL });
 
     expect(current()).toHaveTextContent(short('call'));
   });
@@ -72,7 +61,7 @@ describe('FeatureShowcase', () => {
     // deck on any of them, several times per step change.
     render(<FeatureShowcase />);
 
-    fireEvent.animationEnd(current(), { animationName: 'mkt-copy-fly-in' });
+    fireEvent.animationEnd(fill(current()), { animationName: 'mkt-copy-fly-in' });
 
     expect(current()).toHaveTextContent(short('call'));
   });
@@ -87,5 +76,59 @@ describe('FeatureShowcase', () => {
     expect(
       screen.getByRole('button', { name: i18n.t('features.modes.agent', { ns: 'landing' }) }),
     ).toHaveAttribute('data-pressed');
+  });
+
+  it('restarts the fill when reselecting the current segment without losing focus', () => {
+    render(<FeatureShowcase />);
+    const button = current();
+    const previousFill = fill(button);
+    button.focus();
+
+    fireEvent.click(button);
+
+    expect(current()).toBe(button);
+    expect(button).toHaveFocus();
+    expect(fill(button)).not.toBe(previousFill);
+    expect(previousFill).not.toBeInTheDocument();
+    fireEvent.animationEnd(fill(button), { animationName: RAIL_FILL });
+    expect(current()).toHaveTextContent(short('report'));
+  });
+
+  it('starts a fresh fill on a rail selection and continues cycling', () => {
+    render(<FeatureShowcase />);
+    const idleFill = fill(segment('research'));
+
+    fireEvent.click(segment('research'));
+
+    expect(fill(current())).not.toBe(idleFill);
+    fireEvent.animationEnd(fill(current()), { animationName: RAIL_FILL });
+    expect(current()).toHaveTextContent(short('generate'));
+  });
+
+  it('restarts on mode changes and cycles with focus still in the pill', () => {
+    render(<FeatureShowcase />);
+    const agent = screen.getByRole('button', {
+      name: i18n.t('features.modes.agent', { ns: 'landing' }),
+    });
+    const idleFill = fill(segment('research'));
+    agent.focus();
+    fireEvent.click(agent);
+
+    expect(current()).toHaveTextContent(short('research'));
+    expect(fill(current())).not.toBe(idleFill);
+    expect(agent).toHaveFocus();
+    fireEvent.animationEnd(fill(current()), { animationName: RAIL_FILL });
+    expect(current()).toHaveTextContent(short('generate'));
+  });
+
+  it('ignores completion events from inactive segments and removed fills', () => {
+    render(<FeatureShowcase />);
+    const previousFill = fill(current());
+    fireEvent.click(segment('research'));
+
+    fireEvent.animationEnd(previousFill, { animationName: RAIL_FILL });
+    fireEvent.animationEnd(fill(segment('report')), { animationName: RAIL_FILL });
+
+    expect(current()).toHaveTextContent(short('research'));
   });
 });

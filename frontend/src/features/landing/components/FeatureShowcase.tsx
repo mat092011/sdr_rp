@@ -7,7 +7,7 @@ import { ResearchMock } from './ResearchMock';
 import { GenerateMock } from './GenerateMock';
 
 /**
- * The product walk: four steps, two modes, advanced by hand.
+ * The product walk: four steps, two modes, with autoplay and manual selection.
  *
  * ## Scroll no longer drives it (2026-09-07)
  *
@@ -179,21 +179,20 @@ function wraps(step: number, next: number, count: number) {
  *     drift the moment the tab is backgrounded, the animation is throttled or a
  *     click resets one of them. Here the bar IS the timer, so the thing you are
  *     watching and the thing that fires are the same object.
- *   - pausing becomes CSS. `animation-play-state: paused` on hover, on
- *     focus-within and while the section is off screen stops the bar and, by
- *     construction, stops the advance — no state, no effect, nothing to keep in
- *     sync. `prefers-reduced-motion` removes the animation entirely, which
- *     removes the autoplay with it, which is the correct answer for that user
- *     rather than a special case.
+ *   - CSS pauses the clock only while the section is off screen. Hover, focus
+ *     and pinning leave it running. `prefers-reduced-motion` removes the fill
+ *     animation and autoplay together.
  *
- * A click resets the clock for free: the segment losing `[data-on]` drops its
- * animation and the one gaining it starts a fresh run.
+ * Each selection remounts the fill, including reselecting the current step.
+ * Only the fill is replaced, so the button retains keyboard focus.
  */
 function ShowcaseRail({
   step,
+  cycle,
   goTo,
 }: {
   step: number;
+  cycle: number;
   goTo: (next: number) => void;
 }) {
   const { t } = useTranslation('landing');
@@ -213,14 +212,17 @@ function ShowcaseRail({
           aria-label={t('features.nav.goTo', { name: t(`features.steps.${s.key}.title`) })}
           {...(i === step ? { 'aria-current': 'step' as const, 'data-on': '' } : {})}
           onClick={() => goTo(i)}
-          // The advance. Guarded on the animation's name because the label and
-          // the bar are both inside this button and both animate.
-          onAnimationEnd={(e) => {
-            if (e.animationName === 'mkt-rail-fill') goTo((step + 1) % count);
-          }}
         >
           <span className="mkt-rail-track" aria-hidden="true">
-            <span className="mkt-rail-fill" />
+            <span
+              key={i === step ? cycle : 'idle'}
+              className="mkt-rail-fill"
+              onAnimationEnd={(e) => {
+                if (i === step && e.animationName === 'mkt-rail-fill') {
+                  goTo((step + 1) % count);
+                }
+              }}
+            />
           </span>
           <span className="mkt-nav-label">{t(`features.steps.${s.key}.short`)}</span>
         </button>
@@ -264,9 +266,38 @@ function useOffScreen(ref: React.RefObject<HTMLElement | null>) {
   return off;
 }
 
+/** Keep the four cards equally tall without clipping their natural content.
+ * Observe untransformed content boxes so resizing and font loading update the
+ * shared height without coupling measurement to the animated deck geometry. */
+function useCardContentHeight(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const cards = Array.from(el.querySelectorAll<HTMLElement>('.mkt-showcase-mock .mkt-mock'));
+    const measure = () => {
+      const height = Math.max(
+        ...cards.map((card) => {
+          const bar = card.querySelector<HTMLElement>('.mkt-mock-bar')!;
+          const body = card.querySelector<HTMLElement>('.mkt-mock-body')!;
+          return bar.offsetHeight + body.offsetHeight + card.offsetHeight - card.clientHeight;
+        }),
+      );
+      el.style.setProperty('--mkt-showcase-content-h', `${height}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    for (const card of cards) {
+      observer.observe(card.querySelector('.mkt-mock-bar')!);
+      observer.observe(card.querySelector('.mkt-mock-body')!);
+    }
+    measure();
+    return () => observer.disconnect();
+  }, [ref]);
+}
+
 export function FeatureShowcase() {
   const { t } = useTranslation('landing');
   const [step, setStep] = useState(0);
+  const [cycle, setCycle] = useState(0);
   /** The cards crossing the pile on the last change, until their animation ends. */
   const [fx, setFx] = useState<ReturnType<typeof wraps> | null>(null);
 
@@ -278,6 +309,7 @@ export function FeatureShowcase() {
    */
   const goTo = useCallback(
     (next: number) => {
+      setCycle((current) => current + 1);
       if (next === step) return;
       setFx(wraps(step, next, STEPS.length));
       setStep(next);
@@ -294,6 +326,7 @@ export function FeatureShowcase() {
 
   const root = useRef<HTMLDivElement>(null);
   const off = useOffScreen(root);
+  useCardContentHeight(root);
 
   return (
     <div className="mkt-showcase" ref={root} {...(off ? { 'data-hold': '' } : {})}>
@@ -368,7 +401,7 @@ export function FeatureShowcase() {
         {/* The carousel's control, and the section's clock — `ShowcaseRail`
             carries both, and the block header there says why they are one
             object rather than two that have to agree. */}
-        <ShowcaseRail step={step} goTo={goTo} />
+        <ShowcaseRail step={step} cycle={cycle} goTo={goTo} />
       </div>
     </div>
   );

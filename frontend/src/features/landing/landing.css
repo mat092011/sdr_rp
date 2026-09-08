@@ -472,15 +472,10 @@
   bottom: calc(-1 * var(--mkt-showcase-gap));
   transform: translate(var(--cs-bleed-x), var(--cs-bleed-y));
   transform-origin: bottom right;
-  /* 42 × 33.6rem — CardSwap's 500 × 400 at 1.344×, and the RATIO is the point. The
-     square cell this replaces gave the deck a portrait card, and a portrait card
-     is not the arrangement in the brief's screenshot however well its offsets are
-     copied: the reference's stack is landscape, three header bars stepping up the
-     right of the frame over one wide face. Squaring it also cost the composition
-     twice — the deck ate the section's whole height, and the copy beside it lost
-     the room the reference gives it. */
+  /* Preserve the base silhouette, but let every card hold the tallest mock's
+     natural content plus the gutter reserved for the outer crop. */
   width: 42rem;
-  height: 33.6rem;
+  height: max(33.6rem, calc(var(--mkt-showcase-content-h, 0px) + var(--cs-guard-y)));
   /* CardSwap's `perspective: 900px`, scaled with the card by `--cs-s` so the
      projection is the reference's picture at our size rather than a shallower one.
      It lives on the box the cards are centred in: `perspective-origin` defaults to
@@ -581,6 +576,7 @@
      you are actually reading, and that is the trade the wider stack is bought
      with. */
   min-height: 6.25rem;
+  flex-shrink: 0;
 }
 .mkt-showcase-mock .mkt-mock-body,
 .mkt-showcase-mock .mkt-mock-bar {
@@ -598,9 +594,10 @@
   padding-bottom: var(--cs-guard-y);
 }
 .mkt-showcase-mock .mkt-mock-body {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
+  /* Natural height is measured by useCardContentHeight. Shrinking or clipping
+     here would cut footers before the card reaches the section's crop line. */
+  flex: none;
+  overflow: visible;
 }
 
 /* ── The border beam ─────────────────────────────────────────
@@ -1085,9 +1082,9 @@
 
    THE BAR IS THE CLOCK. It fills over `--mkt-rail-dwell` and the deck advances
    on its `animationend`, so the progress you watch and the timer that fires are
-   one object rather than two that drift apart. Everything about pausing follows
-   from that and is CSS: hover, focus-within and off-screen all set
-   `animation-play-state: paused`, which stops the bar and the advance together.
+   one object rather than two that drift apart. Only an off-screen section sets
+   `animation-play-state: paused`. Hover, focus and sticky positioning leave both
+   the fill and autoplay running.
    Under `prefers-reduced-motion` the animation is never applied, so the section
    simply does not autoplay — the right answer for that reader, arrived at by the
    structure rather than by a special case.
@@ -1192,41 +1189,11 @@
   }
 }
 
-/* THE THREE PAUSES, and each one is a reason not to be advancing:
-     hover         — a pointer is resting on this, so someone is reading it;
-     `[data-hold]` — none of the section is on screen (`useOffScreen`);
-     keyboard focus — someone is tabbing through the rail.
-   Because the bar is the clock, pausing it is the whole of pausing: the deck
-   advances on the bar's `animationend`, and a paused animation does not end.
-
-   `:focus-visible` AND NOT `:focus-within`, which is the version this was
-   written as first and is a bug you only see a minute later: clicking a segment
-   focuses it, `:focus-within` then matches for as long as that focus lasts, and
-   the carousel a visitor touched once never moves again. `:focus-visible` is the
-   one that means what the pause means — someone is driving this from the
-   keyboard — and a mouse click does not match it.
-
-   Split into its own rule rather than added to the list above: `:has()` is a
-   parse error in a browser that lacks it, and an invalid selector takes the
-   WHOLE list down with it. Alone, it degrades to "no pause on keyboard focus",
-   which is the right thing to lose. */
-.mkt-showcase:hover .mkt-rail-fill,
-.mkt-showcase[data-hold] .mkt-rail-fill {
-  animation-play-state: paused;
-}
-.mkt-showcase:has(:focus-visible) .mkt-rail-fill {
-  animation-play-state: paused;
-}
-/* The beam on the front card holds with it, so a paused section is a still
-   picture rather than a still picture with one thing moving in it. */
-.mkt-showcase:hover .mkt-card-beam,
+/* Only an off-screen showcase pauses. Hover and focus can remain on the
+   controls after scrolling, clicking or tapping; none of them stop the clock. */
+.mkt-showcase[data-hold] .mkt-rail-fill,
 .mkt-showcase[data-hold] .mkt-card-beam,
-.mkt-showcase:hover .mkt-mock::after,
 .mkt-showcase[data-hold] .mkt-mock::after {
-  animation-play-state: paused;
-}
-.mkt-showcase:has(:focus-visible) .mkt-card-beam,
-.mkt-showcase:has(:focus-visible) .mkt-mock::after {
   animation-play-state: paused;
 }
 
@@ -1477,8 +1444,12 @@
        the end of a meter. The deck only reads as a deck while the front card is
        the last thing before the edge. */
     width: max(30rem, calc(100vw - 1.5rem));
-    aspect-ratio: 5 / 4;
-    height: auto;
+    aspect-ratio: auto;
+    height: max(
+      24rem,
+      calc((100vw - 1.5rem) * 0.8),
+      calc(var(--mkt-showcase-content-h, 0px) + var(--cs-guard-y))
+    );
     /* The card is allowed to be taller than the space left for it; the stage
        above crops what does not fit. Without this the flex column would squash
        the cell, and `.mkt-mock` is sized in percentages of it — a squashed cell
@@ -1488,14 +1459,8 @@
        is in the box now. */
     transform: none;
   }
-  /* TYPE AND CARD SCALE TOGETHER, in the same ratio, and the ratio is what makes
-     these fit. The mocks were drawn to fill a 42rem card at 0.9rem; hold the type
-     anywhere above `cardWidth / 42rem × 0.9rem` and the content is relatively
-     bigger than the card that has to hold it — `.mkt-mock-body` clips its overflow,
-     so the Generate card lost its last touch and the Report card its footer. The
-     middle term is that ratio written out (0.9rem ÷ 672px = 0.02143 per px of
-     card), the floor is the same figure at the card's own 30rem floor, and the cap
-     is the size the mocks were drawn at. */
+  /* Preserve the mobile type scale. Content height is measured separately,
+     because the mock's rem-sized rows and labels do not inherit this scale. */
   .mkt-showcase-mock .mkt-mock {
     font-size: clamp(0.643rem, calc((100vw - 1.5rem) * 0.02143), 0.9rem);
   }
@@ -1574,19 +1539,12 @@
   }
 }
 
-/* TALLER THAN 5:4 ON A PHONE, and the ratio is the thing being given up rather
-   than a number being tuned. What a card can show is bounded by the SCREEN, not by
-   its own width: the crop takes the rest, so at 390px every one of these has the
-   same 334px of readable column whatever the card measures. That column is 32em of
-   text where the wide layout gives 44, so the same content wraps a third more
-   lines — and `.mkt-mock-body` clips its overflow, which is how the Generate card
-   lost its second touch and the sequence under it. Type cannot absorb it: matching
-   the em measure would put the body under eight pixels. So the card grows downward
-   until the content fits, and the reference's landscape proportion is the price. */
+/* Keep the phone's taller base card. At very narrow widths the transcript
+   wraps further, so the shared content measurement can grow the card again. */
 @media (max-width: 560px) {
   .mkt-showcase-mock {
     aspect-ratio: auto;
-    height: 36rem;
+    height: max(36rem, calc(var(--mkt-showcase-content-h, 0px) + var(--cs-guard-y)));
   }
 }
 
