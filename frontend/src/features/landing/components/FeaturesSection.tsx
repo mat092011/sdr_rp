@@ -21,6 +21,12 @@ import { FeatureShowcase } from './FeatureShowcase';
  * version is that the gradient this page deleted in September failed at 4.01:1
  * and this one's worst pixel is 6.55:1.
  *
+ * THE STYLES MOVED TO `landing.css` (2026-09-08), and not for tidiness: the
+ * phone layout below 820px has to fit the whole section — header, pill, copy,
+ * deck and rail — into one viewport, and every value it needs to shrink was
+ * written inline here, where a media query cannot reach it. The recipes are
+ * `.mkt-features*` in `landing.css` and carry the same numbers they had.
+ *
  * The showcase is deliberately NOT inside a `Reveal`. It is a pinned section
  * several viewports tall; wrapping it in a one-shot opacity transition meant the
  * observer fired on its top edge and faded in a section whose visible part
@@ -31,41 +37,12 @@ export function FeaturesSection() {
   const { t } = useTranslation('landing');
 
   return (
-    <section
-      id="features"
-      style={{
-        paddingTop: 'var(--section-pad)',
-        background: 'var(--color-mkt-card)',
-      }}
-    >
-      <div style={{ maxWidth: 'var(--container-mkt)', margin: '0 auto', paddingInline: '1.5rem' }}>
+    <section id="features" className="mkt-features">
+      <div className="mkt-features-measure">
         <Reveal>
-          <div style={{ textAlign: 'center', paddingBottom: '3.5rem' }}>
-            <div
-              style={{
-                fontSize: '0.75rem',
-                // `pencil`, not `faint`. This section is painted in
-                // `--color-mkt-card`, where `faint` measures 4.05:1 — the rule
-                // is written out beside `.mkt-mock-meta` in `index.css`, and
-                // this eyebrow had been the exception to it since the surface
-                // went light.
-                color: 'var(--color-mkt-pencil)',
-                letterSpacing: '0.15em',
-                textTransform: 'uppercase',
-                marginBottom: '1rem',
-              }}
-            >
-              {t('features.label')}
-            </div>
-            <h2
-              style={{
-                fontWeight: 700,
-                fontSize: 'var(--text-mkt-heading)',
-                lineHeight: 'var(--text-mkt-heading--line-height)',
-                letterSpacing: 'var(--text-mkt-heading--letter-spacing)',
-                color: 'var(--color-mkt-ink)',
-              }}
-            >
+          <div className="mkt-features-head">
+            <p className="mkt-features-eyebrow">{t('features.label')}</p>
+            <h2 className="mkt-features-headline">
               {t('features.headlineLine1')} <span className="mkt-accent">{t('features.headlineAccent')}</span>
               <br />
               {t('features.headlineLine2')}

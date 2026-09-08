@@ -22,23 +22,33 @@
       "call": {
         "title": "Practice calls",
         "problem": "Reps get their practice on live prospects.",
-        "solution": "A buyer that pushes back, changes its mind and talks over you — in your language, at the difficulty you set. The first real call stops being the first call."
+        "solution": "A buyer that pushes back, changes its mind and talks over you — in your language, at the difficulty you set. The first real call stops being the first call.",
+        "short": "Calls"
       },
       "report": {
         "title": "The report",
         "problem": "“Good call” is not coaching.",
-        "solution": "A score the moment you hang up, broken into the parts of the call, with the weakest one named and the timestamp to go back to."
+        "solution": "A score the moment you hang up, broken into the parts of the call, with the weakest one named and the timestamp to go back to.",
+        "short": "Report"
       },
       "research": {
         "title": "Research",
         "problem": "A morning of tabs before the first email is written.",
-        "solution": "Funding, hiring, stack changes and the people who moved — found, dated and sourced, for one account or a whole list."
+        "solution": "Funding, hiring, stack changes and the people who moved — found, dated and sourced, for one account or a whole list.",
+        "short": "Research"
       },
       "generate": {
         "title": "Generation",
         "problem": "Templates get the reply rate templates deserve.",
-        "solution": "Every email written from that account's own evidence, in the framework you pick, with the claim it rests on attached."
+        "solution": "Every email written from that account's own evidence, in the framework you pick, with the claim it rests on attached.",
+        "short": "Generation"
       }
+    },
+    "nav": {
+      "goTo": "Show {{name}}",
+      "nextIs": "Next: {{name}}",
+      "hint": "Tap a card",
+      "position": "Step {{n}} of {{total}}"
     }
   },
   "finalCta": {

@@ -21,3 +21,8 @@ class ResizeObserverStub {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+
+/* `AnimationEvent` is stubbed in `test-globals.ts`, which runs BEFORE this file:
+   React reads the prefixed animation-event names at import time, and this file
+   imports `@testing-library/react` — so react-dom is already initialised by the
+   time any statement here runs. The reasoning is in that file. */

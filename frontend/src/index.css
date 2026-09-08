@@ -350,6 +350,38 @@
   --color-mkt-action-hover: color-mix(in oklab, rgb(var(--brand-600-rgb)) 85%, black);
   --color-mkt-on-action: #fafafa;   /* and what reads on it */
 
+  /* ── The night slab ────────────────────────────────────────
+     One section of the light page is painted dark: the product walk. Everything
+     above says the marketing surface separates by LIGHTNESS — canvas, card,
+     hairline — and that rule is kept rather than broken, because the section
+     that goes dark is the one whose whole content is four light cards. On
+     `--color-mkt-card` those cards were a #fafafa face on an #ededed ground and
+     the deck had to draw its own edges to be seen at all (the note beside
+     `.mkt-showcase-mock .mkt-mock` in `landing.css` is the record of that). On
+     this ground they are lit objects on a dark stage and the edge is free.
+
+     The pair is the brief's: #0e1220 ground, #f2f4fa ink, measured 16.9:1. The
+     two below it are the same ramp as `pencil`/`faint`, re-cut for this ground
+     rather than re-used from the light one — `--color-mkt-pencil` (#5c5c5c)
+     measures 1.4:1 here, which is the whole reason these exist as their own
+     names instead of the section leaning on the tokens above.
+
+       night-ink    #f2f4fa  16.9:1  headings, the front card's own label
+       night-pencil #a8b0c6   8.6:1  body copy, descriptions
+       night-faint  #7d879e   5.2:1  metadata, the inactive half of a control
+
+     `night-accent` is the dark page's cyan — the #00d4ff `--accent-cyan-rgb`
+     carried before it was given a light override for this surface (10.5:1 here,
+     1.68:1 on the canvas, which is why it needed one). It is written out rather
+     than referenced because `--accent-cyan-rgb` now resolves to the LIGHT cut
+     inside this theme, and the whole point of this token is the other one. */
+  --color-mkt-night: #0e1220;
+  --color-mkt-night-ink: #f2f4fa;
+  --color-mkt-night-pencil: #a8b0c6;
+  --color-mkt-night-faint: #7d879e;
+  --color-mkt-night-hairline: rgb(242 244 250 / 0.12);
+  --color-mkt-night-accent-rgb: 0 212 255;
+
   --text-mkt-display: clamp(2.5rem, 6.8vw, 6rem);
   --text-mkt-display--line-height: 1.04;
   --text-mkt-display--letter-spacing: -0.05em;

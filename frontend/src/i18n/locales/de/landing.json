@@ -22,23 +22,33 @@
       "call": {
         "title": "Übungsgespräche",
         "problem": "Reps üben an echten Interessenten.",
-        "solution": "Ein Käufer, der widerspricht, seine Meinung ändert und dazwischenredet — in Ihrer Sprache, im Schwierigkeitsgrad, den Sie setzen. Das erste echte Gespräch ist nicht mehr das erste."
+        "solution": "Ein Käufer, der widerspricht, seine Meinung ändert und dazwischenredet — in Ihrer Sprache, im Schwierigkeitsgrad, den Sie setzen. Das erste echte Gespräch ist nicht mehr das erste.",
+        "short": "Gespräche"
       },
       "report": {
         "title": "Der Report",
         "problem": "„Gutes Gespräch“ ist kein Coaching.",
-        "solution": "Eine Bewertung, sobald Sie auflegen, aufgeschlüsselt nach den Teilen des Gesprächs — der schwächste benannt, mit dem Zeitstempel zum Nachhören."
+        "solution": "Eine Bewertung, sobald Sie auflegen, aufgeschlüsselt nach den Teilen des Gesprächs — der schwächste benannt, mit dem Zeitstempel zum Nachhören.",
+        "short": "Report"
       },
       "research": {
         "title": "Recherche",
         "problem": "Ein Vormittag voller Tabs, bevor die erste Mail steht.",
-        "solution": "Finanzierung, Einstellungen, Stack-Wechsel und Personalwechsel — gefunden, datiert und belegt, für ein Konto oder eine ganze Liste."
+        "solution": "Finanzierung, Einstellungen, Stack-Wechsel und Personalwechsel — gefunden, datiert und belegt, für ein Konto oder eine ganze Liste.",
+        "short": "Recherche"
       },
       "generate": {
         "title": "Generierung",
         "problem": "Vorlagen bekommen die Antwortquote, die Vorlagen verdienen.",
-        "solution": "Jede Mail aus den Belegen des jeweiligen Kontos geschrieben, im Framework Ihrer Wahl, mit der Grundlage, auf der sie steht."
+        "solution": "Jede Mail aus den Belegen des jeweiligen Kontos geschrieben, im Framework Ihrer Wahl, mit der Grundlage, auf der sie steht.",
+        "short": "Generierung"
       }
+    },
+    "nav": {
+      "goTo": "{{name}} anzeigen",
+      "nextIs": "Weiter: {{name}}",
+      "hint": "Karte antippen",
+      "position": "Schritt {{n}} von {{total}}"
     }
   },
   "finalCta": {

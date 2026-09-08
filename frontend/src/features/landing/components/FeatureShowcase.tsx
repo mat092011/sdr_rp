@@ -1,7 +1,6 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MarketingModePill } from './MarketingModePill';
-import { MODE_PILL_LENS } from '../../../components/ui/modePillLens';
 import { CallMock } from './CallMock';
 import { ReportMock } from './ReportMock';
 import { ResearchMock } from './ResearchMock';
@@ -84,17 +83,6 @@ const MailIcon = (
   </svg>
 );
 
-const ChevronLeft = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M15 5l-7 7 7 7" />
-  </svg>
-);
-const ChevronRight = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9 5l7 7-7 7" />
-  </svg>
-);
-
 type Mode = 'train' | 'agent';
 
 const STEPS = [
@@ -106,6 +94,39 @@ const STEPS = [
 
 /** The first step of each mode, which is where the pill lands. */
 const MODE_ENTRY: Record<Mode, number> = { train: 0, agent: 2 };
+
+
+/**
+ * A swipe across the deck.
+ *
+ * Pointer events rather than touch events, and nothing is prevented: the page
+ * still scrolls under the gesture, and a swipe only counts once it has travelled
+ * 48px and is more horizontal than vertical by a clear margin. A mouse is
+ * excluded on purpose — a drag with a mouse over a card is a text selection, and
+ * turning it into a page change is the kind of help nobody asked for.
+ */
+function useDeckSwipe(onNext: () => void, onPrev: () => void) {
+  const from = useRef<{ x: number; y: number } | null>(null);
+
+  return {
+    onPointerDown: (e: React.PointerEvent) => {
+      from.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY };
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const start = from.current;
+      from.current = null;
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (dx < 0) onNext();
+      else onPrev();
+    },
+    onPointerCancel: () => {
+      from.current = null;
+    },
+  };
+}
 
 /**
  * Which cards wrap on a step change, and which way.
@@ -137,6 +158,112 @@ function wraps(step: number, next: number, count: number) {
   return { kind: k > 0 ? ('throw' as const) : ('catch' as const), from };
 }
 
+
+/**
+ * The rail: four labelled segments, the current one filling.
+ *
+ * It was chosen out of five candidates on 2026-09-08 (chips, a labelled next
+ * key, the cards themselves, and a pair of keys on the deck's edge were the
+ * others; all four are deleted rather than left behind a flag). What it does
+ * that the pair of glass arrows before it could not: say how many steps there
+ * are and which one you are on, in the same object you use to move — the arrows
+ * needed a counter beside them to answer half of that, and the counter was a
+ * readout rather than a map.
+ *
+ * THE FILL IS THE CLOCK, and this is the whole of the autoplay. There is no
+ * `setInterval` here and no `setTimeout`: the active segment's bar fills over
+ * `--mkt-rail-dwell` and the deck advances on its `animationend`. Two reasons,
+ * and the second is the one that matters:
+ *
+ *   - a timer and a progress bar are two clocks that have to agree, and they
+ *     drift the moment the tab is backgrounded, the animation is throttled or a
+ *     click resets one of them. Here the bar IS the timer, so the thing you are
+ *     watching and the thing that fires are the same object.
+ *   - pausing becomes CSS. `animation-play-state: paused` on hover, on
+ *     focus-within and while the section is off screen stops the bar and, by
+ *     construction, stops the advance — no state, no effect, nothing to keep in
+ *     sync. `prefers-reduced-motion` removes the animation entirely, which
+ *     removes the autoplay with it, which is the correct answer for that user
+ *     rather than a special case.
+ *
+ * A click resets the clock for free: the segment losing `[data-on]` drops its
+ * animation and the one gaining it starts a fresh run.
+ */
+function ShowcaseRail({
+  step,
+  goTo,
+}: {
+  step: number;
+  goTo: (next: number) => void;
+}) {
+  const { t } = useTranslation('landing');
+  const count = STEPS.length;
+
+  return (
+    <div
+      className="mkt-showcase-nav"
+      role="group"
+      aria-label={t('features.nav.position', { n: step + 1, total: count })}
+    >
+      {STEPS.map((s, i) => (
+        <button
+          key={s.key}
+          type="button"
+          className="mkt-rail-step"
+          aria-label={t('features.nav.goTo', { name: t(`features.steps.${s.key}.title`) })}
+          {...(i === step ? { 'aria-current': 'step' as const, 'data-on': '' } : {})}
+          onClick={() => goTo(i)}
+          // The advance. Guarded on the animation's name because the label and
+          // the bar are both inside this button and both animate.
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'mkt-rail-fill') goTo((step + 1) % count);
+          }}
+        >
+          <span className="mkt-rail-track" aria-hidden="true">
+            <span className="mkt-rail-fill" />
+          </span>
+          <span className="mkt-nav-label">{t(`features.steps.${s.key}.short`)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A flag on the section that says "nothing here is on screen".
+ *
+ * It gates the clock — `landing.css` pauses the rail's fill while it is set, and
+ * the fill IS the autoplay — so a deck four screens down does not quietly page
+ * itself to a card nobody asked for, and does not spend a compositor on the
+ * beam while it does.
+ *
+ * AN INTERSECTION OBSERVER CAME BACK, and the deletion note at the top of this
+ * file is not being reversed. What was deleted was an observer DRIVING the deck:
+ * the scroll position chose the card, which is why the wheel was doing two jobs
+ * and why three compensating mechanisms grew around it. This one chooses
+ * nothing. It answers one question — is any of this visible — and the answer
+ * only ever stops a clock.
+ */
+function useOffScreen(ref: React.RefObject<HTMLElement | null>) {
+  const [off, setOff] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const io = new IntersectionObserver(
+      ([entry]) => setOff(!entry.isIntersecting),
+      /* A screen of slack either way: the deck should already be running by the
+         time it arrives, not start at the moment its first pixel lands. */
+      { rootMargin: '100% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+
+  return off;
+}
+
 export function FeatureShowcase() {
   const { t } = useTranslation('landing');
   const [step, setStep] = useState(0);
@@ -160,11 +287,16 @@ export function FeatureShowcase() {
 
   const mode: Mode = STEPS[step].mode;
 
-  const lensId = useId().replace(/:/g, '-');
-  const navLens = `${lensId}-nav`;
+  const swipe = useDeckSwipe(
+    useCallback(() => goTo((step + 1) % STEPS.length), [goTo, step]),
+    useCallback(() => goTo((step - 1 + STEPS.length) % STEPS.length), [goTo, step]),
+  );
+
+  const root = useRef<HTMLDivElement>(null);
+  const off = useOffScreen(root);
 
   return (
-    <div className="mkt-showcase">
+    <div className="mkt-showcase" ref={root} {...(off ? { 'data-hold': '' } : {})}>
       <div className="mkt-showcase-sticky">
         {/* Absolutely positioned over the stage rather than stacked above it.
             As a block it reserved the top of the sticky, and the stage's top edge
@@ -185,29 +317,10 @@ export function FeatureShowcase() {
           />
         </div>
 
-        <div className="mkt-showcase-stage">
-          {/* The arrows' lens. One filter for both, because they are the same
-              size and the same material; off-canvas by CSS rather than
-              `display: none`, since a hidden filter is not applied. */}
-          <svg className="mkt-mode-pill-defs" aria-hidden="true" focusable="false">
-            {/* Same region pinning as the pill's, and for the same reason:
-                `backdrop-filter` in Chromium will not resolve an unsized `feImage`
-                against a default filter region, and the displacement silently does
-                nothing. See `MarketingModePill.tsx`. */}
-            <filter id={navLens} colorInterpolationFilters="sRGB" x="0%" y="0%" width="100%" height="100%">
-              <feImage
-                href={MODE_PILL_LENS}
-                x="0"
-                y="0"
-                width="100%"
-                height="100%"
-                preserveAspectRatio="none"
-                result="map"
-              />
-              <feDisplacementMap in="SourceGraphic" in2="map" scale="9" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-          </svg>
-
+        {/* The swipe lives on the stage rather than on the section: a drag that
+            starts on the copy is a text selection, and one that starts on the
+            deck is a gesture. */}
+        <div className="mkt-showcase-stage" {...swipe}>
           {STEPS.map((s, i) => (
             <article
               key={s.key}
@@ -239,48 +352,23 @@ export function FeatureShowcase() {
                 <p className="mkt-showcase-solution">{t(`features.steps.${s.key}.solution`)}</p>
               </div>
               <div className="mkt-showcase-mock">
+                {/* The beam's bloom, BEHIND the card and first in the DOM so it
+                    paints there. It cannot be a pseudo-element on the card: the
+                    card is `overflow: hidden` (four mocks depend on it) and the
+                    whole point of this layer is the light that falls OUTSIDE the
+                    card, on the night ground. Same transform, same angle, one
+                    blur — `landing.css` carries the rest. */}
+                <span className="mkt-card-beam" aria-hidden="true" />
                 <s.Mock />
               </div>
             </article>
           ))}
         </div>
 
-        {/* The carousel's controls, under the copy rather than over the deck: a
-            button that covers the evidence it is there to page through is a
-            button in the wrong place. The counter between them is the position
-            indicator — four steps now have one readout instead of the two-dot
-            row that used to contradict the pill above it. */}
-        <div className="mkt-showcase-nav">
-          <button
-            type="button"
-            className="mkt-glass-btn"
-            aria-label={t('features.prev')}
-            onClick={() => goTo((step - 1 + STEPS.length) % STEPS.length)}
-          >
-            <span className="mkt-glass-btn-refract" style={{ backdropFilter: `url(#${navLens}) saturate(1.25)` }} />
-            <span className="mkt-glass-btn-rim" />
-            <span className="mkt-glass-btn-sheen" />
-            <span className="mkt-glass-btn-glyph">{ChevronLeft}</span>
-          </button>
-
-          <p className="mkt-showcase-count" aria-hidden="true">
-            <span data-now="">{String(step + 1).padStart(2, '0')}</span>
-            <span data-rule="" />
-            {String(STEPS.length).padStart(2, '0')}
-          </p>
-
-          <button
-            type="button"
-            className="mkt-glass-btn"
-            aria-label={t('features.next')}
-            onClick={() => goTo((step + 1) % STEPS.length)}
-          >
-            <span className="mkt-glass-btn-refract" style={{ backdropFilter: `url(#${navLens}) saturate(1.25)` }} />
-            <span className="mkt-glass-btn-rim" />
-            <span className="mkt-glass-btn-sheen" />
-            <span className="mkt-glass-btn-glyph">{ChevronRight}</span>
-          </button>
-        </div>
+        {/* The carousel's control, and the section's clock — `ShowcaseRail`
+            carries both, and the block header there says why they are one
+            object rather than two that have to agree. */}
+        <ShowcaseRail step={step} goTo={goTo} />
       </div>
     </div>
   );
