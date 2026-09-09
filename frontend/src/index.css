@@ -1471,15 +1471,6 @@ html[data-focus-src='pointer'] :focus-visible {
 .mkt-mock-stat[data-tone='ok'] { background: var(--color-success-surface); }
 .mkt-mock-stat[data-tone='warn'] { background: var(--color-warning-surface); }
 .mkt-mock-stat[data-tone='info'] { background: var(--color-info-surface); }
-.mkt-mock-figure {
-  font-family: var(--font-mono);
-  font-size: 1.7rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-mkt-ink);
-}
 /* Section headings inside a card. Small, spaced, and `pencil` because they sit on
    card as often as on canvas. */
 .mkt-mock-head {

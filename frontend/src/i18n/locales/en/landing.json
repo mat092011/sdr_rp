@@ -46,7 +46,6 @@
     },
     "nav": {
       "goTo": "Show {{name}}",
-      "nextIs": "Next: {{name}}",
       "hint": "Tap a card",
       "position": "Step {{n}} of {{total}}"
     }

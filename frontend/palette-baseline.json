@@ -26,6 +26,5 @@
   "features/generate/EmailDraftPreview.tsx": 1,
   "features/generate/FeedbackBar.tsx": 1,
   "features/generate/SequencePreview.tsx": 1,
-  "features/profile/ProfilePage.tsx": 18,
-  "features/train/components/SpeakingIndicator.tsx": 1
+  "features/profile/ProfilePage.tsx": 18
 }

@@ -1650,24 +1650,11 @@
    drift this pipeline exists to remove.
    ────────────────────────────────────────────────────────────── */
 
-/* ── Testimonials (featured + stacked) ──────────────────────── */
-.lp-testi-grid {
-  display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 1.5rem;
-  align-items: start;
-}
-.lp-testi-feature { height: 100%; }
-.lp-testi-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  margin-top: 2.5rem; /* rhythm offset on desktop */
-}
-@media (max-width: 820px) {
-  .lp-testi-grid { grid-template-columns: 1fr; }
-  .lp-testi-stack { margin-top: 0; }
-}
+/* The testimonials grid stood here — `.lp-testi-grid`, `-feature` and `-stack`,
+   the featured quote beside a stacked pair. `TestimonialsSection` was its only
+   caller and went with the rest of the old landing page; the redesigned one makes
+   its case with the product's own interface on the showcase deck rather than with
+   quotes. Nothing else in the tree names these three. */
 
 /* The footer's grid used to live here, and `PublicFooter` renders on all five
    marketing routes while this file is imported by `LandingPage` alone — so on
@@ -1675,25 +1662,7 @@
    Exactly the bug `.mkt-btn` was moved out of `landing.css` to escape. It is
    `.mkt-footer` in `index.css` now. */
 
-/* ── Browser-chrome frame for product mocks ─────────────────── */
-.lp-browser {
-  border-radius: 16px;
-  border: 1px solid rgb(var(--brand-rgb) / 0.2);
-  background: rgb(var(--surface-card) / 0.55);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 30px 80px rgb(var(--brand-600-rgb) / 0.14), 0 8px 30px rgba(0, 0, 0, 0.35);
-  overflow: hidden;
-}
-.lp-browser-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0.6rem 0.9rem;
-  border-bottom: 1px solid rgb(var(--brand-rgb) / 0.1);
-}
-.lp-browser-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgb(var(--brand-rgb) / 0.25);
-}
+/* A browser-chrome frame stood here — `.lp-browser` with its title bar and three
+   dots, the window a product mock used to sit inside. The mocks are framed by
+   `.mkt-mock-*` in `index.css` now, which is where the rest of the deck's
+   chrome lives; this one had already lost its last caller. */

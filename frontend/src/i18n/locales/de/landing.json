@@ -46,7 +46,6 @@
     },
     "nav": {
       "goTo": "{{name}} anzeigen",
-      "nextIs": "Weiter: {{name}}",
       "hint": "Karte antippen",
       "position": "Schritt {{n}} von {{total}}"
     }
