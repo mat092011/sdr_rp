@@ -104,10 +104,17 @@ export function MarketingHeader() {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.75rem',
-        background: scrolled ? 'rgb(var(--surface-page) / 0.92)' : 'transparent',
+        // `color-mix` rather than `rgb(var(--x) / 0.92)`: the marketing canvas is a
+        // hex token, not an r-g-b triple, so the slash-alpha form silently produces
+        // an invalid colour and the bar renders fully transparent when scrolled.
+        background: scrolled
+          ? 'color-mix(in srgb, var(--color-mkt-canvas) 92%, transparent)'
+          : 'transparent',
         backdropFilter: scrolled ? 'blur(18px)' : 'none',
-        borderBottom: scrolled ? '1px solid rgb(var(--brand-rgb) / 0.12)' : '1px solid transparent',
-        transition: 'background 0.3s ease, backdrop-filter 0.3s ease, border-color 0.3s ease',
+        borderBottom: scrolled
+          ? '1px solid var(--color-mkt-hairline)'
+          : '1px solid transparent',
+        transition: 'background var(--dur-slow) ease, backdrop-filter var(--dur-slow) ease, border-color var(--dur-slow) ease',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -117,17 +124,15 @@ export function MarketingHeader() {
         >
           <div style={{
             width: 34, height: 34, borderRadius: 10,
-            background: 'var(--brand-gradient)',
+            background: 'var(--color-mkt-action)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 0 16px rgb(var(--brand-600-rgb) / 0.5)',
             flexShrink: 0,
           }}>
             <LogoMark />
           </div>
           <span style={{
-            fontFamily: 'Outfit, sans-serif',
             fontWeight: 700, fontSize: '1rem',
-            color: 'rgb(var(--text-primary))', letterSpacing: '0.01em',
+            color: 'var(--color-mkt-ink)', letterSpacing: '0.01em',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
             neurobound
@@ -141,19 +146,15 @@ export function MarketingHeader() {
         {navLinks.map(({ label, href }) => {
           const active = location.pathname === href;
           return (
+            // Hover and focus live in `.mkt-nav-link` now. The two handlers this
+            // replaces wrote `style.color` directly, which is more code for less
+            // behaviour: they could not fire for `:focus-visible`, so tabbing the
+            // header changed nothing on screen.
             <Link
               key={href}
               to={href}
-              className="hidden sm:inline"
-              style={{
-                fontFamily: 'Outfit, sans-serif', fontSize: '0.875rem',
-                color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-                textDecoration: 'none', transition: 'color 0.2s', cursor: 'pointer',
-                borderBottom: active ? '1px solid rgb(var(--brand-rgb) / 0.5)' : '1px solid transparent',
-                paddingBottom: 2,
-              }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'rgb(var(--text-primary))')}
-              onMouseLeave={e => (e.currentTarget.style.color = active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))')}
+              className="hidden sm:inline mkt-nav-link"
+              {...(active ? { 'data-active': '', 'aria-current': 'page' as const } : {})}
             >
               {label}
             </Link>
@@ -164,11 +165,11 @@ export function MarketingHeader() {
           <button
             onClick={() => navigate('/dashboard')}
             style={{
-              fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
+              fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: '0.875rem',
               padding: '0.5rem 1rem', borderRadius: 10,
               background: 'rgb(var(--brand-rgb) / 0.12)',
               color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--brand-rgb) / 0.25)', cursor: 'pointer',
-              transition: 'all 0.2s ease', whiteSpace: 'nowrap',
+              transition: 'all var(--dur-base) ease', whiteSpace: 'nowrap',
             }}
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.22)'; (e.currentTarget as HTMLElement).style.color = 'rgb(var(--text-primary))'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; (e.currentTarget as HTMLElement).style.color = 'rgb(var(--text-muted))'; }}
@@ -177,8 +178,13 @@ export function MarketingHeader() {
           </button>
         )}
 
-        {/* Theme toggle — always visible */}
-        <ThemeToggle />
+        {/* The theme toggle is for signed-in users only. On a marketing page it was
+            a control that changed nothing visible: this surface is pinned light by
+            `data-surface="marketing"` in `App.tsx`, and the `--mkt-*` tokens it is
+            drawn from are theme-invariant by design. Signed-in visitors still get
+            it here because the app they are about to return to does follow the
+            theme, so the setting is real for them. */}
+        {isAuthenticated && <ThemeToggle />}
         {isAuthenticated && <AssistantLauncher />}
 
         {/* Language switcher — unauthenticated users; hidden on mobile public (lives in menu) */}
@@ -194,11 +200,11 @@ export function MarketingHeader() {
               onClick={() => setDropdownOpen(o => !o)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 8,
-                fontFamily: 'Outfit, sans-serif', fontWeight: 500, fontSize: '0.875rem',
+                fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: '0.875rem',
                 padding: '0.4rem 0.6rem', borderRadius: 10,
                 background: dropdownOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.06)',
                 color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--brand-rgb) / 0.2)', cursor: 'pointer',
-                transition: 'all 0.2s ease',
+                transition: 'all var(--dur-base) ease',
               }}
               onMouseEnter={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--brand-rgb) / 0.12)'; }}
               onMouseLeave={e => { if (!dropdownOpen) (e.currentTarget as HTMLElement).style.background = 'rgb(var(--text-primary) / 0.06)'; }}
@@ -221,7 +227,7 @@ export function MarketingHeader() {
                 {displayName}
               </span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-                style={{ flexShrink: 0, transform: dropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+                style={{ flexShrink: 0, transform: dropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur-base)' }}>
                 <polyline points="6 9 12 15 18 9" />
               </svg>
             </button>
@@ -235,9 +241,9 @@ export function MarketingHeader() {
                 boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
               }}>
                 <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
-                  <div style={{ fontSize: '0.7rem', color: '#5577cc', fontFamily: 'Outfit, sans-serif' }}>{t('header.signedInAs')}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'rgb(var(--text-muted))', fontFamily: 'var(--font-display)' }}>{t('header.signedInAs')}</div>
                   <div style={{
-                    fontSize: '0.8rem', color: '#c8d8ff', fontFamily: 'Outfit, sans-serif',
+                    fontSize: '0.8rem', color: 'rgb(var(--text-secondary))', fontFamily: 'var(--font-display)',
                     fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
                     {user?.email}
@@ -252,7 +258,7 @@ export function MarketingHeader() {
                     borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
                   }}
                 >
-                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'Outfit, sans-serif' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'var(--font-display)' }}>
                     {t('header.languageLabel')}
                   </span>
                   <LanguageSwitcher variant="inline" label={t('header.languageLabel')} />
@@ -266,7 +272,7 @@ export function MarketingHeader() {
                     borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
                   }}
                 >
-                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'Outfit, sans-serif' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'rgb(var(--text-muted))', fontFamily: 'var(--font-display)' }}>
                     {t('header.themeLabel')}
                   </span>
                   <ThemeToggle />
@@ -281,8 +287,8 @@ export function MarketingHeader() {
                 </button>
                 <button
                   onClick={handleSignOut}
-                  style={{ ...dropdownItemStyle, color: '#ff7878' }}
-                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,80,80,0.08)'}
+                  style={{ ...dropdownItemStyle, color: 'rgb(var(--bad-text))' }}
+                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgb(var(--bad-rgb) / 0.08)'}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
                 >
                   {t('header.signOut')}
@@ -293,23 +299,7 @@ export function MarketingHeader() {
         ) : (
           <button
             onClick={() => navigate('/login')}
-            className={showPublicMenu ? 'hidden sm:inline-flex' : undefined}
-            style={{
-              fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '0.875rem',
-              padding: '0.5rem 1rem', borderRadius: 10,
-              background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)), #0055ff)',
-              color: 'white', border: 'none', cursor: 'pointer',
-              boxShadow: '0 0 20px rgb(var(--brand-600-rgb) / 0.35)', transition: 'all 0.2s ease',
-              whiteSpace: 'nowrap',
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgb(var(--brand-600-rgb) / 0.6)';
-              (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgb(var(--brand-600-rgb) / 0.35)';
-              (e.currentTarget as HTMLElement).style.transform = 'none';
-            }}
+            className={`mkt-btn mkt-btn-primary whitespace-nowrap${showPublicMenu ? ' hidden sm:inline-flex' : ''}`}
           >
             {t('actions.getStarted')}
           </button>
@@ -327,7 +317,7 @@ export function MarketingHeader() {
               background: publicMenuOpen ? 'rgb(var(--brand-rgb) / 0.18)' : 'rgb(var(--text-primary) / 0.04)',
               border: '1px solid rgb(var(--brand-rgb) / 0.18)',
               color: 'rgb(var(--text-primary))', cursor: 'pointer',
-              transition: 'background 0.15s',
+              transition: 'background var(--dur-fast)',
             }}
           >
             {publicMenuOpen ? (
@@ -362,7 +352,7 @@ export function MarketingHeader() {
             display: 'flex', flexDirection: 'column',
             padding: '1.5rem',
             gap: '0.5rem',
-            animation: 'fadeIn 0.2s ease both',
+            animation: 'fadeIn var(--dur-base) ease both',
           }}
         >
           <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -375,7 +365,7 @@ export function MarketingHeader() {
                   onClick={() => setPublicMenuOpen(false)}
                   style={{
                     textAlign: 'left',
-                    fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1.5rem',
+                    fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1.5rem',
                     color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                     textDecoration: 'none',
                     padding: '0.85rem 0.25rem',
@@ -392,7 +382,7 @@ export function MarketingHeader() {
               padding: '1.1rem 0.25rem',
               borderBottom: '1px solid rgb(var(--brand-rgb) / 0.08)',
             }}>
-              <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))' }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.95rem', color: 'rgb(var(--text-muted))' }}>
                 {t('header.languageLabel')}
               </span>
               <LanguageSwitcher label={t('header.languageLabel')} />
@@ -400,13 +390,7 @@ export function MarketingHeader() {
 
             <button
               onClick={() => { setPublicMenuOpen(false); navigate('/login'); }}
-              style={{
-                marginTop: '1.25rem', width: '100%', padding: '1rem',
-                fontFamily: 'Outfit, sans-serif', fontWeight: 600, fontSize: '1.05rem',
-                borderRadius: 12, border: 'none', cursor: 'pointer', color: '#fff',
-                background: 'linear-gradient(135deg, rgb(var(--brand-600-rgb)) 0%, #0066ff 100%)',
-                boxShadow: '0 0 40px rgb(var(--brand-600-rgb) / 0.4)',
-              }}
+              className="mkt-btn mkt-btn-primary mt-5 w-full"
             >
               {t('actions.getStarted')}
             </button>

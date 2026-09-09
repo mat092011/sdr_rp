@@ -27,7 +27,7 @@ export function ThemeToggle() {
         color: 'rgb(var(--text-primary))',
         border: '1px solid rgb(var(--brand-rgb) / 0.2)',
         cursor: 'pointer',
-        transition: 'all 0.2s ease',
+        transition: 'all var(--dur-base) ease',
         flexShrink: 0,
       }}
       onMouseEnter={(e) =>

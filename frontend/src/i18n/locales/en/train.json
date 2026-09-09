@@ -123,6 +123,10 @@
   },
   "session": {
     "endCall": "End Call",
+    "endCallShort": "End",
+    "mute": "Mute",
+    "muted": "Muted",
+    "mutedHint": "Your microphone is off",
     "noSpeech": "Didn't catch that — go ahead and speak again.",
     "networkError": "Connection lost — that turn wasn't sent. Check your network and speak again.",
     "turnFailed": "That turn couldn't be completed. Speak again to retry.",
@@ -133,21 +137,14 @@
       "realtime": "Live",
       "standard": "Standard"
     },
-    "modes": {
-      "auto": "Auto",
-      "walkie": "Walkie-talkie",
-      "hold": "Hold to talk"
-    },
     "modeHint": {
-      "auto": "Hands-free — just talk",
-      "walkie": "Tap to talk, tap to stop",
-      "hold": "Hold the button to talk"
+      "auto": "Hands-free — just talk"
     },
     "connecting": "Connecting prospect...",
     "prospectAnswering": "Prospect is answering...",
     "processing": "Processing your response...",
     "liveHint": "Live call — just talk naturally",
-    "recording": "Recording... tap to stop",
+    "recording": "Listening...",
     "hint": "Hold or tap to speak, or just start talking",
     "warmth": "Warmth",
     "warmthCold": "Cold",
@@ -166,8 +163,7 @@
       "hide": "Hide coach"
     },
     "showTranscript": "Show transcript",
-    "hideTranscript": "Hide transcript",
-    "inputModeLabel": "How you talk"
+    "hideTranscript": "Hide transcript"
   },
   "completed": {
     "title": "Call ended",

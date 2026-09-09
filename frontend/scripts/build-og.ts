@@ -11,6 +11,15 @@
  *
  * The headline text comes from the same landing translations as the pages, so a
  * copy change is one regeneration away from being correct everywhere.
+ *
+ * The face is Geist, matching `--font-sans`. It was Outfit until 2026-09-05, which
+ * made these cards the last place the old family survived: `check-tokens.ts` scans
+ * `src/` only, so nothing here is reachable by the fonts ratchet, and the swap that
+ * replaced Outfit everywhere else missed this file for exactly that reason. It was
+ * not only a consistency problem — Outfit ships no cyrillic, so the ru and uk cards
+ * were being rasterised in whatever the headless browser fell back to. That is a
+ * bug you can only see by looking at the PNG, which is why the ratchet now walks
+ * this directory too.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -52,13 +61,13 @@ function shell(width: number, height: number, body: string): string {
   <head>
     <meta charset="utf-8" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap" rel="stylesheet" />
     <style>
       * { box-sizing: border-box; margin: 0; }
       html, body { width: ${width}px; height: ${height}px; }
       body {
         background: ${PAGE_BG};
-        font-family: 'Outfit', system-ui, sans-serif;
+        font-family: Geist, system-ui, sans-serif;
         color: ${TEXT};
         overflow: hidden;
         position: relative;

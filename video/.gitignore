@@ -1,0 +1,6 @@
+# Chromium, the webpack cache and every render output. Hundreds of MB, and the
+# deploy is a `git reset --hard` of this whole tree onto the server — see the
+# header of package.json for why none of it may be committed.
+node_modules/
+out/
+.remotion/

@@ -1,104 +1,62 @@
 {
   "hero": {
-    "badge": "KI-native Sales-Intelligenz",
-    "headlineLine1": "Deals abschließen mit der",
-    "headlineLine2": "Geschwindigkeit des Denkens",
-    "subtitle": "{{brand}} verbindet neuronale Intelligenz mit Ihrem Outbound. Generieren Sie personalisierte E-Mails, recherchieren Sie Prospects in Sekunden und trainieren Sie Reps mit KI-simulierten Anrufen.",
-    "primaryCta": "Als Kunde bewerben",
-    "secondaryCta": "So funktioniert es",
-    "scroll": "scrollen"
-  },
-  "trustedBy": "Vertraut von zukunftsorientierten Sales-Teams",
-  "stats": {
-    "companies": "Onboardete Unternehmen",
-    "emails": "Generierte E-Mails",
-    "satisfaction": "Zufriedenheitsrate",
-    "replyLift": "Durchschnittliche Steigerung der Antwortrate"
+    "headlineLine1": "Wir ersetzen keine Menschen.",
+    "headlineLine2": "Wir machen sie besser.",
+    "subtitle": "{{brand}} übernimmt die Recherche und schreibt den ersten Entwurf. Ihre Reps üben das Gespräch mit einem KI-Käufer — und führen es dann selbst.",
+    "primaryCta": "Demo buchen",
+    "secondaryCta": "So funktioniert es"
   },
   "features": {
-    "label": "Plattform",
-    "headlineLine1": "Drei Tools.",
-    "headlineLine2": "Ein neuronaler Stack.",
-    "generate": {
-      "title": "Generieren",
-      "tagline": "Kalt-E-Mails, die konvertieren",
-      "description": "Erstellen Sie in Sekunden hyperpersonalisierte Kalt-E-Mails. Unsere neuronalen Modelle analysieren die Rolle, Unternehmenssignale und Schmerzpunkte Ihres Prospects, um Texte zu produzieren, die konvertieren.",
-      "capabilities": [
-        "Multi-Framework-E-Mail-Vorlagen",
-        "Tonalitäts- und Längenkalibrierung",
-        "Signalbewusste Personalisierung",
-        "Ein-Klick-Regenerierung"
-      ]
+    "label": "Das Produkt",
+    "headlineLine1": "Ein Stack,",
+    "headlineAccent": "zwei Modi.",
+    "headlineLine2": "Vier Aufgaben weniger von Hand.",
+    "pillLabel": "Zwischen Training und Agent wechseln",
+    "prev": "Vorheriges Feature",
+    "next": "Nächstes Feature",
+    "modes": {
+      "train": "Training",
+      "agent": "Agent"
     },
-    "research": {
-      "title": "Recherche",
-      "tagline": "Wissen Sie Bescheid, bevor Sie sich melden",
-      "description": "Tiefgehende Prospect-Intelligence in unter 10 Sekunden. Decken Sie Hiring-Signale, Finanzierungsereignisse, Tech-Stack-Änderungen und Wettbewerbsimpulse auf — alle nach Relevanz geordnet.",
-      "capabilities": [
-        "Echtzeit-Unternehmenssignal-Scraping",
-        "Hiring- & Finanzierungs-Trigger",
-        "Tech-Stack-Intelligenz",
-        "Signalstärken-Bewertung"
-      ]
+    "steps": {
+      "call": {
+        "title": "Übungsgespräche",
+        "problem": "Reps üben an echten Interessenten.",
+        "solution": "Ein Käufer, der widerspricht, seine Meinung ändert und dazwischenredet — in Ihrer Sprache, im Schwierigkeitsgrad, den Sie setzen. Das erste echte Gespräch ist nicht mehr das erste.",
+        "short": "Gespräche"
+      },
+      "report": {
+        "title": "Der Report",
+        "problem": "„Gutes Gespräch“ ist kein Coaching.",
+        "solution": "Eine Bewertung, sobald Sie auflegen, aufgeschlüsselt nach den Teilen des Gesprächs — der schwächste benannt, mit dem Zeitstempel zum Nachhören.",
+        "short": "Report"
+      },
+      "research": {
+        "title": "Recherche",
+        "problem": "Ein Vormittag voller Tabs, bevor die erste Mail steht.",
+        "solution": "Finanzierung, Einstellungen, Stack-Wechsel und Personalwechsel — gefunden, datiert und belegt, für ein Konto oder eine ganze Liste.",
+        "short": "Recherche"
+      },
+      "generate": {
+        "title": "Generierung",
+        "problem": "Vorlagen bekommen die Antwortquote, die Vorlagen verdienen.",
+        "solution": "Jede Mail aus den Belegen des jeweiligen Kontos geschrieben, im Framework Ihrer Wahl, mit der Grundlage, auf der sie steht.",
+        "short": "Generierung"
+      }
     },
-    "train": {
-      "title": "Training",
-      "tagline": "Üben gegen einen KI-Käufer",
-      "description": "Simulieren Sie echte Sales-Anrufe mit einer KI-Persona, die auf Ihr ideales Kundenprofil kalibriert ist. Erhalten Sie sofortiges Feedback zur Einwandbehandlung und Coaching nach jeder Session.",
-      "capabilities": [
-        "KI-gestützte Anrufsimulation",
-        "Übung zur Einwandbehandlung",
-        "Echtzeit-Anrufcoaching",
-        "Performance-Bericht nach dem Anruf"
-      ]
+    "nav": {
+      "goTo": "{{name}} anzeigen",
+      "hint": "Karte antippen",
+      "position": "Schritt {{n}} von {{total}}"
     }
   },
-  "howItWorks": {
-    "label": "So funktioniert es",
-    "headline": "Von Null zur Pipeline in Minuten",
-    "intro": "Drei Schritte von einer kalten Liste zu gebuchten Meetings. Kein Engineering, keine Einarbeitung.",
-    "steps": [
-      {
-        "title": "Arbeitsbereich verbinden",
-        "body": "Ihr Team ist in Minuten onboardet. Rollen, Berechtigungen und KI-Anbieter-Konfiguration werden von Ihrem Admin festgelegt — kein Engineering erforderlich."
-      },
-      {
-        "title": "Recherchieren und generieren",
-        "body": "Fügen Sie eine LinkedIn-URL oder einen Firmennamen ein. {{brand}} deckt Live-Signale auf und schreibt dann maßgeschneiderte E-Mails mit bewährten Frameworks — SPIN, AIDA, PAS und mehr."
-      },
-      {
-        "title": "Trainieren und abschließen",
-        "body": "Führen Sie Anrufsimulationen gegen einen KI-Käufer durch. Erhalten Sie Coaching nach jeder Session. Schnellere, bessere Reps."
-      }
-    ]
-  },
-  "testimonials": {
-    "headline": "Was Sales-Teams sagen",
-    "items": [
-      {
-        "quote": "Wir sind von 200 personalisierten E-Mails pro Woche auf über 2.000 gekommen — ohne zusätzliche Mitarbeiter. {{brand}} hat komplett verändert, was unser SDR-Team für möglich hielt.",
-        "name": "Sarah Chen",
-        "role": "VP of Sales, Meridian AI"
-      },
-      {
-        "quote": "Der Anruf-Simulator ist der Wahnsinn. Meine neuen Reps handhaben am 5. Tag Einwände, für die man früher Monate brauchte. Das Coaching-Feedback nach jedem Anruf ist chirurgisch präzise.",
-        "name": "Marcus Webb",
-        "role": "Head of Growth, Stackline"
-      },
-      {
-        "quote": "Recherche bedeutete früher 30 Minuten pro Account. Jetzt sind es 8 Sekunden und ich weiß tatsächlich, was ich sagen soll. Unsere Antwortraten haben sich im ersten Monat verdreifacht.",
-        "name": "Priya Nair",
-        "role": "Senior SDR, Vaultex"
-      }
-    ]
-  },
   "finalCta": {
-    "headlineLine1": "Bereit für Outbound in",
-    "headlineLine2": "neuronaler Geschwindigkeit?",
-    "subtitle": "Schließen Sie sich 847+ Unternehmen an, die {{brand}} bereits nutzen, um ihr Outbound zu skalieren, ohne Mitarbeiter aufzubauen.",
-    "cta": "Als Kunde bewerben",
-    "footnote": "Jede Bewerbung wird beantwortet · Ein 30-minütiges Gespräch · Preis nach Teamgröße",
-    "footnotes": ["Jede Bewerbung wird beantwortet", "Ein 30-minütiges Gespräch", "Preis nach Teamgröße"]
+    "headlineLine1": "Deals abschließen mit der",
+    "headlineLine2": "Geschwindigkeit des Denkens",
+    "subtitle": "{{brand}} gibt jedem Rep Recherche, E-Mails und Anruftraining — damit dasselbe Team mehr schafft.",
+    "cta": "Demo buchen",
+    "footnote": "Jede Anfrage wird beantwortet · Ein 30-minütiges Gespräch · Preis nach Teamgröße",
+    "footnotes": ["Jede Anfrage wird beantwortet", "Ein 30-minütiges Gespräch", "Preis nach Teamgröße"]
   },
   "footer": {
     "copyright": "© 2026 {{brand}}. Alle Rechte vorbehalten.",
@@ -112,9 +70,9 @@
     "subtitle": "{{brand}} verbindet KI mit jeder Phase Ihres Outbound-Prozesses — von Recherche über E-Mails bis zum Anrufcoaching — in einer einzigen, sicheren Plattform.",
     "pills": {
       "research": "Prospect-Recherche",
-      "replyRate": "Verbesserung der Antwortrate",
+      "tools": "KI-Tools in einem Arbeitsbereich",
       "serverSide": "serverseitige KI-Aufrufe",
-      "soc2": "konforme Architektur"
+      "encryption": "Verschlüsselung gespeicherter KI-Schlüssel"
     },
     "rows": {
       "generate": {
@@ -155,20 +113,20 @@
       },
       "admin": {
         "label": "Admin",
-        "title": "Vollständige Tenant-Kontrolle und Nutzungstransparenz",
-        "subtitle": "Arbeitsbereich-Admins erhalten ein vollständiges Bild der Teamnutzung — generierte E-Mails, durchgeführte Recherchen, abgeschlossene Anrufe — plus Benutzerverwaltung und rollenbasierter Zugriff. Super-Admins können alle Tenants aus einem einzigen Dashboard verwalten und überwachen.",
+        "title": "Ein Blick auf alles, was Ihr Team tut",
+        "subtitle": "Arbeitsbereich-Admins sehen das ganze Unternehmen: alle im Team, ihre Rolle und ihren Status und wann sie zuletzt gesehen wurden. Plätze, Einladungen und Rollenwechsel passieren auf demselben Bildschirm, daneben die Nutzung des Arbeitsbereichs — E-Mails, Recherchen, Gespräche.",
         "caps": [
-          "Nutzungs-Dashboards pro Tenant",
+          "Nutzung im gesamten Arbeitsbereich",
           "Benutzerverwaltung & Rollen",
-          "Demo-Modus mit Ablauf",
-          "KI-Anbieter-Konfiguration",
-          "Globale Super-Admin-Ansicht"
+          "Plätze, Einladungen und Entfernen",
+          "Status und letzte Anmeldung je Nutzer",
+          "Organisationsprofil"
         ]
       }
     },
     "ctaTitle": "Sehen Sie es in Ihrem eigenen Arbeitsbereich",
-    "ctaSubtitle": "Bewerben Sie sich — wir schneiden Plattform und Preis auf Ihr Team zu.",
-    "ctaStart": "Als Kunde bewerben",
+    "ctaSubtitle": "Buchen Sie eine Demo — wir schneiden Plattform und Preis auf Ihr Team zu.",
+    "ctaStart": "Demo buchen",
     "ctaPricing": "Preise anzeigen"
   },
   "security": {
@@ -177,11 +135,11 @@
     "items": [
       {
         "title": "API-Schlüssel nur serverseitig",
-        "body": "Alle KI-Aufrufe stammen vom Gateway — niemals vom Browser. Kompatible Chat-Zugangsdaten und offizielle OpenAI-Schlüssel leben nur auf dem Server."
+        "body": "Alle KI-Aufrufe stammen vom Gateway — niemals vom Browser. Anbieter-Zugangsdaten leben auf dem Server und werden nie an den Client gesendet."
       },
       {
         "title": "Vollständige Tenant-Isolation",
-        "body": "Jede Abfrage ist auf den Arbeitsbereich des Aufrufers beschränkt. Das Gateway ermittelt die Tenant-Zugehörigkeit aus der Session, bevor eine Zeile gelesen oder geschrieben wird — einen Weg zwischen Tenants gibt es nicht."
+        "body": "Jede Abfrage ist auf den Arbeitsbereich des Aufrufers beschränkt. Das Gateway ermittelt die Tenant-Zugehörigkeit zuerst aus der Session und trägt diesen Rahmen in jeden Lese- und Schreibvorgang, den es für Sie ausführt."
       },
       {
         "title": "Session-basierte Auth",
@@ -193,24 +151,24 @@
       },
       {
         "title": "Verschlüsselte KI-Schlüssel",
-        "body": "Vom Tenant bereitgestellte KI-Schlüssel werden im Ruhezustand mit AES-256 verschlüsselt. Entschlüsselt nur zur Aufrufzeit im Gateway, niemals geloggt oder offengelegt."
+        "body": "Anbieter-Schlüssel werden im Ruhezustand mit AES-256 verschlüsselt. Entschlüsselt nur zur Aufrufzeit im Gateway, niemals geloggt oder offengelegt."
       },
       {
         "title": "Rate-Limiting & Quotas",
-        "body": "Gateway-durchgesetzte Rate-Limits und Demo-Quotas verhindern unkontrollierte Nutzung. Alle Limits sind pro Plan konfigurierbar und werden vor jedem KI-Aufruf durchgesetzt."
+        "body": "Ein gatewayweites Anfragelimit und tägliche Quotas pro Funktion in Demo-Arbeitsbereichen verhindern unkontrollierte Nutzung. Beides wird im Gateway geprüft, bevor ein Provider-Aufruf erfolgt."
       }
     ]
   },
   "pricing": {
     "label": "Preise",
-    "headlineLine1": "Skalieren Sie Ihr Outbound.",
-    "headlineLine2": "Nicht Ihre Mitarbeiterzahl.",
+    "headlineLine1": "Ihr ganzes Team.",
+    "headlineLine2": "Nicht pro Platz.",
     "subtitle": "Ein Enterprise-Plan, dessen Preis wir im Gespräch festlegen — sobald wir Teamgröße und Volumen kennen.",
     "plans": {
       "enterprise": {
         "name": "Enterprise",
         "description": "Die komplette Plattform für Ihr gesamtes Revenue-Team, zugeschnitten und bepreist nach Ihrer tatsächlichen Nutzung.",
-        "cta": "Als Kunde bewerben"
+        "cta": "Demo buchen"
       }
     },
     "features": {
@@ -219,28 +177,24 @@
       "frameworkLibrary": "E-Mail-Framework-Bibliothek",
       "signalScoring": "Signal-Scoring",
       "coachingReports": "Coaching-Berichte nach dem Anruf",
-      "byoKey": "Eigenen KI-Schlüssel mitbringen",
-      "customProvider": "Individuelle KI-Anbieter-Konfiguration",
       "usageDashboard": "Nutzungsanalyse-Dashboard",
       "dedicatedSla": "Dedizierter Support + SLA",
-      "ssoSaml": "SSO / SAML",
-      "securityReview": "Individuelles Sicherheits-Review",
-      "onPrem": "On-Prem-Deployment-Option"
+      "securityReview": "Individuelles Sicherheits-Review"
     },
     "faqHeadline": "Häufige Fragen",
     "faqs": [
-      { "q": "Wie wird der Preis festgelegt?", "a": "Im Gespräch. Er richtet sich nach Ihrer Teamgröße, dem E-Mail- und Recherche-Volumen und danach, ob Sie eigene KI-Schlüssel mitbringen — es gibt also keinen Listenpreis, den man herunterhandeln müsste." },
-      { "q": "Was passiert nach meiner Bewerbung?", "a": "Jede Bewerbung wird von einem Menschen gelesen. Passt es, melden wir uns innerhalb von zwei Werktagen mit einem Gesprächstermin; passt es nicht, sagen wir es, statt Sie warten zu lassen." },
-      { "q": "Kann ich meine eigenen API-Schlüssel mitbringen?", "a": "Ja. Sie können kompatible Chat-Zugangsdaten und einen offiziellen OpenAI-Schlüssel konfigurieren oder unsere nutzen. Schlüssel werden im Ruhezustand verschlüsselt und nie im Browser offengelegt." },
+      { "q": "Wie wird der Preis festgelegt?", "a": "Im Gespräch. Er richtet sich nach Ihrer Teamgröße und dem Volumen an E-Mails, Recherchen und Gesprächen — es gibt also keinen Listenpreis, den man herunterhandeln müsste." },
+      { "q": "Was passiert nach meiner Anfrage?", "a": "Jede Anfrage wird von einem Menschen gelesen. Passt es, melden wir uns innerhalb von zwei Werktagen mit einem Gesprächstermin; passt es nicht, sagen wir es, statt Sie warten zu lassen." },
+      { "q": "Brauchen wir ein eigenes OpenAI-Konto?", "a": "Nein. Der KI-Zugang gehört zum Arbeitsbereich — Anbieter-Schlüssel liegen auf unseren Servern, im Ruhezustand verschlüsselt, und erreichen nie den Browser. Ihr Team muss nichts einrichten oder aufladen." },
       { "q": "Wie lange dauert das Onboarding?", "a": "Wir richten den Arbeitsbereich ein, Ihr Team ist also in derselben Woche angemeldet, in der die Vereinbarung steht. Die erste Kampagne zu importieren und die ersten E-Mails zu verschicken dauert einen Nachmittag." },
       { "q": "Sind meine Daten von anderen Tenants isoliert?", "a": "Vollständig. Jeder Lese- und Schreibzugriff wird vom Gateway auf Ihren Arbeitsbereich beschränkt, das zuvor Ihren Tenant aus der Session ermittelt. Ihre Daten kommen nie mit dem Arbeitsbereich eines anderen Tenants in Berührung." }
     ],
     "ctaTitle": "Sprechen wir über Zahlen",
     "ctaSubtitle": "Erzählen Sie uns von Ihrem Team — wir melden uns mit einem Preis.",
-    "ctaButton": "Als Kunde bewerben"
+    "ctaButton": "Demo buchen"
   },
   "apply": {
-    "headline": "Als Kunde bewerben",
+    "headline": "Demo buchen",
     "subtitle": "Sagen Sie uns, wer Sie sind und welches Outbound-Problem Sie lösen wollen. Wir melden uns mit einem Gesprächstermin.",
     "fields": {
       "fullName": "Vollständiger Name",
@@ -261,9 +215,9 @@
     },
     "submit": "Gespräch anfragen",
     "submitting": "Wird gesendet…",
-    "footnote": "Jede Bewerbung wird von einem Menschen beantwortet. Kein Newsletter, keine automatische Sequenz.",
+    "footnote": "Jede Anfrage wird von einem Menschen beantwortet. Kein Newsletter, keine automatische Sequenz.",
     "success": {
-      "title": "Bewerbung eingegangen",
+      "title": "Anfrage eingegangen",
       "body": "Wir haben sie. Sie erhalten innerhalb von zwei Werktagen eine E-Mail mit einem Gesprächstermin."
     },
     "errors": {
@@ -277,9 +231,9 @@
     "label": "Kontakt",
     "headlineLine1": "Finden wir heraus,",
     "headlineLine2": "ob es passt.",
-    "subtitle": "{{brand}} wird im Gespräch verkauft, nicht im Checkout. Bewerben Sie sich — den Rest übernehmen wir.",
+    "subtitle": "{{brand}} wird im Gespräch verkauft, nicht im Checkout. Fragen Sie eine Demo an — den Rest übernehmen wir.",
     "points": [
-      "Sie bewerben sich. Zwei Minuten, noch ohne Termin.",
+      "Sie senden das Formular. Zwei Minuten, noch ohne Termin.",
       "Wir lesen sie und antworten innerhalb von zwei Werktagen.",
       "Ein 30-minütiges Gespräch: Ihr Vorgehen, unsere Passung, der Preis.",
       "Passt es, richten wir Ihren Arbeitsbereich noch in derselben Woche ein."
@@ -296,10 +250,10 @@
     },
     "pricing": {
       "title": "Preise — ein Enterprise-Plan, pro Team kalkuliert | {{brand}}",
-      "description": "{{brand}} läuft auf einem einzigen Enterprise-Plan, dessen Preis im Gespräch nach Teamgröße und Volumen festgelegt wird. Bewerben Sie sich — wir melden uns innerhalb von zwei Werktagen."
+      "description": "{{brand}} läuft auf einem einzigen Enterprise-Plan, dessen Preis im Gespräch nach Teamgröße und Volumen festgelegt wird. Buchen Sie eine Demo — wir melden uns innerhalb von zwei Werktagen."
     },
     "contact": {
-      "title": "Als Kunde bewerben | {{brand}}",
+      "title": "Demo buchen | {{brand}}",
       "description": "Erzählen Sie uns von Ihrem Outbound-Team — wir melden uns mit einem Gesprächstermin und einem Preis, der zu Ihrer Nutzung von {{brand}} passt."
     },
     "privacy": {

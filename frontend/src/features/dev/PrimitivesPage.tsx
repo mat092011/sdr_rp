@@ -14,12 +14,28 @@ import {
   Tooltip,
   TooltipProvider,
 } from '../../components/ui/base';
+import { ModePill } from '../../components/ui';
+import { MarketingModePill } from '../landing/components/MarketingModePill';
 import { PhoneFrame } from '../train/components/PhoneFrame';
+import { WarmthMeter } from '../train/components/WarmthMeter';
 import type { ConnectionState } from '../train/connectionState';
 
 const CONNECTION_STATES: ConnectionState[] = ['connecting', 'live', 'degraded', 'lost'];
 
 const DEMO_PERSONA = { name: 'Sofia Klein', title: 'VP of Operations', company: 'Northwind Freight' };
+
+const PILL_ICONS = {
+  train: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+    </svg>
+  ),
+  agent: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+    </svg>
+  ),
+};
 
 /**
  * The design-system reference page: every token the app defines and every Base
@@ -80,6 +96,85 @@ const ELEVATIONS = [
   { name: 'shadow-modal', cls: 'shadow-modal' },
 ] as const;
 
+/**
+ * The two lenses, one state, one ground — the only variable is the filter.
+ *
+ * WHY A RULED GROUND IS HALF OF THIS. A displacement lens over a flat fill bends
+ * nothing you can see: every sample it fetches is the same colour it would have
+ * fetched anyway. The landing's pill stands on `--color-mkt-canvas`, so on the
+ * surface it actually ships on, the refraction is real and invisible, and a
+ * comparison staged there would be a comparison of two identical pictures. The
+ * grid is the instrument: straight rules go in, and what comes out is the shape of
+ * the map. The flat row is kept underneath it because that IS the shipping
+ * condition, and a lens that only looks good on a test pattern is not finished.
+ *
+ * Chromium only, and the section says so rather than degrading quietly: Safari and
+ * Firefox take `filter: url()` but not `url()` inside `backdrop-filter`, drop the
+ * declaration, and leave both rows as the same blurred thumb.
+ */
+const LENS_GROUNDS = {
+  ruled: {
+    label: 'On a 12px grid — the instrument, not the product',
+    style: {
+      backgroundColor: 'var(--color-mkt-canvas)',
+      backgroundImage:
+        'repeating-linear-gradient(90deg, var(--color-mkt-border-control) 0 1px, transparent 1px 12px), repeating-linear-gradient(0deg, var(--color-mkt-border-control) 0 1px, transparent 1px 12px)',
+    },
+  },
+  flat: {
+    label: 'On the marketing canvas — the surface it ships on',
+    style: { background: 'var(--color-mkt-canvas)' },
+  },
+} as const;
+
+type PillMode = 'train' | 'agent';
+
+function LensCompare({ value, onChange }: { value: PillMode; onChange: (next: PillMode) => void }) {
+  return (
+    <div className="flex flex-col gap-10">
+      {(['ruled', 'flat'] as const).map((ground) => (
+        <div key={ground}>
+          <p className="text-caption text-content-muted mb-3">{LENS_GROUNDS[ground].label}</p>
+          <div
+            className="flex flex-wrap items-center gap-x-20 gap-y-10 rounded-panel p-16"
+            style={LENS_GROUNDS[ground].style}
+          >
+            {(['snell', 'chroma'] as const).map((lens) => (
+              <div key={lens} className="flex flex-col items-center gap-3">
+                <MarketingModePill
+                  lens={lens}
+                  value={value}
+                  onChange={onChange}
+                  label={`Mode (${lens} lens)`}
+                  options={[
+                    { value: 'train', label: 'Train', icon: PILL_ICONS.train },
+                    { value: 'agent', label: 'Agent', icon: PILL_ICONS.agent },
+                  ]}
+                />
+                <code
+                  className="font-mono text-caption"
+                  style={{ color: 'var(--color-mkt-pencil)' }}
+                >
+                  {lens === 'snell'
+                    ? 'snell — one pass, achromatic'
+                    : 'chroma — three passes, one per channel'}
+                </code>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="text-caption text-content-muted">
+        The fringe on the lower rim is the whole of it: three displacement passes at 11.4 / 13 /
+        14.6 pixels, red green and blue taken one from each, screened back together. The chroma
+        thumb is also thinner — 0.42 → 0.19 white where the shipped one is 0.97 → 0.72 — because a
+        fringe is the backdrop&rsquo;s own colour split three ways and disappears entirely behind
+        an opaque fill. Both rows carry the region fix; before it, neither refracted anything.
+      </p>
+    </div>
+  );
+}
+
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="mb-12">
@@ -98,6 +193,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 export function PrimitivesPage() {
   const { theme, toggle } = useTheme();
   const [mode, setMode] = useState<string[]>(['train']);
+  const [pill, setPill] = useState<'train' | 'agent'>('train');
 
   return (
     <div className="min-h-screen bg-surface-page text-content-primary px-6 py-10">
@@ -192,8 +288,77 @@ export function PrimitivesPage() {
         </Section>
 
         <Section
+          title="Mode pill"
+          hint="Two components since 2026-09-02, not one with a size prop. They share the empty-array guard and the lens map; everything visual is each one's own, and they are meant to drift."
+        >
+          <div className="flex flex-col items-start gap-8">
+            <div>
+              <ModePill
+                value={pill}
+                onChange={setPill}
+                label="Mode"
+                options={[
+                  { value: 'train', label: 'Train', icon: PILL_ICONS.train },
+                  { value: 'agent', label: 'Agent', icon: PILL_ICONS.agent },
+                ]}
+              />
+              <p className="text-caption text-content-muted mt-3">
+                <code className="font-mono">ModePill</code> — in-app, sized for the 64px header.
+                Frozen as the working version. Toggle the theme: the lens is re-cut for light, not
+                re-tinted
+              </p>
+            </div>
+
+            <div>
+              {/* Staged on the marketing canvas rather than on the workbench's own
+                  background. This pill's tokens are fixed light, so on the app's
+                  dark page its labels would sit at a contrast it never actually
+                  ships at — the inventory would be lying about the component. The
+                  stage is the surface it lives on. */}
+              {/* p-24, not p-8: the lamp's outermost shadow stop reaches ~154px
+                  (120px blur + 34px spread) and the reflection hangs below the
+                  pill's own box. The stage has to be wider than the effect or the
+                  inventory shows it cut off against a different ground — which
+                  reads as the glow having an edge, a defect this pill has already
+                  been fixed for once. */}
+              <div
+                className="inline-flex rounded-panel p-24"
+                style={{ background: 'var(--color-mkt-canvas)' }}
+              >
+                <MarketingModePill
+                  value={pill}
+                  onChange={setPill}
+                  label="Mode"
+                  options={[
+                    { value: 'train', label: 'Train', icon: PILL_ICONS.train },
+                    { value: 'agent', label: 'Agent', icon: PILL_ICONS.agent },
+                  ]}
+                />
+              </div>
+              <p className="text-caption text-content-muted mt-3">
+                <code className="font-mono">MarketingModePill</code> — the landing's, at the hero
+                proportion, shown on the marketing canvas it is pinned to. Its tokens are fixed
+                rather than theme-swapped, so it does not follow the toggle above: a dark recipe
+                here would be dead code that read as live
+              </p>
+            </div>
+          </div>
+          <p className="text-caption text-content-muted mt-6">
+            selected: {pill} · both are driven from the same state · the thumb stretches along its
+            travel and settles square
+          </p>
+        </Section>
+
+        <Section
+          title="Lens comparison — snell vs chroma"
+          hint="The shipped lens against the GlassSurface adaptation, on one state and one ground so the only variable is the filter. Refraction is Chromium-only: in Safari and Firefox both rows fall back to the same blurred thumb and this section shows nothing."
+        >
+          <LensCompare value={pill} onChange={setPill} />
+        </Section>
+
+        <Section
           title="Toggle group"
-          hint="One tab stop, arrow keys move between items — the Train ⇄ Agent mode switch."
+          hint="One tab stop, arrow keys move between items. Same material as the mode pill through the --pill-* tokens, minus its lens, grain and sheen — and the thumb is measured off the pressed item rather than assuming equal halves, because these labels are translated."
         >
           <ToggleGroup value={mode} onValueChange={setMode}>
             <ToggleGroupItem value="train">Train</ToggleGroupItem>
@@ -374,8 +539,21 @@ export function PrimitivesPage() {
         </Section>
 
         <Section
+          title="Warmth meter — the three bands"
+          hint="The only live reading a rep gets during a call, so it is sized as an object rather than as a caption. Three carriers, none of them colour alone: the number, the word, and the fill. Shown at the boundaries — 3.9 and 4.0 are different bands, and so are 6.9 and 7.0."
+        >
+          <div className="flex flex-wrap gap-8">
+            {[2.4, 3.9, 4.0, 6.9, 7.0, 9.2].map((score) => (
+              <div key={score} className="w-[17.5rem]">
+                <WarmthMeter score={score} />
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section
           title="Call phone — the four connection states"
-          hint="§2.4 item 5. The glow is the state, not decoration: it is the difference between a live line and a dead one, readable from across a desk. All four here at once, because that comparison is the only way to tell whether they are actually distinguishable."
+          hint="§2.4 item 5. The glow is the state, not decoration: it is the difference between a live line and a dead one, readable from across a desk. All four here at once, because that comparison is the only way to tell whether they are actually distinguishable. The frame is daisyUI's mockup-phone; the skin and everything on the screen is .tp-* in index.css. Degraded also stands in for the muted mic, so the pressed key is on screen somewhere."
         >
           <div className="flex flex-wrap items-start gap-6">
             {CONNECTION_STATES.map((state) => (
@@ -387,6 +565,12 @@ export function PrimitivesPage() {
                   connection={state}
                   startedAt={Date.now() - 154_000}
                   compact
+                  // Inert, so the swatch is a picture of the whole screen rather than four fifths of
+                  // one. The controls are half of what the phone now is; leaving them out here would
+                  // mean the states are compared on a layout the product never renders.
+                  muted={state === 'degraded'}
+                  onToggleMute={() => {}}
+                  onEndCall={() => {}}
                 />
               </div>
             ))}

@@ -1,40 +1,98 @@
+/**
+ * The workspace admin's user table.
+ *
+ * It was a super-admin tenant table until 2026-09-06 — "All workspaces", one row
+ * per company, a Plan column — which is a screen no customer will ever open. That
+ * view belongs to whoever operates the platform, and putting it on a page selling
+ * the product advertised an ability to look at other companies' workspaces to the
+ * very buyer whose isolation the section below promises. What a customer's admin
+ * actually gets is this: their own company, nobody else's.
+ *
+ * The columns are the real ones — `admin.tenantAdmin.users.columns` is Name,
+ * Email, Role, Status, Last seen, and the header line is that page's seat counter.
+ * A product mock earns its place by being a photograph of the product; inventing
+ * columns here would make it a drawing of one.
+ *
+ * Rebuilt on the shared `.mkt-mock` chrome. The version before that set
+ * `background: transparent` on the table, every `<thead>`, every `<tr>` and every
+ * `<td>` — nine declarations existing only to stop the app's dark table styles
+ * bleeding through. On the marketing surface there are no table styles to fight.
+ */
+
+const ROWS = [
+  { name: 'Sarah Chen', email: 's.chen@meridian.io', role: 'Owner', seen: '2 min ago', active: true },
+  { name: 'Tom Okafor', email: 't.okafor@meridian.io', role: 'Admin', seen: '1 h ago', active: true },
+  { name: 'Lena Fischer', email: 'l.fischer@meridian.io', role: 'User', seen: '3 d ago', active: false },
+];
+
+const HEAD = ['Name', 'Email', 'Role', 'Status', 'Last seen'];
+
+const cell: React.CSSProperties = { padding: '0.6rem 0.75rem', textAlign: 'left' };
+
 export function AdminMock() {
-  const rows = [
-    { name: 'Meridian AI', users: 18, emails: 4210, plan: 'Pro', status: 'active' },
-    { name: 'Stackline', users: 7, emails: 1840, plan: 'Starter', status: 'active' },
-    { name: 'Vaultex', users: 3, emails: 280, plan: 'Demo', status: 'trial' },
-  ];
   return (
-    <div style={{ borderRadius: 16, border: '1px solid rgb(var(--brand-rgb) / 0.2)', background: 'rgb(var(--surface-card) / 0.6)', backdropFilter: 'blur(12px)', overflow: 'hidden' }}>
-      <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgb(var(--brand-rgb) / 0.1)' }}>
-        <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.9rem', color: 'rgb(var(--text-primary))' }}>All Workspaces</div>
+    <div className="mkt-mock">
+      <div className="mkt-mock-bar">
+        <span className="mkt-mock-label" style={{ fontSize: '0.85rem' }}>Your team</span>
+        <span className="mkt-mock-meta">12 of 20 seats used</span>
       </div>
       <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', minWidth: 420, borderCollapse: 'collapse', background: 'transparent' }}>
-        <thead style={{ background: 'transparent' }}>
-          <tr style={{ background: 'rgb(var(--brand-rgb) / 0.04)' }}>
-            {['Tenant', 'Users', 'Emails', 'Plan', 'Status'].map(h => (
-              <th key={h} style={{ padding: '0.5rem 0.75rem', textAlign: 'left', fontFamily: 'Outfit, sans-serif', fontSize: '0.7rem', color: 'rgb(var(--text-muted) / 0.6)', fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase', background: 'transparent' }}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody style={{ background: 'transparent' }}>
-          {rows.map((r, i) => (
-            <tr key={r.name} style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.07)', background: i % 2 === 0 ? 'transparent' : 'rgb(var(--brand-rgb) / 0.03)' }}>
-              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Outfit, sans-serif', fontSize: '0.8rem', color: 'rgb(var(--text-primary))', fontWeight: 600, background: 'transparent' }}>{r.name}</td>
-              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: 'rgb(var(--text-secondary))', background: 'transparent' }}>{r.users}</td>
-              <td style={{ padding: '0.6rem 0.75rem', fontFamily: 'Share Tech Mono, monospace', fontSize: '0.78rem', color: 'rgb(var(--text-secondary))', background: 'transparent' }}>{r.emails.toLocaleString()}</td>
-              <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
-                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: 4, background: r.plan === 'Pro' ? 'rgb(var(--brand-600-rgb) / 0.2)' : r.plan === 'Demo' ? 'rgba(245,158,11,0.1)' : 'rgb(var(--brand-rgb) / 0.08)', color: r.plan === 'Pro' ? 'rgb(var(--text-muted))' : r.plan === 'Demo' ? '#f59e0b' : '#6b7280' }}>{r.plan}</span>
-              </td>
-              <td style={{ padding: '0.6rem 0.75rem', background: 'transparent' }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: r.status === 'active' ? '#22c55e' : '#f59e0b', display: 'inline-block', marginRight: 6 }} />
-                <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.75rem', color: 'rgb(var(--text-muted) / 0.7)' }}>{r.status}</span>
-              </td>
+        <table style={{ width: '100%', minWidth: '26rem', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr>
+              {HEAD.map((h) => (
+                <th
+                  key={h}
+                  style={{
+                    ...cell,
+                    fontSize: '0.7rem',
+                    fontWeight: 500,
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    color: 'var(--color-mkt-pencil)',
+                    borderBottom: '1px solid var(--color-mkt-hairline)',
+                  }}
+                >
+                  {h}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {ROWS.map((r) => (
+              <tr key={r.email} style={{ borderTop: '1px solid var(--color-mkt-hairline)' }}>
+                <td style={{ ...cell, fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-mkt-ink)' }}>
+                  {r.name}
+                </td>
+                <td style={{ ...cell, fontSize: '0.78rem', color: 'var(--color-mkt-pencil)' }}>
+                  {r.email}
+                </td>
+                <td style={cell}>
+                  <span className="mkt-mock-chip" {...(r.role === 'Owner' ? { 'data-on': '' } : {})}>
+                    {r.role}
+                  </span>
+                </td>
+                <td style={{ ...cell, fontSize: '0.75rem', color: 'var(--color-mkt-pencil)' }}>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 6,
+                      height: 6,
+                      borderRadius: '50%',
+                      display: 'inline-block',
+                      marginRight: 6,
+                      background: r.active ? 'rgb(var(--ok-rgb))' : 'rgb(var(--warn-rgb))',
+                    }}
+                  />
+                  {r.active ? 'active' : 'inactive'}
+                </td>
+                <td style={{ ...cell, fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--color-mkt-pencil)' }}>
+                  {r.seen}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

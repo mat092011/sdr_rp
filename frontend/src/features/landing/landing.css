@@ -1,194 +1,1668 @@
 /* ──────────────────────────────────────────────────────────────
-   Landing page styles — buttons, marquee, and section primitives.
+   Landing page styles — buttons and section primitives.
    Tokens come from index.css; keyframes are global there too.
    ────────────────────────────────────────────────────────────── */
 
-/* Hero fills the viewport; dvh falls back to vh on older browsers. */
-.lp-hero {
-  min-height: 100vh;
-  min-height: 100dvh;
+/* The hero is a padded stack, not a viewport-filling panel — the one deliberate
+   departure from what was here, and it is a consequence of what was deleted. A
+   100dvh hero worked when a canvas animation, a badge and a gradient filled it;
+   with a headline, a line of copy and two buttons on warm white it would be four
+   hundred pixels of content in nine hundred pixels of nothing. Letting the next
+   section break the fold also replaces the scroll cue that used to sit at the
+   bottom (`hero.scroll`, a key with no call site for long enough that removing
+   it broke no test). */
+.mkt-hero {
+  padding-block: clamp(4.5rem, 11vh, 8.5rem) clamp(4rem, 9vh, 7rem);
 }
 
-/* ── Buttons ────────────────────────────────────────────────── */
-.lp-btn {
-  font-family: var(--font-display);
-  font-weight: 600;
-  cursor: pointer;
-  border-radius: 12px;
-  transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s ease,
-    background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  will-change: transform;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  line-height: 1;
+/* The hero's column is wider than the page's. At 96px the longest line this site
+   has to set — German's "Wir ersetzen keine Menschen." — wants 1273px, and the
+   1200px `--container-mkt` is exactly what used to force the display cap down to
+   72px. The measure has to move on the CONTAINER, not on the `h1`: a max-width on
+   the heading cannot make it wider than the box it sits in, which is the version
+   of this fix that looks right in the stylesheet and changes nothing on screen.
+   Nothing else stretches with it — the subtitle keeps `max-w-2xl` and the buttons
+   are centred — so the body measure stays where it was.
+
+   84rem and not 82: the box is `border-box` and carries `px-6`, so 82rem left 1264
+   usable against German's 1273 and the line still wrapped — nine pixels, invisible
+   in the stylesheet and decisive on screen. 84rem leaves 1296. */
+.mkt-hero-inner {
+  max-width: 84rem;
+  margin-inline: auto;
+
+  /* How far the page scrolls while the hero recedes. A component token rather
+     than a literal because the duration ratchet reads CSS and because this is a
+     distance on a scroll timeline, which is not a value on the motion scale. */
+  --mkt-hero-recede-range: 62vh;
 }
 
-.lp-btn-primary {
-  color: #fff;
-  border: none;
-  background: linear-gradient(135deg, rgb(var(--brand-600-rgb)) 0%, #0066ff 100%);
-  box-shadow: 0 0 40px rgb(var(--brand-600-rgb) / 0.4), 0 4px 20px rgba(0, 0, 0, 0.3);
-}
-.lp-btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 60px rgb(var(--brand-600-rgb) / 0.6), 0 8px 30px rgba(0, 0, 0, 0.4);
-}
-.lp-btn-primary:active { transform: translateY(0) scale(0.98); }
+/* The hero fades and settles back as the page scrolls off it.
+   `animation-timeline` is Chrome/Edge 115+ and Safari 18+; Firefox still has it
+   behind a flag, so this is written as pure progressive enhancement — where the
+   feature is missing the hero simply does not move, and nothing else changes.
+   That is also the roadmap's standing rule for scroll-linked work: CSS behind
+   `@supports`, never a JS scroll listener driving layout.
 
-.lp-btn-ghost {
-  color: rgb(var(--text-secondary));
-  background: rgb(var(--brand-rgb) / 0.08);
-  border: 1px solid rgb(var(--brand-rgb) / 0.25);
+   The longhands are deliberate. The `animation` shorthand resets
+   `animation-duration` to `0s`, and a scroll-driven animation needs it to stay
+   `auto` — the value that means "map the whole range onto the timeline". Written
+   as a shorthand this animation completes instantly at scroll zero and the hero is
+   invisible before you touch the wheel. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mkt-hero-inner {
+      animation-name: mkt-hero-recede;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 var(--mkt-hero-recede-range);
+      will-change: opacity, scale;
+    }
+  }
 }
-.lp-btn-ghost:hover {
-  background: rgb(var(--brand-rgb) / 0.15);
-  color: rgb(var(--text-primary));
-  border-color: rgb(var(--brand-rgb) / 0.5);
-  transform: translateY(-2px);
-}
-.lp-btn-ghost:active { transform: translateY(0) scale(0.98); }
 
-/* ── Logo marquee ───────────────────────────────────────────── */
-.lp-marquee {
+/* Buttons used to live here. They are `.mkt-btn*` in `index.css` now — all of
+   them, on every marketing route — because this file is imported by `LandingPage`
+   alone and a button recipe that four of five routes cannot see is a bug waiting
+   for a header. The block header there records the rest. */
+
+/* The contour field behind the hero and the closing CTA is `.mkt-ground` in
+   `index.css`, and its two shapes are `data-field` values there. Nothing about it
+   is written here on purpose: this file is imported by `LandingPage` alone, and
+   /platform stands on the same field. A rule four of five routes cannot see is the
+   bug that left the footer without its grid. */
+
+/* ── The section, and its header ─────────────────────────────
+   These four recipes were inline styles on `FeaturesSection` until 2026-09-08.
+   They are here because the phone layout has to fit the whole section into one
+   viewport and every value it needs to take back — the section's own padding,
+   the gap under the headline — was written where a media query cannot reach it.
+   The numbers are unchanged at desktop widths.
+   ────────────────────────────────────────────────────────────── */
+.mkt-features {
+  padding-top: var(--section-pad);
+  background: var(--color-mkt-night);
+}
+.mkt-features-measure {
+  max-width: var(--container-mkt);
+  margin: 0 auto;
+  padding-inline: 1.5rem;
+}
+.mkt-features-head {
+  text-align: center;
+  padding-bottom: 3.5rem;
+}
+.mkt-features-eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  /* The night ramp's `pencil`, and the rule it follows is the one written beside
+     `.mkt-mock-meta` in `index.css`: measure the token against the ground it
+     actually sits on. The light `pencil` this replaced is 1.4:1 here; the night
+     cut is 8.6:1. */
+  color: var(--color-mkt-night-pencil);
+}
+.mkt-features-headline {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-mkt-heading);
+  line-height: var(--text-mkt-heading--line-height);
+  letter-spacing: var(--text-mkt-heading--letter-spacing);
+  color: var(--color-mkt-night-ink);
+}
+
+/* ── The night slab ─────────────────────────────────────────
+   `FeaturesSection` paints itself `--color-mkt-night` and hands its own two
+   pieces of type the night ramp inline. Everything else standing on that ground
+   is here, and the list is short by design: the four cards keep the light
+   palette they were drawn in — they are pictures of the product, and the product
+   is a light application — so the only things that had to move are the objects
+   that were painted for the section AROUND them.
+
+   WHAT WAS MEASURED, all against #0e1220: the accent phrase in the headline, the
+   mode pill's unpressed label, and the copy column. The card interiors were
+   deliberately NOT re-measured, because nothing about them changed: a #fafafa
+   card is the same card whatever it is standing on, and every ratio inside it is
+   still against its own surface.
+   ────────────────────────────────────────────────────────────── */
+
+/* The accent is re-cut, not re-used, and the reason is written out on
+   `.mkt-accent` in `index.css`: that gradient's numbers are read off
+   `--color-mkt-card`, and its dark end — brand-600 walked into ink — is the end
+   that stops working first when the ground goes dark. It measures 1.5:1 on this
+   one. So the run is inverted: it starts where the light cut ENDED (brand blue
+   lifted toward white, 7.4:1) and travels to the dark page's cyan, 10.5:1. Same
+   argument as the original — travel in hue, arrive somewhere the eye can read —
+   with the direction reversed because the ground is. */
+#features .mkt-accent {
+  background-image: linear-gradient(
+    96deg,
+    color-mix(in oklab, rgb(var(--brand-rgb)) 78%, white) 0%,
+    rgb(var(--brand-rgb)) 42%,
+    rgb(var(--color-mkt-night-accent-rgb)) 100%
+  );
+}
+
+/* The pill is the same object, standing on a different floor. Five tokens and
+   two rules, and every one of them is a value that was measured against a LIGHT
+   ground in `index.css` and cannot be re-used here:
+
+     track        a 7% BLACK wash is invisible on a ground that is already
+                  black — the groove has to be cut in light instead.
+     track shadow the inset that gave the groove its depth was dark-on-light;
+                  on this ground the depth comes from the rim above it.
+     label        `rgb(15 23 42 / 0.7)` on the track measures 1.2:1 here. The
+                  night ink at 72% is 9.4:1.
+     label hover  the shared `-on` token is the ink the PRESSED half needs (it
+                  sits on a white thumb, 17.6:1) and the unpressed half must not
+                  take it on hover, so the two are split by a `:not()`.
+     glyph relief the unpressed word had a white lip under it, which is a light
+                  under a light letter. Inverted, at the same offsets.
+
+   The thumb is untouched on purpose. A white glass thumb was the right answer on
+   a light page because it lifted off the track; on this one it is the only lit
+   thing in the control, which is a better version of the same job. */
+.mkt-showcase-pill .mkt-mode-pill {
+  --mkt-pill-track: rgb(242 244 250 / 0.06);
+  --mkt-pill-track-shadow: inset 0 1.5px 3px rgb(0 0 0 / 0.5),
+    inset 0 0 0 1px rgb(242 244 250 / 0.08);
+  --mkt-pill-track-lift: 0 1px 0 rgb(242 244 250 / 0.06);
+  --mkt-pill-label: rgb(242 244 250 / 0.72);
+  --mkt-pill-glyph-relief: 0 1px 0 rgb(0 0 0 / 0.55),
+    0 -0.7px 0.6px rgb(242 244 250 / 0.12), -0.6px 0 0.7px rgb(120 170 255 / 0.24),
+    0.6px 0 0.7px rgb(255 170 110 / 0.2);
+}
+.mkt-showcase-pill .mkt-mode-pill-item:not([data-pressed]):hover {
+  color: var(--color-mkt-night-ink);
+}
+
+/* ── Feature showcase (pinned four-step deck) ────────────────
+   The section is tall and its contents are pinned inside it. The height buys the
+   pin; the pin is what lets the deck hold still while it is operated. Nothing here
+   reads the scroll position any more — `FeatureShowcase.tsx` documents why the
+   observer, the sentinels and the claim were all deleted together on 2026-09-07.
+
+   ONE DOM, THREE LAYOUTS, and all three are reached from here rather than from a
+   branch in the component: it renders on the server too, and a JS branch on
+   viewport width means the prerendered HTML and the hydrated tree disagree about
+   the shape of the page.
+
+     wide (821px+)  — the pinned deck beside its copy, below.
+     narrow (≤820)  — one flat card in normal flow: pill, copy, card, rail.
+                      See the "Mobile showcase" block.
+     reduced motion — no deck at all: the pin, the stack and the carousel come off
+                      and the four steps are read in order down the page. That is
+                      an accessibility fallback and not a width, so it is last and
+                      it wins at any size.
+   ────────────────────────────────────────────────────────────── */
+.mkt-showcase {
+  /* Clears the 64px fixed header with room to read the pill against. */
+  --mkt-showcase-top: 5.5rem;
+  /* How much scroll the pin costs, on top of the viewport it occupies.
+     It was `4 × 90vh` while the wheel drove the steps — four screens of scroll
+     for four cards. With the deck on buttons the pin has one job left, which is
+     to stop the section sliding away under the button being pressed, and 80vh is
+     what that job is worth: long enough that taking hold reads as deliberate,
+     short enough that nobody has to scroll past a screen of nothing to leave. */
+  --mkt-showcase-dwell: 80vh;
+  /* The pinned box, and the slack under it. `--mkt-showcase-h` was written inline
+     on `.mkt-showcase-sticky`; it is a variable because two other rules need to
+     know what it leaves over. On a 900px screen that is 108px of section between
+     the sticky's bottom edge and the fold — invisible while it is empty, and the
+     reason the deck used to stop short of the screen instead of running off it. */
+  --mkt-showcase-h: min(calc(100vh - var(--mkt-showcase-top) - 2rem), 44rem);
+  --mkt-showcase-gap: calc(100vh - var(--mkt-showcase-top) - var(--mkt-showcase-h));
+  /* The copy's column, hoisted to the section so the DECK can read it. Both are
+     absolutely positioned in the same box — a panel, which is always the stage's
+     full width — so the percentages resolve identically wherever these are used.
+     `.mkt-showcase-copy` used to own both values inline; the deck needs them
+     because the two objects share one row and only one of them can be told where
+     the other ends. */
+  --mkt-copy-left: max(1.5rem, calc((100% - var(--container-mkt)) / 2 + 1.5rem));
+  --mkt-copy-w: min(30rem, 40%);
+  /* HOW FAR THE DECK IS ALLOWED PAST THE MEASURE, and it is what stops the hole
+     in the middle of a wide screen. The deck used to be anchored to the WINDOW —
+     `100% − 42rem`, its right edge on the right edge of the display — while the
+     copy beside it is anchored to the 1200px measure everything else on the page
+     is set in. Two anchors, so the distance between them was whatever the screen
+     happened to be: 144px at 1440 and 384px at 1920, and that gap was the report.
+     Anchored to the measure plus this overhang the gap is 184px at every width
+     above 1440, and the extra screen goes where it goes for every other section
+     on the page — into the margins.
+
+     10rem and not 0: the deck breaking its own column is the composition, and
+     the receding cards still carry their offsets past that edge, so the pile
+     runs about 330px past the measure and is cropped by the window wherever the
+     window is narrow enough to do it. `min()` keeps the old window anchor as the
+     ceiling, so nothing moves at 1440 and below — where there was no hole. */
+  --mkt-deck-overhang: 10rem;
+  /* THE CARD'S WIDTH, and it lives on the section rather than on the cell because
+     the anchor below has to know it. It was a `42rem` literal written twice into
+     `--mkt-deck-left` while the cell carried its own copy, and the two only agreed
+     by luck: measured at 1440, growing the card left the anchor where it was, so
+     every extra pixel of card went off the right-hand edge and none of it was ever
+     seen. Read from one token they move together — the fraction of the card on
+     screen stays at 95% from 42rem to 48rem, which is the 5% bleed doing exactly
+     what it says.
+
+     50rem = 800 × 533 at the 3:2 below. Measured at 1440 against the 46rem it
+     replaces: the deck fills 0.84 of the stage rather than 0.66, the visible front
+     card goes from 699 × 453 to 728 × 522, and the pile's strips separate from
+     36/28/23px to 68/53/43.
+
+     AND IT STOPS HERE. Past 50rem the extra width is not seen: the deck's anchor
+     runs into the copy column, so a wider card can only grow off the right-hand
+     edge — measured, the visible front card is 730px at 48rem, 728 at 50 and 726
+     at 52. Height is the axis that still pays. */
+  --cs-w: 50rem;
+  /* Where the pile starts, hoisted for the same reason the copy's two values are:
+     the `edge` variant's keys stand on this edge, and a second copy of the
+     expression is a second answer waiting to disagree with the first. */
+  --mkt-deck-left: max(
+    calc(var(--mkt-copy-left) + var(--mkt-copy-w) + 3rem),
+    min(
+      calc(100% - var(--cs-w)),
+      calc((100% + var(--container-mkt)) / 2 + var(--mkt-deck-overhang) - var(--cs-w))
+    )
+  );
+
+  position: relative;
+  height: calc(100vh + var(--mkt-showcase-dwell));
+  /* The right-hand crop, and it is a real one: the section spans the viewport, so
+     this cuts where the screen ends rather than where a container does. `clip` and
+     not `hidden` — `hidden` would make this a scroll container and the sticky
+     child inside it would stop sticking; `clip` does not, on either axis.
+
+     BOTH AXES, since the stage below now hangs `--mkt-showcase-gap` past the
+     sticky's bottom edge. That is invisible while the section is pinned, and at
+     the very end of the pin — where the sticky's bottom meets the section's — it
+     would otherwise let the deck paint over the section that follows. Clipped
+     here, the deck can never leave its own section. */
+  overflow: clip;
+}
+
+/* The pill sits at the top, which is the brief, and everything else fills what is
+   left. The height is capped rather than left at the full remaining viewport: on a
+   900px screen the panel is about 300px of content centred in 780px of box, and
+   the result reads as a layout that lost something rather than one that is
+   breathing. Capping leaves the slack at the bottom, where it looks intentional,
+   instead of between the pill and the copy. */
+.mkt-showcase-sticky {
+  position: sticky;
+  top: var(--mkt-showcase-top);
+  height: var(--mkt-showcase-h);
+}
+
+/* Over the stage, not above it. z-index clears the deck's own 10 − depth and the
+   20 a thrown card takes. */
+.mkt-showcase-pill {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 30;
+}
+
+/* `overflow: clip` and not `hidden`, and the difference is load-bearing twice
+   over. `hidden` makes a box a scroll container, which would give the sticky
+   parent a scrollport of its own and break the pin; `clip` does not. And this is
+   the frame the deck runs off the edge of — the cropped back cards in the brief's
+   screenshot are the deck extending past this box, not cards drawn short. */
+.mkt-showcase-stage {
+  position: absolute;
+  inset: 0;
+  /* THE CROP LIVES HERE and not on the sticky parent, which is a smaller point
+     than it looks. Clipping the parent also clipped the pill, and the pill's lamp
+     needed `overflow-clip-margin` to survive it — a margin that is uniform on all
+     four sides, so buying the lamp 80px of headroom at the top also let the deck
+     hang 80px past the bottom edge and the front card stopped being cropped at
+     all. The stage is the same box minus the pill, so clipping it crops the deck
+     exactly at the frame and leaves the pill alone. `clip` and not `hidden`:
+     `hidden` would make this a scroll container, and a scroll container between
+     the sticky element and its scrollport breaks the pin. */
+  overflow: clip;
+  /* THE CROP LINE IS THE FOLD, and this is what moves it there. The sticky stops
+     `--mkt-showcase-gap` short of the bottom of the screen — deliberately, so the
+     slack in the layout collects somewhere it reads as breathing room — and the
+     deck was cropped at that edge, which put a cut card in mid-air with a hand's
+     width of empty section under it. The brief's screenshot crops its front card
+     at the bottom of the frame, where a crop needs no explanation: what is missing
+     is off-screen.
+
+     It is the BOX that grows, not the clip margin. `overflow-clip-margin` is the
+     rule this was written as first and it computed to `0px`: Blink resolves the
+     property at computed-value time and will not take a `var()`/`calc()` chain
+     with a `vh` in it, so it silently kept the old crop. Growing the box works
+     everywhere and is honest about what it does — the panels take the same
+     distance back below so the copy's centring does not move a pixel. */
+  bottom: calc(-1 * var(--mkt-showcase-gap));
+}
+
+/* All four panels stay in the DOM and in the accessibility tree; only their copy
+   fades. Hiding the inactive three with `visibility` would need a `0s` delay to
+   keep them from vanishing mid-fade, and it would also mean a screen reader hears
+   one step where the stacked layout gives it four. The pin and the arrows are an
+   affordance for the sighted, not the content. */
+.mkt-showcase-panel {
+  position: absolute;
+  inset: 0;
+  /* Back up to the sticky's own bottom edge — the stage hangs past it so the deck
+     can be cropped at the fold, and the copy is centred in this box. Without this
+     every heading on the page would drop half the slack. */
+  bottom: var(--mkt-showcase-gap);
+  pointer-events: none;
+  /* Depth decides which card is in front, and the mock is the panel's only
+     visible layer once the copy is faded, so ordering the panel orders the deck. */
+  z-index: calc(10 - var(--cs-d));
+}
+.mkt-showcase-panel[data-active] {
+  pointer-events: auto;
+}
+
+/* ── The deck ────────────────────────────────────────────────
+   reactbits' CardSwap slot geometry — `x: i·dx`, `y: −i·dy`, `z: −i·dx·1.5`, a
+   constant skew and a descending z-index — with none of its machinery. There is no
+   GSAP, no timeline and no interval here: the component knows which step it is on,
+   `--cs-d` is the depth that follows from it, and everything below is a multiple
+   of that one number.
+
+   THE PERSPECTIVE IS ON THIS BOX, and where it lives is the whole difference
+   between this and the flat version it replaces. `perspective-origin` defaults to
+   the centre of the perspective element, so putting it on the panel — whose centre
+   is over the copy — projected every card toward a vanishing point that was not on
+   the deck, by a different amount per depth, and the stack visibly drifted. Here
+   the perspective is on the box the cards are centred IN, which is what CardSwap
+   does with its own container, and the origin lands where the deck is.
+
+   THE BLEED IS DELIBERATE. The cell is anchored to the stage's bottom-right and
+   pushed a little further, so the front card's outer corner and the receding cards'
+   right flanks run past the frame and are cropped by `.mkt-showcase-stage`. The
+   vertical push is kept small on purpose — the horizontal crop is the composition,
+   but a card cropped at the bottom loses its footer, and the footer is where three
+   of these four mocks put the thing the step is claiming.
+   ────────────────────────────────────────────────────────────── */
+.mkt-showcase-mock {
+  /* CardSwap's numbers — `cardDistance = 50`, `verticalDistance = 60`,
+     `skewAmount = 6`, `z = −1.5 × cardDistance`, `perspective = 900` — SCALED BY
+     `--cs-s`, and the scaling is the correction rather than a liberty. The
+     component's props are px against its own 500 × 400 card; ours is 736 × 460.
+     `--cs-s` is the width ratio, 736 ÷ 500 — keep the two in step by hand, because
+     CSS cannot divide a length by a length to get a number. Left absolute, a 50px
+     step across a card nearly half again wider
+     reads as a tighter stack than the reference's, and the three header bars —
+     the whole thing the arrangement exists to show — overlap where the reference
+     separates them. Scaling the offsets AND the perspective by the same 1.344
+     makes the projection similar in the geometric sense: the same picture, larger.
+     Measured against the brief's screenshot, the vertical step lands within a
+     couple of px of one header bar per card, which is what it shows. */
+  --cs-s: 1.6; /* 800 ÷ 500 — move with `--cs-w` above */
+  /* CARD DISTANCE 85, VERTICAL DISTANCE 76, and the two are not independent
+     numbers. The horizontal step costs nothing — what it pushes the back cards
+     into is the crop the composition already lives on — so it keeps the 85 asked
+     for on 2026-09-08. The vertical step buys its width out of the header strip,
+     and that is the trade this deck kept getting wrong.
+
+     THE RULE: a receding card shows the band between its own top edge and the top
+     edge of the card in front of it, and if that band is deeper than the strip,
+     what fills the difference is a slice of the card's BODY — a headline cut off
+     mid-glyph under every header in the pile. So the strip has to be at least as
+     deep as the front gap, always.
+
+     THE HISTORY IS THE ARGUMENT. 105 measured an 86px front gap and forced the
+     strip to 6.25rem — a hundred pixels of chrome on the one card anybody reads,
+     which is the "fat header" that was reported. Cutting the strip to 3rem then
+     forced the step down to 54 and the pile closed up. 76 against a 3.5rem strip
+     is where the two settle: bands of 68 / 53 / 43 at 1440 — visibly four cards
+     rather than one thick edge — for four more pixels of header than the thinnest
+     version could carry.
+
+     MEASURE, DO NOT DERIVE, and this is not a figure of speech here. The
+     projection foreshortens each gap differently and the 6° shear moves the
+     boundary by another ±13px across the card's width, so the arithmetic gives the
+     front gap and nothing else. What was actually run: `elementFromPoint` over
+     every pixel of every receding card's visible band, across its full width, at
+     1024 / 1280 / 1440 / 1920 — zero body pixels. Re-run it if either number
+     moves. */
+  --cs-dx: calc(85px * var(--cs-s));
+  --cs-dy: calc(76px * var(--cs-s));
+  --cs-dz: calc(-127.5px * var(--cs-s)); /* −1.5 × dx, as CardSwap's makeSlot has it */
+  /* THE SKEW, taken this time. It was left out of the first build because a shear
+     moves a row's right end down relative to its left by `width · tan θ` — 33px
+     each way across this card — and the cards carry data rows rather than the
+     reference's artwork. It is in because it was asked for, and because it is what
+     makes the stack read as one object leaning away rather than four rectangles:
+     `rotateY` foreshortens, but only a shear gives the parallel diagonal edges the
+     reference is recognised by. The cost is real and visible — a label and its
+     number no longer sit on the same screen row — and it is the deliberate trade. */
+  --cs-skew: 6deg;
+  /* The throw. CardSwap tweens the front card `y: '+=500'` — 125% of its own
+     400px card — before it goes back. Ours is 175%, and the size is set by the
+     hardest of the four cases rather than by the obvious one. A sliver parked at
+     the bottom edge for the length of the turnaround reads as a stuck element and
+     not as a card that has left, so the drop has to clear the crop for all of
+     them. Two things eat into it: the shear, which carries the card's left half up
+     by `width/2 · tan 6°` = 34px, and — the binding one — the CATCH, which sinks a
+     card already at depth 3, where the perspective has foreshortened it to 0.8 and
+     the same local translation buys four fifths of the travel. Measured against
+     the crop line, not guessed: at 130% the sinking back card stopped 120px inside
+     the frame and hung there for the length of the turn.
+
+     250% SINCE THE STACK GREW, and the two things that moved both moved against
+     it. The back card starts 423px above the front one where it started 242px
+     above, so it has 181px further to fall; and depth 3 is now at z = −514px,
+     where the perspective foreshortens it to 0.70 rather than 0.80, so each
+     percent of local travel buys less screen than it did. 175% × 0.70 lands the
+     card 190px short of the crop — a sliver parked at the bottom edge for the
+     length of the turnaround, which is the exact failure the number was chosen to
+     avoid the first time. */
+  --cs-drop: 250%;
+  /* The bleed: `translate(5%, 10%)` off the bottom-right corner of the frame.
+     Horizontally the reference's 5%; vertically HALF its 20%, because the 20% is
+     measured against a card whose lower band is artwork and ours is measured
+     against one whose lower band is the evidence the step is claiming. 10% of
+     26.25rem is 42px, which is the crop the brief's screenshot actually shows — its
+     front card loses about a tenth of its height, not a fifth. */
+  --cs-bleed-x: 5%;
+  --cs-bleed-y: 10%;
+  /* THE GUARDS ARE GONE, and that is the change rather than a tidy-up. There were
+     two — `--cs-guard-x: 2.1rem` and `--cs-guard-y: 5.1rem` — reserving 34px and
+     82px of empty card back from the bleed so the crop would take blank surface
+     instead of a sentence. That rule was written for a card carrying drawn text
+     rows, where a word sliced mid-glyph reads as a rendering fault.
+     What the card carries now is a rendered product screen, composed so the
+     corner the crop takes is not where the claim is (§3, visibility-aware
+     composition). Against that, a reservation is not protection: it is a band of
+     dead card along the bottom edge of all four, which is the "unnatural white
+     space" in the report. The crop is the composition and it is taken at full
+     strength. */
+
+  position: absolute;
+  /* ANCHORED BY ITS LEFT EDGE, which is what makes the deck survive a narrowing
+     window. Held at `right: 0` the cell kept its 42rem and walked left with the
+     viewport, so somewhere below 1100px it arrived on top of the copy: the front
+     card covered the paragraph, the cards behind it slid under it, and the arrows
+     — which carry a `z-index` — floated over the whole thing. Nothing about the
+     deck changed as the window shrank, which was the other half of the report.
+
+     Pinned on the left instead, the deck yields the column it cannot have and the
+     window takes the difference off its right-hand side: the same card, the same
+     stack, progressively more of it past the edge of the screen. That is the crop
+     the composition already lives on, so a narrow window reads as a tighter frame
+     rather than as a broken one. `100% − 42rem` is the wide case — identical to
+     the `right: 0` this replaces — and the first term takes over once the copy
+     needs the room. */
+  left: var(--mkt-deck-left);
+  right: auto;
+  /* Anchored to the FOLD, not to the sticky's bottom edge — the same slack the
+     clip box above was widened by. The deck and its crop line have to agree about
+     where the bottom of the picture is, or the bleed below is measured against one
+     edge and taken at another. */
+  bottom: calc(-1 * var(--mkt-showcase-gap));
+  transform: translate(var(--cs-bleed-x), var(--cs-bleed-y));
+  transform-origin: bottom right;
+  /* SIXTEEN BY TEN, AND FIXED. It was `42rem` wide by whatever the tallest of the
+     four mocks measured — a ResizeObserver wrote `--mkt-showcase-content-h` and
+     every card took the maximum, so the three shorter ones ended in a band of
+     empty card. That is the second half of the reported white space, and it is
+     structural: a shared height derived from a maximum can only be right for one
+     card out of four.
+
+     A ratio instead of a measurement, because the card now holds a video, and a
+     video has one shape. 16:10 rather than the old 5:4 (1.25, which reads as a
+     square) or a full 16:9 (1.78, too short for four of these four scenes — every
+     one of them is a vertical list of some kind). 3:2 and not the 16:10 this was
+     first cut at: 1.6 left the deck filling two thirds of the stage with a hole
+     above it, and the height is the only axis a wider card can still buy (see
+     `--cs-w`). At the section's 50rem that is 800 × 533, of which 728 × 522 is on
+     screen at 1440 and the rest is the bleed.
+     `--cs-w` is declared on `.mkt-showcase` so the deck's anchor can read it too;
+     the mobile block overrides it here, on the cell, where the anchor is unused. */
+  width: var(--cs-w);
+  height: calc(var(--cs-w) * 2 / 3);
+  /* CardSwap's `perspective: 900px`, scaled with the card by `--cs-s` so the
+     projection is the reference's picture at our size rather than a shallower one.
+     It lives on the box the cards are centred in: `perspective-origin` defaults to
+     the centre of the perspective element, so on the panel — whose centre is over
+     the copy — every card would project toward a vanishing point that is not on
+     the deck, and the stack would visibly drift as it changed depth. */
+  perspective: calc(900px * var(--cs-s));
+}
+
+/* ── The deck's ceiling ──────────────────────────────────────
+   THE CARD IS CAPPED BY THE VIEWPORT'S HEIGHT, not only by the measure. The stage
+   is `100vh − 5.5rem` tall whatever the screen is, and the deck standing in it is
+   the card plus the pile's rise — about 1.19 card-heights, so about 0.79 of the
+   card's WIDTH at 3:2. On a 900px screen 50rem of card is 632px of deck inside
+   812px of stage and there is room over it. On a 720px screen the same deck has
+   632px of stage to stand in, so it fills the frame exactly and the deepest card
+   loses its head to the clip — measured at 1440 × 720: the pile's top at 34px
+   against a stage starting at 88.
+
+   Crossing the pill is NOT what this guards against, and that distinction matters
+   because the numbers look alike: the pill is a lens the back cards are supposed
+   to travel under, and it carries the z-index to do it. What must not happen is
+   the deck reaching past the top of the STAGE, which is a clip and not a lens.
+
+   Height queries rather than a `calc()` off `100vh`, because `--cs-s` has to move
+   with `--cs-w` and CSS cannot divide a length by a length to produce the unitless
+   number it needs. The breakpoints come from the measured relation deck ≈ 1.31
+   card-heights: a card fits when its width is under `(100vh − 128px) × 1.145`,
+   which puts 50rem's floor at 850 and 46rem's at 760. Both were then checked by
+   measuring, because the first pair of thresholds derived the same way was wrong —
+   46rem at 720 left one pixel of headroom, not the fifty the arithmetic promised. */
+@media (max-height: 849px) {
+  .mkt-showcase {
+    --cs-w: 46rem;
+  }
+  .mkt-showcase-mock {
+    --cs-s: 1.472; /* 736 ÷ 500 */
+  }
+}
+@media (max-height: 759px) {
+  .mkt-showcase {
+    --cs-w: 42rem;
+  }
+  .mkt-showcase-mock {
+    --cs-s: 1.344; /* 672 ÷ 500 */
+  }
+}
+
+/* Uniform boxes, because a stack of four different heights reads as a pile of
+   paper rather than as one object turning. The card is centred on the cell so the
+   perspective origin above is also the deck's centre; the slot offsets are applied
+   after that centring, which is the order `placeNow` uses. */
+.mkt-showcase-mock .mkt-mock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
   display: flex;
-  width: max-content;
-  animation: marquee 38s linear infinite;
+  flex-direction: column;
+  font-size: 0.9rem;
+  /* THE EDGE, and it is a correction. `.mkt-mock` frames itself in
+     `--color-mkt-hairline` (#e5e7eb), which is a divider colour: it is LIGHTER
+     than the `--color-mkt-card` (#ededed) this section stands on, so on a deck the
+     frame did not draw a card's edge, it erased it — four #fafafa faces dissolving
+     into the ground with a lighter-than-ground line where each border should have
+     been. The reference gets its edges free: white rims on near-black. Ours have
+     to be drawn, and the pair below is what a stacked card needs — a real hairline
+     at 14% ink so a receding card's rim reads against the one in front of it, and
+     a wide, soft ground shadow so the front of the stack sits above the section
+     rather than on it. `--color-mkt-ink` at 0.14 measures 1.6:1 against the
+     section fill: a line you see, not one you read. */
+  border-color: color-mix(in srgb, var(--color-mkt-ink) 14%, transparent);
+  /* THE SHADOW IS NOT THE ONE THAT WAS HERE, and the ground change is why. Three
+     layers of `rgb(15 23 42 / …)` are a
+     shadow drawn in near-black, and they were doing the work that a light page
+     asks of a shadow: separating a #fafafa card from an #ededed section it is
+     nearly the same colour as. On `--color-mkt-night` a black shadow is invisible
+     — it is darker than a ground that is already 0.6% luminance — and the
+     separation problem it solved has gone with it: the card is now 90% luminance
+     on 0.6%, which is as separated as two surfaces get.
+
+     What a card needs on a dark stage is the opposite of a shadow: a spill of
+     its own light onto the ground beneath it, so the pile reads as lit objects
+     standing on something rather than as four rectangles pasted on. That is the
+     first layer. The second is the old depth shadow kept at a fraction of its
+     weight, because the receding cards still have to sit BEHIND one another and
+     a card with no shadow at all against a card in front of it loses its edge
+     where the two overlap. */
+  box-shadow:
+    0 24px 60px -30px rgb(242 244 250 / 0.16),
+    0 2px 10px -4px rgb(0 0 0 / 0.7),
+    0 30px 60px -40px rgb(0 0 0 / 0.9);
+  /* The order is `placeNow`'s: centre the card on the cell, then the slot offset,
+     then the skew. GSAP composes `xPercent/yPercent → x/y/z → skewY` in exactly
+     that sequence, which is why the shear does not drag the offsets with it. */
+  transform: translate(-50%, -50%)
+    translate3d(
+      calc(var(--cs-dx) * var(--cs-d)),
+      calc(var(--cs-dy) * var(--cs-d) * -1),
+      calc(var(--cs-dz) * var(--cs-d))
+    )
+    skewY(var(--cs-skew));
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition: transform var(--dur-slow) var(--ease-out-expo);
 }
-.lp-marquee-mask {
+/* The strip the deck is read by, lifted off the ground it stands on. `.mkt-mock-bar`
+   takes `--color-mkt-card`, which is EXACTLY the fill of the section behind it — a
+   grouping colour doing its job everywhere else on the page and, on a card stacked
+   against that same fill, a strip with nothing but a hairline separating it from
+   the background. Three cards out of four show only this strip, so that hairline
+   was carrying the whole deck. Halfway to the card's own canvas puts a step on
+   each side of it: ground, then bar, then face. */
+.mkt-showcase-mock .mkt-mock-bar {
+  background: color-mix(in srgb, var(--color-mkt-card) 45%, var(--color-mkt-canvas));
+  /* TALLER THAN THE STEP, which is the rule the reference deck obeys and the one
+     thing about its arrangement that is easy to miss. Each receding card shows the
+     band between its own top edge and the top edge of the card in front, and if
+     that band is deeper than the header strip the band's lower part is a slice of
+     the card's BODY — a headline cut off mid-glyph, a bar chart showing two
+     millimetres of one bar. The reference's step is 35px against a 38px strip, so
+     every card behind the front one shows its strip and nothing else.
+
+     3.5rem, DOWN FROM 6.25. The rule has not changed and the number has, because
+     the step moved with it: `--cs-dy` is 76 rather than 105, the front gap lands
+     near 68px, and 56px of strip covers it — the strip belongs to the card BEHIND,
+     foreshortened to about 0.88, so 56 in card space arrives as ~49 of screen
+     against a 68px band, and the rest is covered by the shear tilting the boundary
+     away. That last part is why this is verified by scanning rather than by
+     arithmetic; see `--cs-dy` above.
+
+     WHAT IT CARRIES IS THE NAME AND NOTHING ELSE. Three cards out of four show
+     only this strip, so it is the deck's table of contents — `Train / Report /
+     Research / Generate` down the edge of the pile. Everything that used to ride
+     beside the name ("cold call, 23 turns", "340 employees · B2B SaaS", a row of
+     framework chips) described the picture rather than the product, and at a
+     glance it read as clutter on four cards at once. */
+  min-height: 3.5rem;
+  flex-shrink: 0;
+}
+.mkt-showcase-mock .mkt-mock-body {
+  /* Whatever the strip leaves, exactly — the body is the media frame and the card
+     has a fixed ratio, so this is a division of a known height rather than the
+     measurement it used to be. `min-height: 0` because a flex item's floor is its
+     content and the scene inside would otherwise push the card taller than its
+     own box; `overflow: hidden` because what does not fit is the scene's business,
+     not the deck's. The padding the shared recipe carries is for a drawn mock; a
+     rendered screen is the card's whole face. */
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  padding: 0;
 }
-.lp-marquee-mask:hover .lp-marquee { animation-play-state: paused; }
 
-@media (prefers-reduced-motion: reduce) {
-  .lp-marquee {
-    animation: none;
-    flex-wrap: wrap;
-    justify-content: center;
-    width: 100%;
+/* THE SCENE, and the fit is `cover` on purpose in a section that otherwise refuses
+   it. Everywhere else in this file a crop is either the composition or a defect;
+   here it is a tolerance. The clip is rendered at the wide layout's box — 800 × 477
+   — and the mobile card is the phone's own width by whatever the stage has left,
+   which is a different ratio on every handset. `contain` would answer that with a
+   band of empty card, which is the exact complaint this redesign started from, and
+   a stretched fit would distort the product's own type. `cover` takes the
+   difference off an edge the scene was composed to be able to lose: `video/src/
+   timing.ts` fixes a safe band and every scene keeps its claim inside it. */
+.mkt-mock-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+/* ── The border beam ─────────────────────────────────────────
+   A light running around the rim of the card in front. Ported from
+   `Libraries.dev/packages/border-beam` rather than installed, for the reason the
+   deck itself is a port: the package brings React state, an IntersectionObserver,
+   a pulse driver and a stylesheet generated per instance, and what this section
+   needs out of all of it is one angle and two masks. What IS taken is the
+   mechanism, verbatim — an `@property` angle, a conic wedge as the mask, and the
+   `content-box` / `exclude` pair that turns a filled box into a rim:
+
+     mask: <conic wedge>, linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+     mask-composite: intersect, exclude;
+
+   The second and third layers cut the padding box out of the border box, which
+   leaves a 1.5px ring; the first intersects that ring with a wedge that turns.
+   The `@property` registration is what makes the turn animatable at all — a bare
+   custom property is a string to the animation engine and would step from 0 to
+   360 in one frame.
+
+   ON THE FRONT CARD ONLY, and this is the decision the brief asked for. Both
+   were built and both were looked at. On all four, the three receding cards show
+   nothing but their header strip, so the beam on them is a bright line crossing
+   a 5.5rem band and leaving again — four independent lights on a stack whose
+   whole job is to read as ONE object, and at any moment three of them are
+   drawing attention to a card you cannot read. On the front card alone the beam
+   is doing a second job for free: it says which card is live, which is the thing
+   the carousel's controls otherwise have to say in words. `[data-beam='all']` on
+   the section switches it back for a look.
+
+   THE COLOUR IS THE PAGE'S, not the package's. Its default palette is nine
+   gradients in six hues; this runs the same blue-to-cyan the headline's accent
+   runs, for the reason written beside `.mkt-accent` in `index.css` — a sweep
+   travels in HUE — and because a landing page with one brand colour cannot
+   afford a magenta on the one object it wants looked at.
+   ────────────────────────────────────────────────────────────── */
+@property --mkt-beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.mkt-showcase-panel[data-active] .mkt-mock::after,
+.mkt-showcase[data-beam='all'] .mkt-mock::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  /* The ring's width. 1.5px and not 1: the card is sheared and projected, so its
+     rim is resampled at a fraction of a pixel per side and a 1px ring drops out
+     along the two edges that are most foreshortened. */
+  padding: 1.5px;
+  pointer-events: none;
+  /* NO WHITE CORE, and this is the one place the port had to depart from its
+     source. Every stop in the package's wedge runs to `rgba(255,255,255,…)`,
+     because the component was drawn for dark cards, where white is the brightest
+     thing available. Ours are #fafafa: a white core on a white rim is a beam you
+     cannot see, which is exactly what the first cut of this looked like. The
+     core is `--color-mkt-action` instead — brand-600, the deepest blue on the
+     page, 7.7:1 against the card it is drawn on — and the flanks stay light, so
+     the wedge still reads as one light travelling rather than as a dark mark. */
+  background:
+    conic-gradient(
+      from var(--mkt-beam-angle),
+      transparent 0%,
+      transparent 54%,
+      rgb(var(--brand-rgb) / 0.35) 58%,
+      rgb(var(--color-mkt-night-accent-rgb) / 0.9) 62%,
+      var(--color-mkt-action) 66%,
+      rgb(var(--color-mkt-night-accent-rgb) / 0.9) 70%,
+      rgb(var(--brand-rgb) / 0.35) 74%,
+      transparent 78%,
+      transparent 100%
+    ),
+    radial-gradient(ellipse 180px 40px at 74% 100%, rgb(var(--brand-rgb) / 0.55), transparent),
+    radial-gradient(ellipse 70px 44px at 12% 0%, rgb(var(--color-mkt-night-accent-rgb) / 0.5), transparent),
+    radial-gradient(ellipse 44px 80px at 100% 30%, rgb(var(--brand-rgb) / 0.45), transparent);
+  -webkit-mask:
+    conic-gradient(
+      from var(--mkt-beam-angle),
+      transparent 0%,
+      transparent 30%,
+      rgb(255 255 255 / 0.1) 36%,
+      rgb(255 255 255 / 0.35) 44%,
+      #fff 52%,
+      #fff 80%,
+      rgb(255 255 255 / 0.35) 86%,
+      rgb(255 255 255 / 0.1) 92%,
+      transparent 95%,
+      transparent 100%
+    ),
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: source-in, xor;
+  mask:
+    conic-gradient(
+      from var(--mkt-beam-angle),
+      transparent 0%,
+      transparent 30%,
+      rgb(255 255 255 / 0.1) 36%,
+      rgb(255 255 255 / 0.35) 44%,
+      #fff 52%,
+      #fff 80%,
+      rgb(255 255 255 / 0.35) 86%,
+      rgb(255 255 255 / 0.1) 92%,
+      transparent 95%,
+      transparent 100%
+    ),
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: intersect, exclude;
+}
+
+/* The turn. One `@property` animation on one element — the package runs fifteen
+   per instance and had to build an oscillator table to afford them.
+
+   `--mkt-beam-turn` is a component token for the same reason `--mkt-hero-recede-range`
+   is one, and the duration ratchet's own remedy names the case: this is a LOOP,
+   a heartbeat rather than a transition, so it has no value on the motion scale
+   to borrow — which is exactly how hand-typed timings get back in. Named here,
+   in the block that spends it. 7s because the beam is a background event on a
+   page you are reading: at the package's default 3s it is a spinner. */
+@keyframes mkt-beam-spin {
+  to {
+    --mkt-beam-angle: 360deg;
   }
-  .lp-marquee-mask { -webkit-mask-image: none; mask-image: none; }
 }
-
-/* ── Stats row (hairline-divided, no cards) ─────────────────── */
-.lp-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-.lp-stat { border-left: 1px solid rgb(var(--brand-rgb) / 0.15); }
-.lp-stat:first-child { border-left: none; }
-
-@media (max-width: 768px) {
-  .lp-stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .lp-stat {
-    border-left: none;
-    border-top: 1px solid rgb(var(--brand-rgb) / 0.12);
-    padding: 1.25rem 0;
+@media (prefers-reduced-motion: no-preference) {
+  .mkt-showcase-panel[data-active] .mkt-mock::after,
+  .mkt-showcase[data-beam='all'] .mkt-mock::after {
+    --mkt-beam-turn: 7s;
+    animation: mkt-beam-spin var(--mkt-beam-turn) linear infinite;
   }
-  .lp-stat:nth-child(odd) { border-right: 1px solid rgb(var(--brand-rgb) / 0.12); }
-  .lp-stat:nth-child(-n + 2) { border-top: none; }
 }
 
-/* ── Feature showcase (tab rail + product panel) ────────────── */
-.lp-showcase {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: 2.5rem;
-  align-items: start;
+/* The lift. A brand-tinted spread under the card in front, so the pile has a
+   light source rather than four equal rectangles. Constant, not travelling —
+   what travels is the bloom below it. */
+.mkt-showcase-panel[data-active] .mkt-mock {
+  box-shadow:
+    0 0 0 1px rgb(var(--brand-rgb) / 0.22),
+    0 24px 70px -26px rgb(var(--brand-rgb) / 0.4),
+    0 2px 10px -4px rgb(0 0 0 / 0.7),
+    0 30px 60px -40px rgb(0 0 0 / 0.9);
 }
-.lp-showcase-rail {
+
+/* ── The bloom ───────────────────────────────────────────────
+   THE HALF OF THE BEAM THAT IS ACTUALLY VISIBLE, and the reason it is a real
+   element rather than a second pseudo-element on the card. `.mkt-mock` is
+   `overflow: hidden` — four mocks rely on it to crop their content — so anything
+   drawn on the card is drawn INSIDE the card, and the light this layer carries
+   is the light that falls outside it, onto the night ground. So it is a sibling,
+   first in the DOM (the card paints over it), carrying the card's own transform
+   chain — the same expression, not a copy of its result.
+
+   It is the same wedge at the same angle, scaled out a little and blurred: the
+   card covers the middle of it and what is left is a crescent of light on the
+   ground, in the place the rim is lit. One `filter: blur()` on a box that is
+   already composited, and only ever on ONE card — the rest are `opacity: 0`,
+   which also stops their animation from being painted at all.
+   ────────────────────────────────────────────────────────────── */
+.mkt-card-beam {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-mkt-container);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-slow) ease;
+  transform: translate(-50%, -50%)
+    translate3d(
+      calc(var(--cs-dx) * var(--cs-d)),
+      calc(var(--cs-dy) * var(--cs-d) * -1),
+      calc(var(--cs-dz) * var(--cs-d))
+    )
+    skewY(var(--cs-skew))
+    scale(1.035);
+  background: conic-gradient(
+    from var(--mkt-beam-angle),
+    transparent 0%,
+    transparent 52%,
+    rgb(var(--brand-rgb) / 0.5) 58%,
+    rgb(var(--color-mkt-night-accent-rgb) / 0.95) 66%,
+    rgb(var(--brand-rgb) / 0.5) 74%,
+    transparent 80%,
+    transparent 100%
+  );
+  filter: blur(18px);
+}
+.mkt-showcase-panel[data-active] .mkt-card-beam,
+.mkt-showcase[data-beam='all'] .mkt-card-beam {
+  opacity: 1;
+}
+/* DARK WHILE THE CARD IS CROSSING THE PILE, and this is the one thing the layer
+   cannot do that a pseudo-element on the card could. The two wraps are keyframes
+   on `.mkt-mock`; this is a sibling, so it holds the resting slot while the card
+   it belongs to is somewhere under the crop line — which showed up exactly as it
+   sounds, a card-sized patch of blue light hanging in mid-air with no card in it.
+   Hiding it for the turn also reads better than fixing it would: on a catch the
+   light arrives with the card rather than waiting at the front for it.
+ */
+.mkt-showcase-panel[data-throw] .mkt-card-beam,
+.mkt-showcase-panel[data-catch] .mkt-card-beam {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mkt-showcase-panel[data-active] .mkt-card-beam,
+  .mkt-showcase[data-beam='all'] .mkt-card-beam {
+    --mkt-beam-turn: 7s;
+    animation: mkt-beam-spin var(--mkt-beam-turn) linear infinite;
+  }
+}
+
+/* ── The two wraps ───────────────────────────────────────────
+   A step change moves every card one or two slots, and all but one or two of them
+   move WITHIN the stack — depth 2 to depth 1 is a short slide with nothing in its
+   way, and the `transition` above is the whole of it. The exceptions are the cards
+   that wrap: front-most to back-most on an advance, back-most to front-most on a
+   retreat. Those two cross the entire pile, and a transition is exactly the wrong
+   tool for them — a straight tween from depth 0 to depth 3 travels UP and BACK
+   through the three cards in between, which is the fault reported against the
+   previous build. It was reported against every control except the next arrow,
+   and that is the tell: `next` had a throw and nothing else did. The pill's
+   two-step jump and the back arrow both fell through to the transition.
+
+   So both wraps are animated, and the shape of each is the same three moves
+   CardSwap uses, differing only in which half of the timeline carries the depth
+   change:
+
+     throw  (advance) — DOWN AND BACK: x and z travel to the destination during the
+                        drop, so the card recedes as it falls and is small and far
+                        by the time it clears the crop. Then y alone returns. The
+                        return is invisible: at the back slot's x the card rises
+                        inside the front card's footprint and only surfaces in the
+                        last few frames, arriving at the top of the stack.
+     catch  (retreat) — the mirror. The card sinks straight down BEHIND the stack
+                        at its own depth, then comes up and forward together.
+
+   Reversing the previous build's order — it moved x and z during the RETURN — is
+   what buys the drop its direction. With the depth change on the way down, the
+   departure reads as one card leaving downward and backward; with it on the way
+   up, the same three moves read as a card flying back up through the deck.
+
+   `--cs-d0` is the depth the card is leaving, written by the component. It has to
+   be a variable rather than a literal 0 because the pill jumps two steps and wraps
+   TWO cards, one of them from depth 1.
+   ────────────────────────────────────────────────────────────── */
+@keyframes mkt-card-throw {
+  0% {
+    transform: translate(-50%, -50%)
+      translate3d(
+        calc(var(--cs-dx) * var(--cs-d0)),
+        calc(var(--cs-dy) * var(--cs-d0) * -1),
+        calc(var(--cs-dz) * var(--cs-d0))
+      )
+      skewY(var(--cs-skew));
+    /* Falling, so it accelerates: the curve is `--ease-in`, and `--ease-out-expo`
+       below carries the return. Both are written out rather than referenced,
+       because Blink does not substitute custom properties in a keyframe's
+       `animation-timing-function` — measured, not assumed: with `var(--ease-in)`
+       here, `getKeyframes()` on the running animation reported `easing: "ease"`
+       for all three stops, the shorthand's default. The literals below are those
+       two tokens' current values; if the scale ever moves, these move with it. */
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1); /* --ease-in */
+  }
+  46% {
+    /* Down and back at once. `calc()` adds the drop — a percentage of the card's
+       own height — to the slot's px offset, which is legal in a translate and is
+       why the drop can be written once for four depths. */
+    transform: translate(-50%, -50%)
+      translate3d(
+        calc(var(--cs-dx) * var(--cs-d)),
+        calc(var(--cs-dy) * var(--cs-d0) * -1 + var(--cs-drop)),
+        calc(var(--cs-dz) * var(--cs-d))
+      )
+      skewY(var(--cs-skew));
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); /* --ease-out-expo */
+  }
+  /* 100% is the static transform the card holds at its new depth, so the
+     attribute can be dropped on `animationend` with nothing left to land on. */
+  100% {
+    transform: translate(-50%, -50%)
+      translate3d(
+        calc(var(--cs-dx) * var(--cs-d)),
+        calc(var(--cs-dy) * var(--cs-d) * -1),
+        calc(var(--cs-dz) * var(--cs-d))
+      )
+      skewY(var(--cs-skew));
+  }
+}
+
+@keyframes mkt-card-catch {
+  0% {
+    transform: translate(-50%, -50%)
+      translate3d(
+        calc(var(--cs-dx) * var(--cs-d0)),
+        calc(var(--cs-dy) * var(--cs-d0) * -1),
+        calc(var(--cs-dz) * var(--cs-d0))
+      )
+      skewY(var(--cs-skew));
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1); /* --ease-in */
+  }
+  46% {
+    /* Straight down at its own depth, so the sink happens behind the pile. */
+    transform: translate(-50%, -50%)
+      translate3d(
+        calc(var(--cs-dx) * var(--cs-d0)),
+        calc(var(--cs-dy) * var(--cs-d0) * -1 + var(--cs-drop)),
+        calc(var(--cs-dz) * var(--cs-d0))
+      )
+      skewY(var(--cs-skew));
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); /* --ease-out-expo */
+  }
+  100% {
+    transform: translate(-50%, -50%)
+      translate3d(
+        calc(var(--cs-dx) * var(--cs-d)),
+        calc(var(--cs-dy) * var(--cs-d) * -1),
+        calc(var(--cs-dz) * var(--cs-d))
+      )
+      skewY(var(--cs-skew));
+  }
+}
+
+/* The re-order, on the panel, because the panels are siblings in a flat stacking
+   context and painting order is decided by `z-index` and not by `translateZ`. The
+   two stops per value make each a step and not a ramp: the card holds one order
+   for the whole first half and the other for the whole second, and is never at one
+   of the depths in between. The switch is at 46% in both, which is the frame the
+   card is under the crop line — a re-order anyone can see is a card that popped.
+
+   A thrown card is in front while it falls (it is leaving the top of the pile) and
+   behind once it is down. A caught card is the reverse: behind while it sinks,
+   in front for the rise that brings it to the top.
+
+   EVERY VALUE CARRIES A DEPTH, and the two that did not were a bug the pill made
+   visible. `z-index: 20` flat put BOTH cards the pill wraps on the same layer, and
+   a tie is broken by document order — so Report, second in the DOM and second in
+   the pile, painted over Train while both were still at the front of it. Report
+   appeared in front of a card it was behind, then dropped to its resting order
+   half a beat later and read as passing through. Offsetting by the depth the card
+   is leaving (throw) or arriving at (catch) keeps the two in their own order while
+   they travel, and 20 − d0 ≥ 19 still clears the 10 the resting stack tops out at.
+   The catch's first half goes BELOW the resting range rather than into it (6 − d0,
+   so 4 and 3): a sinking card is on its way out of the back of the pile, and a
+   value inside 7…10 would tie with whichever card is sliding into the depth it is
+   leaving. */
+@keyframes mkt-card-order-throw {
+  0%,
+  45.9% {
+    z-index: calc(20 - var(--cs-d0));
+  }
+  46%,
+  100% {
+    z-index: calc(10 - var(--cs-d));
+  }
+}
+@keyframes mkt-card-order-catch {
+  0%,
+  45.9% {
+    z-index: calc(6 - var(--cs-d0));
+  }
+  46%,
+  100% {
+    z-index: calc(20 - var(--cs-d));
+  }
+}
+.mkt-showcase-panel[data-throw] {
+  animation: mkt-card-order-throw var(--dur-editorial) linear both;
+}
+.mkt-showcase-panel[data-catch] {
+  animation: mkt-card-order-catch var(--dur-editorial) linear both;
+}
+.mkt-showcase-panel[data-throw] .mkt-mock {
+  animation: mkt-card-throw var(--dur-editorial) both;
+}
+.mkt-showcase-panel[data-catch] .mkt-mock {
+  animation: mkt-card-catch var(--dur-editorial) both;
+}
+
+/* ── The copy ────────────────────────────────────────────────
+   Left column, vertically centred, and it flies in from the left each time it
+   becomes the active step — the one animation on this section that is about the
+   text rather than about the deck. From the left in both directions on purpose:
+   the deck already carries the direction of travel, and copy that arrives from
+   whichever side you came from turns a heading into a slot machine.
+   ────────────────────────────────────────────────────────────── */
+.mkt-showcase-copy {
+  --mkt-copy-stagger-1: 60ms;
+  --mkt-copy-stagger-2: 120ms;
+
+  position: absolute;
+  /* The section is full-bleed now, so the copy has to find the measure itself:
+     half of whatever the viewport leaves over, plus the page gutter, and never
+     less than the gutter alone on a narrow screen. Both values live on
+     `.mkt-showcase` — the deck reads them to keep out of this column's way. */
+  left: var(--mkt-copy-left);
+  top: 50%;
+  translate: 0 -50%;
+  width: var(--mkt-copy-w);
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out-expo);
 }
-.lp-showcase-panel {
-  position: sticky;
-  top: 96px;
+.mkt-showcase-panel[data-active] .mkt-showcase-copy {
+  opacity: 1;
 }
-@media (max-width: 900px) {
-  .lp-showcase {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
+@keyframes mkt-copy-fly-in {
+  from {
+    opacity: 0;
+    /* A TOKEN, because the distance is only safe while the column has a margin to
+       fly out of. On the wide layout the copy sits in its own column with the page
+       gutter to its left; on a phone it is the full width of the screen with 1.5rem
+       of padding, so 2.5rem of travel starts the first glyph 16px off the left edge
+       — the heading arrives cropped, and anyone who scrolls the section into view
+       sees it that way. The mobile block sets this to fit inside its padding. */
+    transform: translateX(calc(-1 * var(--mkt-copy-fly, 2.5rem)));
   }
-  .lp-showcase-panel {
-    position: static;
-    order: -1; /* show the live mock first on mobile */
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mkt-showcase-panel[data-active] .mkt-showcase-copy {
+    animation: mkt-copy-fly-in var(--dur-entrance) var(--ease-out-expo) both;
+  }
+  /* Staggered behind the block, so the sentence assembles rather than sliding in
+     as one plate. Small offsets — this is 60ms of separation, not a sequence.
+
+     Tokens rather than literals, and for the reason the ratchet itself gives: a
+     stagger is positional, not a value on the motion scale, so it has no token to
+     borrow — which is exactly how hand-typed timings get back in. Named here, in
+     the block that spends them. */
+  .mkt-showcase-panel[data-active] .mkt-showcase-title {
+    animation: mkt-copy-fly-in var(--dur-entrance) var(--ease-out-expo) var(--mkt-copy-stagger-1)
+      both;
+  }
+  .mkt-showcase-panel[data-active] .mkt-showcase-solution {
+    animation: mkt-copy-fly-in var(--dur-entrance) var(--ease-out-expo) var(--mkt-copy-stagger-2)
+      both;
   }
 }
 
-/* ── How it works (sticky intro + timeline) ─────────────────── */
-.lp-how {
-  max-width: var(--container);
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
-  gap: 3.5rem;
-  align-items: start;
+/* The mode name is the pill's job while the section is pinned. */
+.mkt-showcase-mode {
+  display: none;
 }
-.lp-how-intro {
-  position: sticky;
-  top: 120px;
+/* The problem statement is the half of each step that earns the other half, so it
+   is `pencil` rather than `faint` — the night ramp's, since 2026-09-08. The
+   measurement that used to be written here (`faint` at 4.05:1 on
+   `--color-mkt-card`) was the light section's; on the night ground the light
+   ramp is not marginal, it is unreadable — `--color-mkt-pencil` measures 1.4:1 —
+   so the whole column takes `--color-mkt-night-*`. */
+.mkt-showcase-problem {
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-mkt-night-pencil);
+  margin: 0;
 }
-@media (max-width: 860px) {
-  .lp-how {
-    grid-template-columns: 1fr;
-    gap: 2.5rem;
-  }
-  .lp-how-intro { position: static; }
+.mkt-showcase-title {
+  font-size: var(--text-mkt-heading);
+  line-height: var(--text-mkt-heading--line-height);
+  letter-spacing: var(--text-mkt-heading--letter-spacing);
+  font-weight: 700;
+  color: var(--color-mkt-night-ink);
+  margin: 0;
+}
+.mkt-showcase-solution {
+  font-size: var(--text-mkt-lead);
+  line-height: var(--text-mkt-lead--line-height);
+  color: var(--color-mkt-night-pencil);
+  margin: 0;
 }
 
-/* ── Testimonials (featured + stacked) ──────────────────────── */
-.lp-testi-grid {
+/* ── The rail ────────────────────────────────────────────────
+   Four labelled segments under the copy, the current one filling. It was picked
+   out of five candidates on 2026-09-08; the other four — chips, a labelled next
+   key, the cards as their own buttons, and a pair of glass keys on the deck's
+   edge — are deleted rather than parked behind a flag, and `ShowcaseRail` in
+   `FeatureShowcase.tsx` records what each was.
+
+   THE BAR IS THE CLOCK. It fills over `--mkt-rail-dwell` and the deck advances
+   on its `animationend`, so the progress you watch and the timer that fires are
+   one object rather than two that drift apart. Only an off-screen section sets
+   `animation-play-state: paused`. Hover, focus and sticky positioning leave both
+   the fill and autoplay running.
+   Under `prefers-reduced-motion` the animation is never applied, so the section
+   simply does not autoplay — the right answer for that reader, arrived at by the
+   structure rather than by a special case.
+
+   The measure is the copy's own column, so the four segments line up with the
+   paragraph above them; the hit target is 44px, taken as padding above the rule
+   where there is nothing to look at.
+   ────────────────────────────────────────────────────────────── */
+.mkt-showcase-nav {
+  position: absolute;
+  left: var(--mkt-copy-left);
+  bottom: 2.5rem;
+  z-index: 30;
+  width: var(--mkt-copy-w);
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 1.5rem;
-  align-items: start;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.6rem;
+  align-items: end;
+  /* How long a card holds. A component token, and the duration ratchet's own
+     remedy names the case: this is a dwell on a carousel, not a value on the
+     motion scale — the same reason `--mkt-showcase-dwell` and
+     `--mkt-hero-recede-range` are written here rather than borrowed. 4s is the
+     brief's; it is also about the length of the four-line paragraph beside it,
+     which is what a reader is doing while it runs. */
+  --mkt-rail-dwell: 4s;
 }
-.lp-testi-feature { height: 100%; }
-.lp-testi-stack {
+
+.mkt-rail-step {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  margin-top: 2.5rem; /* rhythm offset on desktop */
+  align-items: stretch;
+  gap: 0.55rem;
+  padding: 1.1rem 0 0.35rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
 }
-@media (max-width: 820px) {
-  .lp-testi-grid { grid-template-columns: 1fr; }
-  .lp-testi-stack { margin-top: 0; }
-}
-
-/* ── Footer ─────────────────────────────────────────────────── */
-.lp-footer {
-  max-width: var(--container);
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 2.5rem;
-  flex-wrap: wrap;
+.mkt-rail-step:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: 2px;
+  border-radius: 0.4rem;
 }
 
-/* ── Browser-chrome frame for product mocks ─────────────────── */
-.lp-browser {
-  border-radius: 16px;
-  border: 1px solid rgb(var(--brand-rgb) / 0.2);
-  background: rgb(var(--surface-card) / 0.55);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 30px 80px rgb(var(--brand-600-rgb) / 0.14), 0 8px 30px rgba(0, 0, 0, 0.35);
+/* The groove. `overflow: hidden` is what makes the fill below a WINDOW rather
+   than a bar that stretches: the fill is full width and slides in from the left,
+   so its leading edge — the lit end — keeps its size and its gradient instead of
+   being squashed by a `scaleX`. */
+.mkt-rail-track {
+  position: relative;
+  height: 2px;
+  border-radius: 2px;
   overflow: hidden;
+  background: rgb(242 244 250 / 0.16);
+  transition: background var(--dur-fast) ease;
 }
-.lp-browser-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0.6rem 0.9rem;
-  border-bottom: 1px solid rgb(var(--brand-rgb) / 0.1);
+.mkt-rail-step:hover .mkt-rail-track {
+  background: rgb(242 244 250 / 0.4);
 }
-.lp-browser-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgb(var(--brand-rgb) / 0.25);
+
+/* The fill, and the beam is its leading edge.
+   The border beam on the card in front is a wedge of light travelling around a
+   rim; on a 2px rule there is no rim to travel, so the same idea is spent where
+   the rule actually moves — the head. Brand blue for the body of the bar, the
+   night page's cyan just behind the head and white at it, which is the same
+   blue → cyan → light run the beam's own conic makes, read left to right. The
+   glow is a box-shadow in the same blue rather than a blur pass: at 2px tall a
+   filter would cost a texture per frame for a spill you can get for free. */
+.mkt-rail-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    rgb(var(--brand-rgb) / 0.55) 0%,
+    rgb(var(--brand-rgb)) 45%,
+    rgb(var(--color-mkt-night-accent-rgb)) 88%,
+    rgb(242 244 250) 100%
+  );
+  box-shadow: 0 0 12px -1px rgb(var(--brand-rgb) / 0.9);
 }
+@keyframes mkt-rail-fill {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+/* Filled, unanimated, is the reduced-motion state and also the state a segment
+   is left in if its animation never runs. A segment that is current has to LOOK
+   current whether or not there is a clock. */
+.mkt-rail-step[data-on] .mkt-rail-fill {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mkt-rail-step[data-on] .mkt-rail-fill {
+    animation: mkt-rail-fill var(--mkt-rail-dwell) linear both;
+  }
+}
+
+/* Only an off-screen showcase pauses. Hover and focus can remain on the
+   controls after scrolling, clicking or tapping; none of them stop the clock. */
+.mkt-showcase[data-hold] .mkt-rail-fill,
+.mkt-showcase[data-hold] .mkt-card-beam,
+.mkt-showcase[data-hold] .mkt-mock::after {
+  animation-play-state: paused;
+}
+
+.mkt-rail-step .mkt-nav-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+  color: var(--color-mkt-night-faint);
+  transition: color var(--dur-fast) ease;
+  /* The longest of these is Russian's "Исследование" in a quarter of a 30rem
+     column. It shortens rather than wraps: a label that goes to two lines moves
+     the rule above it and the four segments stop lining up. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkt-rail-step:hover .mkt-nav-label,
+.mkt-rail-step[data-on] .mkt-nav-label {
+  color: var(--color-mkt-night-ink);
+}
+
+/* ── Mobile showcase ────────────────────────────────────────
+   One flat card below the copy, with the mode pill above and the rail below.
+   The section grows with its content. The 380:300 mobile scene stays whole,
+   including its result/footer, on short screens and in longer translations.
+
+   Overlapping grid panels reserve the tallest copy's natural height. Each
+   panel's final row holds the same-sized card, so switching steps does not move
+   the card or the rail. Inactive panels still size the grid but do not paint.
+   ────────────────────────────────────────────────────────────── */
+@media (max-width: 820px) {
+  .mkt-features {
+    height: auto;
+    min-height: 0;
+    padding-block: 4rem 3.5rem;
+  }
+  .mkt-features-measure {
+    padding-inline: 1rem;
+  }
+  .mkt-features-head {
+    max-width: 34rem;
+    margin-inline: auto;
+    padding-bottom: 1.75rem;
+  }
+  .mkt-features-eyebrow {
+    margin-bottom: 0.75rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: rgb(var(--color-mkt-night-accent-rgb));
+  }
+  .mkt-features-headline {
+    font-size: clamp(1.45rem, 6.2vw, 2rem);
+  }
+  .mkt-showcase {
+    height: auto;
+    max-width: 34rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+    overflow: visible;
+  }
+  .mkt-showcase-sticky {
+    position: static;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .mkt-showcase-pill {
+    position: static;
+    translate: none;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2.5rem;
+  }
+  .mkt-showcase-pill .mkt-mode-pill {
+    --mkt-pill-pad: 5px;
+    --mkt-pill-item-pad: 0.7rem 1rem;
+    --mkt-pill-item-size: 0.875rem;
+    --mkt-pill-icon: 16px;
+    width: min(100%, 17rem);
+  }
+  .mkt-showcase-stage {
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  .mkt-showcase-panel {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 1.5rem;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--dur-fast) ease;
+  }
+  .mkt-showcase-panel[data-active] {
+    visibility: visible;
+    opacity: 1;
+  }
+  .mkt-showcase-copy {
+    position: static;
+    inset: auto;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    translate: none;
+    gap: 0.5rem;
+    opacity: 1;
+    transition: none;
+    --mkt-copy-fly: 0.75rem;
+  }
+  /* Use the desktop copy entrance and stagger. The block keeps a phone-sized
+     travel distance; the title and solution add the stagger as a fade, so their
+     transforms do not compound with the parent and cross the screen edge. */
+  .mkt-showcase-title,
+  .mkt-showcase-solution {
+    --mkt-copy-fly: 0rem;
+  }
+  .mkt-showcase-problem {
+    font-size: 0.7rem;
+    line-height: 1.5;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+  }
+  .mkt-showcase-title {
+    font-size: clamp(1.5rem, 6.2vw, 1.875rem);
+    line-height: 1.15;
+  }
+  .mkt-showcase-solution {
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: var(--color-mkt-night-ink);
+  }
+  .mkt-showcase-mock {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 0.75rem;
+    perspective: none;
+    transform: none;
+    border: 1px solid rgb(242 244 250 / 0.16);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--color-mkt-night) 94%, rgb(var(--color-mkt-night-accent-rgb)));
+    box-shadow: 0 16px 48px -24px rgb(var(--brand-rgb) / 0.22);
+  }
+  .mkt-showcase-mock .mkt-mock {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    font-size: 0.875rem;
+    border-radius: 0.75rem;
+    transform: none;
+    transition: none;
+    box-shadow: none;
+  }
+  .mkt-showcase-panel[data-throw],
+  .mkt-showcase-panel[data-catch],
+  .mkt-showcase-panel[data-throw] .mkt-mock,
+  .mkt-showcase-panel[data-catch] .mkt-mock {
+    animation: none;
+  }
+  .mkt-showcase-mock .mkt-mock-bar {
+    min-height: 2.5rem;
+    padding: 0.6rem 0.75rem;
+  }
+  .mkt-showcase-mock .mkt-mock-body {
+    flex: none;
+    aspect-ratio: 380 / 300;
+  }
+  .mkt-showcase-mock .mkt-mock-video {
+    object-fit: contain;
+  }
+  .mkt-showcase .mkt-card-beam {
+    display: none;
+  }
+  .mkt-showcase .mkt-mock::after {
+    content: none;
+  }
+  .mkt-showcase-nav {
+    position: static;
+    inset: auto;
+    width: auto;
+    min-width: 0;
+    translate: none;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+  }
+  .mkt-rail-step {
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.75rem 0 0.25rem;
+    gap: 0.65rem;
+  }
+  .mkt-rail-track {
+    height: 3px;
+  }
+  .mkt-rail-step .mkt-nav-label {
+    font-size: 0.7rem;
+    letter-spacing: 0;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .mkt-rail-step[data-on] .mkt-nav-label {
+    color: rgb(var(--color-mkt-night-accent-rgb));
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkt-features {
+    height: auto;
+    min-height: 0;
+  }
+  .mkt-showcase {
+    height: auto;
+  }
+  .mkt-showcase-pill,
+  .mkt-showcase-nav {
+    display: none;
+  }
+  .mkt-showcase-sticky {
+    position: static;
+    height: auto;
+    display: block;
+  }
+  .mkt-showcase {
+    overflow: visible;
+  }
+  .mkt-showcase-sticky {
+    overflow: visible;
+  }
+  .mkt-showcase-stage {
+    position: static;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    gap: 4.5rem;
+    padding-inline: 1.5rem;
+  }
+  .mkt-showcase-panel {
+    position: static;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    z-index: auto;
+    visibility: visible;
+    opacity: 1;
+    transition: none;
+  }
+  /* No deck here: with the section unpinned the four steps are read in order, and
+     a stack would hide three of them behind the first. Every property the two deck
+     layouts set has to be unset, `aspect-ratio` included — left at the narrow
+     layout's 5:4 with `width: auto`, the card would take its width from the column
+     and its HEIGHT from the ratio, which is a 5:4 box holding a report that needs
+     twice that. */
+  .mkt-showcase-mock {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    margin: 0;
+    width: auto;
+    height: auto;
+    aspect-ratio: auto;
+    perspective: none;
+    transform: none;
+  }
+  /* THE BEAM GOES WITH THE DECK, and it would misbehave rather than merely look
+     wrong if it were left: it is positioned against `.mkt-showcase-mock`, which
+     is static here, so it would resolve against whatever ancestor is positioned
+     instead — a 700px blurred wedge somewhere on the page. The rim goes too:
+     there is no front card in a list of four, so a light saying which one is
+     live has nothing to say. */
+  .mkt-card-beam {
+    display: none;
+  }
+  .mkt-showcase-panel[data-active] .mkt-mock::after {
+    content: none;
+  }
+  .mkt-showcase-panel[data-active] .mkt-mock {
+    box-shadow: none;
+  }
+  .mkt-showcase-mock .mkt-mock {
+    position: static;
+    width: auto;
+    height: auto;
+    padding-bottom: 0;
+    transform: none;
+    animation: none;
+  }
+  .mkt-showcase-panel[data-throw],
+  .mkt-showcase-panel[data-catch] {
+    animation: none;
+  }
+  /* Nothing is cropped here, so the gutter reserved for the crop is just a hole
+     on the right of every card. */
+  .mkt-showcase-mock .mkt-mock-body,
+  .mkt-showcase-mock .mkt-mock-bar {
+    padding-right: 1rem;
+  }
+  .mkt-showcase-copy {
+    position: static;
+    left: auto;
+    width: auto;
+    max-width: none;
+    translate: none;
+    opacity: 1;
+    animation: none;
+    /* The narrow layout's gutter and its headroom for the stack: the stage owns
+       the gutter here, and there is no stack to leave room for. */
+    padding-inline: 0;
+    margin-bottom: 0;
+  }
+  .mkt-showcase-panel[data-active] .mkt-showcase-copy,
+  .mkt-showcase-panel[data-active] .mkt-showcase-title,
+  .mkt-showcase-panel[data-active] .mkt-showcase-solution {
+    animation: none;
+  }
+  /* With no pill on screen, each step has to say which mode it belongs to. */
+  .mkt-showcase-mode {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--color-mkt-action);
+    margin: 0;
+  }
+}
+
+/* The marketing handset stood here — `.mkt-phone` and its screen, a copy of the
+   app's `.tp-screen` type scale drawn in `--mkt-*` tokens because the deck's card
+   was too small for a proportional one. `CallMock` was its only caller, and the
+   card it lived on now plays a scene rendered from the app's real `PhoneFrame`,
+   at twice the density and with the product's own type. About 90 lines, deleted
+   rather than left: a second recipe for a device with nothing mounting it is the
+   drift this pipeline exists to remove.
+   ────────────────────────────────────────────────────────────── */
+
+/* The testimonials grid stood here — `.lp-testi-grid`, `-feature` and `-stack`,
+   the featured quote beside a stacked pair. `TestimonialsSection` was its only
+   caller and went with the rest of the old landing page; the redesigned one makes
+   its case with the product's own interface on the showcase deck rather than with
+   quotes. Nothing else in the tree names these three. */
+
+/* The footer's grid used to live here, and `PublicFooter` renders on all five
+   marketing routes while this file is imported by `LandingPage` alone — so on
+   four of them the footer had no layout at all and collapsed into one column.
+   Exactly the bug `.mkt-btn` was moved out of `landing.css` to escape. It is
+   `.mkt-footer` in `index.css` now. */
+
+/* A browser-chrome frame stood here — `.lp-browser` with its title bar and three
+   dots, the window a product mock used to sit inside. The mocks are framed by
+   `.mkt-mock-*` in `index.css` now, which is where the rest of the deck's
+   chrome lives; this one had already lost its last caller. */

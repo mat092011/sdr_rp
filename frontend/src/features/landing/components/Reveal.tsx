@@ -10,6 +10,8 @@ interface RevealProps {
   className?: string;
   direction?: Direction;
   distance?: number;
+  /** Milliseconds. Omitted, it uses `--dur-entrance` rather than a number,
+   *  so the scroll reveal moves with the scale instead of alongside it. */
   duration?: number;
   as?: ElementType;
   style?: React.CSSProperties;
@@ -31,13 +33,14 @@ export function Reveal({
   className = '',
   direction = 'up',
   distance = 28,
-  duration = 700,
+  duration,
   as: Tag = 'div',
   style,
 }: RevealProps) {
   const ref = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   const reduced = usePrefersReducedMotion();
+  const dur = duration == null ? 'var(--dur-entrance)' : `${duration}ms`;
 
   useEffect(() => {
     const el = ref.current;
@@ -64,7 +67,7 @@ export function Reveal({
         transform: shown ? 'none' : offset(direction, distance),
         transition: reduced
           ? 'none'
-          : `opacity ${duration}ms var(--ease-out-expo) ${delay}ms, transform ${duration}ms var(--ease-out-expo) ${delay}ms`,
+          : `opacity ${dur} var(--ease-out-expo) ${delay}ms, transform ${dur} var(--ease-out-expo) ${delay}ms`,
         willChange: 'opacity, transform',
         ...style,
       }}

@@ -2,6 +2,38 @@
 
 /*
   ─────────────────────────────────────────────────────────────────────────────
+  daisyUI — ONE component, deliberately
+  ─────────────────────────────────────────────────────────────────────────────
+
+  `mockup-phone` only, and the three options below are what make that true rather
+  than aspirational.
+
+  `themes: false` is not tidiness, it is the difference between this working and
+  breaking the whole app. daisyUI ships its palette as `[data-theme=light]` /
+  `[data-theme=dark]` rules — and `ThemeContext` writes exactly that attribute on
+  `<html>`. Left on, every theme swap in this product would also swap in a second,
+  foreign set of colour variables and daisyUI's `rootcolor` base would repaint
+  `html` from them. The token layer below would still be correct and would still
+  lose.
+
+  `include: mockup` is the same argument for size: the plugin's own filter runs
+  over base, components and utilities alike, so nothing outside that one file is
+  emitted — no reset, no `@property` block, no button, no card. What lands is
+  ~3 KB of `mockup-*` rules, of which we use the phone.
+
+  It arrives inside `@layer utilities`, so every rule this stylesheet writes for
+  `.mockup-phone` further down wins on layer order alone, without a single
+  `!important` or a specificity contest. That is the reason the device is skinned
+  in `.tp-phone` beside it rather than by overriding daisyUI in place.
+*/
+@plugin "daisyui" {
+  themes: false;
+  include: mockup;
+  logs: false;
+}
+
+/*
+  ─────────────────────────────────────────────────────────────────────────────
   THE TOKEN LAYER
   ─────────────────────────────────────────────────────────────────────────────
 
@@ -184,15 +216,223 @@
   --shadow-popover: var(--elev-2);
   --shadow-modal: var(--elev-3);
 
+  /* ── Motion ───────────────────────────────────────────────────────────── */
+  /* Named for the kind of change, not for a component. Unlike --radius-* and
+     --shadow-*, a duration attaches to what is moving rather than to what is
+     moved, so "control" and "card" are the wrong axis here.
+
+     The values were counted, not chosen. 150ms is Tailwind's own default and
+     therefore what 114 bare `transition-*` utilities in this codebase already
+     run at; 200ms is the explicit choice at 33 sites; 700ms is `Reveal`'s
+     default; 850ms is the hero's `riseIn`. Naming them moves nothing on screen.
+     This block's job is that the next animation has somewhere to look — not
+     that the existing ones get relitigated, which is the same contract the
+     colour pass held to in `2150445`.
+
+     Loops are deliberately absent. `pulse 2s infinite` is a heartbeat, not a
+     transition, and giving it a scale name would invite it into places where a
+     transition belongs. */
+  --dur-fast: 150ms;       /* colour, opacity, border — a control answering the pointer */
+  --dur-base: 200ms;       /* the deliberate default: hover lifts, dialogs, menus */
+  --dur-slow: 300ms;       /* composite work — backdrop-filter, size, position */
+  --dur-entrance: 700ms;   /* an element arriving on screen for the first time */
+  --dur-editorial: 850ms;  /* hero one-shots. Marketing only. */
+
+  /* Pinned rather than inherited. Tailwind's default is also 150ms today, so
+     this is a no-op on screen and a guard against a future minor version
+     retiming 114 elements at once without anyone editing this repo. */
+  --default-transition-duration: var(--dur-fast);
+
+  /* Moved up from the plumbing block. It was always reachable as
+     `var(--ease-out-expo)` — all 15 call sites use it that way and none were
+     broken — but Tailwind only builds `ease-*` utilities from `@theme`, so the
+     class did not exist. An easing that components author with belongs in the
+     authoring contract. Tailwind already supplies --ease-in / -out / -in-out. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* There was a third easing here — `--ease-overshoot`, a spring curve with
+     control points 0.34/1.56 and 0.64/1 — added ahead of its first use because
+     the mode pill's thumb (§8 decision 12) was the next thing to be built and
+     was going to want exactly that curve. It didn't. Measured when the thumb
+     arrived, the curve peaks at **1.0978 at 57% of its duration**, which on a
+     110px thumb throws it 10.8px past a 4px gutter; the pill uses a plain
+     ease-out and puts its liquid into squash-and-stretch instead. Removed rather
+     than left standing, because a token with no consumer is a suggestion, and
+     this one suggests the wrong thing on a surface that separates everything by
+     lightness and nothing by bounce.
+
+     Kept as a note because the mistake is the reusable part: minting a token
+     *ahead* of its use skips the one step that would have caught it, which is
+     looking at the number. The rest of this block was counted before it was
+     named, and that is why it needed no corrections.
+
+     The trap that block description used to carry is real and still applies —
+     Tailwind emits only the `@theme` variables it can see used, and the scanner
+     reads *source text*. `var(--dur-slow)` written literally is found, in a class
+     or an inline style alike; a duration assembled at runtime
+     (`var(--dur-${size})`) is not, and the variable is dropped with no build
+     error and no duration at all. Write the token name out in full. */
+
+  /* ── Marketing surface ────────────────────────────────────────────────── */
+  /* Its own namespace, because marketing and the app are two design systems now
+     (§8 decisions 14 and 16). Marketing is light-only and monochrome; the app
+     keeps both themes and the brand blue. Prefixing rather than theming the
+     shared tokens is what makes that separation cost nothing: `--text-caption`
+     alone has 108 app call sites, and the reference's own `@theme` block would
+     have silently redefined it — along with `--spacing-8`, which would have
+     turned `p-8` from thirty-two pixels into eight across 66 utilities.
+
+     Every value below is fixed, not theme-swapped. That is the point: a section
+     migrated onto these reads light whatever `data-theme` says, so the surface
+     can be converted one component at a time instead of in one commit.
+
+     THREE VALUES DEVIATE FROM THE REFERENCE, and all three are measured rather
+     than preferred — the reference is a machine extract of somebody's marketing
+     site and carries their failures with their successes:
+
+       - `faint` is #737373 (4.54:1), not the reference's #a3a3a3 (2.42:1). Its
+         stated role there is helper text and inactive nav, which is text, and
+         AA wants 4.5.
+       - `border-control` is new. The reference gives ghost buttons and inputs
+         the same #e5e7eb it gives dividers — 1.19:1, where a control boundary
+         needs 3.0 (WCAG 1.4.11). An input whose edge you cannot find is a
+         usability failure, not a house style, so the hairline splits in two:
+         `hairline` stays decorative, `border-control` (#919191, 3.02:1) is for
+         anything you can click or type into.
+       - `display` caps at 96px, matching the reference, and the German objection
+         that once held it at 72px is answered rather than overruled. Re-measured
+         in Geist 700 with wrapping switched off: "Wir ersetzen keine Menschen."
+         wants 1273px at 96px, against 1102 for en/uk and 1073 for ru. The old cap
+         existed because that 1273 did not fit a 1200px measure. So the headline
+         got its own wider measure (82rem, `.mkt-hero h1` in `landing.css`) and the
+         vw term was lowered to 6.8 so the type shrinks BEFORE the line runs out of
+         room. German now holds two lines from roughly 600px up; below that it
+         wraps, which it already did at 72px and which is what a phone should do.
+         The reference has no breakpoints at all and locks tracking in pixels to
+         each size, so nothing in it survives responsive scaling anyway — every
+         size here is a clamp.
+
+     Leading on `display` is 1.04, between the reference's 1.0 and the 1.06 this
+     held while the cap was 72px. 1.0 was rejected on a measurement — the descender
+     of "replace people" collided with the ascenders of the line below — and the
+     collision is a function of the ratio, not of the size, so raising the cap does
+     not retire it. 1.04 is the tightest setting where the two lines still clear;
+     each line is its own `overflow: hidden` window in `HeroSection`, so a collision
+     here shows up as a clipped descender rather than as touching letters. */
+  --color-mkt-canvas: #fafafa;      /* page */
+  --color-mkt-card: #ededed;        /* one lightness step up — grouping without elevation */
+  --color-mkt-hairline: #e5e7eb;    /* decorative: dividers, frames */
+  --color-mkt-divider: #dadada;     /* section transitions */
+  --color-mkt-border-control: #919191; /* load-bearing: button and input edges. 3.02:1 */
+  --color-mkt-ink: #171717;         /* body and headings. 17.18:1 */
+  --color-mkt-pencil: #5c5c5c;      /* subheads, descriptions. 6.41:1 */
+  --color-mkt-faint: #737373;       /* metadata, inactive. 4.54:1 */
+  /* The one filled surface. Was #242424 graphite until 2026-09-05; the brief asked
+     for the brand colour back, and the deep end of the brand ramp is what makes
+     that affordable. Measured: white on `--brand-600-rgb` is 8.03:1 and the fill
+     against this canvas is 7.69:1, so the button clears AA text and 1.4.11 non-text
+     with room, where the *gradient* CTA it replaces measured 4.01:1 — that number
+     was never brand blue's fault, it was the cyan end of the gradient, and the
+     lighter `--brand-rgb` (3.86:1) is the other value that cannot carry white.
+
+     Written as the brand token rather than a copy of its hex on purpose. A second
+     name for one colour is how this file already grew three cyans (see the note
+     under `--accent-cyan-rgb`), and "the action colour is the brand colour" is a
+     relationship worth keeping true through the next palette change rather than a
+     coincidence to re-verify. It stays theme-invariant like its neighbours because
+     `--brand-600-rgb` has no light override.
+
+     One consequence, stated rather than discovered: §8 decision 15 said the mode
+     pill is brand blue's primary home "and therefore the only colour on the page".
+     That sentence is no longer true — the page now has two blue things, and the
+     pill's claim is to being the only *material*, not the only colour. */
+  --color-mkt-action: rgb(var(--brand-600-rgb));
+  --color-mkt-action-hover: color-mix(in oklab, rgb(var(--brand-600-rgb)) 85%, black);
+  --color-mkt-on-action: #fafafa;   /* and what reads on it */
+
+  /* ── The night slab ────────────────────────────────────────
+     One section of the light page is painted dark: the product walk. Everything
+     above says the marketing surface separates by LIGHTNESS — canvas, card,
+     hairline — and that rule is kept rather than broken, because the section
+     that goes dark is the one whose whole content is four light cards. On
+     `--color-mkt-card` those cards were a #fafafa face on an #ededed ground and
+     the deck had to draw its own edges to be seen at all (the note beside
+     `.mkt-showcase-mock .mkt-mock` in `landing.css` is the record of that). On
+     this ground they are lit objects on a dark stage and the edge is free.
+
+     The pair is the brief's: #0e1220 ground, #f2f4fa ink, measured 16.9:1. The
+     two below it are the same ramp as `pencil`/`faint`, re-cut for this ground
+     rather than re-used from the light one — `--color-mkt-pencil` (#5c5c5c)
+     measures 1.4:1 here, which is the whole reason these exist as their own
+     names instead of the section leaning on the tokens above.
+
+       night-ink    #f2f4fa  16.9:1  headings, the front card's own label
+       night-pencil #a8b0c6   8.6:1  body copy, descriptions
+       night-faint  #7d879e   5.2:1  metadata, the inactive half of a control
+
+     `night-accent` is the dark page's cyan — the #00d4ff `--accent-cyan-rgb`
+     carried before it was given a light override for this surface (10.5:1 here,
+     1.68:1 on the canvas, which is why it needed one). It is written out rather
+     than referenced because `--accent-cyan-rgb` now resolves to the LIGHT cut
+     inside this theme, and the whole point of this token is the other one. */
+  --color-mkt-night: #0e1220;
+  --color-mkt-night-ink: #f2f4fa;
+  --color-mkt-night-pencil: #a8b0c6;
+  --color-mkt-night-faint: #7d879e;
+  --color-mkt-night-hairline: rgb(242 244 250 / 0.12);
+  --color-mkt-night-accent-rgb: 0 212 255;
+
+  --text-mkt-display: clamp(2.5rem, 6.8vw, 6rem);
+  --text-mkt-display--line-height: 1.04;
+  --text-mkt-display--letter-spacing: -0.05em;
+  /* An interior page's `<h1>`. One step below `display`, and the step is the
+     point: 96px is the landing hero's single moment, and giving /platform the same
+     size put its five-word headline on five lines. This is measured against the
+     longest of them — German's "Jedes Tool, das Ihr Sales-Team braucht — in einem
+     neuronalen Stack" — which sets on two lines at 64px in a 52rem measure. */
+  --text-mkt-title: clamp(2.25rem, 5vw, 4rem);
+  --text-mkt-title--line-height: 1.08;
+  --text-mkt-title--letter-spacing: -0.035em;
+  --text-mkt-heading: clamp(1.875rem, 4vw, 3rem);
+  --text-mkt-heading--line-height: 1.13;
+  --text-mkt-heading--letter-spacing: -0.025em;
+  /* 1.45 rather than the reference's 1.33: its subhead is one line, ours wraps. */
+  --text-mkt-lead: clamp(1.0625rem, 1.4vw, 1.125rem);
+  --text-mkt-lead--line-height: 1.45;
+  --text-mkt-lead--letter-spacing: -0.025em;
+  --text-mkt-control: 0.875rem;
+  --text-mkt-control--line-height: 1;
+  --text-mkt-control--letter-spacing: -0.005em;
+
+  /* Two radii, not the app's four. Containers are softer than controls, which is
+     the reference's rule and the opposite of the app's. */
+  --radius-mkt-control: 1rem;
+  --radius-mkt-container: 1.5rem;
+
+  --container-mkt: 75rem; /* 1200px */
+
   /* ── Type faces & effects ─────────────────────────────────────────────── */
   /* `display` and `mono` used to sit in the plumbing block below, where they
      shadowed Tailwind's defaults by cascade accident (unlayered `:root` beats
      `@layer theme`) rather than by replacing them. Declared here they are real
-     tokens: the 40 inline `var(--font-display)` call sites keep resolving, and
-     `font-display` / `font-mono` become honest utilities. */
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-display: 'Outfit', sans-serif;
-  --font-mono: 'Share Tech Mono', monospace;
+     tokens: the inline `var(--font-display)` call sites keep resolving, and
+     `font-display` / `font-mono` become honest utilities.
+
+     One superfamily across both surfaces. `sans` and `display` are deliberately
+     the same face: marketing and the workbench used to differ by family (Inter
+     against Outfit) and now differ by weight and tracking, which is the only
+     difference that survives a change of locale. `--font-display` stays its own
+     token so "the heading face" remains one edit away from being something else.
+
+     Inter, Outfit and Share Tech Mono were replaced together rather than one at
+     a time. Outfit and Share Tech Mono have no cyrillic, and ru + uk are half of
+     SUPPORTED_LANGUAGES, so every heading and every model id in those locales
+     was rendering in the system fallback. Google Fonts serves a latin-only
+     family without an error, so nothing in lint, typecheck, the ratchet or the
+     audit caught it — probe coverage before swapping any of these again. */
+  --font-sans: Geist, system-ui, sans-serif;
+  --font-display: Geist, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
 
   --backdrop-blur-card: var(--blur-card);
 }
@@ -266,7 +506,8 @@
 
   /* effects */
   --blur-card: 16px;
-  --brand-gradient: linear-gradient(135deg, #0033e6, #00b4ff);
+  --brand-gradient-end-rgb: 0 180 255; /* #00b4ff — the cyan end, also used as a tint */
+  --brand-gradient: linear-gradient(135deg, rgb(var(--brand-600-rgb)), rgb(var(--brand-gradient-end-rgb)));
 
   /* Elevation, surfaced as --shadow-card/-popover/-modal in @theme. Dark needs a
      near-black shadow to read at all; light needs a much weaker one or every
@@ -275,6 +516,80 @@
   --elev-1: 0 1px 2px rgb(2 6 20 / 0.4);
   --elev-2: 0 8px 24px -6px rgb(2 6 20 / 0.55), 0 2px 6px rgb(2 6 20 / 0.35);
   --elev-3: 0 24px 60px -12px rgb(2 6 20 / 0.7), 0 8px 20px rgb(2 6 20 / 0.4);
+
+  /* ── Mode pill (glass) ── */
+  /* The recipe is split into named parts rather than kept as one shadow stack so
+     that a value can be argued about on its own: `track` is the groove, `body`
+     the glass itself, `tint` the breath of brand in it, `rim` the lit edge,
+     `gloss` the caustic, `sheen` the moving highlight. Re-cut per theme below,
+     never merely re-tinted — a light lens is not a dark lens with the alpha
+     turned down, because on light there is nothing darker than the glass for it
+     to outline itself against.
+
+     `--pill-grain` is theme-invariant on purpose: it is texture, not colour, and
+     it composites through `overlay`, which takes its polarity from whatever is
+     underneath. Optical imperfection is what separates glass from plastic, and
+     at this strength it is felt rather than seen. */
+  --pill-track: rgb(255 255 255 / 0.04);
+  --pill-track-shadow: inset 0 1px 2px rgb(0 0 0 / 0.55), inset 0 -1px 0 rgb(255 255 255 / 0.04),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  /* Thinner than it first was. At 0.17 the body filled in enough of the page
+     behind it to read as brushed metal — you cannot see through metal, and
+     seeing through is the whole claim. The alpha came down until the backdrop
+     showed, and the rim came up to carry the edge that the body no longer
+     does. Legibility is unaffected: the label is measured against the thumb,
+     and white at 0.95 over it is 14.26:1. */
+  --pill-thumb-body: linear-gradient(180deg, rgb(255 255 255 / 0.115), rgb(255 255 255 / 0.035));
+  --pill-thumb-tint: linear-gradient(180deg, rgb(var(--brand-rgb) / 0.16), transparent 70%);
+  --pill-thumb-rim: inset 0 1px 0 rgb(255 255 255 / 0.34), inset 0 -1px 0 rgb(255 255 255 / 0.09);
+  /* Offset and blur, not a halo: a zero-offset glow is decoration and reads as
+     one. The tight pair is contact, the wide one is the lift off the groove. */
+  --pill-thumb-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 24px -10px rgb(0 0 0 / 0.7);
+  --pill-thumb-shadow-pressed: 0 1px 1px rgb(0 0 0 / 0.5), 0 3px 8px -4px rgb(0 0 0 / 0.6);
+  --pill-gloss: 0.14;
+  --pill-sheen: 0.16;
+  /* The pill's labels do not use the theme's text tokens, and that is the
+     point: in dark, `--text-muted` is itself a pale blue (#85a8ff) and
+     `--brand-text` is #a5b8ff, so a control coloured from them had its two
+     states one shade apart and stopped saying which half it was on. Neutral,
+     measured, two clear steps — 7.09:1 on the track and 14.26:1 on the thumb.
+     Brand blue keeps its home in the glass itself: the tint, the rim's cool
+     flank and the focus ring. */
+  --pill-label: rgb(255 255 255 / 0.6);
+  --pill-label-on: rgb(255 255 255 / 0.95);
+
+  /* Conic rim stops, read clockwise from the lit quadrant. `warm` and `cool` are
+     dispersion — the two flanks either side of the highlight, where glass splits
+     what it bends. They are the only chroma the reference's zero-colour rule is
+     knowingly broken for, and at these alphas they read as optical quality
+     rather than as colour. `flat` is the un-masked fallback, used where
+     `mask-composite` is missing and the ring has to be a plain inset line. */
+  --pill-rim-hot: rgb(255 255 255 / 0.72);
+  --pill-rim-warm: rgb(255 214 170 / 0.26);
+  --pill-rim-cool: rgb(170 214 255 / 0.3);
+  --pill-rim-dim: rgb(255 255 255 / 0.06);
+  --pill-rim-flat: rgb(255 255 255 / 0.12);
+
+  /* Fractal noise, rendered by the browser from an inline SVG — no request, no
+     raster tile to decode, and it tiles seamlessly via `stitchTiles`. */
+  --pill-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='0.055'/%3E%3C/svg%3E");
+
+  /* ── Landing accent ── */
+  /* The landing's second accent, painted by hand as #00d4ff in sixteen places
+     across ten files and named nowhere — so it never got a light-theme override
+     and was never reviewed as part of the palette. Named here at its exact
+     current value, so the cyan itself is unchanged on screen, and the light flip
+     (roadmap §8 decision 14) becomes an edit to one line rather than a hunt.
+
+     It deliberately gets no `data-theme='light'` entry yet. It measures 11.12:1
+     on the dark page and 1.68:1 on the light one, so it cannot survive the flip
+     as it stands — but what replaces it is exactly the open sub-decision under
+     §8/15 (graphite CTA or brand blue). This is where that decision lands.
+
+     Note it is a third cyan: --brand-gradient ends at #00b4ff and --accent-rgb
+     is #0078ff. Collapsing the three is a palette decision, not a refactor, so
+     they are merely all named now and the choice is left open. */
+  --accent-cyan-rgb: 0 212 255;  /* #00d4ff */
 
   /* ── Landing rhythm ── */
   /* The three --fs-* names are kept as aliases of the type scale rather than as
@@ -287,13 +602,35 @@
   --ls-display: var(--text-display--letter-spacing);
   --section-pad: clamp(4.5rem, 9vw, 7.5rem);
   --container: 1140px;
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Light theme — overrides structural surfaces + text only; brand/accent/semantic
    vars stay (they read fine on a light background). Applied via the
-   `data-theme="light"` attribute set on <html> (boot script + ThemeContext). */
-:root[data-theme='light'] {
+   `data-theme="light"` attribute set on <html> (boot script + ThemeContext).
+
+   THE SECOND SELECTOR IS HOW MARKETING GOES LIGHT-ONLY (§8 decision 14), and it
+   is deliberately not the obvious implementation. The roadmap assumed the pin
+   would go into `index.html`'s boot script, which would have meant a fourth copy
+   of the marketing path list in a place that cannot import `isMarketingPath` —
+   and the third copy of a path list is already on record as having put an app
+   sidebar over `/de/pricing`. Routing through `ThemeProvider` is worse still:
+   `applyTheme` writes to localStorage, so merely visiting the landing page would
+   overwrite the theme the visitor chose for the workspace.
+
+   So the light values are re-declared on the marketing subtree instead. `App.tsx`
+   already computes `isMarketing` for the header split — decision 14's own stated
+   seam — and hangs `data-surface="marketing"` off the shell's outer div there.
+   Nothing is stored, no list is duplicated, and the prerendered HTML carries the
+   attribute because it is part of the React tree.
+
+   Two consequences to know about. The attribute sits below <html>, so anything
+   portalled to <body> from a marketing page escapes this scope and would render
+   in the stored theme; nothing on the marketing surface portals today, and the
+   fix when something does is to give the portal the attribute too. And <body>'s
+   own background is still the root theme's, which shows during overscroll — hence
+   the `:has()` rule further down. */
+:root[data-theme='light'],
+[data-surface='marketing'] {
   --surface-page: 247 249 252;   /* #f7f9fc */
   --surface-page-alt: 238 242 248; /* #eef2f8 — darker band sections (light) */
   --surface-card: 255 255 255;   /* translucent white via existing /0.6 alpha */
@@ -329,6 +666,50 @@
   --orange-text: 154 52 18;      /* orange-800 */
   --bad-text: 153 27 27;         /* red-800 */
 
+  /* Mode pill — the same parts, re-cut rather than re-tinted. The dark thumb is
+     lighter than its groove and can outline itself in white; the light thumb is
+     lighter than a light groove, which leaves it nothing to outline with, so the
+     rim inverts — white gloss on top, and the conic's dim quadrant goes to ink
+     instead of to transparency. The drop shadow does the lifting either way.
+
+     These are the *app* pill's light values now. The landing's pill was split off
+     on 2026-09-02 and carries its own fixed `--mkt-pill-*` set on the element —
+     so the marketing surface still resolves this block for everything else, but
+     no longer for the pill. Changing a value here moves the app in light theme
+     and nothing on the landing. */
+  --pill-track: rgb(15 23 42 / 0.07);
+  --pill-track-shadow: inset 0 1px 2px rgb(15 23 42 / 0.09), inset 0 -1px 0 rgb(255 255 255 / 0.7),
+    inset 0 0 0 1px rgb(15 23 42 / 0.04);
+  --pill-thumb-body: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.72));
+  --pill-thumb-tint: linear-gradient(180deg, rgb(var(--brand-rgb) / 0.08), transparent 70%);
+  --pill-thumb-rim: inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --pill-thumb-shadow: 0 1px 2px rgb(15 23 42 / 0.11), 0 8px 18px -8px rgb(15 23 42 / 0.24);
+  --pill-thumb-shadow-pressed: 0 1px 1px rgb(15 23 42 / 0.12), 0 2px 6px -3px rgb(15 23 42 / 0.2);
+  --pill-gloss: 0.85;
+  --pill-sheen: 0.7;
+  --pill-rim-hot: rgb(255 255 255 / 1);
+  --pill-rim-warm: rgb(255 190 130 / 0.42);
+  --pill-rim-cool: rgb(140 185 255 / 0.45);
+  --pill-rim-dim: rgb(15 23 42 / 0.11);
+  --pill-rim-flat: rgb(15 23 42 / 0.08);
+  /* 6.17:1 on the track, 17.56:1 on the thumb. */
+  --pill-label: rgb(15 23 42 / 0.7);
+  --pill-label-on: rgb(15 23 42 / 1);
+
+  /* The landing accent, finally given the light value its `:root` comment was
+     holding open. #00d4ff measures 1.68:1 here, which is why that comment said it
+     "cannot survive the flip"; the sub-decision it was waiting on — brand blue
+     over graphite — landed on 2026-09-05, so the light cyan is cut deep enough to
+     be usable as text rather than kept bright and restricted to decoration:
+     6.01:1 on canvas and 5.36:1 on card.
+
+     What this does NOT do is rescue the gradient headlines it was mostly spent
+     on. Those are gone, replaced by ink, on the same reasoning the hero used when
+     it dropped its own — a headline is the loudest thing on a page and painting it
+     in a 4:1 gradient makes the treatment the message. The token survives for what
+     it was always better at: a dot beside a signal, a badge, a hairline. */
+  --accent-cyan-rgb: 0 104 138; /* #00688a */
+
   /* Elevation — a light UI cannot carry the dark theme's near-opaque shadows
      without looking smudged, so the same three steps are re-cut much weaker. */
   --elev-1: 0 1px 2px rgb(15 23 42 / 0.06);
@@ -338,6 +719,15 @@
 
 html, body {
   background-color: rgb(var(--surface-page));
+}
+
+/* Marketing pages paint their own canvas, but <body> sits behind them and is
+   still on the root theme — visible as a dark band when a dark-theme visitor
+   rubber-bands past the end of a light page. `:has()` is safe here: it predates
+   Tailwind v4's own browser floor (Safari 16.4 / Chrome 111 / Firefox 128) in
+   every engine, so the check that gates the whole stylesheet gates this too. */
+html:has([data-surface='marketing']) {
+  background-color: var(--color-mkt-canvas);
 }
 
 /*
@@ -366,6 +756,21 @@ body { position: relative; }
   outline-offset: 2px;
   border-radius: 4px;
 }
+/* ...and only to keyboard navigation, which the rule above cannot deliver on its
+   own. Chrome flips an element to `:focus-visible` on any keydown while it holds
+   focus, bare modifiers included — click a pill half, touch Shift, and the half
+   is ringed as though it had been tabbed to. `lib/focusModality.ts` records
+   which device moved focus last and this takes Firefox's and Safari's side of it.
+
+   One guard rather than a clause on each of the four ring rules: it outranks all
+   of them on specificity, it catches any ring added later, and there is exactly
+   one place to look when a ring goes missing. The attribute is absent until the
+   first input event and absent means "ring" — so prerendered HTML, and any build
+   where the module never runs, keep every ring they have today. */
+html[data-focus-src='pointer'] :focus-visible {
+  outline: none;
+}
+
 
 /* ── Landing / shared keyframes (global so every route can use them) ── */
 @keyframes fadeInDown {
@@ -402,10 +807,17 @@ body { position: relative; }
   from { transform: translateY(110%); }
   to   { transform: translateY(0); }
 }
-/* Seamless logo marquee track */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
+/* The hero's exit, driven by scroll position rather than by time — see
+   `.mkt-hero-inner` in `landing.css`. Only `opacity` and `scale` move, so the
+   whole thing is compositor work and never repaints the largest text on the page.
+   There is no `from`: the implicit start is whatever the element already computes
+   to, which is what lets this compose with the one-shot `riseIn` entrance on the
+   same subtree instead of fighting it. */
+@keyframes mkt-hero-recede {
+  to {
+    opacity: 0;
+    scale: 0.94;
+  }
 }
 
 /* Honour reduced-motion globally: kill decorative animation + smooth scroll */
@@ -418,9 +830,2480 @@ body { position: relative; }
   }
 }
 
+/* ── Marketing buttons ──────────────────────────────────────────────────
+   Here rather than in `landing.css` because `MarketingHeader` wears them and it
+   renders on all twenty marketing pages, while `landing.css` is imported by
+   `LandingPage` alone. Caught by grepping the built stylesheet that `/pricing`
+   actually loads: the class was absent from it, so the header's CTA would have
+   been an unstyled browser button on four of the five marketing routes.
+   These began as new classes beside `.lp-btn-*` rather than a restyle of it,
+   because the old pair was still drawn against the dark page on nineteen
+   unconverted routes and a near-black button on a near-black section is not a
+   migration step. That sequencing is finished: `.lp-btn-*` is gone, and every
+   filled button on the marketing surface — header, hero, closing CTAs, pricing
+   card, the application form's submit — is this one recipe. There is no second
+   button system to keep in sync, which is what made a colour change visible as a
+   split down the middle of the page the last time one was attempted.
+
+   THE FILL IS BRAND BLUE, and it was graphite between 2026-09-01 and 09-05.
+   Graphite won §8 decision 15's open sub-decision on a contrast argument that
+   was sound and imprecise: it compared #242424 (14.87:1) against *light* brand
+   blue at 3.69:1 and against the gradient CTA at 4.01:1, and concluded blue
+   could not carry white. Both of those numbers are real and neither is the deep
+   end of the ramp — `--brand-600-rgb` measures 8.03:1 for white text and 7.69:1
+   against the canvas. So the finding that graphite existed to close stays closed
+   with the brand colour in place, and the one thing genuinely given up is
+   decision 15's claim that the page has exactly one colour.
+   ────────────────────────────────────────────────────────────── */
+.mkt-btn {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--text-mkt-control);
+  letter-spacing: var(--text-mkt-control--letter-spacing);
+  line-height: 1;
+  /* The reference sets 8px 20px on every button, hero included. Kept the type
+     size and opened the vertical padding to 12px: at 8px this is a 30px target,
+     and this is the page's one conversion action on a phone. */
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-mkt-control);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+/* The reference has no focus ring anywhere — a real gap rather than a style, and
+   a sharper one in a system with no accent to ring with. The ring is the *light*
+   brand blue, which measures 3.69:1 on canvas and clears the 3:1 non-text asks
+   for. It used to be justified as "used nowhere else on the page"; since the fill
+   went blue that is no longer why it works. What makes it still legible on the
+   primary button is the 2px offset: the ring is drawn on the canvas, not on the
+   fill, so the contrast that matters is ring-against-page and the two blues never
+   touch. Shrink that offset to zero and this ring stops being visible. */
+.mkt-btn:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: 2px;
+}
+
+.mkt-btn-primary {
+  background: var(--color-mkt-action);
+  color: var(--color-mkt-on-action);
+  border: none;
+  /* The system's signature: even the loud element is pressed in rather than
+     raised. A top highlight and a bottom shade inside the fill, no drop shadow.
+     Kept through the graphite→blue swap: these are light and shade on a surface,
+     not a colour, so they model the same pressed-in fill whatever it is filled
+     with. No glow returns with the blue — the old gradient CTA's `0 0 40px` was
+     elevation by another name on a system that has none. */
+  box-shadow: inset 0 4px 4px -2px rgb(255 255 255 / 0.25),
+    inset 0 -4px 4px -2px rgb(0 0 0 / 0.25);
+}
+/* No lift and no scale: this system separates surfaces by lightness, never by
+   elevation, so a button that rises off the page contradicts it. It darkens. */
+.mkt-btn-primary:hover { background: var(--color-mkt-action-hover); }
+.mkt-btn-primary:active {
+  box-shadow: inset 0 4px 6px -2px rgb(0 0 0 / 0.3);
+}
+
+.mkt-btn-ghost {
+  background: transparent;
+  color: var(--color-mkt-ink);
+  border: 1px solid var(--color-mkt-border-control);
+}
+.mkt-btn-ghost:hover {
+  background: var(--color-mkt-card);
+  border-color: var(--color-mkt-ink);
+}
+
+/* ── Marketing page primitives ──────────────────────────────────────────
+   The four non-landing routes each opened with their own `DARK_BG` constant, their
+   own padding numbers and their own copy of the eyebrow/headline/lead stack — all
+   of it written for the dark page and all of it still running after the surface was
+   pinned light. Named here so the pages stop restating the layout and so the next
+   change to it is one edit rather than four.
+
+   Sizes come from the `--text-mkt-*` scale, which is where the hero already gets
+   them, so a page heading and the landing's cannot drift apart.
+   ────────────────────────────────────────────────────────────── */
+.mkt-page {
+  background: var(--color-mkt-canvas);
+  min-height: 100vh;
+}
+
+/* ── Contour-field ground ───────────────────────────────────────────────
+   A section that wants the topographic field behind it wraps its content in
+   `.mkt-ground` and puts `TopographyBackground` inside with `.mkt-ground-bg`.
+   `MarketingGround` does both.
+
+   This lives in `index.css` and not in `landing.css` on purpose. `landing.css` is
+   imported by `LandingPage` alone, so a rule written there is invisible to the
+   other four routes — the exact bug that left the footer without its grid on four
+   of five pages, and the reason `.mkt-btn` moved here too. The field is now used
+   on /platform as well, so its rules have to be somewhere every route can see.
+
+   Two things this class must own rather than leave to the caller:
+
+   1. `isolation: isolate`. The canvas sits at z-index -1 so content needs no
+      z-index of its own; without a stacking context here that -1 escapes to the
+      root and disappears under the page background.
+   2. The section's own colour. An element paints its background above every
+      negative-z-index descendant of its stacking context, so a wrapped section
+      that keeps its own fill covers the field completely — the canvas mounts,
+      sizes, renders, and nothing reaches the screen. The ground moves up here;
+      `data-tone="card"` is for the sections that were the darker tone.
+   ────────────────────────────────────────────────────────────── */
+.mkt-ground {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-mkt-canvas);
+}
+.mkt-ground[data-tone='card'] {
+  background: var(--color-mkt-card);
+}
+
+/* The mask is what makes a moving texture safe under type, and it is two layers
+   multiplied together by `mask-composite: intersect` — the darker of the pair wins
+   at every pixel, so the hole stays a hole and the fade still fades.
+
+   The radial layer thins the field where the copy is. It is a dip and not a hole
+   because on the landing the headline is nearly as wide as the section: an ellipse
+   big enough to clear it is bigger than the box, and the field vanishes entirely.
+   `--mkt-ground-core` is the alpha left in the middle; set it to `black` and the
+   layer is a no-op, which is what a section whose cards already cover their own
+   text wants.
+
+   The linear layer dissolves the bottom edge. Contours cut off by a straight
+   horizontal line read as a seam rather than as a background, which is exactly what
+   appeared the moment the footer stopped sharing the landing's field. */
+.mkt-ground-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  --mkt-ground-hole: 62% 58% at 50% 50%;
+  --mkt-ground-core: rgb(0 0 0 / 0.06);
+  --mkt-ground-mid: rgb(0 0 0 / 0.5);
+  --mkt-ground-top: 0%;
+  --mkt-ground-fade: 58%;
+
+  -webkit-mask-image:
+    radial-gradient(ellipse var(--mkt-ground-hole), var(--mkt-ground-core) 24%, var(--mkt-ground-mid) 58%, black 100%),
+    linear-gradient(to bottom, transparent 0%, black var(--mkt-ground-top), black var(--mkt-ground-fade), transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(ellipse var(--mkt-ground-hole), var(--mkt-ground-core) 24%, var(--mkt-ground-mid) 58%, black 100%),
+    linear-gradient(to bottom, transparent 0%, black var(--mkt-ground-top), black var(--mkt-ground-fade), transparent 100%);
+  mask-composite: intersect;
+}
+
+/* Three shapes, because three kinds of section want the field for different
+   reasons. The default above is `dip`, tuned on the landing hero, where measured
+   worst-pixel contrast came out at 5.83:1 for the subtitle and 13.22:1 for the
+   headline.
+
+   `open` is for a short centred block — a closing CTA is one line of lead over a
+   button, nothing like a hero's measure — so the middle can go fully transparent
+   instead of merely thin.
+
+   `edges` is for a section whose content already covers its own text: a grid of
+   opaque cards never lets the contours near a word, so the radial layer is
+   switched off entirely (`core` and `mid` both opaque) and the field simply fades
+   in and out at the two horizontal boundaries. Without the top fade a band of
+   contours would start against a hard edge, which is the seam this whole mask
+   exists to avoid.
+
+   That top fade runs to 34% and not to the 14% it started at, because the cards
+   are not the whole section — the eyebrow and heading sit above them on open
+   ground. Measured on /platform's security grid, the 12px eyebrow came out at
+   4.08:1 over a contour line and still 4.46:1 after the field was dropped to the
+   default opacity; the fix was not less ink everywhere but no ink where the small
+   type is. It clears the header block and reaches full strength at the first row
+   of cards. */
+.mkt-ground[data-field='open'] .mkt-ground-bg {
+  --mkt-ground-hole: 46% 44% at 50% 50%;
+  --mkt-ground-core: transparent;
+  --mkt-ground-mid: rgb(0 0 0 / 0.62);
+  --mkt-ground-fade: 62%;
+}
+.mkt-ground[data-field='edges'] .mkt-ground-bg {
+  --mkt-ground-core: black;
+  --mkt-ground-mid: black;
+  --mkt-ground-top: 34%;
+  --mkt-ground-fade: 82%;
+}
+.mkt-section {
+  padding-inline: 1.5rem;
+  padding-block: var(--section-pad);
+}
+.mkt-wrap {
+  max-width: var(--container-mkt);
+  margin-inline: auto;
+}
+/* There was a `.mkt-wrap-narrow` here for a page hero's whole stack. It was the
+   wrong shape: constraining the headline and the subtitle to one measure means the
+   headline is set to the paragraph's line length, which put German's /platform
+   headline on five lines. The headline takes the full measure and `.mkt-lead`
+   carries its own — the same pairing the landing hero already uses. */
+.mkt-eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-mkt-pencil);
+  margin-bottom: 1rem;
+}
+/* Interior pages, not the landing. `display` (96px) belongs to the hero alone.
+   `text-wrap: balance` because these headlines are authored as two lines and
+   translated into four languages, so which words land where is not something the
+   copy can decide: German's /platform headline broke across "Sales-" / "Team"
+   without it. Unsupported browsers get ordinary wrapping, which is what they had. */
+.mkt-h1 {
+  font-weight: 700;
+  font-size: var(--text-mkt-title);
+  line-height: var(--text-mkt-title--line-height);
+  letter-spacing: var(--text-mkt-title--letter-spacing);
+  color: var(--color-mkt-ink);
+  text-wrap: balance;
+}
+.mkt-h2 {
+  font-weight: 700;
+  font-size: var(--text-mkt-heading);
+  line-height: var(--text-mkt-heading--line-height);
+  letter-spacing: var(--text-mkt-heading--letter-spacing);
+  color: var(--color-mkt-ink);
+  text-wrap: balance;
+}
+/* One phrase inside a headline, lit. The rest of the line stays ink.
+   ────────────────────────────────────────────────────────────────────
+   THIS RE-OPENS A CLOSED DECISION, so the terms it re-opens on are written down.
+   The hero's gradient headline was deleted on 2026-09-05 with a measurement
+   attached — "ink at 17.18:1 is louder than any gradient at 4.01:1" — and that
+   4.01 is the whole of the argument. It was not a verdict on gradients; it was a
+   verdict on a gradient whose light end could not carry text.
+
+   So this one is built to survive the same test, and the numbers are read off
+   composited pixels rather than modelled. The section behind it is
+   `--color-mkt-card`, not the canvas, so that is what everything is measured
+   against — the harder of the two, and the one the old cyan was quietly graded on
+   the easy side of. Light end, brand-600 lifted 8% toward white: rgb(19 76 234),
+   **5.52:1**. Brand-600 at the turn: 6.86:1. Dark end, the landing accent taken 15%
+   into ink: rgb(17 91 119), 6.44:1. The worst pixel in the run clears AA for BODY
+   text, at a size where the requirement is 3:1.
+
+   IT TRAVELS IN HUE, NOT IN LIGHTNESS, and that is the second thing two earlier
+   cuts got wrong. Both ran brand blue into a darker brand blue — 12% white to a
+   62% ink mix, then to a 45% one — and both read as flat fill at arm's length,
+   because a sweep whose ends differ only in luminance is competing with the
+   antialiasing on its own glyphs. Blue to teal is a change the eye reads at any
+   size, and it costs nothing: the far end is DARKER than where it started, so the
+   ratio only ever improves along the run.
+
+   This is also the first real job `--accent-cyan-rgb` has had since it was given a
+   light value. Its own note reserved it for "a dot beside a signal, a badge, a
+   hairline" — on the grounds that its old #00d4ff measured 1.68:1 and could not
+   carry text. The light cut can: 5.36:1 bare, 6.44:1 once it is walked into ink,
+   both on the card.
+
+   And it is an ACCENT, which is the second half of the answer. The hero painted
+   the whole manifesto and made the treatment the message; this takes one phrase
+   — the one the pill below it switches between — and leaves the sentence around
+   it at 17.18:1. A highlighter is not a repaint.
+
+   Two stops of ink at the end rather than one: the sweep has to arrive somewhere
+   darker than it started or it reads as a fill that failed to load. The angle is
+   just off horizontal so a two-word phrase still shows the travel.
+
+   `text-wrap: balance` on the parent can move the accent across a line break;
+   `background-clip: text` on an inline box that wraps paints the gradient across
+   the whole inline fragment run, so the phrase keeps one continuous sweep rather
+   than restarting per line. That is `box-decoration-break: slice`, the default,
+   and it is the behaviour we want — stated because the other value is the one
+   people reach for. */
+.mkt-accent {
+  background-image: linear-gradient(
+    96deg,
+    color-mix(in oklab, rgb(var(--brand-600-rgb)) 92%, white) 0%,
+    rgb(var(--brand-600-rgb)) 40%,
+    color-mix(in oklab, rgb(var(--accent-cyan-rgb)) 85%, var(--color-mkt-ink)) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Safari paints the glyph fill before the clip in some compositing paths and
+     leaves a hairline of the text colour around the letters. */
+  -webkit-text-fill-color: transparent;
+}
+/* Forced colours throws user-chosen ink at everything and keeps `transparent`,
+   which would erase the phrase. The system colour is not a design choice here —
+   it is the only correct answer, because the point of the mode is that the user's
+   palette wins. */
+@media (forced-colors: active) {
+  .mkt-accent {
+    background-image: none;
+    color: LinkText;
+    -webkit-text-fill-color: LinkText;
+  }
+}
+
+/* Narrow by itself, so a page hero can put the headline on the full measure and
+   still keep its subtitle at a readable line length — the same pairing the landing
+   hero uses. */
+.mkt-lead {
+  font-size: var(--text-mkt-lead);
+  line-height: var(--text-mkt-lead--line-height);
+  letter-spacing: var(--text-mkt-lead--letter-spacing);
+  color: var(--color-mkt-pencil);
+  max-width: 42rem;
+  margin-inline: auto;
+}
+/* Moved out of `landing.css` on 2026-09-06, and the reason is the one this file
+   already records for `.mkt-btn`: `PublicFooter` renders on all five marketing
+   routes, `landing.css` is imported by `LandingPage` alone, so on `/platform`,
+   `/pricing`, `/contact` and `/privacy` the footer was rendering with no grid and
+   collapsing its three columns into one. It had been doing that since the split,
+   and nothing catches it — the markup is valid, the styles simply are not there.
+   Anything worn by shared marketing chrome belongs in this file. */
+.mkt-footer {
+  max-width: var(--container-mkt);
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 2.5rem;
+  flex-wrap: wrap;
+}
+/* Marketing header nav link. `data-active` rather than a class so the component
+   can set it alongside `aria-current` in one place. */
+.mkt-nav-link {
+  font-size: 0.875rem;
+  color: var(--color-mkt-pencil);
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+  transition: color var(--dur-base) ease, border-color var(--dur-base) ease;
+}
+.mkt-nav-link:hover,
+.mkt-nav-link:focus-visible {
+  color: var(--color-mkt-ink);
+}
+.mkt-nav-link[data-active] {
+  color: var(--color-mkt-ink);
+  border-bottom-color: var(--color-mkt-action);
+}
+
+/* The FAQ row's trigger. A real button, so it needs the button reset undone: full
+   width, left-aligned, transparent, and its own focus ring rather than the one it
+   would otherwise inherit from nothing. */
+.mkt-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: background var(--dur-base) ease;
+}
+.mkt-faq-trigger:hover {
+  background: var(--color-mkt-card);
+}
+.mkt-faq-trigger:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: -2px;
+}
+
+.mkt-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0.85rem;
+  text-decoration: none;
+}
+/* Hover in CSS rather than in a pair of mouse handlers writing `style.color`.
+   The handlers were not only more code: they cannot fire for `:focus-visible`, so
+   a keyboard user tabbing the footer got no state change at all. */
+.mkt-footer-link {
+  color: var(--color-mkt-pencil);
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: color var(--dur-base) ease;
+}
+.mkt-footer-link:hover,
+.mkt-footer-link:focus-visible {
+  color: var(--color-mkt-ink);
+}
+
+/* Grouping without elevation: a step in lightness and a hairline, never a shadow.
+   That is the one rule this whole surface is built on. */
+.mkt-card {
+  border-radius: var(--radius-mkt-container);
+  border: 1px solid var(--color-mkt-hairline);
+  background: var(--color-mkt-card);
+  padding: 1.5rem;
+}
+
+/* ── Marketing form controls ────────────────────────────────────────────
+   The application form is the only interactive thing on this surface, and it was
+   the least finished: every field carried `outline: none` with nothing put back,
+   so on four of five marketing routes there was no way to see where the keyboard
+   was. That is a defect, not a style gap, and it is why these exist as real rules
+   rather than as another inline style object.
+   ────────────────────────────────────────────────────────────── */
+.mkt-label {
+  display: block;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-mkt-pencil);
+  margin-bottom: 0.45rem;
+}
+.mkt-field {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-mkt-control);
+  background: var(--color-mkt-canvas);
+  /* `border-control`, the 3.02:1 token that exists precisely so an input's edge
+     can be found. The decorative hairline would be 1.19:1 here. */
+  border: 1px solid var(--color-mkt-border-control);
+  color: var(--color-mkt-ink);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+}
+.mkt-field::placeholder {
+  color: var(--color-mkt-faint);
+}
+.mkt-field:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: 2px;
+  border-color: var(--color-mkt-action);
+}
+/* Invalid is carried by the border as well as by the message, because a message
+   below a field is out of view on a phone the moment the keyboard opens. */
+.mkt-field[aria-invalid='true'] {
+  border-color: rgb(var(--bad-solid));
+}
+.mkt-error {
+  font-size: 0.78rem;
+  color: rgb(var(--bad-solid));
+  margin-top: 0.35rem;
+}
+
+/* ── Product mocks ──────────────────────────────────────────────────────
+   The four drawn screenshots of the app. They are the only evidence this page
+   offers — the invented logos, stats and testimonials were deleted in §8
+   decision 11 — so they are chrome for content, not decoration, and they get a
+   shared recipe rather than four copies of one inline style.
+
+   They separate by lightness and hairline like everything else on this surface:
+   the frame is canvas on the section's card tone, rows inside step to card, and
+   nothing is lifted by a shadow. The old versions were built for the dark page
+   and carried `backdrop-filter: blur(12px)` over a translucent card — glass with
+   nothing behind it to refract once the page went light.
+   ────────────────────────────────────────────────────────────── */
+.mkt-mock {
+  border-radius: var(--radius-mkt-container);
+  border: 1px solid var(--color-mkt-hairline);
+  background: var(--color-mkt-canvas);
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--color-mkt-ink);
+}
+.mkt-mock-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--color-mkt-hairline);
+  background: var(--color-mkt-card);
+  font-size: 0.78rem;
+  color: var(--color-mkt-pencil);
+  /* Nothing in this strip wraps. In the deck it is the only part of three cards
+     out of four that is on screen, so a second line would be a second line of a
+     card the reader cannot otherwise see — and the deck's own crop already takes
+     the right end of it. Clip and let the meta run off, which is the crop the
+     composition wants anyway. */
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* The feature's name, first in the strip. Sized and weighted to be the one thing
+   read off a card that is otherwise face-down in the deck — see `MockTitle.tsx`
+   for why the strip leads with this rather than with the mock's own chrome. */
+.mkt-mock-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-mkt-ink);
+}
+.mkt-mock-name svg {
+  flex-shrink: 0;
+  /* Half a step back from the word, so the pair reads as one label rather than as
+     an icon standing beside a heading. */
+  color: var(--color-mkt-pencil);
+}
+.mkt-mock-body {
+  padding: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--color-mkt-pencil);
+}
+/* A chip: a framework name, a signal grade, a scored pillar. */
+.mkt-mock-chip {
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--color-mkt-card);
+  color: var(--color-mkt-pencil);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.mkt-mock-chip[data-on] {
+  background: var(--color-mkt-action);
+  color: var(--color-mkt-on-action);
+}
+.mkt-mock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--color-mkt-hairline);
+}
+.mkt-mock-row:last-child {
+  border-bottom: none;
+}
+.mkt-mock-label {
+  font-weight: 600;
+  color: var(--color-mkt-ink);
+}
+/* ── Colour inside a mock ────────────────────────────────────
+   Added 2026-09-07, and the note it closes is a fair one: every card in the
+   showcase was drawing in `--color-mkt-action` and nothing else, so a coach
+   report, a warmth meter and a signal list — three screens the product colours by
+   MEANING — all arrived on the landing as the same blue. That is not a palette
+   choice, it is a picture of the product with the information taken out.
+
+   The tones below are the app's own semantic tokens, not new marketing colours.
+   `--color-success-on` and its neighbours are already measured to clear AA over
+   both the page and the card at every tint the product composites (the block in
+   the light-theme section carries the numbers), and they resolve on this surface
+   because `[data-surface='marketing']` re-declares exactly that set.
+
+   ONE DELIBERATE SUBSTITUTION. Bars use the `-on` shades — green-800, amber-800,
+   red-800 — and not the `-500`s the warmth meter fills with in the app. On the
+   dark product page a 500 sits at ~4:1 against its track; on `--color-mkt-card`
+   the same yellow measures under 2:1 and the bar stops being visible as a shape,
+   which fails 1.4.11 for something whose entire job is length. `PillarBar` in the
+   app already reaches for the darker shade for the same reason — `scoreColor()`
+   returns `--color-*-on`, not `--color-*` — so this follows the product rather
+   than departing from it.
+   ────────────────────────────────────────────────────────────── */
+.mkt-mock-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.5rem;
+  border-radius: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: var(--color-mkt-card);
+  color: var(--color-mkt-pencil);
+  box-shadow: inset 0 0 0 1px var(--color-mkt-hairline);
+}
+.mkt-mock-tag[data-tone='ok'] {
+  background: var(--color-success-surface);
+  color: var(--color-success-on);
+  box-shadow: inset 0 0 0 1px var(--color-success-border);
+}
+.mkt-mock-tag[data-tone='warn'] {
+  background: var(--color-warning-surface);
+  color: var(--color-warning-on);
+  box-shadow: inset 0 0 0 1px var(--color-warning-border);
+}
+.mkt-mock-tag[data-tone='bad'] {
+  background: var(--color-danger-surface);
+  color: var(--color-danger-on);
+  box-shadow: inset 0 0 0 1px var(--color-danger-border);
+}
+.mkt-mock-tag[data-tone='info'] {
+  background: var(--color-info-surface);
+  color: var(--color-info-on);
+  box-shadow: inset 0 0 0 1px var(--color-info-border);
+}
+.mkt-mock-tag[data-tone='brand'] {
+  background: var(--color-mkt-action);
+  color: var(--color-mkt-on-action);
+  box-shadow: none;
+}
+
+/* A `.mkt-mock-meter` recipe stood here — a scored bar carrying its tone in
+   `currentColor`, the way `.tp-warmth-fill` does in the app. `CallMock` and
+   `ReportMock` were its only callers and both are gone: the deck's cards play
+   scenes rendered from the app's own `WarmthMeter` and `PillarBar` now. The
+   `[data-score]` tones below stay — `ResearchMock`, which still stands on
+   `/platform`, tints its rows with them.
+   ────────────────────────────────────────────────────────────── */
+[data-score='ok'] { color: var(--color-success-on); }
+[data-score='warn'] { color: var(--color-warning-on); }
+[data-score='bad'] { color: var(--color-danger-on); }
+[data-score='brand'] { color: var(--color-mkt-action); }
+[data-score='quiet'] { color: var(--color-mkt-border-control); }
+
+/* A boxed reading: a label, a number, a word. The one place each card is allowed
+   to be loud, so there is exactly one per card and the rest of it stays type. */
+.mkt-mock-stat {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--color-mkt-card);
+}
+.mkt-mock-stat[data-tone='ok'] { background: var(--color-success-surface); }
+.mkt-mock-stat[data-tone='warn'] { background: var(--color-warning-surface); }
+.mkt-mock-stat[data-tone='info'] { background: var(--color-info-surface); }
+/* Section headings inside a card. Small, spaced, and `pencil` because they sit on
+   card as often as on canvas. */
+.mkt-mock-head {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-mkt-pencil);
+}
+
+/* `pencil`, not `faint`, and the reason generalises beyond this file.
+   `--color-mkt-faint` carries "4.54:1" in its own comment, and that number is
+   against the CANVAS. Measured on `--color-mkt-card` — which is what a mock's
+   header bar and the showcase section are both painted in — the same token comes
+   out at 4.05:1 and fails AA. The rule: `faint` is a canvas-only colour, and
+   anything sitting on card starts at `pencil`. */
+.mkt-mock-meta {
+  color: var(--color-mkt-pencil);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+/* ── Mode pill (in-app) ─────────────────────────────────────────────────
+   The app header's Train ⇄ Agent switch, and only that. It carried a
+   `[data-size='hero']` variant that the landing wore until 2026-09-02, when the
+   two were split so each surface could be worked on without moving the other;
+   the marketing recipe is `.mkt-mode-pill` further down, and the duplication
+   between them is deliberate. Read that block's header before merging them.
+
+   It stays in `index.css` rather than moving to an app-only stylesheet for the
+   same reason it was here before — the lesson from `.mkt-btn`, which spent one
+   build in `landing.css` where four of five marketing routes could not see it —
+   and because keeping the two recipes adjacent is what makes their divergence
+   legible.
+
+   This is the one object in the product with a material. Everything else —
+   cards, buttons, the whole marketing surface — separates by lightness and
+   hairlines and is forbidden shadows for elevation. §8 decision 15 makes the
+   mode pill brand blue's primary home, so the central control is where the
+   product is allowed to assert itself over the borrowed editorial structure.
+   Read that as the licence it is: nothing else on the page gets glass.
+   ────────────────────────────────────────────────────────────────────── */
+.mode-pill {
+  /* Everything the two sizes differ by, so `hero` is one attribute rather than a
+     second component — and so the thumb geometry, which is written against
+     `--pill-pad`, needs no cases. */
+  --pill-pad: 4px;
+  --pill-item-pad: 0.45rem 1.05rem;
+  --pill-item-size: var(--text-label);
+  --pill-icon: 14px;
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  padding: var(--pill-pad);
+  border-radius: 9999px;
+  background: var(--pill-track);
+  box-shadow: var(--pill-track-shadow);
+  /* The thumb stacks against this element, not against whatever the pill was
+     dropped into — otherwise a header with its own z-index can bury it. */
+  isolation: isolate;
+}
+
+/* The filter has to be in the document to be referenced, and it has to be
+   rendered to be applied — `display: none` on the <svg> silently disables it. */
+.mode-pill-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.mode-pill-thumb {
+  position: absolute;
+  z-index: 0;
+  inset: var(--pill-pad) auto var(--pill-pad) var(--pill-pad);
+  /* Exactly half the track, so a 100% translate lands on the other half without
+     measuring anything. Two options is a constraint of the object, not a default. */
+  width: calc((100% - var(--pill-pad) * 2) / 2);
+  border-radius: 9999px;
+  /* Body of the glass: a vertical falloff, a breath of brand tint, and grain.
+     The grain is the thing that stops it reading as flat plastic — real glass is
+     never optically perfect, and at 3% over `overlay` it is felt rather than
+     seen. Baked as an SVG turbulence data URI so it costs no request and no
+     decode of a raster tile. */
+  background-image: var(--pill-grain), var(--pill-thumb-tint), var(--pill-thumb-body);
+  background-blend-mode: soft-light, normal, normal;
+  background-size: 120px 120px, auto, auto;
+  box-shadow: var(--pill-thumb-rim), var(--pill-thumb-shadow);
+  /* NO `backdrop-filter` HERE — it moved onto `.mode-pill-refract`. An element
+     carrying one becomes a backdrop root, so this declaration was quietly emptying
+     the buffer its own child's lens reads from. See `ModePill.tsx`. */
+  translate: 0;
+  scale: 1 1;
+  /* Two properties, two durations — which is the whole trick. Animating
+     `translate`/`scale` rather than `transform` is what lets them keep separate
+     timing; the stretch runs shorter than the slide, so the lens is square again
+     by the time it stops.
+
+     THE SLIDE DOES NOT OVERSHOOT. It was meant to — that is what
+     `--ease-overshoot` was for — and the measurement in the @theme block above
+     says why it cannot: the lens would punch 10.8px out of a 4px gutter on every
+     toggle, and clipping it would take the drop shadow, which is the depth. So
+     the liquid lives entirely in the deformation below, which is the better
+     device anyway: a viscous body absorbs momentum by changing shape, not by
+     bouncing. */
+  transition: translate var(--dur-slow) var(--ease-out-expo),
+    scale var(--dur-base) var(--ease-out-expo),
+    box-shadow var(--dur-base) ease;
+}
+/* The light thumb had to open up, and the reason is the same one the marketing
+   pill's chroma variant records: a fringe IS the backdrop's own colour split three
+   ways, and there is none of it left behind a fill at 0.97. The dark theme needed
+   nothing — its body has been 0.115 since it was cut, which is why the refraction
+   was always going to show there first.
+
+   Scoped to `.mode-pill` rather than written into the theme block, because
+   `.toggle-pill` wears the same `--pill-*` stock and has no lens to feed: a
+   translucent thumb under "7d / 30d / 90d" would be a filter with nothing behind
+   it and a control that lost its contrast for nothing.
+
+   Measured after the change, on composited pixels: the pressed label reads
+   16.9:1 in light and 15.2:1 in dark, against 17.56 and 14.9 before. It moves
+   because the ground under the word is now the header surface seen through glass
+   rather than a white pad — which is darker in light and lighter in dark, and in
+   both cases still nowhere near the floor. */
+:root[data-theme='light'] .mode-pill,
+[data-surface='marketing'] .mode-pill {
+  --pill-thumb-body: linear-gradient(180deg, rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.2));
+  --pill-gloss: 0.42;
+  --pill-sheen: 0.4;
+}
+
+.mode-pill-thumb[data-side='end'] { translate: 100%; }
+/* Squash and stretch. A rigid rectangle sliding between two stops reads as a
+   state change; a body that elongates along its travel and recovers reads as a
+   thing that moved. 1.05 wide is the most that still fits inside the 4px gutter
+   at either end; the vertical squash can be as deep as it likes, since shrinking
+   cannot overflow anything. */
+.mode-pill-thumb[data-moving] { scale: 1.05 0.9; }
+/* Pressed, the lens beds down into its groove: the lift shrinks and the contact
+   shadow tightens. Depth is the only thing that changes — nothing moves. */
+.mode-pill:active .mode-pill-thumb { box-shadow: var(--pill-thumb-rim), var(--pill-thumb-shadow-pressed); }
+
+/* The static caustic — the bright pool in the upper half of a lens. Inset from
+   the sides so it stops short of the rim, which is what keeps it reading as
+   light inside the glass rather than as a second, paler thumb. */
+.mode-pill-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 1px 9% auto;
+  height: 46%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / var(--pill-gloss)), transparent);
+  pointer-events: none;
+}
+
+/* All three layers below fill the thumb and inherit its shape. */
+.mode-pill-refract,
+.mode-pill-rim,
+.mode-pill-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Refraction. Empty by design: its whole content is the `backdrop-filter` set
+   inline from React, because the filter id is per instance. Chromium bends the
+   backdrop through the lens map; Safari and Firefox refuse `url()` here, drop
+   the declaration, and this stays a transparent no-op over the thumb's own blur. */
+.mode-pill-refract { border-radius: inherit; }
+
+/* The specular rim. A conic sweep rather than a border: light arrives from one
+   direction, so an edge that is equally bright all the way round is the single
+   clearest tell that a surface was filled rather than lit. The warm and cool
+   stops on opposite flanks are dispersion — glass splits what it bends, and at
+   these alphas it registers as optical quality rather than as colour, which
+   matters on a page whose reference forbids chroma outright.
+
+   Guarded, because the failure mode without the mask is a solid conic blob
+   covering the thumb. Both spellings ship: Chrome took the standard property at
+   120 and this project's floor is 111, where only the WebKit one exists. */
+.mode-pill-rim { box-shadow: inset 0 0 0 1px var(--pill-rim-flat); }
+@supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+  .mode-pill-rim {
+    box-shadow: none;
+    padding: 1px;
+    background: conic-gradient(
+      from 210deg,
+      var(--pill-rim-dim) 0deg,
+      var(--pill-rim-cool) 55deg,
+      var(--pill-rim-hot) 130deg,
+      var(--pill-rim-warm) 210deg,
+      var(--pill-rim-dim) 290deg,
+      var(--pill-rim-dim) 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+}
+
+/* The sheen's position, registered so it can be INTERPOLATED. An unregistered
+   custom property is a string to the interpolator and a string has no midpoint,
+   so before this the highlight teleported: it sits parked at its default until
+   the first `pointermove`, and then jumped to wherever the pointer had entered.
+   Over the marketing pill's blue core that jump reads as the light changing
+   brightness rather than as a highlight arriving.
+
+   Registration is document-wide, so both pills' variables are now typed. Only
+   the marketing one declares a transition — the app pill is unchanged, which is
+   the point of registering rather than reaching into the shared hook.
+
+   `inherits: true` is load-bearing: the hook writes these on the thumb and the
+   layer that reads them is the thumb's child. */
+@property --sheen-x {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 30%;
+}
+@property --sheen-y {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 15%;
+}
+
+/* The sheen follows the pointer. Not decoration: a specular highlight is the
+   only cue that tells you a surface is curved rather than printed, and a static
+   one tells you the light is painted on. Defaults park it top-left so the
+   control is still lit before anything has hovered it — and on touch, where
+   nothing ever will. */
+.mode-pill-sheen {
+  background: radial-gradient(
+    circle at var(--sheen-x, 30%) var(--sheen-y, 15%),
+    rgb(255 255 255 / var(--pill-sheen)) 0%,
+    transparent 65%
+  );
+  opacity: 0.65;
+  transition: opacity var(--dur-base) ease;
+}
+.mode-pill:hover .mode-pill-sheen { opacity: 1; }
+
+.mode-pill-item {
+  position: relative;
+  z-index: 1; /* printed on the front of the glass, so it never blurs */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 9999px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: var(--pill-item-pad);
+  font-family: var(--font-sans);
+  font-size: var(--pill-item-size);
+  /* Constant. Bolding the pressed half would change the widest content in the
+     column and resize the whole pill on every toggle. Selection is carried by
+     the thumb; colour and weight are not doing that job. */
+  font-weight: 500;
+  color: var(--pill-label);
+  transition: color var(--dur-fast) ease;
+  user-select: none;
+}
+.mode-pill-item:hover { color: var(--pill-label-on); }
+.mode-pill-item[data-pressed] { color: var(--pill-label-on); }
+.mode-pill-item:focus-visible { outline: 2px solid rgb(var(--brand-rgb)); outline-offset: 2px; }
+.mode-pill-item svg { flex-shrink: 0; width: var(--pill-icon); height: var(--pill-icon); }
+
+/* ── Marketing mode pill ────────────────────────────────────────────────
+   Split from `.mode-pill` on 2026-09-02, at the user's request, so the landing's
+   switch and the app header's can be worked on without one dragging the other.
+   Before that they were one recipe and one component with a `size` prop.
+
+   **The duplication below is the feature, not an oversight.** Do not re-merge
+   these two blocks into a shared base with modifier classes. That is exactly the
+   arrangement that was just taken apart, and the reason it came apart is that a
+   shared base makes every marketing experiment a change to the control in the
+   product's header. What is genuinely common is factored where it belongs and
+   nowhere else: `useModePill` holds the behaviour, `modePillLens.ts` holds the
+   displacement map, and `--pill-grain` above is one token because it is a
+   theme-invariant data URI that composites through `soft-light` and takes its
+   polarity from whatever sits under it.
+
+   This starts as a byte-faithful copy of the old `[data-size='hero']` variant
+   resolved against the light token values, which is what the marketing surface
+   always resolved to — so the split ships no visual change. Everything after
+   this commit is free to diverge.
+
+   **The tokens are declared on the element, not in a theme block.** §8 decision
+   14 pins marketing light, so a re-cut-per-theme recipe here would only ever
+   resolve one way and the dark half would be dead code that read as live. One
+   set of fixed values, in the same rule as the geometry that spends them.
+   ────────────────────────────────────────────────────────────────────── */
+/* Where the lamp stands inside the lens, and the only reason it can travel
+   rather than cut. A gradient stop's position cannot be animated unless the
+   custom property feeding it is registered with a type — an unregistered custom
+   property is a string to the interpolator, and a string has no midpoint. That
+   registration is the whole mechanism.
+
+   `inherits: true` is load-bearing: the layer that reads this is a child of the
+   thumb, not the thumb, and a property registered as non-inheriting does not
+   reach it.
+
+   The two values are the thumb's OUTER edge on each side — 16% when the lens is
+   parked left, 84% when it is parked right. Outer rather than centred because
+   that is where the light leaves the object: the core sits against the cap the
+   glow escapes through, and the far end of the lens is the end in shadow.
+
+   Degrades honestly: Safari before 16.4 and Firefox before 128 have no
+   `@property`, so the core jumps to its new side instead of sliding. It loses
+   the travel, not the light. */
+@property --mkt-pill-core-x {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 16%;
+}
+
+/* The tail's life is a keyframe, not the flag's dwell time — and that is the
+   fix for it outstaying its welcome. `data-moving` is cleared by the thumb's
+   scale transition ending at 200ms, and the fade that followed added 150 more,
+   so a shape whose entire reason to exist is velocity was still hanging off the
+   back of a lens that had visibly parked 250ms earlier. Now the flag only says
+   "a switch happened"; how long the liquid lasts is this timeline's business,
+   and it is over inside 180ms.
+
+   The stretch does NOT peak at zero, even though velocity does. Anchored at the
+   trailing end, a shape stretched before it has moved grows backwards out of the
+   pill: at rest the silhouette's left edge is 9px inside the track and 1.34
+   would put it 43px outside. Ramping to the peak over the first 18% keeps the
+   trailing edge inside the groove at every frame — checked against the thumb's
+   own expo curve, closest approach ~23px inside the rim. A liquid in a channel
+   is bounded by the channel; clipping the overhang instead would have left a
+   flat cut edge, which is the one thing goo cannot hide. */
+@keyframes mkt-pill-goo-wake {
+  0% { opacity: 0; }
+  18% { opacity: 0.85; }
+  55% { opacity: 0.34; }
+  100% { opacity: 0; }
+}
+
+@keyframes mkt-pill-goo-stretch {
+  0% { scale: 1 1; }
+  18% { scale: 1.34 0.84; }
+  55% { scale: 1.06 0.97; }
+  100% { scale: 1 1; }
+}
+
+/* The colour migration, and an inversion worth recording because the opposite
+   decision is still written a few hundred lines below in the goo's history.
+
+   `hue-rotate` was REJECTED for the beam, correctly: on an arc it moved every
+   pixel by the same amount, so the whole band changed colour at once and read as
+   a light being re-gelled rather than as light travelling. That objection does
+   not survive the source moving. A lamp IS one source, and re-gelling one source
+   is exactly what a shifting colour temperature looks like. So the two-conic
+   machinery that existed to slide a hue ALONG a band is not ported — there is no
+   band left for it to slide along — and a filter on the emitter replaces it.
+
+   ±13deg, because `hue-rotate` is a matrix approximation rather than a true HSL
+   rotation and therefore cannot walk out of the neighbourhood it starts in. From
+   this blue that spans roughly 199deg to 225deg: cyan-leaning at one end,
+   indigo-leaning at the other, blue the whole way. Wider goes teal, which is a
+   colour this product does not own. */
+@keyframes mkt-pill-lamp-hue {
+  from { filter: hue-rotate(-13deg); }
+  to { filter: hue-rotate(13deg); }
+}
+
+/* The breath, and it is deliberately only the lamp that takes it. The bezel, the
+   rim and the sheen sit ON the object; a surface that brightens and dims is an
+   object flickering rather than light pulsing. The glow is the part that has
+   left, so it is the part allowed to move. Opacity and a hair of scale together
+   — dimming alone reads as a fade, and the growth is what makes it a breath.
+
+   The periods are deliberately not equal and not multiples of each other. Locked
+   together they would read as one mechanism ticking; beating against each other,
+   4.1s against 9.5s, the same pairing repeats about once every six and a half
+   minutes, which is long enough that the surface never looks like it is on a
+   timer. */
+@keyframes mkt-pill-lamp-pulse {
+  from { opacity: 0.78; scale: 0.99; }
+  to { opacity: 1; scale: 1.035; }
+}
+
+.mkt-mode-pill {
+  /* Geometry — the hero proportion, taken off the reference rather than off a
+     pixel: the control stands roughly as tall as the headline's own font size,
+     which is what makes it read as an object on the page instead of as a control
+     in a bar. At this project's display cap of 72px that lands it at ~72px tall. */
+  /* Enlarged ~22% on 2026-09-07. Everything the object is built from is either a
+     percentage of the track or a multiple of `--mkt-pill-pad`, so these four are
+     the whole of its size — the thumb, the goo body, the lamp and the groove all
+     follow without a second number to keep in step. The one thing that does not
+     scale is the displacement map's `scale`, which is in pixels: it is nudged
+     7 → 8 at the call site so the refraction stays the same *relative* bend. */
+  --mkt-pill-pad: 11px;
+  --mkt-pill-item-pad: 1.4rem 3.1rem;
+  --mkt-pill-item-size: 1.25rem;
+  --mkt-pill-icon: 22px;
+
+  /* Material. The light cut: a light thumb on a light groove has nothing darker
+     to outline itself against, so the rim inverts — white gloss on top, and the
+     conic's dim quadrant goes to ink instead of to transparency. The drop shadow
+     does the lifting. */
+  --mkt-pill-track: rgb(15 23 42 / 0.07);
+  /* The channel, read top to bottom: the near wall in shade, the far lip
+     catching the key light, and the edge of the material itself. Deeper than it
+     was, and the reason is that the beam used to do this job by accident — a
+     1.5px hairline ran the pill's own edge and gave the track a drawn outline.
+     Taking the beam out took the outline with it and the track went flat. It is
+     now shaded rather than outlined, which is the version that survives the next
+     change to the light. */
+  --mkt-pill-track-shadow: inset 0 1.5px 3px rgb(15 23 42 / 0.13),
+    inset 0 -1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(15 23 42 / 0.06);
+  /* The object's own shadow, and its absence was the larger half of "flat". The
+     thumb had a shadow and the thing holding it had none, so the lens read as
+     sitting on the page and the track as printed on it. Two stops: a tight
+     contact darkening that says the two surfaces touch, and a wide soft one that
+     says there is a gap. Neither is the glow — that is coloured and it moves. */
+  --mkt-pill-track-lift: 0 1px 1px rgb(15 23 42 / 0.05),
+    0 7px 18px -7px rgb(15 23 42 / 0.18);
+  --mkt-pill-thumb-body: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.72));
+  --mkt-pill-thumb-tint: linear-gradient(180deg, rgb(var(--brand-rgb) / 0.08), transparent 70%);
+  /* Two insets, not one, and the second is what makes the lens read as SEATED in
+     a hole rather than resting on a surface. A bright top lip alone describes an
+     object lit from above and says nothing about how deep it sits; the dark line
+     under the bottom edge is the groove's far wall showing through the glass.
+     Both are 1px minimum — anything under a device pixel is antialiased into an
+     even wash at 1x and the depth simply is not there. */
+  --mkt-pill-thumb-rim: inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(15 23 42 / 0.1);
+  --mkt-pill-thumb-shadow: 0 1px 2px rgb(15 23 42 / 0.11), 0 8px 18px -8px rgb(15 23 42 / 0.24);
+  --mkt-pill-thumb-shadow-pressed: 0 1px 1px rgb(15 23 42 / 0.12), 0 2px 6px -3px rgb(15 23 42 / 0.2);
+  --mkt-pill-gloss: 0.85;
+  --mkt-pill-sheen: 0.7;
+  --mkt-pill-rim-hot: rgb(255 255 255 / 1);
+  --mkt-pill-rim-warm: rgb(255 190 130 / 0.42);
+  --mkt-pill-rim-cool: rgb(var(--mkt-pill-glow-rgb) / 0.45);
+
+  /* The lamp. Everything above is one white key from overhead and it holds
+     still; this is a second source, it lives INSIDE the selected half, and it is
+     the only thing in the object that carries state as light rather than as
+     position.
+
+     It replaced a beam that rode the pill's outer border — four masked rings
+     filled with a conic, on the `border-beam` (MIT) technique. That is gone
+     rather than joined, and the reason is the same one this file keeps arriving
+     at: two light sources on one object is how a lit thing turns back into a
+     drawn thing. The arc's shimmer and the lamp's pulse would have been two
+     unrelated rhythms on one control.
+
+     `box-shadow` is the primitive now, and the swap is a simplification rather
+     than a substitution. The rings existed because a beam is an ARC, and an arc
+     needs a conic inside a composited mask — four elements, four blur passes,
+     four rasters that redraw whenever the angle moves. A lamp is a blob: one
+     element with four shadow stops gives wider, softer and dimmer in a single
+     paint, with no `filter: blur()` anywhere. Fewer layers and less raster for
+     more light.
+
+     `--mkt-pill-glow-rgb` stays and keeps its old value because the conic rim's
+     cool flank is written in terms of it. That flank was dispersion with no
+     source once; the source has moved, and it is still a source. */
+  --mkt-pill-glow-rgb: 140 185 255;
+  /* Brighter and more saturated than the scattered light above, because this is
+     the filament rather than what reaches the page from it. */
+  --mkt-pill-lamp-rgb: 62 128 255;
+  /* Alpha is the saturation lever here, not a separate hue. Every one of these
+     composites over the thumb's white body, so lowering alpha walks the result
+     toward white — lighter AND less saturated in one move, along the line the
+     material itself defines. Picking a paler blue instead would have been a
+     second colour to keep in sync with the emitter and the rim.
+
+     The values are a ceiling, not a midpoint: 0.92 / 0.5 was measured as the
+     darkest acceptable version of this object, so the default sits well under
+     it. Anything at or above those numbers is out of range, not merely bolder. */
+  --mkt-pill-lamp-core: rgb(var(--mkt-pill-lamp-rgb) / 0.66);
+  --mkt-pill-lamp-mid: rgb(96 168 255 / 0.32);
+  --mkt-pill-lamp-edge: rgb(150 200 255 / 0);
+  /* Dispersion, at lamp scale. The object has run cool on one flank and warm on
+     the other since the conic rim was written, and a light source inside the
+     glass is where that split actually comes from — so the warm end is not a new
+     colour, it is the existing one finally standing next to its cause. */
+  --mkt-pill-lamp-warm: rgb(255 176 116 / 0.22);
+
+  /* The falloff, and it is the same discipline the halo rework arrived at,
+     written in one declaration instead of four elements: each stop is wider,
+     softer and dimmer than the one before it. That progression is the whole
+     recipe. A single band would survive as a SHAPE — two edges, a flat middle,
+     and an outer contour you can point at — where light has one edge, the
+     source, and a decay that never arrives anywhere.
+
+     Blur and spread are separate levers here and that is why this beats a stack
+     of blurred copies: spread grows the silhouette before the blur softens it,
+     so the outer stops are genuinely broader rather than the same shape faded.
+
+     The reach is measured against the lens, not chosen: the outermost stop dies
+     about 60px out, roughly a third of the lens's own length. The first attempt
+     ran to 154px and the fault was legible — a glow wider than the object it
+     comes from stops reading as light leaving a thing and starts reading as fog
+     the thing is sitting in. Light that big needs a source that big. */
+  --mkt-pill-lamp-glow: 0 0 10px -2px rgb(var(--mkt-pill-lamp-rgb) / 0.6),
+    0 0 24px -1px rgb(var(--mkt-pill-lamp-rgb) / 0.36),
+    0 0 44px 5px rgb(var(--mkt-pill-lamp-rgb) / 0.19),
+    0 0 70px 14px rgb(var(--mkt-pill-lamp-rgb) / 0.075);
+
+  /* Loop periods. Local rather than scale tokens: the motion scale in @theme is
+     for a control answering an input and says so, and these are a heartbeat.
+     They are still tokens because the ratchet counts literals inside animation
+     declarations, which is the rule doing its job on a value that had no home. */
+  --mkt-pill-goo-time: 180ms;
+  --mkt-pill-sheen-time: 140ms;
+  --mkt-pill-lamp-hue-time: 9.5s;
+  --mkt-pill-lamp-pulse-time: 4.1s;
+  --mkt-pill-rim-dim: rgb(15 23 42 / 0.11);
+  --mkt-pill-rim-flat: rgb(15 23 42 / 0.08);
+  /* 6.17:1 on the track, 17.56:1 on the thumb. Re-measure both if either the
+     track, the thumb body or the glyph wash below moves — they are the reason
+     this clears AA. */
+  --mkt-pill-label: rgb(15 23 42 / 0.7);
+  --mkt-pill-label-on: rgb(15 23 42 / 1);
+
+  /* Glyph relief. Two stacks, because the two halves are not standing on the
+     same material: the unpressed word sits directly in the track's groove and
+     the pressed one has the thumb's glass between it and you. Each is four
+     shadows in the same order — lip, occlusion, cool flank, warm flank — which
+     is what lets them interpolate into each other across the slide instead of
+     cutting. The flanks are the rim's dispersion at glyph scale, cool and warm
+     on the sides the conic already runs cool and warm.
+
+     The offsets are split by job, and that split is the whole tuning. The lip
+     and the occlusion run at a full pixel or past it: at 1× anything under one
+     device pixel is antialiased into an even wash and the relief simply is not
+     there, which is what the first cut of this got wrong. The chromatic flanks
+     stay under a pixel, and for the opposite reason — a colour offset that lands
+     on a whole pixel row stops reading as dispersion and starts reading as
+     channel misregistration, which is a defect people know the look of.
+
+     Measured against the track, the lip is the one that costs something: the
+     unpressed glyph is 70% opaque, so a white shadow behind it bleeds through
+     the 30% that is not. 6.08:1 without it, 5.60:1 with. The pressed glyph is
+     fully opaque and its stack is free. */
+  --mkt-pill-glyph-relief: 0 1px 0 rgb(255 255 255 / 0.85),
+    0 -0.7px 0.6px rgb(15 23 42 / 0.18), -0.6px 0 0.7px rgb(120 170 255 / 0.2),
+    0.6px 0 0.7px rgb(255 170 110 / 0.2);
+  --mkt-pill-glyph-relief-on: 0 1.2px 0 rgb(255 255 255 / 1),
+    0 -0.9px 0.8px rgb(15 23 42 / 0.26), -0.8px 0 0.9px rgb(120 170 255 / 0.34),
+    0.8px 0 0.9px rgb(255 170 110 / 0.3);
+
+  /* The glyph face, spent on the pressed half only. Vertically it is the same
+     top-lit wash the gloss and the caustic already put on every other part of
+     this object, so the word stops being the one piece of it with no light
+     direction. Horizontally it is dispersion — the tint the rim splits out,
+     landing on the letters nearest each end.
+
+     The top white is the one value here with a hard ceiling, and it is sitting
+     on it. Everything above 0.30 walks the top corner of a glyph under 4.5:1 —
+     0.36 measures 4.34 — so when this needed to read harder the answer was not
+     to raise it. The band was widened instead (34% to 42%, which moves the
+     average without moving the worst pixel), the floor was deepened, and the
+     dispersion nearly doubled. Darkening is free in both directions.
+
+     Measured on the composited pixels, not modelled: with the words hidden the
+     ground under the pressed label runs rgb(247 248 253) at its darkest, which
+     is the thumb's own brand tint rather than anything this adds. Against that,
+     the worst pixel on a glyph — its top corner, wash and split both at full —
+     is 4.90:1, and the body of the glyph is 16.83:1. The unpressed label's
+     ground reads rgb(233 234 235) edge to edge and gets no wash at all: 6.08:1
+     bare, 5.59:1 once the white lip bleeds through the 70%-opaque glyph.
+
+     Re-run that measurement rather than re-deriving it if any of the thumb's
+     own layers move — an analytic model of this stack came out 0.14 high
+     because it left the brand tint out. */
+  --mkt-pill-glyph-face: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.3) 0%,
+    rgb(255 255 255 / 0) 42%,
+    rgb(15 23 42 / 0) 62%,
+    rgb(15 23 42 / 0.22) 100%
+  );
+  --mkt-pill-glyph-split: linear-gradient(
+    90deg,
+    rgb(120 170 255 / 0.16) 0%,
+    rgb(255 255 255 / 0) 34%,
+    rgb(255 255 255 / 0) 66%,
+    rgb(255 170 110 / 0.16) 100%
+  );
+
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  padding: var(--mkt-pill-pad);
+  border-radius: 9999px;
+  background: var(--mkt-pill-track);
+  /* Only the cast shadow lives here. The bevel moved onto the glass layer: an
+     inset shadow painted on the root sits UNDER a pane that paints above it,
+     which is a bevel seen through the glass rather than on it — and an edge you
+     are looking through has no thickness. */
+  box-shadow: var(--mkt-pill-track-lift);
+  /* The thumb stacks against this element, not against whatever the pill was
+     dropped into — otherwise a section with its own z-index can bury it. */
+  isolation: isolate;
+  /* Where the core stands inside the lens. Same duration and same easing as the
+     thumb's slide, declared here rather than on the layer that spends it because
+     the property lives on this element and the layer only inherits it. */
+  transition: --mkt-pill-core-x var(--dur-slow) var(--ease-out-expo);
+}
+
+.mkt-mode-pill[data-side='end'] {
+  --mkt-pill-core-x: 84%;
+}
+
+/* Wide-gamut, and the one place it is worth spending. The reference for this
+   object is an HDR render whose core reads brighter than white paper; on an SDR
+   page white IS the ceiling, so that particular illusion is not available at any
+   opacity. What IS available is saturation — a P3 blue sits visibly outside the
+   sRGB triangle, and on the Mac and iPhone displays this surface is mostly seen
+   on it buys most of the remaining distance for the cost of one override.
+
+   Only the emitter's own colour is re-declared. The scattered light is already
+   half-transparent over a light ground, where the extra gamut has nothing to
+   show, and `--mkt-pill-glow-rgb` is read by the rim in sRGB arithmetic. */
+@supports (color: color(display-p3 1 1 1)) {
+  .mkt-mode-pill {
+    --mkt-pill-lamp-core: color(display-p3 0.16 0.47 1 / 0.66);
+    --mkt-pill-lamp-mid: color(display-p3 0.36 0.66 1 / 0.32);
+    --mkt-pill-lamp-warm: color(display-p3 1 0.68 0.44 / 0.22);
+  }
+}
+
+/* The lamp is one composited layer whose paint does not change: the pulse moves
+   `opacity` and `scale`, both of which the compositor owns, and the hue runs
+   through a filter rather than through the gradient's own stops. So neither loop
+   re-rasterises anything — which the beam's two loops did on every frame, a
+   conic having no compositor path when its angle moves.
+
+   The IntersectionObserver note the beam carried still applies in spirit if this
+   pill ever appears more than once on a page, but the bill it was written about
+   is gone. */
+@media (prefers-reduced-motion: no-preference) {
+  .mkt-mode-pill-lamp {
+    animation: mkt-pill-lamp-pulse var(--mkt-pill-lamp-pulse-time) ease-in-out infinite alternate,
+      mkt-pill-lamp-hue var(--mkt-pill-lamp-hue-time) ease-in-out infinite alternate;
+  }
+}
+
+/* ── The lamp ────────────────────────────────────────────────────────────
+   The source itself, and the reason the whole light story moved. It is shaped
+   like the thumb and travels with it, so the glow and the lens are one object
+   arriving rather than two things that happen to agree.
+
+   Geometry is copied from `.mkt-mode-pill-goo-body` below rather than
+   re-derived, and the copy is deliberate: a percentage `translate` resolves
+   against the ELEMENT'S OWN border box, so anything that wants to travel exactly
+   one thumb-width has to be exactly one thumb wide. That single fact is why the
+   glow is not four blurred pseudos at different `inset` values — they would each
+   need a different throw distance, in pixels, recomputed from the padding.
+
+   `z-index: -2` puts it under the track, and that occlusion is doing real work
+   rather than merely staying out of the way: what you see is only the part that
+   escapes past the pill's silhouette, which is why the far cap goes dark and the
+   selected cap blooms. The unlit end is not drawn, it is hidden — the same thing
+   a lamp inside a housing does.
+
+   Its `background` is the emitter, its `box-shadow` is everything that leaves.
+   The background is very nearly invisible in the finished object, because the
+   track covers it; it is there so the shadow has a body of the right shape to
+   leave FROM. Delete it and the shadow still draws, which is the trap: it draws
+   from an empty box and the falloff loses its centre. */
+.mkt-mode-pill-lamp {
+  position: absolute;
+  z-index: -2;
+  inset: var(--mkt-pill-pad) auto var(--mkt-pill-pad) var(--mkt-pill-pad);
+  width: calc((100% - var(--mkt-pill-pad) * 2) / 2);
+  border-radius: 9999px;
+  background: rgb(var(--mkt-pill-lamp-rgb) / 0.62);
+  box-shadow: var(--mkt-pill-lamp-glow);
+  translate: 0;
+  pointer-events: none;
+  /* The thumb's own duration and easing, so lamp and lens land on the same
+     frame. A glow that arrives late reads as a second object following the
+     first. */
+  transition: translate var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-mode-pill[data-side='end'] .mkt-mode-pill-lamp {
+  translate: 100%;
+}
+
+/* ── The track's glass ───────────────────────────────────────────────────
+   One layer doing the two things a piece of glass does: it disturbs what it
+   transmits, and it carries the light that is inside it.
+
+   The BLUR is what separates glass from plastic. Until now the track was a 7%
+   ink wash you could read the page through perfectly sharply — and a transparent
+   thing that does not disturb what it transmits is a film, not a solid. The
+   saturation beside it is not decoration either: blur averages neighbouring
+   pixels, which pulls everything toward the local mean and comes out reading
+   grey, where real glass absorbs selectively and comes out MORE coloured. Blur
+   alone gives you frosted plastic.
+
+   THE BACKDROP-FILTER IS HERE AND NOT ON THE ROOT, and that is measured rather
+   than preferred. An element with `backdrop-filter` is a backdrop root for its
+   DESCENDANTS, and the thumb is a descendant of the root — so putting it there
+   cut the lens off from the page entirely. Checked against hard-edged stripes
+   behind the pill: with the filter on the root, a thumb stripped of its own body
+   showed a flat wash; moved here, it shows the stripes, bent. The thumb is this
+   layer's SIBLING, so its own backdrop root is untouched, and because this paints
+   first the lens now refracts the already-frosted page. Light through the track's
+   glass and then through the lens is the right order anyway.
+
+   `isolation: isolate` on the root is NOT a backdrop root — same test, same
+   frame — which is the only reason any of this reaches the page at all.
+
+   The LIGHT is the blue hugging the lens's top and bottom within the track.
+   A clipping wrapper with a travelling child rather than a gradient on one
+   element, because those are two jobs: the wrapper must be pinned to the pill so
+   its `border-radius` clips, and the light must move. `overflow: hidden` cannot
+   go on the root — the lamp has to escape it. The lamp paints below this, so its
+   glow is blurred by the glass wherever the two overlap, which is what being
+   behind a pane means. */
+.mkt-mode-pill-groove {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  backdrop-filter: blur(10px) saturate(150%);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  /* On the pane, in front of what the pane transmits. This is light landing on
+     the glass's own surface, not something behind it. */
+  box-shadow: var(--mkt-pill-track-shadow);
+}
+.mkt-mode-pill-groove::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc((100% - var(--mkt-pill-pad) * 2) / 2);
+  /* Wider than the lens and centred on it, so the light reaches the groove's
+     walls above and below instead of stopping at the lens's own outline. */
+  margin-left: calc(var(--mkt-pill-pad) - 10%);
+  padding-inline: 10%;
+  box-sizing: content-box;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side circle at 50% 50%,
+    rgb(var(--mkt-pill-lamp-rgb) / 0.24),
+    rgb(var(--mkt-pill-lamp-rgb) / 0)
+  );
+  filter: blur(6px);
+  translate: 0;
+  transition: translate var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-mode-pill[data-side='end'] .mkt-mode-pill-groove::before {
+  translate: 100%;
+}
+
+/* ── The reflection ──────────────────────────────────────────────────────
+   The object is standing on something, and the reference says so with a soft
+   spill under it rather than with a hard mirror.
+
+   It is not a real reflection and cannot be: `element()`, the only way to mirror
+   live DOM, ships in Firefox alone. This is the silhouette and the lamp, faded —
+   which is all the reference actually shows, because a legible mirror of a
+   3px-tall word would be noise at this size anyway.
+
+   There is NO vertical flip, and the absence is deliberate rather than an
+   omission. The first version had `scale: 1 -1` with a top origin, which sent
+   the whole layer back UP over the pill, where `z-index: -3` hid it behind the
+   track — the reflection rendered perfectly and was invisible. Fixing the origin
+   would have been the wrong fix: both shapes here are a capsule and a blob, and
+   a capsule mirrored about its own centre line is the same capsule. The flip was
+   a no-op that cost a bug. What makes this read as a reflection is the shape
+   repeating below and fading with distance, not the mirroring.
+
+   Fading is a mask rather than a gradient overlay so it works over whatever
+   ground the pill is dropped on. An overlay would have to know the background
+   colour, and the whole reason this pill's tokens are fixed is that it does not. */
+.mkt-mode-pill-reflection {
+  position: absolute;
+  z-index: -3;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 64%;
+  opacity: 0.4;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 72%);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 72%);
+}
+.mkt-mode-pill-reflection::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--mkt-pill-track);
+  filter: blur(3px);
+}
+.mkt-mode-pill-reflection::after {
+  content: '';
+  position: absolute;
+  inset: var(--mkt-pill-pad) auto var(--mkt-pill-pad) var(--mkt-pill-pad);
+  width: calc((100% - var(--mkt-pill-pad) * 2) / 2);
+  border-radius: 9999px;
+  background: rgb(var(--mkt-pill-lamp-rgb) / 0.52);
+  box-shadow: 0 0 26px 4px rgb(var(--mkt-pill-lamp-rgb) / 0.28);
+  filter: blur(5px);
+  translate: 0;
+  transition: translate var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-mode-pill[data-side='end'] .mkt-mode-pill-reflection::after {
+  translate: 100%;
+}
+
+/* The filter has to be in the document to be referenced, and it has to be
+   rendered to be applied — `display: none` on the <svg> silently disables it. */
+.mkt-mode-pill-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* The liquid silhouette — the `liquid-gooey` architecture, as one layer.
+
+   What the split buys: this shape may deform in ways the lens must not. The
+   thumb stretches 1.05 because past that its refraction map visibly shears and
+   its text would ride a distorted plate. The silhouette has no map, no text and
+   no backdrop to sample, so it can stretch half its length again and read as
+   the body of the same object being dragged. That asymmetry is the whole point
+   of putting the goo on a separate layer, and it is the reason the filter can
+   exist at all: the thumb stays outside it, so its `backdrop-filter` still has
+   a real backdrop to work on.
+
+   Anchored at the trailing end, so the stretch goes backwards. `data-side` is
+   the destination, and it flips at the moment the direction does, which is
+   exactly when the origin needs to swap.
+
+   Invisible at rest, and that is load-bearing rather than an optimisation: a
+   white pad sitting under the thumb is IN the thumb's backdrop, so the lens
+   would spend its idle life refracting this instead of the groove. */
+.mkt-mode-pill-goo {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.mkt-mode-pill[data-moving] .mkt-mode-pill-goo {
+  animation: mkt-pill-goo-wake var(--mkt-pill-goo-time) linear both;
+}
+
+.mkt-mode-pill-goo-body {
+  position: absolute;
+  inset: var(--mkt-pill-pad) auto var(--mkt-pill-pad) var(--mkt-pill-pad);
+  width: calc((100% - var(--mkt-pill-pad) * 2) / 2);
+  border-radius: 9999px;
+  /* Opaque, because the goo binarises alpha and anything translucent would come
+     back out solid anyway. The layer's translucency is the wrapper's opacity. */
+  background: rgb(255 255 255);
+  transform-origin: left center;
+  translate: 0;
+  scale: 1 1;
+  /* Only `translate` is a transition — it has to track the thumb across the
+     full 300ms. The stretch is a keyframe with its own, shorter timeline. */
+  transition: translate var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-mode-pill[data-side='end'] .mkt-mode-pill-goo-body {
+  translate: 100%;
+  transform-origin: right center;
+}
+.mkt-mode-pill[data-moving] .mkt-mode-pill-goo-body {
+  animation: mkt-pill-goo-stretch var(--mkt-pill-goo-time) linear both;
+}
+
+.mkt-mode-pill-thumb {
+  position: absolute;
+  z-index: 0;
+  inset: var(--mkt-pill-pad) auto var(--mkt-pill-pad) var(--mkt-pill-pad);
+  /* Exactly half the track, so a 100% translate lands on the other half without
+     measuring anything. Two options is a constraint of the object, not a default. */
+  width: calc((100% - var(--mkt-pill-pad) * 2) / 2);
+  border-radius: 9999px;
+  background-image: var(--pill-grain), var(--mkt-pill-thumb-tint), var(--mkt-pill-thumb-body);
+  background-blend-mode: soft-light, normal, normal;
+  background-size: 120px 120px, auto, auto;
+  box-shadow: var(--mkt-pill-thumb-rim), var(--mkt-pill-thumb-shadow);
+  backdrop-filter: blur(6px) saturate(165%);
+  translate: 0;
+  scale: 1 1;
+  /* Two properties, two durations. Animating `translate`/`scale` rather than
+     `transform` is what lets them keep separate timing; the stretch runs shorter
+     than the slide, so the lens is square again by the time it stops.
+
+     THE SLIDE DOES NOT OVERSHOOT, and the reason is measured rather than
+     stylistic: the lens would punch 10.8px out of its own gutter on every toggle,
+     and clipping it would take the drop shadow, which is the depth. The liquid
+     lives in the deformation below instead — a viscous body absorbs momentum by
+     changing shape, not by bouncing. */
+  transition: translate var(--dur-slow) var(--ease-out-expo),
+    scale var(--dur-base) var(--ease-out-expo),
+    box-shadow var(--dur-base) ease;
+}
+.mkt-mode-pill-thumb[data-side='end'] { translate: 100%; }
+/* Squash and stretch. A rigid rectangle sliding between two stops reads as a
+   state change; a body that elongates along its travel and recovers reads as a
+   thing that moved. 1.05 wide is the most that still fits inside the gutter at
+   either end; the vertical squash can be as deep as it likes, since shrinking
+   cannot overflow anything. */
+.mkt-mode-pill-thumb[data-moving] { scale: 1.05 0.9; }
+/* Pressed, the lens beds down into its groove: the lift shrinks and the contact
+   shadow tightens. Depth is the only thing that changes — nothing moves. */
+.mkt-mode-pill:active .mkt-mode-pill-thumb {
+  box-shadow: var(--mkt-pill-thumb-rim), var(--mkt-pill-thumb-shadow-pressed);
+}
+
+/* ── The chroma lens ─────────────────────────────────────────────────
+   `MarketingModePill lens="chroma"` — the reactbits **GlassSurface** adaptation,
+   staged against the shipped lens on `/primitives`. The component's own header
+   carries the optical argument; what is here is everything the fringe alone could
+   not deliver.
+
+   THE BODY HAD TO OPEN UP, and this is the finding rather than a preference. The
+   shipped thumb is filled `rgb(255 255 255 / 0.97)` at the top — a near-opaque
+   white pad — so the displacement was computing a bend that almost nothing came
+   through. That was defensible while the lens was achromatic: a bend you cannot
+   see costs nothing. It is not defensible for a fringe, which IS the backdrop's
+   colour and disappears entirely when the backdrop does. 0.42 → 0.16 is the
+   thinnest fill where the pressed label still reads (17.4:1 on the marketing
+   canvas, measured, because the label sits over whatever the lens is standing on).
+
+   THE EDGE GETS A BODY. GlassSurface's signature is not really its filter, it is
+   the six inset shadows underneath it: two tight dark rings that make the border
+   look like the cut face of something thick, then three ambient stops that let it
+   sit in the page. Ours are re-cut in the project's own ink rather than pasted —
+   `rgba(17,17,26,…)` is a colour with no name here — and the two tight rings are
+   deliberately kept dark against a rim that is white, because that opposition IS
+   the thickness: light on the bevel, shadow in the material behind it.
+
+   The caustic is dimmed to match. A bright pool of white in the upper half was
+   reading as fill on a lens this clear, which is the exact failure this whole
+   variant exists to avoid.
+   ────────────────────────────────────────────────────────────────────── */
+.mkt-mode-pill[data-lens='chroma'] {
+  --mkt-pill-thumb-body: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.19));
+  --mkt-pill-gloss: 0.62;
+  /* The lamp is dimmed to a third, and that is the same finding as the body. It
+     was tuned to read THROUGH an opaque white pad, where 0.66 blue arrives as a
+     pale wash; with the pad gone the same value lands directly on the backdrop and
+     the thumb goes from glass to a dark blue cap — measured, the pressed label fell
+     to 3.1:1 against it. The lamp is still the pill's, still travelling, still on
+     the same hue cycle; it is a light seen through clear glass rather than through
+     frosted. */
+  --mkt-pill-lamp-core: rgb(var(--mkt-pill-lamp-rgb) / 0.22);
+  --mkt-pill-lamp-mid: rgb(96 168 255 / 0.12);
+  --mkt-pill-lamp-warm: rgb(255 176 116 / 0.12);
+  --mkt-pill-glass-edge: inset 0 0 2px 1px rgb(15 23 42 / 0.09),
+    inset 0 0 10px 4px rgb(15 23 42 / 0.05), inset 0 5px 16px rgb(15 23 42 / 0.04);
+  /* Half the reach and half the density. The lamp is still here and still
+     travelling; what it cannot be on a clear lens is the loudest thing in it. */
+  --mkt-pill-lamp-glow: 0 0 10px -2px rgb(var(--mkt-pill-lamp-rgb) / 0.3),
+    0 0 22px 0 rgb(var(--mkt-pill-lamp-rgb) / 0.16),
+    0 0 40px 6px rgb(var(--mkt-pill-lamp-rgb) / 0.08);
+}
+/* The lamp's own body, which on the shipped pill is a 0.62 blue lozenge sitting
+   directly behind an opaque white thumb — where it reads as a glow inside frosted
+   glass. Behind a CLEAR thumb the same fill is simply a blue pane, and it is the
+   only thing you can see: the lens is bending a solid colour, which is the same
+   nothing it bends over the flat canvas. 0.13 leaves the selected half lit and
+   lets the page through it. */
+.mkt-mode-pill[data-lens='chroma'] .mkt-mode-pill-lamp {
+  background: rgb(var(--mkt-pill-lamp-rgb) / 0.26);
+}
+/* The groove is the second frost, and it was the reason the first build of this
+   variant showed no bend at all. `.mkt-mode-pill-groove` spans the WHOLE pill at
+   `z-index: -1` and carries `blur(10px)` — so by the time the thumb's lens samples
+   the backdrop there is no backdrop left to bend, only an even wash. Invisible on
+   the flat canvas the pill ships on, and total on anything with a pattern in it.
+   1px keeps the pane reading as a pane; past about 2 the fringe is gone again. */
+.mkt-mode-pill[data-lens='chroma'] .mkt-mode-pill-groove {
+  backdrop-filter: blur(1px) saturate(130%);
+  -webkit-backdrop-filter: blur(1px) saturate(130%);
+}
+.mkt-mode-pill[data-lens='chroma'] .mkt-mode-pill-thumb {
+  /* No grain. `--pill-grain` composites through `soft-light`, which needs an
+     opaque layer under it to modulate; over a body this thin it lands on
+     near-nothing and soft-light against near-nothing resolves to mid grey. The
+     shipped thumb wears the texture because it has a white pad to wear it on. */
+  background-image: var(--mkt-pill-thumb-tint), var(--mkt-pill-thumb-body);
+  background-blend-mode: normal, normal;
+  box-shadow: var(--mkt-pill-thumb-rim), var(--mkt-pill-glass-edge), var(--mkt-pill-thumb-shadow);
+  /* NO BACKDROP FILTER ON THE THUMB AT ALL, and this is the finding that made the
+     variant work. An element with a `backdrop-filter` becomes a BACKDROP ROOT: its
+     descendants' own backdrop-filters sample what is painted inside it and nothing
+     behind it. So the shipped thumb's `blur(6px)` was not merely frosting the glass
+     ahead of the lens — it was emptying the buffer the lens reads from, and
+     `.mkt-mode-pill-refract` inside it has been displacing an empty backdrop. On
+     the flat canvas the pill ships on that is undetectable, which is exactly why it
+     survived: a lens over one colour and a lens over nothing produce the same
+     picture. On the workbench's grid the difference is the whole effect.
+
+     The saturation the thumb was carrying moves onto the refract layer's own
+     declaration, where it composes with the filter instead of pre-empting it. */
+  backdrop-filter: none;
+}
+.mkt-mode-pill[data-lens='chroma']:active .mkt-mode-pill-thumb {
+  box-shadow: var(--mkt-pill-thumb-rim), var(--mkt-pill-glass-edge),
+    var(--mkt-pill-thumb-shadow-pressed);
+}
+
+/* The static caustic — the bright pool in the upper half of a lens. Inset from
+   the sides so it stops short of the rim, which is what keeps it reading as
+   light inside the glass rather than as a second, paler thumb. */
+.mkt-mode-pill-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 1px 9% auto;
+  height: 46%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / var(--mkt-pill-gloss)), transparent);
+  pointer-events: none;
+}
+
+/* All three layers below fill the thumb and inherit its shape. */
+.mkt-mode-pill-refract,
+.mkt-mode-pill-core,
+.mkt-mode-pill-rim,
+.mkt-mode-pill-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Refraction. Empty by design: its whole content is the `backdrop-filter` set
+   inline from React, because the filter id is per instance. Chromium bends the
+   backdrop through the lens map; Safari and Firefox refuse `url()` here, drop
+   the declaration, and this stays a transparent no-op over the thumb's own blur. */
+.mkt-mode-pill-refract { border-radius: inherit; }
+
+/* The lamp seen through its own glass. Stacked ABOVE the refraction and BELOW
+   the rim and the sheen, which is the whole of the ordering argument: the colour
+   is inside the lens, so the bevel and the specular have to sit on top of it.
+   Put it above the rim and the light stops being contained by anything and the
+   lens turns into a coloured sticker.
+
+   The falloff is the contrast decision, and it is set by measurement rather than
+   by taste. The core stands at the lens's outer edge, where the light leaves,
+   and is gone by 62% — so the word, which is centred, stands on light glass. The
+   icon does not: it sits nearer the outer edge than the letters do, on a 1.5px
+   stroke, which makes it the most exposed glyph in the object and the one to
+   re-measure first if any of these three stops move.
+
+   The warm flank is the same dispersion the conic rim has always run, now with
+   its cause in the picture: glass splits what it bends, so the far side of a
+   blue source through a lens goes amber. Two stops, low alpha, bottom-inner —
+   enough to be the reason the rim is warm, not enough to be an orange. */
+.mkt-mode-pill-core {
+  background-image: radial-gradient(
+      115% 150% at var(--mkt-pill-core-x) 58%,
+      var(--mkt-pill-lamp-core) 0%,
+      var(--mkt-pill-lamp-mid) 40%,
+      var(--mkt-pill-lamp-edge) 70%
+    ),
+    radial-gradient(
+      70% 90% at calc(100% - var(--mkt-pill-core-x)) 92%,
+      var(--mkt-pill-lamp-warm) 0%,
+      rgb(255 176 116 / 0) 60%
+    );
+}
+
+/* The specular rim. A conic sweep rather than a border: light arrives from one
+   direction, so an edge that is equally bright all the way round is the single
+   clearest tell that a surface was filled rather than lit. The warm and cool
+   stops on opposite flanks are dispersion — glass splits what it bends.
+
+   Guarded, because the failure mode without the mask is a solid conic blob
+   covering the thumb. Both spellings ship: Chrome took the standard property at
+   120 and this project's floor is 111, where only the WebKit one exists. */
+.mkt-mode-pill-rim { box-shadow: inset 0 0 0 1px var(--mkt-pill-rim-flat); }
+@supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+  .mkt-mode-pill-rim {
+    box-shadow: none;
+    padding: 1px;
+    background: conic-gradient(
+      from 210deg,
+      var(--mkt-pill-rim-dim) 0deg,
+      var(--mkt-pill-rim-cool) 55deg,
+      var(--mkt-pill-rim-hot) 130deg,
+      var(--mkt-pill-rim-warm) 210deg,
+      var(--mkt-pill-rim-dim) 290deg,
+      var(--mkt-pill-rim-dim) 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+}
+
+/* The sheen follows the pointer. A specular highlight is the only cue that tells
+   you a surface is curved rather than printed, and a static one tells you the
+   light is painted on. Defaults park it top-left so the control is still lit
+   before anything has hovered it — and on touch, where nothing ever will. */
+.mkt-mode-pill-sheen {
+  background: radial-gradient(
+    circle at var(--sheen-x) var(--sheen-y),
+    rgb(255 255 255 / var(--mkt-pill-sheen)) 0%,
+    transparent 65%
+  );
+  opacity: 0.82;
+  /* The position glides and the brightness barely moves, and both changes are
+     the same fix. This layer is white and it now sits on a blue core, so it is
+     no longer just a highlight — it is the thing that decides how saturated the
+     lens looks at any point. A highlight that teleports therefore reads as the
+     colour flickering, and a 0.65-to-1 step on hover reads as the lens changing
+     temperature when the pointer merely crosses the border.
+
+     0.82 to 1 is a fifth of the old step, and the position is interpolated on
+     the same short curve rather than snapped. Slow enough to smooth the entry
+     jump, quick enough that it still tracks: past about 200ms it stops reading
+     as a reflection and starts reading as something chasing the cursor. */
+  transition: opacity var(--dur-base) ease,
+    --sheen-x var(--mkt-pill-sheen-time) ease-out,
+    --sheen-y var(--mkt-pill-sheen-time) ease-out;
+}
+.mkt-mode-pill:hover .mkt-mode-pill-sheen { opacity: 1; }
+
+.mkt-mode-pill-item {
+  position: relative;
+  z-index: 1; /* printed on the front of the glass, so it never blurs */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 9999px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: var(--mkt-pill-item-pad);
+  font-family: var(--font-sans);
+  font-size: var(--mkt-pill-item-size);
+  /* Constant. Bolding the pressed half would change the widest content in the
+     column and resize the whole pill on every toggle. Selection is carried by
+     the thumb; colour and weight are not doing that job. */
+  font-weight: 500;
+  color: var(--mkt-pill-label);
+  transition: color var(--dur-fast) ease;
+  user-select: none;
+}
+.mkt-mode-pill-item:hover { color: var(--mkt-pill-label-on); }
+.mkt-mode-pill-item[data-pressed] { color: var(--mkt-pill-label-on); }
+.mkt-mode-pill-item:focus-visible { outline: 2px solid rgb(var(--brand-rgb)); outline-offset: 2px; }
+.mkt-mode-pill-item svg {
+  flex-shrink: 0;
+  width: var(--mkt-pill-icon);
+  height: var(--mkt-pill-icon);
+  /* The same lip and occlusion the word gets, at the only fidelity a stroked
+     glyph can carry: `drop-shadow` follows the alpha of the path, so it tracks
+     the stroke instead of boxing it. Two shadows rather than four — the
+     chromatic flanks need a body to sit on and a 1.5px stroke has none. Without
+     this the icon is the one flat thing left in a lit object, half a word away
+     from letters that are not. */
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.8))
+    drop-shadow(0 -0.7px 0.5px rgb(15 23 42 / 0.18));
+  transition: filter var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-mode-pill-item[data-pressed] svg {
+  filter: drop-shadow(0 1.2px 0 rgb(255 255 255 / 1))
+    drop-shadow(0 -0.9px 0.7px rgb(15 23 42 / 0.26));
+}
+
+/* ── The label, in relief ────────────────────────────────────────────────
+   Every other part of this pill has a light direction. The track is a groove,
+   the thumb is a lens with a caustic in its upper half, the rim splits what it
+   bends. The words had none — flat ink on a lit object, which is what made them
+   read as a picture of a control pasted onto one rather than as part of it.
+
+   Each word is rendered twice, and the division of labour between the copies is
+   the whole design. The **text** carries the colour, the contrast measurement
+   and everything assistive tech or a text search sees; it gets shadows only,
+   which touch the outside of a glyph and cannot dilute it. The **lens copy** is
+   a wash clipped to the same glyphs and hidden from AT; it carries the face
+   gradient and the refraction, which do dilute, so they are kept off the
+   readable copy — and off the unpressed half entirely.
+
+   Why the unpressed half gets no wash: there is no glass over it. The thumb is
+   the only glass in this object, and washing a word sitting in the bare groove
+   would be painting a highlight from a light that is not there, which is the
+   same mistake the conic rim exists to avoid. That it is also the half with the
+   least contrast to spare is a coincidence, and a convenient one.
+
+   The shadows are not quite free there either, and the reason is worth keeping:
+   `--mkt-pill-label` is 70% opaque, so a white shadow behind an unpressed glyph
+   shows through the 30% that is not. It is the lip, not the wash, that sets the
+   floor on that half. The pressed label is fully opaque and takes its whole
+   stack for nothing.
+
+   `--pill-grain` is deliberately NOT here, and this is the note that should stop
+   it being added back for consistency with the thumb: it is a 120px noise tile
+   at 0.055 alpha, and across a 40px word that is under the threshold where
+   anything at all is visible. It would be a layer in the source and nothing on
+   screen.
+   ────────────────────────────────────────────────────────────────────── */
+.mkt-mode-pill-label {
+  position: relative;
+  display: inline-block;
+  text-shadow: var(--mkt-pill-glyph-relief);
+  /* Slow, and on the thumb's own easing, so the relief deepens as the glass
+     arrives over the word rather than snapping the instant the button reports
+     itself pressed. The two are describing the same event. */
+  transition: text-shadow var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-mode-pill-item[data-pressed] .mkt-mode-pill-label {
+  text-shadow: var(--mkt-pill-glyph-relief-on);
+}
+
+/* The wash. `inset: 0` over an inline-block holding the identical string puts
+   this line box exactly where the readable one is, so the clip lands on the same
+   glyph shapes without measuring or duplicating a single metric.
+
+   The displacement filter is set inline because the filter id is per instance,
+   and it is applied to the wash rather than to the text on purpose: run through
+   the lens the wash slides off the outer letters by up to 1.5px and stays put in
+   the middle, which is what bending looks like from inside the glass. Displacing
+   the glyphs themselves would be a legibility bug wearing an effect's name.
+
+   This is also the only part of the lens that reaches all three engines —
+   Firefox and Safari take `filter: url()` on an element even though they refuse
+   it on `backdrop-filter`. If `feImage` ever fails, the layer draws unbent: the
+   fallback costs the effect, not the word.
+
+   `text-shadow: none` is load-bearing. Without it this copy inherits the relief
+   from its parent and paints a second, offset set of shadows over the first. */
+.mkt-mode-pill-label-lens {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  background-image: var(--mkt-pill-glyph-face), var(--mkt-pill-glyph-split);
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-out-expo);
+}
+.mkt-mode-pill-item[data-pressed] .mkt-mode-pill-label-lens {
+  opacity: 1;
+}
+
+/* ── The word behind the glass: measured, and NOT shipped ────────────
+   The brief asked for the reactbits GlassSurface headline effect on this pill's
+   own labels, and the arrangement that produces it is not a type size — it is the
+   stacking order. In that demo the warped line is page content lying UNDER the
+   surface, so `backdrop-filter` can bend it; the crisp line is the component's
+   children, on top, which is where these labels are. Moving ours down is two
+   `z-index` values plus `pointer-events: none` on the thumb, and it works: the
+   word refracts, fringes and bends exactly like the reference.
+
+   It is not here because it cannot be read. Measured on composited pixels, the
+   pressed word:
+
+     printed on the glass (shipped)   11.69:1
+     under the glass, first cut        1.51:1
+     …with the two white washes off    1.82:1
+     …with the drawn glyph relief off  1.88:1
+     …lens 13 → 5, spread 2.6 → 1,
+        glass at a third of density     2.81:1
+
+   Five rounds, and the curve flattens well under AA. The cause is arithmetic and
+   does not negotiate: `feDisplacementMap` moves the whole backdrop by several
+   pixels, each channel by a slightly different amount, and a 20px glyph is drawn
+   with a 2px stroke. Below about a pixel of separation there is no fringe left to
+   see; above it the letter has come apart. The demo escapes this because the text
+   it refracts is decoration — nobody has to read "Can Hold" to operate anything.
+   This word is the label of the control that decides what the whole page is.
+
+   What was tried and rejected on the way: dimming the caustic and the sheen (they
+   were the largest single loss and it still ended at 1.88); deleting
+   `--mkt-pill-glyph-relief-on` and `--mkt-pill-glyph-face`, which turned out to be
+   drawn imitations of the very effect the lens supplies and had to go anyway if
+   this ever ships; reversing to a white label on a deep brand lamp, which models
+   at 3.76:1 before the smear is counted.
+
+   The path that would work, if it is wanted later, is a second copy: a refracted
+   ghost under the glass for the effect, with the readable word still printed on
+   top. Two words in one place, so it is a design decision rather than a fix.
+   `git log` on this file has the working version. */
+
+/* ── Toggle group ───────────────────────────────────────────────────────
+   Same stock as the mode pill, cut for furniture. Every colour and shadow here
+   is a `--pill-*` token, so the two cannot drift apart without the token moving
+   — which is the point of putting them side by side on `/primitives`.
+
+   What it does not take from the pill: the refraction lens, the grain and the
+   pointer sheen. Those three are what make the mode switch the one glass object
+   in the product, and spending them on an activity-range filter would spend the
+   argument for them too. Everything else — the travel stretch, the gloss, the
+   blue on the pressed label — is shared, because this is the pill's earlier
+   variant rather than a reduction of its current one.
+   ────────────────────────────────────────────────────────────────────── */
+.toggle-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--pill-track);
+  box-shadow: var(--pill-track-shadow);
+  isolation: isolate;
+}
+
+.toggle-pill-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: var(--pill-thumb-body);
+  box-shadow: var(--pill-thumb-rim), var(--pill-thumb-shadow);
+  backdrop-filter: blur(6px) saturate(150%);
+  scale: 1 1;
+  /* Hidden until React has measured a pressed item, and hidden again when there
+     is none — pressing the pressed item empties a Base UI group's value, and a
+     thumb with nowhere to sit should leave rather than park in the corner. */
+  opacity: 0;
+  pointer-events: none;
+}
+.toggle-pill-thumb[data-ready] { opacity: 1; }
+/* Applied only once the thumb is in place, so it settles into position on mount
+   instead of sliding in from 0,0. `transform` rather than `translate` here: this
+   thumb also changes size between items, and the two want the same timing. */
+.toggle-pill-thumb[data-ready] {
+  transition: transform var(--dur-base) var(--ease-out-expo),
+    width var(--dur-base) var(--ease-out-expo),
+    height var(--dur-base) var(--ease-out-expo),
+    scale var(--dur-fast) var(--ease-out-expo),
+    opacity var(--dur-fast) ease;
+}
+/* Squash and stretch, the same device the mode pill uses: a rigid rectangle
+   sliding between two stops reads as a state change, a body that elongates along
+   its travel and recovers reads as a thing that moved. Gentler than the pill's
+   1.05/0.9 because this thumb also resizes as it goes — the width is already
+   changing, and two deformations at once reads as a wobble. */
+.toggle-pill-thumb[data-moving] { scale: 1.03 0.93; }
+
+/* The caustic. Inset from the sides so it stops short of the rim, which keeps it
+   reading as light inside the glass rather than as a second, paler thumb. */
+.toggle-pill-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 1px 9% auto;
+  height: 46%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / var(--pill-gloss)), transparent);
+  pointer-events: none;
+}
+
+.toggle-pill-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 9999px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  /* Constant, for the same reason the pill's is: bolding the pressed item would
+     change its width, the thumb would chase a box that moved because the thumb
+     moved, and the whole group would breathe on every press. */
+  font-weight: 500;
+  color: var(--pill-label);
+  transition: color var(--dur-fast) ease;
+  user-select: none;
+}
+.toggle-pill-item:hover { color: var(--pill-label-on); }
+/* Brand blue on the pressed half — the pill's earlier variant, and Artem's call.
+   What made that pairing unreadable on the mode pill was not the blue: it was
+   colouring BOTH halves from the theme's text tokens, where dark's
+   `--text-muted` is itself a pale #85a8ff and sat one shade from `--brand-text`.
+   The unpressed half stays neutral here, so the two differ in hue and in
+   lightness at once. Measured on the thumb the pressed label actually sits on:
+   6.67:1 dark, 7.29:1 light. */
+.toggle-pill-item[data-pressed] { color: rgb(var(--brand-text)); }
+.toggle-pill-item:focus-visible { outline: 2px solid rgb(var(--brand-rgb)); outline-offset: 2px; }
+.toggle-pill-item[data-disabled] { opacity: 0.5; pointer-events: none; }
+
+/* ── The handset ────────────────────────────────────────────────────────
+   The device and nothing else: daisyUI's `mockup-phone`, skinned into an object.
+   No screen content, no state, and nothing themed — a phone body is a thing in
+   the room, and things in the room do not repaint when a user picks dark mode.
+
+   TWO SCREENS ARE MOUNTED IN IT and neither one is here: `.tp-screen` below, the
+   Train call on app tokens, and `.mkt-phone-screen` in `landing.css`, the same
+   call drawn on the marketing surface. Splitting the device from its screen is
+   what keeps the landing's handset from becoming a second recipe that drifts —
+   the way `.mode-pill` and `.mkt-mode-pill` deliberately did, and for a reason
+   that does not apply to a piece of hardware.
+
+   WHY A REAL PHONE AND NOT A ROUNDED CARD. The screen this replaces was already
+   trying to be one — a `2.25rem` radius, an 8px border and a notch drawn as a
+   `<span>` — and it stopped at "suggests a phone". The thing being practised is
+   a phone call, and the object the rep looks at while practising should be the
+   object they will be holding. `mockup-phone` costs under a kilobyte of CSS and
+   brings the two proportions that were being guessed at: `462 / 978`, and a
+   screen radius that is not the frame's.
+
+   ONE NUMBER DRIVES IT. `--nb-phone-w` sets the width; the corner radii, the rim,
+   the padding, the island and the screen's insets are all fractions of it. A
+   phone is a set of proportions rather than a set of pixel values, and scaling by
+   width is what keeps it reading as one at 150px and at 280px. daisyUI's own
+   numbers are the ratios: 65/462 frame, 54/462 screen, and 90/101 for the
+   superellipse variant, which needs a larger radius to describe the same curve.
+
+   The `@layer` note in the plugin block at the top of this file is what makes all
+   of this plain overrides — daisyUI's rules arrive inside `@layer utilities` and
+   every rule here is unlayered, so nothing below needs `!important` or a
+   specificity contest to win. */
+.nb-phone {
+  --nb-phone-r: calc(var(--nb-phone-w) * 0.141);
+  --nb-screen-r: calc(var(--nb-phone-w) * 0.117);
+
+  width: var(--nb-phone-w);
+  max-width: 100%;
+  padding: calc(var(--nb-phone-w) * 0.021);
+  border-width: calc(var(--nb-phone-w) * 0.012);
+  border-style: solid;
+  border-color: rgb(255 255 255 / 0.14);
+  border-radius: var(--nb-phone-r);
+  /* The angle puts a highlight on two opposite edges, which is the whole of what
+     makes an extruded shape read as metal rather than as a grey border. */
+  background: linear-gradient(155deg, #4a505d 0%, #1d2128 17%, #0c0f14 53%, #171b23 79%, #3d434f 100%);
+}
+/* The superellipse variant describes the same curve with a larger radius, which
+   is why daisyUI raises 65→90 and 54→101 under the same query. Ours has to move
+   with it or the squircle flattens. */
+@supports (corner-shape: superellipse(1.45)) {
+  .nb-phone {
+    --nb-phone-r: calc(var(--nb-phone-w) * 0.195);
+    --nb-screen-r: calc(var(--nb-phone-w) * 0.219);
+  }
+}
+/* The island. daisyUI's is a 28%-wide black bar; a modern phone's is narrower
+   and fully rounded, and at our widths its default reads as a letterbox. */
+.nb-phone .mockup-phone-camera {
+  width: 26%;
+  height: 2.5%;
+  margin-top: 2.4%;
+  border-radius: var(--radius-pill);
+  background: #05070a;
+}
+.nb-phone .mockup-phone-display {
+  border-radius: var(--nb-screen-r);
+}
+
+/* ── The call phone (Train) ─────────────────────────────────────────────
+   The handset above, sized for the call screen and carrying the connection
+   state. */
+.tp-phone-shell {
+  --nb-phone-w: 17.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* The transcript takes half the screen, so the phone gives width back (T3). */
+.tp-phone-shell[data-compact] {
+  --nb-phone-w: 14rem;
+}
+/* A short window gets a smaller phone rather than a scrollbar. This is the one
+   screen where scrolling to reach a control has a real cost: the rep is talking,
+   and End call is the control. */
+@media (max-height: 880px) {
+  .tp-phone-shell {
+    --nb-phone-w: 15rem;
+  }
+  .tp-phone-shell[data-compact] {
+    --nb-phone-w: 12.5rem;
+  }
+}
+
+.tp-phone {
+  /* No glow by default: `connecting` and `lost` are both states where a lit
+     screen would claim the prospect can hear you. */
+  --tp-glow: 0 0 0 0 rgb(0 0 0 / 0);
+
+  box-shadow:
+    var(--tp-glow),
+    0 30px 60px -26px rgb(15 23 42 / 0.55),
+    0 3px 8px -2px rgb(15 23 42 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  /* impeccable-disable-next-line layout-transition: the phone has to make room for the transcript
+     A transform cannot replace the width here. The transcript slides in *beside*
+     the phone, so scaling would shrink the picture while leaving a full-width
+     hole where the phone used to be. */
+  transition:
+    width var(--dur-slow) var(--ease-out-expo),
+    box-shadow var(--dur-slow) ease;
+}
+
+/* The glow IS the connection state, and it is the only reason the object can be
+   read from across a desk. Kept as one custom property inside the shadow stack
+   above so the device keeps its own depth in every state — a state that replaced
+   `box-shadow` outright would flatten the phone every time the line dropped. */
+.tp-phone[data-state='live'] {
+  --tp-glow: 0 0 70px -12px rgb(var(--brand-rgb) / 0.55);
+}
+.tp-phone[data-state='degraded'] {
+  --tp-glow: 0 0 52px -14px rgb(var(--warn-rgb) / 0.5);
+}
+
+/* ── The screen ──────────────────────────────────────────────────────── */
+.tp-screen {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  /* Top clears the island; bottom is where the thumb reaches on a real handset,
+     which is where the two call controls sit. */
+  padding: calc(var(--nb-phone-w) * 0.105) 0.9rem calc(var(--nb-phone-w) * 0.075);
+  text-align: center;
+  /* The lit screen. A wash of brand at the top rather than a flat fill: a screen
+     is emissive, and the one gradient says so in both themes without either one
+     needing its own recipe. */
+  background:
+    radial-gradient(125% 62% at 50% 0%, rgb(var(--brand-rgb) / 0.17), transparent 68%),
+    linear-gradient(180deg, var(--color-surface-card), var(--color-surface-pageAlt));
+  transition: background var(--dur-slow) ease;
+}
+/* Not lit yet — the line is not open, and the wash would say it was. */
+.tp-phone[data-state='connecting'] .tp-screen {
+  background:
+    radial-gradient(125% 62% at 50% 0%, rgb(var(--brand-rgb) / 0.07), transparent 68%),
+    linear-gradient(180deg, var(--color-surface-pageAlt), var(--color-surface-page));
+}
+/* Dead. No wash at all, so the difference from `degraded` is a fact about the
+   screen rather than a word on it. */
+.tp-phone[data-state='lost'] .tp-screen {
+  background: linear-gradient(180deg, var(--color-surface-pageAlt), var(--color-surface-page));
+}
+/* And the person goes grey. Two flat light greys a shade apart is not a difference
+   anyone reads across a desk, which is the bar this screen is held to; the avatar
+   is the one element that can lose its colour without taking a contrast ratio
+   with it, because the letter in it is decorative — the name is written below. */
+.tp-phone[data-state='lost'] .tp-avatar {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.tp-screen-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  color: var(--color-content-muted);
+  font-size: var(--text-caption);
+}
+.tp-phone[data-state='degraded'] .tp-screen-status {
+  color: var(--color-warning-on);
+}
+.tp-phone[data-state='lost'] .tp-screen-status {
+  color: var(--color-danger-on);
+}
+
+/* Signal bars. Four of them, and they are never the only carrier — the state is
+   written out in words beside them, which is why the glyph is `aria-hidden`. */
+.tp-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 0.68rem;
+}
+.tp-signal > span {
+  width: 2.5px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.22;
+  transition: opacity var(--dur-base) ease;
+}
+.tp-signal > span:nth-child(1) { height: 32%; }
+.tp-signal > span:nth-child(2) { height: 55%; }
+.tp-signal > span:nth-child(3) { height: 78%; }
+.tp-signal > span:nth-child(4) { height: 100%; }
+.tp-signal[data-level='1'] > span:nth-child(-n + 1),
+.tp-signal[data-level='2'] > span:nth-child(-n + 2),
+.tp-signal[data-level='4'] > span {
+  opacity: 1;
+}
+
+/* The middle block: who is on the line. `flex: 1` and centred, so the controls
+   sit on the bottom edge whatever the persona's name does to the height. */
+.tp-screen-who {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.tp-avatar {
+  display: flex;
+  width: calc(var(--nb-phone-w) * 0.235);
+  height: calc(var(--nb-phone-w) * 0.235);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-surface);
+  color: var(--color-brand-on);
+  font-size: calc(var(--nb-phone-w) * 0.1);
+  font-weight: 600;
+  /* The one piece of motion on the screen, and it answers "whose turn is it"
+     without a label. */
+  box-shadow: 0 0 0 0 rgb(var(--brand-rgb) / 0);
+  transition: box-shadow var(--dur-base) ease;
+}
+.tp-avatar[data-speaking] {
+  box-shadow: 0 0 0 6px rgb(var(--brand-rgb) / 0.22);
+}
+
+.tp-screen-name {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--color-content-primary);
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-screen-sub {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--color-content-secondary);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-screen-sub[data-quiet] {
+  color: var(--color-content-muted);
+}
+
+.tp-screen-timer {
+  color: var(--color-content-primary);
+  font-family: var(--font-mono);
+  font-size: calc(var(--nb-phone-w) * 0.085);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* The scenario, which is the closest thing this call has to a contact label. */
+.tp-screen-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--brand-rgb) / 0.09);
+  padding: 0.15rem 0.6rem;
+  color: var(--color-content-secondary);
+  font-size: var(--text-caption);
+}
+
+/* ── The two controls, on the phone ──────────────────────────────────── */
+.tp-screen-controls {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: center;
+  gap: calc(var(--nb-phone-w) * 0.09);
+}
+.tp-call-btn {
+  display: flex;
+  width: calc(var(--nb-phone-w) * 0.2);
+  height: calc(var(--nb-phone-w) * 0.2);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-brand-border);
+  border-radius: var(--radius-pill);
+  /* Tinted rather than `surface-input`, which on the light screen was white on
+     white and left the key readable only by its 1px rim. */
+  background: rgb(var(--brand-rgb) / 0.08);
+  color: var(--color-content-secondary);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+.tp-call-btn:hover {
+  border-color: rgb(var(--brand-rgb) / 0.5);
+  color: var(--color-content-primary);
+}
+.tp-call-btn:focus-visible {
+  outline: 2px solid rgb(var(--brand-rgb));
+  outline-offset: 2px;
+}
+/* Muted reads as a filled, inverted key — the same thing a handset does, and for
+   the same reason: this is the one control whose "on" state has to be readable
+   at a glance, because a muted mic is indistinguishable from a prospect who has
+   gone quiet until the rep works out which one it is. */
+.tp-call-btn[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-content-primary);
+  color: var(--color-surface-card);
+}
+.tp-call-btn[data-tone='end'] {
+  border-color: transparent;
+  background: var(--color-danger-solid);
+  color: var(--color-danger-on-solid);
+  box-shadow: 0 6px 16px -6px rgb(var(--bad-rgb) / 0.7);
+}
+.tp-call-btn[data-tone='end']:hover {
+  color: var(--color-danger-on-solid);
+  box-shadow: 0 8px 20px -6px rgb(var(--bad-rgb) / 0.85);
+}
+
+.tp-call-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+/* Visible, not only announced. Two round glyphs and no words is what every
+   handset does, and every handset gets away with it because its owner has
+   pressed them a thousand times; these are met once, mid-call. */
+.tp-call-control > span {
+  color: var(--color-content-muted);
+  font-size: var(--text-caption);
+}
+
+/* ── Warmth meter ───────────────────────────────────────────────────────
+   The one reading the rep gets *during* the call, and until now it was a 6px
+   hairline under the phone carrying a 12px label. It is the call's only live
+   feedback — the coach report arrives afterwards — so it is sized as the second
+   object on the screen rather than as a caption on the first.
+
+   Three things carry the value and none of them is colour alone: the number, the
+   word, and the fill. That is not an accessibility tax paid grudgingly, it is
+   what makes a glance work — 6.2 says how far, "Warm" says which way, and the
+   bar says both without being read.
+
+   The ticks are what turn a progress bar into a scale. A fill with no divisions
+   answers "how full", which is the wrong question; the rep needs "out of ten",
+   and five segments is the coarsest grid that still lets you count. */
+.tp-warmth {
+  width: 100%;
+}
+.tp-warmth-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.tp-warmth-label {
+  color: var(--color-content-muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tp-warmth-value {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.tp-warmth-score {
+  font-family: var(--font-mono);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.tp-warmth-word {
+  overflow: hidden;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-warmth-track {
+  position: relative;
+  overflow: hidden;
+  height: 0.625rem;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--brand-rgb) / 0.1);
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.18);
+}
+.tp-warmth-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  /* Flat first, gradient second. `color-mix` is the nicer face of this and a
+     browser without it drops the whole declaration — which would leave the bar
+     empty rather than plain, and an empty warmth bar is a wrong reading. */
+  background: currentColor;
+  background: linear-gradient(90deg, color-mix(in oklab, currentColor 62%, transparent), currentColor);
+  box-shadow: 0 0 12px -3px currentColor;
+  transition:
+    width var(--dur-slow) var(--ease-out-expo),
+    color var(--dur-slow) ease;
+}
+/* Divisions of two, cut out of the page colour so they read as gaps in the bar
+   rather than as marks drawn on it. */
+.tp-warmth-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(20% - 1.5px),
+    rgb(var(--surface-page) / 0.55) calc(20% - 1.5px) 20%
+  );
+  pointer-events: none;
+}
+
 /* Global scrollbar */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: rgb(var(--brand-rgb) / 0.04); border-radius: 999px; }
-::-webkit-scrollbar-thumb { background: rgb(var(--brand-rgb) / 0.2); border-radius: 999px; transition: background 0.2s; }
+::-webkit-scrollbar-thumb { background: rgb(var(--brand-rgb) / 0.2); border-radius: 999px; transition: background var(--dur-base); }
 ::-webkit-scrollbar-thumb:hover { background: rgb(var(--brand-rgb) / 0.5); }
 * { scrollbar-width: thin; scrollbar-color: rgb(var(--brand-rgb) / 0.2) rgb(var(--brand-rgb) / 0.04); }

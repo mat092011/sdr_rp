@@ -11,3 +11,5 @@ export { PillarBar } from './PillarBar';
 export { DemoUsagePill } from './DemoUsagePill';
 export { MessageBubble } from './MessageBubble';
 export { Section } from './Section';
+export { ModePill } from './ModePill';
+export type { ModePillOption } from './ModePill';

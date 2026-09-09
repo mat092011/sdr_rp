@@ -123,6 +123,10 @@
   },
   "session": {
     "endCall": "Anruf beenden",
+    "endCallShort": "Beenden",
+    "mute": "Mikrofon",
+    "muted": "Stumm",
+    "mutedHint": "Ihr Mikrofon ist aus",
     "noSpeech": "Nicht verstanden — sprechen Sie bitte erneut.",
     "networkError": "Verbindung unterbrochen — dieser Beitrag wurde nicht gesendet. Prüfen Sie Ihr Netzwerk und sprechen Sie erneut.",
     "turnFailed": "Dieser Beitrag konnte nicht abgeschlossen werden. Sprechen Sie erneut, um es noch einmal zu versuchen.",
@@ -133,21 +137,14 @@
       "realtime": "Live",
       "standard": "Standard"
     },
-    "modes": {
-      "auto": "Auto",
-      "walkie": "Walkie-Talkie",
-      "hold": "Zum Sprechen halten"
-    },
     "modeHint": {
-      "auto": "Hände frei — einfach sprechen",
-      "walkie": "Tippen zum Sprechen, tippen zum Stoppen",
-      "hold": "Halten Sie die Taste zum Sprechen"
+      "auto": "Hände frei — einfach sprechen"
     },
     "connecting": "Prospect wird verbunden...",
     "prospectAnswering": "Prospect antwortet...",
     "processing": "Ihre Antwort wird verarbeitet...",
     "liveHint": "Live-Anruf — sprechen Sie einfach natürlich",
-    "recording": "Aufnahme läuft... zum Stoppen tippen",
+    "recording": "Wir hören zu...",
     "hint": "Halten oder tippen Sie, um zu sprechen, oder legen Sie einfach los",
     "warmth": "Wärme",
     "warmthCold": "Kalt",
@@ -166,8 +163,7 @@
       "hide": "Coach ausblenden"
     },
     "showTranscript": "Transkript anzeigen",
-    "hideTranscript": "Transkript ausblenden",
-    "inputModeLabel": "Sprechmodus"
+    "hideTranscript": "Transkript ausblenden"
   },
   "completed": {
     "title": "Anruf beendet",

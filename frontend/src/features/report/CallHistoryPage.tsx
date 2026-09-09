@@ -77,11 +77,11 @@ export function CallHistoryPage() {
         aria-label={t('report:history.filterLabel')}
         className="flex-wrap"
       >
-        <ToggleGroupItem value={ALL_FILTER} className="px-2.5 py-1 text-caption">
+        <ToggleGroupItem value={ALL_FILTER}>
           {t('report:history.filters.all')}
         </ToggleGroupItem>
         {ALL_CALL_TYPES.map((ct) => (
-          <ToggleGroupItem key={ct} value={ct} className="px-2.5 py-1 text-caption">
+          <ToggleGroupItem key={ct} value={ct}>
             {t(`train:callTypes.${ct}`)}
           </ToggleGroupItem>
         ))}

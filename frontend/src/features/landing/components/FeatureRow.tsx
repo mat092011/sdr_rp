@@ -1,59 +1,83 @@
+import type { ReactNode } from 'react';
 import { Reveal } from './Reveal';
 import { CapBadge } from './CapBadge';
 
+/**
+ * One alternating text/mock row on /platform.
+ *
+ * Ported to the `--mkt-*` layer 2026-09-06. The icon tile lost its brand gradient
+ * and its `0 4px 20px` glow for a flat action-blue square: this surface separates
+ * by lightness and hairlines, and a glowing tile was the dark page's idea of
+ * emphasis.
+ *
+ * `direction: rtl` is how the row flips, and it is deliberately reset to `ltr` on
+ * both children — the property is being used to reverse grid order, not to set
+ * text direction, and without the reset it would reorder punctuation inside the
+ * copy as well.
+ */
 export function FeatureRow({
-  icon, label, title, subtitle, caps, mockUI, reverse = false, delay = 0,
+  icon,
+  label,
+  title,
+  subtitle,
+  caps,
+  mockUI,
+  reverse = false,
+  delay = 0,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   label: string;
   title: string;
   subtitle: string;
   caps: string[];
-  mockUI: React.ReactNode;
+  mockUI: ReactNode;
   reverse?: boolean;
   delay?: number;
 }) {
   return (
     <Reveal delay={delay}>
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-        gap: '3rem',
-        alignItems: 'center',
-        direction: reverse ? 'rtl' : 'ltr',
-      }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(17.5rem, 1fr))',
+          gap: '3rem',
+          alignItems: 'center',
+          direction: reverse ? 'rtl' : 'ltr',
+        }}
+      >
         <div style={{ direction: 'ltr' }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 11,
-            background: 'var(--brand-gradient)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 4px 20px rgb(var(--brand-600-rgb) / 0.35)',
-            marginBottom: '1.25rem',
-          }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 11,
+              background: 'var(--color-mkt-action)',
+              color: 'var(--color-mkt-on-action)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '1.25rem',
+            }}
+          >
             {icon}
           </div>
-          <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.72rem', color: 'var(--brand)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+          <div className="mkt-eyebrow" style={{ marginBottom: '0.5rem' }}>
             {label}
           </div>
-          <h3 style={{
-            fontFamily: 'Outfit, sans-serif', fontWeight: 700,
-            fontSize: 'clamp(1.6rem, 3vw, 2.25rem)',
-            color: 'rgb(var(--text-primary))', letterSpacing: '-0.025em', lineHeight: 1.15,
-            marginBottom: '1rem',
-          }}>
+          <h3 className="mkt-h2" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.25rem)', marginBottom: '1rem' }}>
             {title}
           </h3>
-          <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: '0.95rem', color: 'rgb(var(--text-muted))', lineHeight: 1.75, marginBottom: '1.5rem' }}>
+          <p style={{ fontSize: '0.95rem', color: 'var(--color-mkt-pencil)', lineHeight: 1.75, marginBottom: '1.5rem' }}>
             {subtitle}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-            {caps.map(c => <CapBadge key={c}>{c}</CapBadge>)}
+            {caps.map((c) => (
+              <CapBadge key={c}>{c}</CapBadge>
+            ))}
           </div>
         </div>
 
-        <div style={{ direction: 'ltr' }}>
-          {mockUI}
-        </div>
+        <div style={{ direction: 'ltr' }}>{mockUI}</div>
       </div>
     </Reveal>
   );

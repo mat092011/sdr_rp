@@ -54,7 +54,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
           display: 'flex',
           alignItems: 'center',
           gap: 6,
-          fontFamily: 'Outfit, sans-serif',
+          fontFamily: 'var(--font-display)',
           fontWeight: 500,
           fontSize: isInline ? '0.75rem' : '0.85rem',
           padding: isInline ? '0.35rem 0.65rem' : '0.4rem 0.75rem',
@@ -63,7 +63,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
           color: 'rgb(var(--text-primary))',
           border: '1px solid rgb(var(--brand-rgb) / 0.2)',
           cursor: 'pointer',
-          transition: 'all 0.2s ease',
+          transition: 'all var(--dur-base) ease',
         }}
       >
         <span aria-hidden="true">{LANGUAGE_SHORT_LABELS[language]}</span>
@@ -74,7 +74,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
           fill="none"
           stroke="currentColor"
           strokeWidth="2.5"
-          style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
+          style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur-base)' }}
         >
           <polyline points="6 9 12 15 18 9" />
         </svg>

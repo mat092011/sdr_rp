@@ -192,8 +192,8 @@ export const dropdownItemStyle: CSSProperties = {
   background: 'transparent',
   border: 'none',
   color: 'rgb(var(--text-secondary))',
-  fontFamily: 'Outfit, sans-serif',
+  fontFamily: 'var(--font-display)',
   fontSize: '0.875rem',
   cursor: 'pointer',
-  transition: 'background 0.15s',
+  transition: 'background var(--dur-fast)',
 };

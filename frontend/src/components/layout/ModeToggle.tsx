@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ToggleGroup, ToggleGroupItem } from '../ui/base/ToggleGroup';
+import { ModePill } from '../ui/ModePill';
 import { useMode } from '../../contexts/ModeContext';
 import type { Mode } from './chrome';
 
@@ -15,45 +15,47 @@ const SEND_ICON = (
   </svg>
 );
 
-function isMode(value: string | undefined): value is Mode {
-  return value === 'train' || value === 'agent';
-}
-
 /**
  * The Train ⇄ Agent switch that sits in the centre of the app header (§2.1).
+ *
+ * **It is the `ModePill` now (2026-09-07), and that closes decision 12.** The
+ * pill was built, frozen and documented on 2026-09-02 with "sized for the 64px
+ * app header and for nothing else" in its own header — and then rendered nowhere
+ * but `/primitives`, while this file kept the plain `ToggleGroup` skin. The
+ * landing has been showing visitors a lens for a week; signing in produced a grey
+ * segmented control in its place, which makes the marketing pill a picture of a
+ * control the product does not have.
+ *
+ * That skin is still the right answer where it is still used — the dashboard's
+ * period filter, the history page's vote filter — and the pill's own header says
+ * why: a lens sliding under "7d / 30d / 90d" would be nonsense. The mode switch
+ * is the one control on the page that changes what the whole app is.
  *
  * **Text, not icons.** `STITCH_BRIEF.md` §1 asked for icon-only because the
  * reference image had context the product does not; §7 records that as two
  * abstract glyphs it was unreadable, and overrides it. The icons stay as a
  * second cue beside the words, never as the only one.
  *
- * The guard on `onValueChange` is load-bearing. Base UI models a toggle group's
- * value as an *array* even when `multiple` is false, and pressing the already
- * pressed half empties it — correct for a formatting toolbar, wrong for a mode
- * switch, which must always have exactly one half down. An empty array is
- * therefore "pressed the current mode", which is a no-op.
+ * **The empty-array guard moved rather than disappeared.** Base UI models a
+ * toggle group's value as an *array* even when `multiple` is false, and pressing
+ * the already-pressed half empties it — correct for a formatting toolbar, wrong
+ * for a mode switch, which must always have exactly one half down. `useModePill`
+ * inside the pill drops the empty array, so this file hands over a plain value
+ * and a plain setter.
  */
 export function ModeToggle() {
   const { t } = useTranslation('common');
   const { mode, setMode } = useMode();
 
   return (
-    <ToggleGroup
-      value={[mode]}
-      onValueChange={(next) => {
-        const picked = next[0];
-        if (isMode(picked)) setMode(picked);
-      }}
-      aria-label={t('mode.label')}
-    >
-      <ToggleGroupItem value="train">
-        {PHONE_ICON}
-        {t('mode.train')}
-      </ToggleGroupItem>
-      <ToggleGroupItem value="agent">
-        {SEND_ICON}
-        {t('mode.agent')}
-      </ToggleGroupItem>
-    </ToggleGroup>
+    <ModePill<Mode>
+      value={mode}
+      onChange={setMode}
+      label={t('mode.label')}
+      options={[
+        { value: 'train', label: t('mode.train'), icon: PHONE_ICON },
+        { value: 'agent', label: t('mode.agent'), icon: SEND_ICON },
+      ]}
+    />
   );
 }
