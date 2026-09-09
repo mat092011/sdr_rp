@@ -190,8 +190,8 @@
    the shape of the page.
 
      wide (821px+)  — the pinned deck beside its copy, below.
-     narrow (≤820)  — the same deck, unpinned and turned: pill, copy, deck, arrows.
-                      See the block that starts "The deck on a phone".
+     narrow (≤820)  — one flat card in normal flow: pill, copy, card, rail.
+                      See the "Mobile showcase" block.
      reduced motion — no deck at all: the pin, the stack and the carousel come off
                       and the four steps are read in order down the page. That is
                       an accessibility fallback and not a width, so it is last and
@@ -238,14 +238,33 @@
      window is narrow enough to do it. `min()` keeps the old window anchor as the
      ceiling, so nothing moves at 1440 and below — where there was no hole. */
   --mkt-deck-overhang: 10rem;
+  /* THE CARD'S WIDTH, and it lives on the section rather than on the cell because
+     the anchor below has to know it. It was a `42rem` literal written twice into
+     `--mkt-deck-left` while the cell carried its own copy, and the two only agreed
+     by luck: measured at 1440, growing the card left the anchor where it was, so
+     every extra pixel of card went off the right-hand edge and none of it was ever
+     seen. Read from one token they move together — the fraction of the card on
+     screen stays at 95% from 42rem to 48rem, which is the 5% bleed doing exactly
+     what it says.
+
+     50rem = 800 × 533 at the 3:2 below. Measured at 1440 against the 46rem it
+     replaces: the deck fills 0.84 of the stage rather than 0.66, the visible front
+     card goes from 699 × 453 to 728 × 522, and the pile's strips separate from
+     36/28/23px to 68/53/43.
+
+     AND IT STOPS HERE. Past 50rem the extra width is not seen: the deck's anchor
+     runs into the copy column, so a wider card can only grow off the right-hand
+     edge — measured, the visible front card is 730px at 48rem, 728 at 50 and 726
+     at 52. Height is the axis that still pays. */
+  --cs-w: 50rem;
   /* Where the pile starts, hoisted for the same reason the copy's two values are:
      the `edge` variant's keys stand on this edge, and a second copy of the
      expression is a second answer waiting to disagree with the first. */
   --mkt-deck-left: max(
     calc(var(--mkt-copy-left) + var(--mkt-copy-w) + 3rem),
     min(
-      calc(100% - 42rem),
-      calc((100% + var(--container-mkt)) / 2 + var(--mkt-deck-overhang) - 42rem)
+      calc(100% - var(--cs-w)),
+      calc((100% + var(--container-mkt)) / 2 + var(--mkt-deck-overhang) - var(--cs-w))
     )
   );
 
@@ -368,35 +387,46 @@
   /* CardSwap's numbers — `cardDistance = 50`, `verticalDistance = 60`,
      `skewAmount = 6`, `z = −1.5 × cardDistance`, `perspective = 900` — SCALED BY
      `--cs-s`, and the scaling is the correction rather than a liberty. The
-     component's props are px against its own 500 × 400 card; ours is 672 × 537,
-     the same 5:4 at 1.344×. Left absolute, a 50px step across a card a third wider
+     component's props are px against its own 500 × 400 card; ours is 736 × 460.
+     `--cs-s` is the width ratio, 736 ÷ 500 — keep the two in step by hand, because
+     CSS cannot divide a length by a length to get a number. Left absolute, a 50px
+     step across a card nearly half again wider
      reads as a tighter stack than the reference's, and the three header bars —
      the whole thing the arrangement exists to show — overlap where the reference
      separates them. Scaling the offsets AND the perspective by the same 1.344
      makes the projection similar in the geometric sense: the same picture, larger.
      Measured against the brief's screenshot, the vertical step lands within a
      couple of px of one header bar per card, which is what it shows. */
-  --cs-s: 1.344;
-  /* CARD DISTANCE 85, VERTICAL DISTANCE 105 — the reference's props, raised from
-     its own 50/60 on 2026-09-08, and they are raised at the SCALED size rather
-     than as raw pixels for the reason the paragraph above gives: these are
-     values against CardSwap's 500 × 400 card, and ours is 672 × 537. Taken raw
-     they would have been a smaller step relative to the card than the reference
-     draws; scaled they are the same arrangement, wider apart.
+  --cs-s: 1.6; /* 800 ÷ 500 — move with `--cs-w` above */
+  /* CARD DISTANCE 85, VERTICAL DISTANCE 76, and the two are not independent
+     numbers. The horizontal step costs nothing — what it pushes the back cards
+     into is the crop the composition already lives on — so it keeps the 85 asked
+     for on 2026-09-08. The vertical step buys its width out of the header strip,
+     and that is the trade this deck kept getting wrong.
 
-     Measured on a 1440 screen, front gap first: the stack steps 86 / 67 / 54px
-     where it stepped 51 / 44 / 38, and it runs 812px wide where it ran 766. The
-     back card still clears the top of the frame by 112px, which is what stops
-     the deepest card being cropped at the head as well as the flank.
+     THE RULE: a receding card shows the band between its own top edge and the top
+     edge of the card in front of it, and if that band is deeper than the strip,
+     what fills the difference is a slice of the card's BODY — a headline cut off
+     mid-glyph under every header in the pile. So the strip has to be at least as
+     deep as the front gap, always.
 
-     ONE CONSEQUENCE, PAID BELOW. A receding card shows the band between its own
-     top edge and the top edge of the card in front of it, and at 86px that band
-     is deeper than the 4rem header strip the deck was drawn with — the second
-     card would show its strip plus 22px of sliced body. `.mkt-mock-bar` grows to
-     5.5rem in the deck to cover it; the rule and the arithmetic are down beside
-     that override. */
+     THE HISTORY IS THE ARGUMENT. 105 measured an 86px front gap and forced the
+     strip to 6.25rem — a hundred pixels of chrome on the one card anybody reads,
+     which is the "fat header" that was reported. Cutting the strip to 3rem then
+     forced the step down to 54 and the pile closed up. 76 against a 3.5rem strip
+     is where the two settle: bands of 68 / 53 / 43 at 1440 — visibly four cards
+     rather than one thick edge — for four more pixels of header than the thinnest
+     version could carry.
+
+     MEASURE, DO NOT DERIVE, and this is not a figure of speech here. The
+     projection foreshortens each gap differently and the 6° shear moves the
+     boundary by another ±13px across the card's width, so the arithmetic gives the
+     front gap and nothing else. What was actually run: `elementFromPoint` over
+     every pixel of every receding card's visible band, across its full width, at
+     1024 / 1280 / 1440 / 1920 — zero body pixels. Re-run it if either number
+     moves. */
   --cs-dx: calc(85px * var(--cs-s));
-  --cs-dy: calc(105px * var(--cs-s));
+  --cs-dy: calc(76px * var(--cs-s));
   --cs-dz: calc(-127.5px * var(--cs-s)); /* −1.5 × dx, as CardSwap's makeSlot has it */
   /* THE SKEW, taken this time. It was left out of the first build because a shear
      moves a row's right end down relative to its left by `width · tan θ` — 33px
@@ -432,21 +462,21 @@
      Horizontally the reference's 5%; vertically HALF its 20%, because the 20% is
      measured against a card whose lower band is artwork and ours is measured
      against one whose lower band is the evidence the step is claiming. 10% of
-     33.6rem is 54px, which is the crop the brief's screenshot actually shows — its
+     26.25rem is 42px, which is the crop the brief's screenshot actually shows — its
      front card loses about a tenth of its height, not a fifth. */
   --cs-bleed-x: 5%;
   --cs-bleed-y: 10%;
-  /* What those two percentages cost the front card in absolute terms, reserved
-     back as inner gutters so the crop takes card surface and not sentences. */
-  --cs-guard-x: 2.1rem; /* 5% of 42rem */
-  /* 10% of 33.6rem is 3.36rem, and the rest is the shear: `skewY` drops the card's
-     right half by up to `width/2 · tan 6°` = 34px, so anything in the bottom-right
-     corner sits lower than the card's own bottom edge. 5.1rem and not the 5.6 that
-     arithmetic asks for, because the reservation is taken out of the body's height
-     and the report card needs eight of those pixels back — at 5.6 its footer row
-     was pushed into the panel above it. The shear's worst case is a corner; the
-     content that reaches the card's bottom edge is nearer its middle. */
-  --cs-guard-y: 5.1rem;
+  /* THE GUARDS ARE GONE, and that is the change rather than a tidy-up. There were
+     two — `--cs-guard-x: 2.1rem` and `--cs-guard-y: 5.1rem` — reserving 34px and
+     82px of empty card back from the bleed so the crop would take blank surface
+     instead of a sentence. That rule was written for a card carrying drawn text
+     rows, where a word sliced mid-glyph reads as a rendering fault.
+     What the card carries now is a rendered product screen, composed so the
+     corner the crop takes is not where the claim is (§3, visibility-aware
+     composition). Against that, a reservation is not protection: it is a band of
+     dead card along the bottom edge of all four, which is the "unnatural white
+     space" in the report. The crop is the composition and it is taken at full
+     strength. */
 
   position: absolute;
   /* ANCHORED BY ITS LEFT EDGE, which is what makes the deck survive a narrowing
@@ -472,10 +502,25 @@
   bottom: calc(-1 * var(--mkt-showcase-gap));
   transform: translate(var(--cs-bleed-x), var(--cs-bleed-y));
   transform-origin: bottom right;
-  /* Preserve the base silhouette, but let every card hold the tallest mock's
-     natural content plus the gutter reserved for the outer crop. */
-  width: 42rem;
-  height: max(33.6rem, calc(var(--mkt-showcase-content-h, 0px) + var(--cs-guard-y)));
+  /* SIXTEEN BY TEN, AND FIXED. It was `42rem` wide by whatever the tallest of the
+     four mocks measured — a ResizeObserver wrote `--mkt-showcase-content-h` and
+     every card took the maximum, so the three shorter ones ended in a band of
+     empty card. That is the second half of the reported white space, and it is
+     structural: a shared height derived from a maximum can only be right for one
+     card out of four.
+
+     A ratio instead of a measurement, because the card now holds a video, and a
+     video has one shape. 16:10 rather than the old 5:4 (1.25, which reads as a
+     square) or a full 16:9 (1.78, too short for four of these four scenes — every
+     one of them is a vertical list of some kind). 3:2 and not the 16:10 this was
+     first cut at: 1.6 left the deck filling two thirds of the stage with a hole
+     above it, and the height is the only axis a wider card can still buy (see
+     `--cs-w`). At the section's 50rem that is 800 × 533, of which 728 × 522 is on
+     screen at 1440 and the rest is the bleed.
+     `--cs-w` is declared on `.mkt-showcase` so the deck's anchor can read it too;
+     the mobile block overrides it here, on the cell, where the anchor is unused. */
+  width: var(--cs-w);
+  height: calc(var(--cs-w) * 2 / 3);
   /* CardSwap's `perspective: 900px`, scaled with the card by `--cs-s` so the
      projection is the reference's picture at our size rather than a shallower one.
      It lives on the box the cards are centred in: `perspective-origin` defaults to
@@ -483,6 +528,45 @@
      the copy — every card would project toward a vanishing point that is not on
      the deck, and the stack would visibly drift as it changed depth. */
   perspective: calc(900px * var(--cs-s));
+}
+
+/* ── The deck's ceiling ──────────────────────────────────────
+   THE CARD IS CAPPED BY THE VIEWPORT'S HEIGHT, not only by the measure. The stage
+   is `100vh − 5.5rem` tall whatever the screen is, and the deck standing in it is
+   the card plus the pile's rise — about 1.19 card-heights, so about 0.79 of the
+   card's WIDTH at 3:2. On a 900px screen 50rem of card is 632px of deck inside
+   812px of stage and there is room over it. On a 720px screen the same deck has
+   632px of stage to stand in, so it fills the frame exactly and the deepest card
+   loses its head to the clip — measured at 1440 × 720: the pile's top at 34px
+   against a stage starting at 88.
+
+   Crossing the pill is NOT what this guards against, and that distinction matters
+   because the numbers look alike: the pill is a lens the back cards are supposed
+   to travel under, and it carries the z-index to do it. What must not happen is
+   the deck reaching past the top of the STAGE, which is a clip and not a lens.
+
+   Height queries rather than a `calc()` off `100vh`, because `--cs-s` has to move
+   with `--cs-w` and CSS cannot divide a length by a length to produce the unitless
+   number it needs. The breakpoints come from the measured relation deck ≈ 1.31
+   card-heights: a card fits when its width is under `(100vh − 128px) × 1.145`,
+   which puts 50rem's floor at 850 and 46rem's at 760. Both were then checked by
+   measuring, because the first pair of thresholds derived the same way was wrong —
+   46rem at 720 left one pixel of headroom, not the fifty the arithmetic promised. */
+@media (max-height: 849px) {
+  .mkt-showcase {
+    --cs-w: 46rem;
+  }
+  .mkt-showcase-mock {
+    --cs-s: 1.472; /* 736 ÷ 500 */
+  }
+}
+@media (max-height: 759px) {
+  .mkt-showcase {
+    --cs-w: 42rem;
+  }
+  .mkt-showcase-mock {
+    --cs-s: 1.344; /* 672 ÷ 500 */
+  }
 }
 
 /* Uniform boxes, because a stack of four different heights reads as a pile of
@@ -559,45 +643,54 @@
      that band is deeper than the header strip the band's lower part is a slice of
      the card's BODY — a headline cut off mid-glyph, a bar chart showing two
      millimetres of one bar. The reference's step is 35px against a 38px strip, so
-     every card behind the front one shows its strip and nothing else. Ours steps
-     86px at the front gap (the projection foreshortens it to 54px at the back),
-     so the strip has to clear 86. 6.25rem = 100px, and the 14px over the
-     arithmetic is the projection: the strip is 100px in the CARD's space and the
-     card carrying it is the one behind, foreshortened to 0.88, so it lands as
-     88px of screen against an 86px band. Measured rather than derived — at 5.5rem
-     the report card showed a 10px sliver of its own score box under its header,
-     which is the failure this rule exists to name.
+     every card behind the front one shows its strip and nothing else.
 
-     IT WAS 4rem UNTIL THE STEP GREW. `--cs-dy` went from the reference's 60 to
-     105 on 2026-09-08 and took the front gap from 51px to 86px with it, which is
-     the same rule arriving at a different number rather than a new rule: a strip
-     shorter than the step does not hide less of the card, it shows a slice of
-     body under every header in the pile. The cost is a taller header on the card
-     you are actually reading, and that is the trade the wider stack is bought
-     with. */
-  min-height: 6.25rem;
+     3.5rem, DOWN FROM 6.25. The rule has not changed and the number has, because
+     the step moved with it: `--cs-dy` is 76 rather than 105, the front gap lands
+     near 68px, and 56px of strip covers it — the strip belongs to the card BEHIND,
+     foreshortened to about 0.88, so 56 in card space arrives as ~49 of screen
+     against a 68px band, and the rest is covered by the shear tilting the boundary
+     away. That last part is why this is verified by scanning rather than by
+     arithmetic; see `--cs-dy` above.
+
+     WHAT IT CARRIES IS THE NAME AND NOTHING ELSE. Three cards out of four show
+     only this strip, so it is the deck's table of contents — `Train / Report /
+     Research / Generate` down the edge of the pile. Everything that used to ride
+     beside the name ("cold call, 23 turns", "340 employees · B2B SaaS", a row of
+     framework chips) described the picture rather than the product, and at a
+     glance it read as clutter on four cards at once. */
+  min-height: 3.5rem;
   flex-shrink: 0;
 }
-.mkt-showcase-mock .mkt-mock-body,
-.mkt-showcase-mock .mkt-mock-bar {
-  /* The card's surface runs off the frame; its SENTENCES do not. Text sliced
-     mid-word reads as a rendering fault rather than as a crop — the reference gets
-     away with cutting its cards because what it cuts is a picture. So the content
-     stops short of the bleed and the last few centimetres of card go over the
-     edge empty, which is the same composition with none of the damage. */
-  padding-right: calc(1rem + var(--cs-guard-x));
-}
-/* The same reservation at the foot, because the reference's `20%` vertical push is
-   four times its horizontal one and the bar at the bottom of three of these four
-   mocks is where the step's claim is actually printed. */
-.mkt-showcase-mock .mkt-mock {
-  padding-bottom: var(--cs-guard-y);
-}
 .mkt-showcase-mock .mkt-mock-body {
-  /* Natural height is measured by useCardContentHeight. Shrinking or clipping
-     here would cut footers before the card reaches the section's crop line. */
-  flex: none;
-  overflow: visible;
+  /* Whatever the strip leaves, exactly — the body is the media frame and the card
+     has a fixed ratio, so this is a division of a known height rather than the
+     measurement it used to be. `min-height: 0` because a flex item's floor is its
+     content and the scene inside would otherwise push the card taller than its
+     own box; `overflow: hidden` because what does not fit is the scene's business,
+     not the deck's. The padding the shared recipe carries is for a drawn mock; a
+     rendered screen is the card's whole face. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+/* THE SCENE, and the fit is `cover` on purpose in a section that otherwise refuses
+   it. Everywhere else in this file a crop is either the composition or a defect;
+   here it is a tolerance. The clip is rendered at the wide layout's box — 800 × 477
+   — and the mobile card is the phone's own width by whatever the stage has left,
+   which is a different ratio on every handset. `contain` would answer that with a
+   band of empty card, which is the exact complaint this redesign started from, and
+   a stretched fit would distort the product's own type. `cover` takes the
+   difference off an edge the scene was composed to be able to lose: `video/src/
+   timing.ts` fixes a safe band and every scene keeps its claim inside it. */
+.mkt-mock-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
 }
 
 /* ── The border beam ─────────────────────────────────────────
@@ -1013,7 +1106,13 @@
 @keyframes mkt-copy-fly-in {
   from {
     opacity: 0;
-    transform: translateX(-2.5rem);
+    /* A TOKEN, because the distance is only safe while the column has a margin to
+       fly out of. On the wide layout the copy sits in its own column with the page
+       gutter to its left; on a phone it is the full width of the screen with 1.5rem
+       of padding, so 2.5rem of travel starts the first glyph 16px off the left edge
+       — the heading arrives cropped, and anyone who scrolls the section into view
+       sees it that way. The mobile block sets this to fit inside its padding. */
+    transform: translateX(calc(-1 * var(--mkt-copy-fly, 2.5rem)));
   }
   to {
     opacity: 1;
@@ -1214,351 +1313,216 @@
   color: var(--color-mkt-night-ink);
 }
 
-/* ── The deck on a phone ─────────────────────────────────────
-   ONE VIEWPORT, EVERYTHING IN IT: header, pill, copy, deck, rail. Below 820px
-   the copy cannot sit beside the cards — the wide layout's left-hand anchor
-   yields the column until there is no column left — so the two swap from a row
-   into a stack, and the stack is then made to fit a phone screen exactly once
-   rather than to be scrolled through.
+/* ── Mobile showcase ────────────────────────────────────────
+   One flat card below the copy, with the mode pill above and the rail below.
+   The section grows with its content. The 380:300 mobile scene stays whole,
+   including its result/footer, on short screens and in longer translations.
 
-   HOW IT FITS, and the order matters: the section is a `100svh` flex column, the
-   four fixed rows (header, pill, copy, rail) take what they need, and the deck
-   takes the remainder — whatever that is. `svh` rather than `vh` or `dvh`: `vh`
-   is the tall-chrome measurement and would put the rail under the address bar on
-   first paint, and `dvh` re-runs the whole layout every time the bar hides,
-   which on this section means re-cropping the deck mid-scroll.
-
-   THE DECK IS CROPPED AT THE FOOT, and that is the change from the layout this
-   replaces. That one refused the bottom crop — "a card cut across the middle of
-   a scrolling page is a card that failed to load" — and it was right while the
-   section scrolled: the cut had nothing on screen to explain it. It is not right
-   now. The cut lands ON the fold, which is the one crop line a reader never has
-   to have explained, and it buys the thing the old layout could not give: the
-   whole story visible at once, the way the wide layout has always shown it.
-
-   THE CARD STILL DOES NOT SHRINK TO FIT. These are the product's own screens at
-   the product's own density; scaled to a phone's width the body type lands under
-   ten pixels and the card stops being a screenshot and becomes a grey texture.
-   So it keeps a size it can be read at and the screen takes the difference off
-   two edges instead of one — right, as before, and now also the bottom.
+   Overlapping grid panels reserve the tallest copy's natural height. Each
+   panel's final row holds the same-sized card, so switching steps does not move
+   the card or the rail. Inactive panels still size the grid but do not paint.
    ────────────────────────────────────────────────────────────── */
 @media (max-width: 820px) {
-  /* The section IS the viewport, and `height` is doing work `min-height` cannot.
-     This was written as `min-height: 100svh` first, on the reasoning that German
-     runs long and a section that refuses to grow would crop the paragraph rather
-     than the deck. It does not work, and the reason is the flex chain below it:
-     `min-height` leaves the section's height indefinite, so `flex: 1` on the
-     showcase and on the stage resolves against their CONTENT — the deck's own
-     887px — and the section came out at 1322px on an 844px screen. There is
-     nothing for the remainder to be a remainder OF until this is definite.
-
-     `min-height: 42rem` is the floor that keeps the German case honest: below
-     that the section grows again and the page scrolls, which is the old
-     behaviour and the right one when there is genuinely no room. Above it, the
-     copy is `flex: none` and the deck is what gives — the deck is already living
-     on a crop, and one more centimetre of it is the cheapest thing here. */
   .mkt-features {
-    height: 100svh;
-    min-height: 42rem;
-    display: flex;
-    flex-direction: column;
-    /* 4.5rem is the floor and it is the fixed header's 64px plus a hair. A
-       section that is exactly one viewport tall is READ with its top edge at the
-       top of the screen — that is what a full-screen section invites — and the
-       header floats over that edge. Anything less here and the eyebrow is behind
-       the logo at the one scroll position this layout is designed for. */
-    padding-top: max(4.5rem, clamp(2.25rem, 7vw, 3.5rem));
-    /* The deck runs past the foot of the section as well as its flank now, and
-       this is the line that turns that overhang into a crop instead of into a
-       scrollbar. */
-    overflow: clip;
+    height: auto;
+    min-height: 0;
+    padding-block: 4rem 3.5rem;
+  }
+  .mkt-features-measure {
+    padding-inline: 1rem;
   }
   .mkt-features-head {
-    padding-bottom: 1rem;
+    max-width: 34rem;
+    margin-inline: auto;
+    padding-bottom: 1.75rem;
   }
-  /* One step down from the shared heading token, and the step is bought rather
-     than saved: every pixel this headline gives up is a pixel of front card
-     above the fold, and on a phone the headline is three lines of 34px where the
-     card underneath it has 300 to live in. The token stays untouched — this is a
-     phone-sized cut of it, scoped to the one section that has to fit a viewport. */
+  .mkt-features-eyebrow {
+    margin-bottom: 0.75rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: rgb(var(--color-mkt-night-accent-rgb));
+  }
   .mkt-features-headline {
     font-size: clamp(1.45rem, 6.2vw, 2rem);
   }
-  /* Everything below is the same chain of "take the remainder": section → the
-     showcase → its sticky → the stage. Each link needs `min-height: 0`, because
-     a flex item's default `min-height: auto` refuses to shrink below its
-     content — and the content here is a deck that is deliberately taller than
-     the box. Without it the deck pushes the section past the viewport and the
-     rail goes under the fold, which is the whole thing this layout is for. */
   .mkt-showcase {
     height: auto;
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
+    max-width: 34rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+    overflow: visible;
   }
   .mkt-showcase-sticky {
     position: static;
     height: auto;
-    flex: 1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
   }
-  /* Out of the corner it floats in on the wide layout and into the flow, which is
-     also what puts it above the copy rather than over the deck. */
   .mkt-showcase-pill {
     position: static;
     translate: none;
     display: flex;
     justify-content: center;
-    /* The pill's lamp spills about a centimetre below its own box — it is the one
-       lit object on the page — so this is measured from the light rather than
-       from the border. */
-    margin-bottom: 1.35rem;
+    margin-bottom: 2.5rem;
   }
-  /* FOUR PANELS IN ONE GRID CELL. They cannot stay absolute — an absolute panel
-     contributes no height and the section would collapse — and they cannot become
-     a normal column, because then the four cards would be four cards instead of
-     one deck. A single-cell grid gives both: the row is as tall as the cell, every
-     panel stretches to it, and they overlap exactly as they did. */
+  .mkt-showcase-pill .mkt-mode-pill {
+    --mkt-pill-pad: 5px;
+    --mkt-pill-item-pad: 0.7rem 1rem;
+    --mkt-pill-item-size: 0.875rem;
+    --mkt-pill-icon: 16px;
+    width: min(100%, 17rem);
+  }
   .mkt-showcase-stage {
-    position: static;
-    bottom: auto;
-    flex: 1;
-    min-height: 0;
+    position: relative;
+    inset: auto;
     display: grid;
-    /* ONE COLUMN, PINNED TO THE SCREEN'S WIDTH. Left to size itself the column
-       took its measure from the widest thing in it, which is the card — so the
-       panels became 504px wide inside a 390px screen and the paragraph, which
-       fills its panel, ran off the right and was cut with the deck. The card is
-       supposed to overflow this column; the sentences are not. */
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    /* Both crops, and they are the composition: the deck runs off the right of
-       the screen and off the bottom of the fold. */
-    overflow: clip;
+    overflow: visible;
+    touch-action: pan-y;
   }
   .mkt-showcase-panel {
     position: relative;
     inset: auto;
-    bottom: auto;
     grid-area: 1 / 1;
     min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 1.5rem;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--dur-fast) ease;
+  }
+  .mkt-showcase-panel[data-active] {
+    visibility: visible;
+    opacity: 1;
   }
   .mkt-showcase-copy {
     position: static;
-    left: auto;
+    inset: auto;
     width: auto;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
     translate: none;
-    padding-inline: 1.5rem;
-    /* NEVER THE THING THAT GIVES. A flex item shrinks by default, and a squashed
-       paragraph in a `clip` box is a paragraph with its last line cut off — the
-       one thing on this screen that is not allowed to be cropped. The deck takes
-       the whole shortfall instead. */
-    flex: none;
-    /* Headroom for the stack, and it is the one measurement in this layout that
-       is not "the remainder". The three cards behind the front one RISE above
-       the cell that holds it — 121px of rise on a 390 screen, measured from the
-       tops of the four header strips — and that rise lands on the paragraph's
-       last line unless the copy leaves room for it. It is deliberately tighter
-       than the scrolling layout's 8.5rem: every rem taken here is a rem of front
-       card visible above the fold, and the strips are the thing the headroom has
-       to clear, not the whole card. 6.25rem and not the 5.5 the rise alone asks
-       for: what has to clear the paragraph is not the rise but the TOP CORNER of
-       the deepest card, which the 6° shear carries another ~15px up on its left
-       side. Measured against the last line of the Ukrainian copy, which is where
-       it showed.
-
-       AND THE FRONT CARD IS ALREADY ABOVE THE CELL. The rise (85px, measured
-       between card tops) is not the whole of what has to be cleared: the card is
-       centred in a cell it exactly fills, and the shear lifts its own top-left
-       corner ~25px above that cell before the stack rises at all. 85 + 25, plus a
-       few for the rounding, is 7.25rem — and at 6.25 the top card's corner sat on
-       the last line of the paragraph, which is how the 25 was found.
-
-       8.75rem is that sum measured rather than derived: the deepest card's
-       top-LEFT corner is the highest point of the pile and it lands at x≈196 on a
-       390 screen, which is the middle of the paragraph's measure — so the number
-       that has to clear is the corner against the last line, not the stack
-       against the block. At 7.25rem against an 85px rise it cleared the block and
-       still cut 18px into the tail of a long last line; this is that measurement
-       (rise + 25 + a few) against the 65px rise the step above now gives: 65 + 25
-       + 30 for the corner's own overhang past the block, measured at 390. */
-    margin-bottom: clamp(7.5rem, 25vw, 9rem);
-    /* A measure, not a column width. The panel is the whole screen here, and at
-       800px a paragraph set across all of it is a line nobody finishes. */
-    max-width: 36rem;
+    gap: 0.5rem;
+    opacity: 1;
+    transition: none;
+    --mkt-copy-fly: 0.75rem;
+  }
+  /* Use the desktop copy entrance and stagger. The block keeps a phone-sized
+     travel distance; the title and solution add the stagger as a fade, so their
+     transforms do not compound with the parent and cross the screen edge. */
+  .mkt-showcase-title,
+  .mkt-showcase-solution {
+    --mkt-copy-fly: 0rem;
+  }
+  .mkt-showcase-problem {
+    font-size: 0.7rem;
+    line-height: 1.5;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+  }
+  .mkt-showcase-title {
+    font-size: clamp(1.5rem, 6.2vw, 1.875rem);
+    line-height: 1.15;
+  }
+  .mkt-showcase-solution {
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: var(--color-mkt-night-ink);
   }
   .mkt-showcase-mock {
-    /* 30 × 24rem: CardSwap's 500 × 400 at 0.96, which is as small as these cards
-       go before their body type stops being readable. */
-    --cs-s: 0.96;
-    /* A SHORTER STEP THAN THE WIDE LAYOUT'S 105, and it is the one number in the
-       deck that is spent differently on a phone. The chain is: the pile rises
-       above the front card, the copy has to leave headroom for that rise, and on
-       a viewport-height section every pixel of headroom comes out of the bottom
-       of the front card — the only card anybody reads. Measured on a 390 screen
-       with the transitions off: 105 rises 119px, 88 rises 85, 70 rises 48. 88 is
-       the largest step that fits the 5.5rem headroom below, so the four strips
-       stay as far apart as this layout can afford them and the front card keeps
-       214px of itself above the fold. Below 88 nothing is gained — the front
-       card does not move — and the strips start to sit on one another.
-
-       80 AND NOT 88, after the headroom below was measured properly: what the
-       copy has to clear is the rise PLUS the shear's 25px, so every pixel of step
-       costs a pixel and a bit of front card. At 88 the front card was down to
-       133px — its own header strip and 37px of anything else, which is a deck
-       with nothing in it. 80 rises ~65 and pays for itself twice over.
-
-       The horizontal step is untouched: it costs nothing here, because what it
-       pushes the back cards into is the crop the composition already lives on. */
-    --cs-dy: calc(80px * var(--cs-s));
-    /* What the screen is taking off the right, handed back as an inner gutter so
-       the crop lands on blank card. Zero once the screen is wide enough to show
-       the whole card. */
-    --cs-guard-x: max(0rem, calc(31.5rem - 100vw));
-    /* No reservation at the foot, and now for the opposite reason to the one
-       that used to be written here. It was "nothing is cropped at the foot".
-       Everything is: the fold cuts the front card wherever the four rows above
-       it leave off, and a gutter reserved against that would simply move the cut
-       up by its own height. */
-    --cs-guard-y: 1rem;
-
     position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    /* TOP-ANCHORED, so the crop takes the card's foot rather than its head. The
-       scrolling layout pushed the deck to the panel's floor (`margin-top: auto`)
-       to line four decks up on one line; here the floor is the fold and the line
-       they share is the top of the cell. */
-    margin: 0 0 0 1.5rem;
-    /* NEVER NARROWER THAN THE SCREEN, and the floor is what the 30rem is for. A
-       card that ends before the right edge stops hiding the three behind it, and
-       what appears in the strip of screen beyond it is not their header — it is
-       whatever part of their BODY the offset has pushed out: two words of an email,
-       the end of a meter. The deck only reads as a deck while the front card is
-       the last thing before the edge. */
-    width: max(30rem, calc(100vw - 1.5rem));
+    inset: auto;
+    width: 100%;
+    height: auto;
     aspect-ratio: auto;
-    height: max(
-      24rem,
-      calc((100vw - 1.5rem) * 0.8),
-      calc(var(--mkt-showcase-content-h, 0px) + var(--cs-guard-y))
-    );
-    /* The card is allowed to be taller than the space left for it; the stage
-       above crops what does not fit. Without this the flex column would squash
-       the cell, and `.mkt-mock` is sized in percentages of it — a squashed cell
-       is not a cropped card, it is a card with the aspect ratio wrung out of it. */
-    flex: none;
-    /* The bleed was a translate off a corner that no longer exists; the overhang
-       is in the box now. */
+    margin: 0;
+    padding: 0.75rem;
+    perspective: none;
     transform: none;
+    border: 1px solid rgb(242 244 250 / 0.16);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--color-mkt-night) 94%, rgb(var(--color-mkt-night-accent-rgb)));
+    box-shadow: 0 16px 48px -24px rgb(var(--brand-rgb) / 0.22);
   }
-  /* Preserve the mobile type scale. Content height is measured separately,
-     because the mock's rem-sized rows and labels do not inherit this scale. */
   .mkt-showcase-mock .mkt-mock {
-    font-size: clamp(0.643rem, calc((100vw - 1.5rem) * 0.02143), 0.9rem);
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    font-size: 0.875rem;
+    border-radius: 0.75rem;
+    transform: none;
+    transition: none;
+    box-shadow: none;
   }
-  /* The lead, one step tighter than the shared token. Four lines of copy at
-     1.7 line-height is 114px of a 470px stage, and the paragraph is the only
-     fixed row here that can give any of it back without losing a word: 0.95rem
-     at 1.55 is 20px, which is 20px of front card. It is still a comfortable
-     phone measure — 34 characters to the line at 390. */
-  .mkt-showcase-solution {
-    font-size: 0.95rem;
-    line-height: 1.55;
+  .mkt-showcase-panel[data-throw],
+  .mkt-showcase-panel[data-catch],
+  .mkt-showcase-panel[data-throw] .mkt-mock,
+  .mkt-showcase-panel[data-catch] .mkt-mock {
+    animation: none;
   }
-  /* BACK TO 4rem, which is the rule from the wide layout arriving at a different
-     number rather than a rule being dropped: the strip has to be deeper than the
-     band a receding card shows, and on a phone that band is ~28px where the wide
-     layout's is 86. 100px of strip here is 36px of the front card's own content
-     paid for nothing — and the front card has 177px to work with in total. */
   .mkt-showcase-mock .mkt-mock-bar {
-    min-height: 4rem;
+    min-height: 2.5rem;
+    padding: 0.6rem 0.75rem;
   }
-  /* The handset, on the same ratio: 11.75rem is what fills the wide layout's card,
-     and left there it is two thirds of a phone's visible width with the transcript
-     beside it wrapping one word to a line. */
-  .mkt-showcase-mock .mkt-phone {
-    --nb-phone-w: clamp(8.4rem, calc((100vw - 1.5rem) * 0.28), 11.75rem);
+  .mkt-showcase-mock .mkt-mock-body {
+    flex: none;
+    aspect-ratio: 380 / 300;
   }
-  /* The pill is built to stand as tall as a 72px headline, and on a 390px screen
-     it measures 435px — both its rounded ends were off the edges of the screen.
-     Its own block header names the four values that are the whole of its size:
-     the thumb, the goo, the lamp and the groove all follow them. Scoped to this
-     section so the control keeps its hero proportion wherever else it is used. */
-  .mkt-showcase-pill .mkt-mode-pill {
-    --mkt-pill-pad: 9px;
-    --mkt-pill-item-pad: 1.2rem 2.2rem;
-    --mkt-pill-item-size: 1.1rem;
-    --mkt-pill-icon: 20px;
+  .mkt-showcase-mock .mkt-mock-video {
+    object-fit: contain;
   }
-  /* THE RAIL STANDS ON THE FOLD. On the wide layout it floats over the pinned
-     box; here it is the section's last row, below the crop line, so the deck is
-     cut by a control rather than by an edge — the cut has something on screen to
-     explain it. The safe-area inset is the one on a notched phone in landscape
-     and on every iPhone in portrait, where 1rem of margin is under the home
-     indicator. */
+  .mkt-showcase .mkt-card-beam {
+    display: none;
+  }
+  .mkt-showcase .mkt-mock::after {
+    content: none;
+  }
   .mkt-showcase-nav {
     position: static;
-    left: auto;
-    top: auto;
-    bottom: auto;
+    inset: auto;
     width: auto;
+    min-width: 0;
     translate: none;
-    gap: 0.45rem;
-    margin: 0 1.5rem;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
-    /* A hairline over the crop, so the rail reads as the floor the deck is cut
-       against rather than as four marks that happen to be under it. */
-    padding-top: 0.9rem;
-    border-top: 1px solid rgb(242 244 250 / 0.1);
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
   }
-  /* Four names across 390px of screen, on one line: the labels shrink rather than
-     wrap, because a label that goes to two lines moves the rule above it and the
-     four segments stop lining up. */
   .mkt-rail-step {
-    padding-top: 0.85rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.75rem 0 0.25rem;
+    gap: 0.65rem;
+  }
+  .mkt-rail-track {
+    height: 3px;
   }
   .mkt-rail-step .mkt-nav-label {
     font-size: 0.7rem;
+    letter-spacing: 0;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
   }
-}
-
-/* The card grows with the screen across this band, so the stack's offsets grow
-   with it — held at the phone's 0.96 a 776px card would carry a 48px step and the
-   four headers would sit almost on top of one another. */
-@media (min-width: 561px) and (max-width: 820px) {
-  .mkt-showcase-mock {
-    --cs-s: 1.25;
-  }
-}
-
-/* Keep the phone's taller base card. At very narrow widths the transcript
-   wraps further, so the shared content measurement can grow the card again. */
-@media (max-width: 560px) {
-  .mkt-showcase-mock {
-    aspect-ratio: auto;
-    height: max(36rem, calc(var(--mkt-showcase-content-h, 0px) + var(--cs-guard-y)));
-  }
-}
-
-/* One step smaller again on a phone, where the pill has about 340px to stand in. */
-@media (max-width: 520px) {
-  .mkt-showcase-pill .mkt-mode-pill {
-    --mkt-pill-pad: 7px;
-    --mkt-pill-item-pad: 1rem 1.4rem;
-    --mkt-pill-item-size: 1rem;
-    --mkt-pill-icon: 18px;
+  .mkt-rail-step[data-on] .mkt-nav-label {
+    color: rgb(var(--color-mkt-night-accent-rgb));
+    font-weight: 600;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mkt-features {
+    height: auto;
+    min-height: 0;
+  }
   .mkt-showcase {
     height: auto;
   }
@@ -1592,6 +1556,9 @@
     flex-direction: column;
     gap: 1.5rem;
     z-index: auto;
+    visibility: visible;
+    opacity: 1;
+    transition: none;
   }
   /* No deck here: with the section unpinned the four steps are read in order, and
      a stack would hide three of them behind the first. Every property the two deck
@@ -1674,100 +1641,14 @@
   }
 }
 
-/* ── The handset, on the marketing surface ───────────────────
-   The same device as the app's — `.nb-phone` in `index.css`, which is where the
-   frame, the radii and the island live — wearing a screen drawn in `--mkt-*`.
-   The split exists for this: the landing shows the product's actual call screen
-   rather than an artist's impression of it, and there is still only one recipe
-   for the object itself.
-
-   Only the screen is here, and only the parts that differ from the app's. It is
-   smaller, so the type does not scale with the device the way `.tp-screen`'s
-   does — below about 160px a proportional 8.5% timer is six pixels tall.
+/* The marketing handset stood here — `.mkt-phone` and its screen, a copy of the
+   app's `.tp-screen` type scale drawn in `--mkt-*` tokens because the deck's card
+   was too small for a proportional one. `CallMock` was its only caller, and the
+   card it lived on now plays a scene rendered from the app's real `PhoneFrame`,
+   at twice the density and with the product's own type. About 90 lines, deleted
+   rather than left: a second recipe for a device with nothing mounting it is the
+   drift this pipeline exists to remove.
    ────────────────────────────────────────────────────────────── */
-.mkt-phone {
-  /* Sized so the handset fills the deck card's body rather than floating in the
-     top of it — 978/462 makes the height 2.117× this. */
-  --nb-phone-w: 11.75rem;
-  flex-shrink: 0;
-  box-shadow: 0 18px 34px -22px rgb(15 23 42 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.05);
-}
-.mkt-phone-screen {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  align-items: center;
-  padding: 1.15rem 0.55rem 0.85rem;
-  background:
-    radial-gradient(125% 62% at 50% 0%, rgb(var(--brand-600-rgb) / 0.14), transparent 68%),
-    linear-gradient(180deg, var(--color-mkt-canvas), var(--color-mkt-card));
-  text-align: center;
-}
-.mkt-phone-status {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin: 0;
-  color: var(--color-mkt-pencil);
-  font-size: 0.62rem;
-}
-.mkt-phone-who {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-}
-.mkt-phone-avatar {
-  display: flex;
-  width: 2.35rem;
-  height: 2.35rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--brand-600-rgb) / 0.13);
-  color: var(--color-mkt-action);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-.mkt-phone-name {
-  margin: 0;
-  color: var(--color-mkt-ink);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.mkt-phone-sub {
-  margin: 0;
-  color: var(--color-mkt-pencil);
-  font-size: 0.65rem;
-  line-height: 1.35;
-}
-.mkt-phone-timer {
-  margin: 0.15rem 0 0;
-  color: var(--color-mkt-ink);
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-}
-.mkt-phone-keys {
-  display: flex;
-  gap: 0.85rem;
-}
-.mkt-phone-key {
-  display: flex;
-  width: 1.85rem;
-  height: 1.85rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--brand-600-rgb) / 0.1);
-  color: var(--color-mkt-pencil);
-}
-.mkt-phone-key[data-tone='end'] {
-  background: rgb(var(--bad-solid));
-  color: var(--color-mkt-on-action);
-}
 
 /* ── Testimonials (featured + stacked) ──────────────────────── */
 .lp-testi-grid {

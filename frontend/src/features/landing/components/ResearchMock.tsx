@@ -20,7 +20,7 @@
  * row keeps its recency and the strong ones keep a word.
  */
 
-import { MockTitle } from './MockTitle';
+import { StepLabel } from './StepLabel';
 
 const SIGNALS = [
   { label: 'Series B — $42M raised', tone: 'ok', tag: 'Actionable', ago: '3d' },
@@ -57,7 +57,7 @@ export function ResearchMock() {
   return (
     <div className="mkt-mock">
       <div className="mkt-mock-bar">
-        <MockTitle feature="research" />
+        <StepLabel feature="research" />
         <span className="mkt-mock-meta">Stackline · 340 employees · B2B SaaS</span>
         <span className="mkt-mock-tag" data-tone="ok">High signal</span>
       </div>

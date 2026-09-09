@@ -26,7 +26,7 @@
  */
 
 import { Fragment } from 'react';
-import { MockTitle } from './MockTitle';
+import { StepLabel } from './StepLabel';
 
 const STYLES = ['Email sequence', 'Direct Insight', 'Problem · Agitate · Solve'];
 
@@ -50,7 +50,7 @@ export function GenerateMock() {
   return (
     <div className="mkt-mock">
       <div className="mkt-mock-bar">
-        <MockTitle feature="generate" />
+        <StepLabel feature="generate" />
         {STYLES.map((f, i) => (
           <span key={f} className="mkt-mock-tag" {...(i === 0 ? { 'data-tone': 'brand' } : {})}>
             {f}

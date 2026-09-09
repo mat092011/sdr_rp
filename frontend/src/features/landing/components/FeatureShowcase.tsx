@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MarketingModePill } from './MarketingModePill';
-import { CallMock } from './CallMock';
-import { ReportMock } from './ReportMock';
-import { ResearchMock } from './ResearchMock';
-import { GenerateMock } from './GenerateMock';
+import { StepLabel } from './StepLabel';
+import { FeatureVideo } from './FeatureVideo';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 
 /**
  * The product walk: four steps, two modes, with autoplay and manual selection.
@@ -59,12 +58,11 @@ import { GenerateMock } from './GenerateMock';
  *
  * ## One DOM for both layouts
  *
- * Below 900px, and whenever reduced motion is asked for, the pinning and the deck
- * are both switched off in CSS and the four panels stack in normal flow. A branch
- * in JS would render a stacked page on the server and a pinned one after
- * hydration. All four panels stay in the accessibility tree in both layouts, which
- * is why the arrows are `aria-hidden`-free but the copy is not gated on them: a
- * screen reader reads the four steps in order and never needs the carousel.
+ * At 820px and below, CSS shows one flat card with its full mobile scene.
+ * Overlapping grid panels reserve the tallest copy so the card and rail stay
+ * aligned across steps and locales. The desktop keeps its pinned deck. Reduced
+ * motion removes the carousel and displays all four panels in normal flow.
+ * The same markup serves every layout without a hydration-time layout branch.
  */
 
 /**
@@ -85,11 +83,18 @@ const MailIcon = (
 
 type Mode = 'train' | 'agent';
 
+/**
+ * `glyph` names the icon and the word on the card's strip; `media` names the
+ * delivery set in `public/features`. Both differ from `key`, which is the i18n
+ * key the copy beside the deck is looked up by — the first step is `call` in the
+ * translations and `Train` on the card, because the card is labelled with the
+ * product's own navigation and the paragraph is labelled with what the step does.
+ */
 const STEPS = [
-  { key: 'call', mode: 'train', Mock: CallMock },
-  { key: 'report', mode: 'train', Mock: ReportMock },
-  { key: 'research', mode: 'agent', Mock: ResearchMock },
-  { key: 'generate', mode: 'agent', Mock: GenerateMock },
+  { key: 'call', mode: 'train', glyph: 'train', media: 'cta-calls' },
+  { key: 'report', mode: 'train', glyph: 'report', media: 'cta-report' },
+  { key: 'research', mode: 'agent', glyph: 'research', media: 'cta-research' },
+  { key: 'generate', mode: 'agent', glyph: 'generate', media: 'cta-generate' },
 ] as const;
 
 /** The first step of each mode, which is where the pill lands. */
@@ -266,36 +271,106 @@ function useOffScreen(ref: React.RefObject<HTMLElement | null>) {
   return off;
 }
 
-/** Keep the four cards equally tall without clipping their natural content.
- * Observe untransformed content boxes so resizing and font loading update the
- * shared height without coupling measurement to the animated deck geometry. */
-function useCardContentHeight(ref: React.RefObject<HTMLElement | null>) {
+/*
+ * A `useCardContentHeight` hook stood here: a ResizeObserver over all four cards'
+ * bars and bodies, writing the tallest one to `--mkt-showcase-content-h` so the
+ * deck's cell could size itself to fit whichever mock measured most.
+ *
+ * It is gone with the mocks it was measuring. A shared height taken from a maximum
+ * is right for exactly one card out of four, and the other three end in a band of
+ * empty card — which is half of the white space that was reported at the foot of
+ * the deck. The cards hold a rendered scene now, and a scene has one shape: the
+ * cell is `--cs-w` by ten-sixteenths of it, in CSS, with nothing to observe.
+ */
+
+/**
+ * The scenes, played by the card that is in front.
+ *
+ * ONE SOURCE OF TRUTH, and it was already here: `step`. The section has no timer
+ * — the rail's fill IS the clock, and the deck advances on its `animationend` —
+ * so there is nothing for the video to agree with. It follows the same state the
+ * cards do, which is what makes drift impossible rather than unlikely. Four
+ * `loop autoplay` videos, which is the obvious way to do this, would be four
+ * clocks that start whenever their file finishes decoding.
+ *
+ * THE OUTGOING CARD IS PAUSED, NOT REWOUND. A card leaving the front flies face-on
+ * across the whole pile before it drops out of the frame, so it is being looked at
+ * for the length of the throw; setting `currentTime = 0` there is a visible jump
+ * back to the start of a scene mid-flight. It freezes instead, and is rewound when
+ * it next becomes the front card.
+ *
+ * REDUCED MOTION MEANS THE POSTER. The rail's fill is inside a
+ * `prefers-reduced-motion: no-preference` block, so with the preference set the
+ * deck never advances on its own — a scene playing under that would be the one
+ * moving thing in a section that has agreed to hold still.
+ */
+function useDeckPlayback(
+  videos: React.RefObject<(HTMLVideoElement | null)[]>,
+  step: number,
+  cycle: number,
+  off: boolean,
+  /** The file the card after this one will need. */
+  prefetch: string,
+) {
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const cards = Array.from(el.querySelectorAll<HTMLElement>('.mkt-showcase-mock .mkt-mock'));
-    const measure = () => {
-      const height = Math.max(
-        ...cards.map((card) => {
-          const bar = card.querySelector<HTMLElement>('.mkt-mock-bar')!;
-          const body = card.querySelector<HTMLElement>('.mkt-mock-body')!;
-          return bar.offsetHeight + body.offsetHeight + card.offsetHeight - card.clientHeight;
-        }),
-      );
-      el.style.setProperty('--mkt-showcase-content-h', `${height}px`);
+    const still =
+      typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const play = () => {
+      const v = videos.current?.[step];
+      if (!v || still || off || document.visibilityState !== 'visible') return;
+      /* SEEK ONLY A LOADED ELEMENT. A card that has just become the front one was
+         mounted a moment ago and may have nothing but a source list; assigning
+         `currentTime` there is a seek into a pipeline that has not been built,
+         and Chrome answers it by failing the pipeline outright —
+         `PIPELINE_ERROR_DECODE`, `error.code === 3`, at `readyState 1`, on a file
+         that plays perfectly on its own. A fresh element is at zero already, so
+         the assignment buys nothing in exactly the case it breaks. */
+      if (v.readyState >= HTMLMediaElement.HAVE_METADATA && v.currentTime !== 0) {
+        v.currentTime = 0;
+      }
+      /* A rejected play is not an error worth surfacing: the poster is the
+         scene's own result frame, so a card that never starts is still showing
+         the picture the clip ends on. An unhandled rejection, on the other hand,
+         reaches the console of everyone who opens the page in a background tab. */
+      void v.play().catch(() => {});
     };
-    const observer = new ResizeObserver(measure);
-    for (const card of cards) {
-      observer.observe(card.querySelector('.mkt-mock-bar')!);
-      observer.observe(card.querySelector('.mkt-mock-body')!);
+
+    for (const [i, v] of (videos.current ?? []).entries()) {
+      if (v && i !== step) v.pause();
     }
-    measure();
-    return () => observer.disconnect();
-  }, [ref]);
+    play();
+
+    /* A backgrounded tab throttles the CSS clock along with everything else, so
+       the rail and the deck come back in step by themselves. The video does not:
+       it keeps decoding, or is suspended at an arbitrary frame. Restarting the
+       active scene on return is the deterministic state — the alternative is a
+       clip resuming three quarters through against a bar that is at zero. */
+    const onVisibility = () => {
+      const v = videos.current?.[step];
+      if (!v) return;
+      if (document.visibilityState === 'visible') play();
+      else v.pause();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    /* WARM THE NEXT CARD WITHOUT A SECOND DECODER. Only the front card is a
+       `<video>`, so the one after it has four seconds to arrive and no element to
+       arrive into. A plain fetch puts the file in the HTTP cache; when that card
+       becomes the front one and its element mounts, the bytes are already local
+       and the only work left is opening a decoder. The response body is
+       deliberately not read — the cache entry is the whole point. */
+    if (prefetch) void fetch(prefetch, { cache: 'force-cache' }).catch(() => {});
+
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+    /* `cycle` is in the list on purpose: re-selecting the step that is already
+       active remounts the rail's fill, and the scene has to restart with it. */
+  }, [videos, step, cycle, off, prefetch]);
 }
 
 export function FeatureShowcase() {
   const { t } = useTranslation('landing');
+  const narrow = !useMediaQuery('(min-width: 821px)');
   const [step, setStep] = useState(0);
   const [cycle, setCycle] = useState(0);
   /** The cards crossing the pile on the last change, until their animation ends. */
@@ -311,10 +386,11 @@ export function FeatureShowcase() {
     (next: number) => {
       setCycle((current) => current + 1);
       if (next === step) return;
-      setFx(wraps(step, next, STEPS.length));
+      // Mobile fades between flat cards; it has no deck animation to finish.
+      setFx(narrow ? null : wraps(step, next, STEPS.length));
       setStep(next);
     },
-    [step],
+    [step, narrow],
   );
 
   const mode: Mode = STEPS[step].mode;
@@ -326,7 +402,9 @@ export function FeatureShowcase() {
 
   const root = useRef<HTMLDivElement>(null);
   const off = useOffScreen(root);
-  useCardContentHeight(root);
+  const videos = useRef<(HTMLVideoElement | null)[]>([]);
+  const nextMedia = STEPS[(step + 1) % STEPS.length].media + (narrow ? '-narrow' : '');
+  useDeckPlayback(videos, step, cycle, off, `/features/${nextMedia}.mp4`);
 
   return (
     <div className="mkt-showcase" ref={root} {...(off ? { 'data-hold': '' } : {})}>
@@ -387,12 +465,38 @@ export function FeatureShowcase() {
               <div className="mkt-showcase-mock">
                 {/* The beam's bloom, BEHIND the card and first in the DOM so it
                     paints there. It cannot be a pseudo-element on the card: the
-                    card is `overflow: hidden` (four mocks depend on it) and the
-                    whole point of this layer is the light that falls OUTSIDE the
-                    card, on the night ground. Same transform, same angle, one
-                    blur — `landing.css` carries the rest. */}
+                    card is `overflow: hidden` — which is now what keeps the scene
+                    inside the rounded frame — and the whole point of this layer is
+                    the light that falls OUTSIDE the card, on the night ground.
+                    Same transform, same angle, one blur — `landing.css` carries
+                    the rest. */}
                 <span className="mkt-card-beam" aria-hidden="true" />
-                <s.Mock />
+                <div className="mkt-mock">
+                  {/* The strip is the deck's table of contents: three cards out of
+                      four show this and nothing else. It stays HTML rather than
+                      being baked into the scene, so it is text, it is sharp at any
+                      density, and the crop rule in `landing.css` can measure it. */}
+                  <div className="mkt-mock-bar">
+                    <StepLabel feature={s.glyph} />
+                  </div>
+                  <div className="mkt-mock-body">
+                    <FeatureVideo
+                      /* A new element per layout, because swapping `<source>`
+                         children on a live `<video>` does not reload it. */
+                      key={narrow ? 'narrow' : 'wide'}
+                      ref={(el) => {
+                        videos.current[i] = el;
+                      }}
+                      media={s.media}
+                      narrow={narrow}
+                      /* Two decoders, never four — the note in `FeatureVideo`
+                         has the measurement. The card in front plays; the one
+                         after it warms up; the other two are their poster. */
+                      /* One decoder — `FeatureVideo` carries the measurement. */
+                      live={i === step}
+                    />
+                  </div>
+                </div>
               </div>
             </article>
           ))}

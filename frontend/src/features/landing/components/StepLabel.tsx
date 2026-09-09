@@ -3,12 +3,17 @@
  *
  * WHY IT EXISTS. Stacked, a card shows one thing: the strip along its top. The
  * three behind the front one are that strip and nothing else, so whatever is
- * printed there is the entire label for a step — and until now that strip carried
- * the mock's own chrome ("Coaching report", "Stackline", a row of framework
- * chips), which names the picture rather than the product. The reference deck in
- * the brief puts a glyph and one word there, and one word is right: the reader is
+ * printed there is the entire label for a step — and the strip used to carry the
+ * mock's own chrome ("Coaching report", "Stackline", a row of framework chips),
+ * which names the picture rather than the product. The reference deck in the
+ * brief puts a glyph and one word there, and one word is right: the reader is
  * being shown four features, and a stack that says `Train / Report / Research /
  * Generate` down its edge is a table of contents you can read at a glance.
+ *
+ * IT WAS `MockTitle` UNTIL 2026-09-09. The four mocks it titled are gone — the
+ * cards hold rendered scenes now — and a component called `MockTitle` beside a
+ * card with no mock in it is a name that has to be explained every time it is
+ * read.
  *
  * THE GLYPHS ARE THE APP'S, path for path, from `components/layout/tree.tsx` and
  * the real `ModePill` — the sidebar rows a visitor meets after signing in. Drawing
@@ -35,11 +40,11 @@ const paths: Record<string, string> = {
 };
 
 /**
- * English, like everything else inside these mocks: they are drawn screenshots of
- * a product whose interface is English, not translatable page copy. The step's
- * translated heading is in the column beside the deck.
+ * English, like the scene under it: the card is a picture of a product whose
+ * interface is English, not translatable page copy. The step's translated heading
+ * and paragraph are in the column beside the deck.
  */
-export function MockTitle({ feature }: { feature: keyof typeof paths | string }) {
+export function StepLabel({ feature }: { feature: keyof typeof paths | string }) {
   const label = feature.charAt(0).toUpperCase() + feature.slice(1);
   return (
     <span className="mkt-mock-name">

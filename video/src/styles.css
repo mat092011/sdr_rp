@@ -1,0 +1,75 @@
+/* The faces the app loads in `index.html`, by the same URL, so the rendered scene
+   and the page around it are set in the same metal. Remotion waits for them —
+   `FontGate` in `Root.tsx` holds the render open until `document.fonts.ready`. */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..700&display=swap');
+
+/* THE APP'S OWN STYLESHEET, not a copy of it. Every token the scenes read — the
+   colour ramps, the `@theme` scale, the daisyUI plugin, `.tp-warmth`, `.nb-phone`
+   — is defined once, in the file the product ships. A second copy here is the
+   drift this whole pipeline exists to avoid: the demo would keep showing a product
+   that no longer looks like that. */
+@import '../../frontend/src/index.css';
+
+/* Tailwind v4 detects the classes to emit from the CSS file's own directory, and
+   the components are not in it. Both trees, explicitly. */
+@source '../../frontend/src';
+@source './';
+
+/* ──────────────────────────────────────────────────────────────
+   NO WALL-CLOCK MOTION IN A FRAME-SEEKED RENDER.
+
+   Remotion does not play the scene; it seeks to frame N, waits for a paint, and
+   screenshots. The real time between two of those paints is whatever the
+   renderer took — a few milliseconds on one frame, hundreds on the next — so a
+   CSS transition, which advances on the wall clock and not on `useCurrentFrame`,
+   lands at an arbitrary point of its own easing curve every time. The bar is
+   drawn chasing a width it never catches, at a different distance behind it each
+   frame.
+
+   Measured on the shipped files before this rule, reading the fill's right edge
+   out of the delivered MP4 frame by frame (1600px-wide render):
+
+     report, "Hook" pillar   f87 +173px   f88 −179px   f89 +170px   f90 −71px
+     calls, warmth meter     f81  +14px   f82   −6px   f89  +14px   f90 −10px
+
+   Negative deltas on a bar that only ever grows. That is the raggedness, and it
+   is not encoding: these are the decoded frames, and a monotonic source cannot
+   come back non-monotonic. The same transitions also carry motion past the hold
+   beat — the warmth fill was still moving at f106 against `BEAT.hold` 105, which
+   is the one thing `timing.ts` says a scene must not do, because the deck takes
+   the card away at f120.
+
+   The scenes' own motion is `interpolate(useCurrentFrame(), …)` throughout and is
+   untouched by this. What it removes is the product components' own transitions —
+   `.tp-warmth-fill`, `ScoreBar`, `TalkRatioBar` — which are right in the app,
+   where a value arrives once and eases to its new place, and wrong here, where
+   the value is redrawn thirty times a second. `animation` goes with them for the
+   same reason: `animate-pulse` on the typing caret and the connecting dot was
+   sampled at a random phase per frame; frozen, it is a steady caret.
+
+   NOT `prefers-reduced-motion`. Remotion's Chromium does not report it, and the
+   app's own reduced-motion rules are about respecting a reader's setting — a
+   different question from a renderer that has no clock to animate against.
+   ────────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* Mobile compositions use the app components with room for complete content.
+   These layout overrides are confined to the asset renderer. */
+.video-calls-transcript > div {
+  padding: 8px;
+}
+.video-report-gauge {
+  flex: 0 0 82px;
+}
+.video-report-gauge > div {
+  gap: 4px;
+}
+.video-report-gauge > div > div:first-child {
+  width: 40px;
+  height: 40px;
+}

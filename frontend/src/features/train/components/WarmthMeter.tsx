@@ -21,27 +21,37 @@ import { warmthColor } from '../../../lib/styles';
  */
 export function WarmthMeter({ score }: { score: number }) {
   const { t } = useTranslation('train');
-  const pct = Math.round((score / 10) * 100);
-  const { bar, text } = warmthColor(score);
+  /* THE READING AND THE LENGTH ARE ROUNDED DIFFERENTLY. The meter *states* a
+     number to one decimal, so the score, the word, the colour and the assistive
+     value all follow `shown` and stay consistent with each other. The fill is a
+     *length*, and rounding a length to a whole percent is what makes a moving bar
+     step: this track is wide enough that one percent is several pixels. The
+     landing deck's call scene drives this from 6.4 to 7.8 over twenty-three
+     frames — fourteen whole percent — so a rounded fill moved on three frames out
+     of five and stood still on the other two. Clamped rather than rounded, so a
+     score outside 0–10 cannot draw past the end of its track. */
+  const shown = Number(score.toFixed(1));
+  const pct = Math.max(0, Math.min(100, score * 10));
+  const { bar, text } = warmthColor(shown);
   const label =
-    score >= 7 ? t('session.warmthWarm') : score >= 4 ? t('session.warmthNeutral') : t('session.warmthCold');
+    shown >= 7 ? t('session.warmthWarm') : shown >= 4 ? t('session.warmthNeutral') : t('session.warmthCold');
 
   return (
     <div className="tp-warmth">
       <div className="tp-warmth-head">
         <span className="tp-warmth-label">{t('session.warmth')}</span>
         <span className="tp-warmth-value" style={{ color: text }}>
-          <span className="tp-warmth-score">{score.toFixed(1)}</span>
+          <span className="tp-warmth-score">{shown.toFixed(1)}</span>
           <span className="tp-warmth-word">{label}</span>
         </span>
       </div>
       <div
         className="tp-warmth-track"
         role="meter"
-        aria-valuenow={Number(score.toFixed(1))}
+        aria-valuenow={shown}
         aria-valuemin={0}
         aria-valuemax={10}
-        aria-valuetext={`${score.toFixed(1)} — ${label}`}
+        aria-valuetext={`${shown.toFixed(1)} — ${label}`}
         aria-label={t('session.warmth')}
       >
         {/* `color` rather than `background`: the fill's gradient, its glow and its flat fallback are

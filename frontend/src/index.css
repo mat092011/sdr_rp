@@ -1448,22 +1448,13 @@ html[data-focus-src='pointer'] :focus-visible {
   box-shadow: none;
 }
 
-/* A scored bar. `currentColor` carries the tone so the fill, and anything else
-   the row wants to tint, cannot drift apart — the same trick `.tp-warmth-fill`
-   uses in the app. */
-.mkt-mock-meter {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--color-mkt-hairline);
-  overflow: hidden;
-}
-.mkt-mock-meter > span {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: currentColor;
-}
+/* A `.mkt-mock-meter` recipe stood here — a scored bar carrying its tone in
+   `currentColor`, the way `.tp-warmth-fill` does in the app. `CallMock` and
+   `ReportMock` were its only callers and both are gone: the deck's cards play
+   scenes rendered from the app's own `WarmthMeter` and `PillarBar` now. The
+   `[data-score]` tones below stay — `ResearchMock`, which still stands on
+   `/platform`, tints its rows with them.
+   ────────────────────────────────────────────────────────────── */
 [data-score='ok'] { color: var(--color-success-on); }
 [data-score='warn'] { color: var(--color-warning-on); }
 [data-score='bad'] { color: var(--color-danger-on); }
