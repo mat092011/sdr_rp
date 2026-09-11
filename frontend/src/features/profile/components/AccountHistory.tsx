@@ -4,8 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { accountNoteApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { STATIC_QUERY } from '../../../api/queryDefaults';
-import { inputClass, btnXsPrimary, btnXsSecondary } from '../../../lib/styles';
-import { Section, Spinner } from '../../../components/ui';
+import { inputClass, btnXsPrimary } from '../../../lib/styles';
+import { buttonClass, Section, Spinner } from '../../../components/ui';
 import type { AccountNote } from '../../../types';
 
 const KINDS = ['fact', 'reply', 'case'] as const;
@@ -63,22 +63,27 @@ export function AccountHistory() {
 
   return (
     <Section title={t('accountHistory.title')}>
-      <p className="text-xs text-content-muted mb-4">{t('accountHistory.description')}</p>
+      <p className="mb-4 max-w-[65ch] text-caption leading-relaxed text-content-muted">{t('accountHistory.description')}</p>
 
       {isLoading ? (
         <Spinner />
       ) : (
         <>
-          <div className="space-y-2 mb-4">
+          {/* Full-width fields with visible names. The three controls had no width, so they sat at
+              their intrinsic ~190px in a 480px card and the form read as broken; and each one was
+              named only by a placeholder that vanished on the first keystroke. */}
+          <div className="mb-5 space-y-2">
             <input
-              className={inputClass}
+              className={`w-full ${inputClass}`}
+              aria-label={t('accountHistory.fields.company')}
               placeholder={t('accountHistory.fields.company')}
               value={company}
               onChange={(e) => setCompany(e.target.value)}
             />
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <select
-                className={inputClass}
+                className={`sm:w-44 ${inputClass}`}
+                aria-label={t('accountHistory.fields.kind')}
                 value={kind}
                 onChange={(e) => setKind(e.target.value as AccountNote['kind'])}
               >
@@ -89,7 +94,8 @@ export function AccountHistory() {
                 ))}
               </select>
               <input
-                className={inputClass}
+                className={`min-w-0 flex-1 ${inputClass}`}
+                aria-label={t('accountHistory.fields.note')}
                 placeholder={t('accountHistory.fields.note')}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -105,21 +111,21 @@ export function AccountHistory() {
           </div>
 
           {rows.length === 0 ? (
-            <p className="text-xs text-content-faint italic">{t('accountHistory.empty')}</p>
+            <p className="text-label text-content-muted">{t('accountHistory.empty')}</p>
           ) : (
             <div className="space-y-3">
               {Object.entries(byCompany).map(([name, companyNotes]) => (
-                <div key={name} className="bg-surface-card border border-brand/15 rounded-xl p-3">
-                  <p className="text-sm font-medium text-content-primary mb-1">{name}</p>
+                <div key={name} className="rounded-card border border-brand-border p-3">
+                  <p className="mb-1 text-label font-semibold text-content-primary">{name}</p>
                   <ul className="space-y-1">
                     {companyNotes.map((n) => (
                       <li key={n.id} className="flex items-start justify-between gap-2">
-                        <span className="text-xs text-content-secondary">
-                          <span className="text-content-faint">{t(`accountHistory.kind.${n.kind}`)}: </span>
+                        <span className="text-caption text-content-secondary">
+                          <span className="text-content-muted">{t(`accountHistory.kind.${n.kind}`)}: </span>
                           {n.note}
                         </span>
                         <button
-                          className={`${btnXsSecondary} shrink-0`}
+                          className={buttonClass({ variant: 'quietDanger', size: 'sm' })}
                           disabled={deleteMutation.isPending}
                           onClick={() => deleteMutation.mutate(n.id)}
                         >

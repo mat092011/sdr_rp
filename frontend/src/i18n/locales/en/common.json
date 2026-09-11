@@ -35,7 +35,9 @@
   "theme": {
     "toggle": "Toggle light/dark mode",
     "light": "Light mode",
-    "dark": "Dark mode"
+    "dark": "Dark mode",
+    "lightShort": "Light",
+    "darkShort": "Dark"
   },
   "mode": {
     "label": "Mode",
@@ -118,5 +120,11 @@
     "statusDenied": "You declined analytics storage. Visits are still counted anonymously, without cookies.",
     "statusPending": "You have not chosen yet. Nothing is stored on your device.",
     "statusUnavailable": "Analytics is not running in this environment."
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "user": "Member",
+    "superadmin": "Super admin"
   }
 }

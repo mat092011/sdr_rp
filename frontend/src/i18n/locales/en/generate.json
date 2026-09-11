@@ -11,14 +11,14 @@
     "prospectHeader": "Prospect",
     "fullName": "Full name",
     "prospectEmail": "Email",
-    "prospectEmailPlaceholder": "sarah@acme.com",
+    "prospectEmailPlaceholder": "e.g. sarah@acme.com",
     "outreachOptional": "(needed to preload in Outreach)",
     "title": "Title",
     "company": "Company",
     "required": "*",
-    "fullNamePlaceholder": "Sarah Chen",
-    "titlePlaceholder": "VP of Sales",
-    "companyPlaceholder": "Acme Corp",
+    "fullNamePlaceholder": "e.g. Sarah Chen",
+    "titlePlaceholder": "e.g. VP of Sales",
+    "companyPlaceholder": "e.g. Acme Corp",
     "triggerSignal": "Trigger signal",
     "triggerSignalPlaceholder": "What triggered this outreach? e.g. They just raised a Series B, posted a job for SDR Manager...",
     "socialProof": "Social proof / case study",
@@ -32,10 +32,12 @@
     "sender": "Sender",
     "senderName": "Your name",
     "senderTitle": "Your title",
-    "senderNamePlaceholder": "Alex Johnson",
-    "senderTitlePlaceholder": "Account Executive",
+    "senderNamePlaceholder": "e.g. Alex Johnson",
+    "senderTitlePlaceholder": "e.g. Account Executive",
     "submit": "Generate Emails",
-    "submitting": "Generating emails..."
+    "submitting": "Writing your emails…",
+    "requiredLabel": "required",
+    "fixErrors": "Fill in the highlighted fields to generate."
   },
   "errors": {
     "EMAIL_FAILED_VALIDATION": "The draft did not pass our quality checks, so it was not delivered. This attempt does not count against your quota — please try again.",
@@ -204,7 +206,7 @@
   "history": {
     "title": "Email history",
     "subtitle": "Every draft you generated, and what you made of it.",
-    "empty": "You have not generated anything yet.",
+    "empty": "No drafts yet",
     "error": "Could not load your history.",
     "loadMore": "Load more",
     "loading": "Loading…",
@@ -226,6 +228,9 @@
     },
     "reason": "Reason: {{reason}}",
     "noProspect": "No prospect recorded",
-    "filterLabel": "Filter by verdict"
+    "filterLabel": "Filter by verdict",
+    "emptyBody": "Every email you generate is kept here, with your verdict on it.",
+    "emptyCta": "Write an email",
+    "emptyFiltered": "No drafts match this filter."
   }
 }

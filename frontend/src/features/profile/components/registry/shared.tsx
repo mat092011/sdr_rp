@@ -215,13 +215,13 @@ export function RegistryPanel<T extends { id: string; status: RegistryStatus }, 
 
   return (
     <Section title={t(`${tPrefix}.title`)}>
-      <p className="text-xs text-content-muted mb-4">{t(`${tPrefix}.description`)}</p>
+      <p className="mb-4 max-w-[65ch] text-caption leading-relaxed text-content-muted">{t(`${tPrefix}.description`)}</p>
 
       {isLoading ? (
         <Spinner />
       ) : (
         <>
-          <p className="text-xs mb-3" style={{ color: reviewedCount === 0 ? 'rgb(var(--warn-text))' : undefined }}>
+          <p className={`mb-3 text-caption ${reviewedCount === 0 ? 'text-warning-on' : 'text-content-muted'}`}>
             {reviewedCount === 0
               ? t(`${tPrefix}.noneReviewed`)
               : t(`${tPrefix}.reviewedCount`, { count: reviewedCount, total: rows.length })}
@@ -231,8 +231,8 @@ export function RegistryPanel<T extends { id: string; status: RegistryStatus }, 
             {rows.map((row) => (
               <div
                 key={row.id}
-                className={cardClassName ?? 'rounded-lg p-3'}
-                style={cardClassName ? cardStyle : { border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+                className={cardClassName ?? 'rounded-card border border-brand-border p-3'}
+                style={cardClassName ? cardStyle : undefined}
               >
                 {renderSummary(row)}
                 {canEdit && (
@@ -250,7 +250,10 @@ export function RegistryPanel<T extends { id: string; status: RegistryStatus }, 
           </div>
 
           {canEdit && !formOpen && (
-            <button onClick={() => setEditingId(NEW_ROW)} className={`${btnXsSecondary} mt-4`}>
+            <button onClick={() => setEditingId(NEW_ROW)} className={`${btnXsSecondary} mt-4 gap-1.5`}>
+              <svg className="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <path strokeLinecap="round" d="M12 5v14m-7-7h14" />
+              </svg>
               {t(`${tPrefix}.add`)}
             </button>
           )}

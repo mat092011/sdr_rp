@@ -29,11 +29,19 @@
         "titles": "Titles",
         "companySizes": "Company sizes"
       }
-    }
+    },
+    "greeting": "Hi! I'm here to help you build a sharp, targeted outreach campaign. Let's start with the basics.\n\nYou mentioned: *\"{{goal}}\"*\n\nTell me about your product — what does it do, and who does it help?",
+    "thinking": "Thinking…",
+    "loading": "Loading campaign…",
+    "send": "Send message",
+    "removeChoice": "Remove {{value}}",
+    "failed": "The reply did not arrive. Your message is kept — try sending it again.",
+    "retry": "Send again",
+    "fallbackTitle": "Campaign"
   },
   "title": "Campaigns",
   "subtitle": "Each campaign is a project: research a target, train calls, and write emails — all in one context.",
-  "newCampaign": "+ New Campaign",
+  "newCampaign": "New campaign",
   "newPrompt": "What are you trying to achieve with this campaign?",
   "goalPlaceholder": "e.g. We're expanding into LatAm and want to build our first targeted outbound campaign for the region.",
   "start": "Start building",
@@ -87,11 +95,13 @@
     "step2Retry": "Retry research",
     "step2Skip": "Skip research",
     "step3Title": "Review and launch",
-    "step3Subtitle": "Confirm the basics — you can refine context later.",
+    "step3Subtitle": "Your campaign is ready. Open it to review the research and start working.",
     "campaignName": "Campaign name",
     "campaignNamePlaceholder": "e.g. Stripe Q3 outreach",
     "createCampaign": "Create campaign",
-    "creating": "Creating…"
+    "creating": "Creating…",
+    "openCampaign": "Open campaign",
+    "createFailed": "The campaign could not be created. Check your connection and try again."
   },
   "detail": {
     "backToCampaigns": "All campaigns",
@@ -145,7 +155,7 @@
       "title": "Research",
       "primary": "Primary",
       "history": "Past research",
-      "refresh": "Refresh research",
+      "refresh": "Run new research",
       "viewFull": "View full research",
       "deleteEntry": "Delete research",
       "deleteConfirm": {
@@ -211,7 +221,30 @@
         "objections": "Objections",
         "competition": "Competition",
         "tone": "Tone"
+      },
+      "fields": {
+        "productName": "Product name",
+        "productDescription": "What it does",
+        "capabilities": "Key capabilities",
+        "painPoints": "Pain points solved",
+        "acv": "Average contract value",
+        "dealCycle": "Deal cycle length",
+        "industries": "ICP — industries",
+        "companySizes": "ICP — company sizes",
+        "titles": "ICP — buyer titles",
+        "geographies": "ICP — geographies",
+        "bestPractices": "What has worked before",
+        "objections": "Common objections",
+        "competition": "Competitive landscape",
+        "tone": "Preferred outreach tone"
       }
+    },
+    "notFound": "This campaign could not be opened",
+    "notFoundBody": "It may have been deleted, or the link is out of date.",
+    "tags": {
+      "placeholder": "Type and press Enter",
+      "add": "Add",
+      "remove": "Remove {{value}}"
     }
   },
   "readiness": {

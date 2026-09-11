@@ -5,7 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usageApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
-import { Spinner } from '../../components/ui';
+import { InlineError, PageHeader, Spinner } from '../../components/ui';
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/base';
 import { lastDay, summarize, type Range } from './activity';
 import { StatTile } from './components/StatTile';
@@ -40,7 +40,7 @@ export function DashboardPage() {
   const { user } = useAuth();
   const [range, setRange] = useState<Range>('all');
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.usageActivity,
     queryFn: () => usageApi.getActivity(),
     enabled: !!user,
@@ -54,15 +54,10 @@ export function DashboardPage() {
   const firstName = user?.name?.split(' ')[0] ?? t('greetingFallback');
 
   return (
-    <div className="mx-auto w-[min(1200px,92%)] space-y-6 py-8">
-      <header>
-        <h1 className="text-heading font-semibold text-content-primary">
-          {t('greeting', { name: firstName })}
-        </h1>
-        <p className="mt-0.5 text-label text-content-muted">{t('subtitle')}</p>
-      </header>
+    <div className="mx-auto w-[min(1200px,92%)] space-y-8 py-8">
+      <PageHeader title={t('greeting', { name: firstName })} description={t('subtitle')} />
 
-      <section className="rounded-panel border border-brand-border bg-surface-card/60 p-5 backdrop-blur-card">
+      <section className="rounded-panel border border-brand-border bg-surface-card/60 p-5 backdrop-blur-card sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-label font-semibold text-content-primary">{t('activity.title')}</h2>
           <ToggleGroup
@@ -89,12 +84,10 @@ export function DashboardPage() {
             <Spinner size="md" />
           </div>
         ) : error ? (
-          <p className="rounded-card border border-danger-border bg-danger-surface px-4 py-3 text-label text-danger-on">
-            {t('activity.failed')}
-          </p>
+          <InlineError message={t('activity.failed')} onRetry={() => void refetch()} />
         ) : (
           <>
-            <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mb-6 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
               <StatTile label={t('activity.tiles.calls')} value={totals.calls} />
               <StatTile label={t('activity.tiles.emails')} value={totals.emails} />
               <StatTile label={t('activity.tiles.research')} value={totals.research} />

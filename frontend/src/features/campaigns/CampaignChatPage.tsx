@@ -1,10 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { campaignApi } from '../../api/gateway';
 import type { Campaign, CampaignQuestion } from '../../types';
-import { AssistantMessage } from './components/AssistantMessage';
+import { AssistantAvatar, AssistantMessage } from './components/AssistantMessage';
+import { Button, buttonClass, Spinner } from '../../components/ui';
+import { inputClass } from '../../lib/styles';
+import { useTenant } from '../../contexts/TenantContext';
+import { APP_HEADER_HEIGHT } from '../../components/layout/AppHeader';
+import { DEMO_BANNER_HEIGHT } from '../../components/DemoBanner';
 import { UserMessage } from './components/UserMessage';
 import { ChoiceQuestion } from './components/ChoiceQuestion';
 
@@ -16,7 +21,8 @@ interface ChatMessage {
 export function CampaignChatPage() {
   const { t } = useTranslation('campaigns');
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const { isDemo } = useTenant();
+  const lastSentRef = useRef('');
   const queryClient = useQueryClient();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -42,7 +48,8 @@ export function CampaignChatPage() {
         setMessages([
           {
             role: 'assistant',
-            content: `Hi! I'm here to help you build a sharp, targeted outreach campaign. Let's start with the basics.\n\nYou mentioned: *"${campaign.goal}"*\n\nTell me about your product — what does it do, and who does it help?`,
+            // Was a hard-coded English paragraph opening the conversation in all four locales.
+            content: t('chat.greeting', { goal: campaign.goal ?? '' }),
           },
         ]);
       }
@@ -81,6 +88,7 @@ export function CampaignChatPage() {
     if (textArg === undefined) setInput('');
     setPendingQuestion(null);
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
+    lastSentRef.current = text;
     chatMutation.mutate(text);
   };
 
@@ -93,29 +101,34 @@ export function CampaignChatPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-content-muted text-sm">
-        Loading campaign…
+      <div role="status" className="flex items-center justify-center gap-3 py-24 text-label text-content-muted">
+        <Spinner size="sm" className="size-4" />
+        {t('chat.loading')}
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100vh-64px)]">
+    // `dvh`, and the demo banner subtracted: `100vh` on a phone includes the browser's own toolbar,
+    // so the composer sat under it, and a demo workspace lost another 36px off the bottom.
+    <div className="flex" style={{ height: `calc(100dvh - ${isDemo ? APP_HEADER_HEIGHT + DEMO_BANNER_HEIGHT : APP_HEADER_HEIGHT}px)` }}>
       <div className="flex min-w-0 flex-1 flex-col">
       {/* Top bar */}
-      <div
-        style={{ borderBottom: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.8)' }}
-        className="px-4 py-3 flex items-center gap-3"
-      >
-        <button
-          onClick={() => navigate(id ? `/campaigns/${id}` : '/campaigns')}
-          className="text-content-muted hover:text-content-primary transition-colors"
+      <div className="flex items-center gap-2 border-b border-brand-border bg-surface-page/80 px-3 py-2.5">
+        {/* The back control was a bare "←" character with no accessible name. */}
+        <Link
+          to={id ? `/campaigns/${id}` : '/campaigns'}
+          aria-label={t('chat.complete.backToCampaign')}
+          title={t('chat.complete.backToCampaign')}
+          className="flex size-9 shrink-0 items-center justify-center rounded-control text-content-muted transition-colors hover:bg-brand-surface hover:text-content-primary"
         >
-          ←
-        </button>
-        <span className="text-sm font-medium text-content-primary truncate">
-          {campaign?.name ?? 'Campaign'}
-        </span>
+          <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+        </Link>
+        <h1 className="min-w-0 truncate text-body font-semibold text-content-primary">
+          {campaign?.name ?? t('chat.fallbackTitle')}
+        </h1>
         {isComplete && (
           <span className="ml-auto rounded-pill border border-success-border bg-success-surface px-2 py-0.5 text-caption text-success-on">
             {t('chat.complete.ready')}
@@ -124,7 +137,7 @@ export function CampaignChatPage() {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-5 max-w-3xl w-full mx-auto">
+      <div role="log" aria-live="polite" aria-relevant="additions" className="mx-auto w-full max-w-3xl flex-1 space-y-5 overflow-y-auto px-4 py-6">
         {messages.map((m, i) =>
           m.role === 'assistant' ? (
             <AssistantMessage key={i} content={m.content} />
@@ -134,21 +147,32 @@ export function CampaignChatPage() {
         )}
 
         {chatMutation.isPending && (
-          <div className="flex gap-3">
-            <div
-              style={{ background: 'var(--brand-gradient)', flexShrink: 0 }}
-              className="w-7 h-7 rounded-lg flex items-center justify-center mt-0.5"
-            >
-              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
+          <div className="flex gap-3" role="status">
+            <AssistantAvatar />
+            <div className="flex items-center gap-1.5 rounded-card border border-brand-border bg-brand-surface px-4 py-3 text-label text-content-muted">
+              {/* Three dots breathing in sequence: the one moment in the chat that is waiting, so it
+                  is the one that moves. The word is kept for assistive tech. */}
+              <span className="sr-only">{t('chat.thinking')}</span>
+              {[0, 1, 2].map((dot) => (
+                <span
+                  key={dot}
+                  aria-hidden="true"
+                  className="size-1.5 animate-pulse rounded-pill bg-content-muted"
+                  style={{ animationDelay: `calc(var(--dur-base) * ${dot})` }}
+                />
+              ))}
             </div>
-            <div
-              style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
-              className="rounded-xl px-4 py-3 text-sm text-content-muted"
-            >
-              <span className="animate-pulse">Thinking…</span>
-            </div>
+          </div>
+        )}
+
+        {chatMutation.isError && !chatMutation.isPending && (
+          <div role="alert" className="ml-10 flex flex-wrap items-center gap-3 rounded-card border border-danger-border bg-danger-surface px-4 py-3">
+            <p className="text-label text-danger-on">{t('chat.failed')}</p>
+            {lastSentRef.current && (
+              <Button variant="danger" size="sm" onClick={() => chatMutation.mutate(lastSentRef.current)}>
+                {t('chat.retry')}
+              </Button>
+            )}
           </div>
         )}
 
@@ -169,21 +193,14 @@ export function CampaignChatPage() {
           <p className="text-label text-success-on">
             {t('chat.complete.banner')}
           </p>
-          <button
-            onClick={() => navigate(`/campaigns/${id}`)}
-            style={{ background: 'var(--brand-gradient)' }}
-            className="self-start whitespace-nowrap rounded-control px-4 py-1.5 text-label font-semibold text-white sm:self-auto"
-          >
+          <Link to={`/campaigns/${id}`} className={buttonClass({ size: 'sm', className: 'self-start sm:self-auto' })}>
             {t('chat.complete.backToCampaign')}
-          </button>
+          </Link>
         </div>
       )}
 
       {/* Input — always available so the conversation can continue, even after completion */}
-      <div
-        style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)', background: 'rgb(var(--surface-page) / 0.9)' }}
-        className="px-4 py-3"
-      >
+      <div className="border-t border-brand-border bg-surface-page/90 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="max-w-3xl mx-auto flex gap-3 items-end">
           <textarea
             ref={textareaRef}
@@ -192,18 +209,21 @@ export function CampaignChatPage() {
             onKeyDown={handleKeyDown}
             placeholder={pendingQuestion ? t('chat.composer.placeholderWithQuestion') : t('chat.composer.placeholderDefault')}
             rows={2}
-            className="flex-1 resize-none rounded-card border border-brand-border bg-surface-input/70 px-4 py-3 text-label text-content-primary outline-hidden transition-colors placeholder-content-faint focus:border-brand"
+            aria-label={t('chat.send')}
+            className={`flex-1 resize-none ${inputClass}`}
           />
           <button
             onClick={() => handleSend()}
             disabled={!input.trim() || chatMutation.isPending}
-            aria-label="Send message"
-            title="Send message"
-            style={{ background: 'var(--brand-gradient)' }}
-            className="px-4 py-3 rounded-xl text-white disabled:opacity-40 transition-opacity shrink-0"
+            aria-label={t('chat.send')}
+            title={t('chat.send')}
+            className={buttonClass({ size: 'icon' })}
           >
-            <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            {/* A paper plane pointing along the direction of travel. The old glyph was the same
+                arrowhead rotated upright, and on a filled square it read as a warning triangle. */}
+            <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 2 11 13" />
+              <path d="m22 2-7 20-4-9-9-4Z" />
             </svg>
           </button>
         </div>
@@ -265,7 +285,7 @@ function EstablishedPanel({ campaign }: { campaign: Campaign | undefined }) {
 
       {missing.length > 0 && (
         <>
-          <h3 className="mb-2 mt-5 text-caption font-semibold uppercase tracking-wide text-content-muted">
+          <h3 className="mb-2 mt-5 text-caption font-semibold text-content-secondary">
             {t('chat.established.stillNeeded')}
           </h3>
           <ul className="space-y-1">

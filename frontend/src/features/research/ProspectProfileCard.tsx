@@ -22,8 +22,8 @@ function Fact({ label, value }: { label: string; value: string | number | null }
   if (value === null || value === '' ) return null;
   return (
     <div>
-      <dt className="text-xs text-content-faint font-medium">{label}</dt>
-      <dd className="text-sm text-content-secondary">{value}</dd>
+      <dt className="text-caption font-medium text-content-muted">{label}</dt>
+      <dd className="text-label text-content-secondary">{value}</dd>
     </div>
   );
 }
@@ -41,12 +41,11 @@ export function ProspectProfileCard({ profile }: Props) {
   const past = (person?.employmentHistory ?? []).filter((r) => !r.current).slice(0, 4);
 
   return (
-    <Card className="rounded-xl p-4 mb-4">
+    <Card className="mb-4 rounded-panel p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3 mb-3">
-        <h3 className="text-sm font-semibold text-content-primary">{t('profile.title')}</h3>
+        <h2 className="text-label font-semibold text-content-primary">{t('profile.title')}</h2>
         <span
-          className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-content-muted"
-          style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
+          className="inline-flex shrink-0 items-center rounded-pill border border-brand-border bg-brand-surface px-2 py-0.5 text-caption font-medium text-content-secondary"
           title={t('profile.providerHint')}
         >
           {t('profile.provider')}
@@ -68,13 +67,13 @@ export function ProspectProfileCard({ profile }: Props) {
           </dl>
 
           {person.headline && (
-            <p className="text-sm text-content-secondary leading-relaxed mb-3">{person.headline}</p>
+            <p className="mb-3 max-w-[70ch] text-label leading-relaxed text-content-secondary">{person.headline}</p>
           )}
 
           {past.length > 0 && (
             <div className="mb-3">
-              <p className="text-xs text-content-faint font-medium mb-1">{t('profile.previousRoles')}</p>
-              <ul className="text-sm text-content-secondary space-y-0.5">
+              <p className="mb-1 text-caption font-medium text-content-muted">{t('profile.previousRoles')}</p>
+              <ul className="space-y-0.5 text-label text-content-secondary">
                 {past.map((role, i) => (
                   <li key={i}>
                     {roleLabel(role)}
@@ -89,8 +88,7 @@ export function ProspectProfileCard({ profile }: Props) {
 
       {org && (
         <dl
-          className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3"
-          style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}
+          className="grid grid-cols-2 gap-3 border-t border-brand-border pt-3 sm:grid-cols-3"
         >
           <Fact label={t('profile.company')} value={org.name} />
           <Fact label={t('profile.industry')} value={org.industry} />
@@ -101,7 +99,7 @@ export function ProspectProfileCard({ profile }: Props) {
         </dl>
       )}
 
-      <p className="text-xs text-content-faint mt-3">{t('profile.footnote')}</p>
+      <p className="mt-3 text-caption text-content-muted">{t('profile.footnote')}</p>
     </Card>
   );
 }

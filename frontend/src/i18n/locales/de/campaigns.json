@@ -29,11 +29,19 @@
         "titles": "Positionen",
         "companySizes": "Unternehmensgrößen"
       }
-    }
+    },
+    "greeting": "Hallo! Ich helfe Ihnen, eine präzise, zielgerichtete Outreach-Kampagne aufzubauen. Fangen wir mit den Grundlagen an.\n\nSie haben erwähnt: *„{{goal}}“*\n\nErzählen Sie mir von Ihrem Produkt — was macht es und wem hilft es?",
+    "thinking": "Denkt nach…",
+    "loading": "Kampagne wird geladen…",
+    "send": "Nachricht senden",
+    "removeChoice": "{{value}} entfernen",
+    "failed": "Die Antwort ist nicht angekommen. Ihre Nachricht bleibt erhalten — senden Sie sie erneut.",
+    "retry": "Erneut senden",
+    "fallbackTitle": "Kampagne"
   },
   "title": "Kampagnen",
   "subtitle": "Jede Kampagne ist ein Projekt: Zielgruppe recherchieren, Anrufe trainieren und E-Mails schreiben — alles in einem Kontext.",
-  "newCampaign": "+ Neue Kampagne",
+  "newCampaign": "Neue Kampagne",
   "newPrompt": "Was möchten Sie mit dieser Kampagne erreichen?",
   "goalPlaceholder": "z. B. Wir expandieren nach LatAm und möchten unsere erste zielgerichtete Outbound-Kampagne für die Region aufbauen.",
   "start": "Erstellung starten",
@@ -87,11 +95,13 @@
     "step2Retry": "Recherche wiederholen",
     "step2Skip": "Recherche überspringen",
     "step3Title": "Überprüfen und starten",
-    "step3Subtitle": "Bestätigen Sie die Grundlagen — den Kontext können Sie später verfeinern.",
+    "step3Subtitle": "Ihre Kampagne ist bereit. Öffnen Sie sie, um die Recherche zu prüfen und loszulegen.",
     "campaignName": "Kampagnenname",
     "campaignNamePlaceholder": "z. B. Stripe Q3 Outreach",
     "createCampaign": "Kampagne erstellen",
-    "creating": "Wird erstellt…"
+    "creating": "Wird erstellt…",
+    "openCampaign": "Kampagne öffnen",
+    "createFailed": "Die Kampagne konnte nicht erstellt werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   },
   "detail": {
     "backToCampaigns": "Alle Kampagnen",
@@ -145,7 +155,7 @@
       "title": "Recherche",
       "primary": "Primär",
       "history": "Vergangene Recherche",
-      "refresh": "Recherche aktualisieren",
+      "refresh": "Neue Recherche starten",
       "viewFull": "Vollständige Recherche anzeigen",
       "deleteEntry": "Recherche löschen",
       "deleteConfirm": {
@@ -211,7 +221,30 @@
         "objections": "Einwände",
         "competition": "Wettbewerb",
         "tone": "Tonalität"
+      },
+      "fields": {
+        "productName": "Produktname",
+        "productDescription": "Was es tut",
+        "capabilities": "Wichtigste Fähigkeiten",
+        "painPoints": "Gelöste Schmerzpunkte",
+        "acv": "Durchschnittlicher Vertragswert",
+        "dealCycle": "Dauer des Deal-Zyklus",
+        "industries": "ICP — Branchen",
+        "companySizes": "ICP — Unternehmensgrößen",
+        "titles": "ICP — Positionen",
+        "geographies": "ICP — Regionen",
+        "bestPractices": "Was bisher funktioniert hat",
+        "objections": "Häufige Einwände",
+        "competition": "Wettbewerbsumfeld",
+        "tone": "Bevorzugte Tonalität"
       }
+    },
+    "notFound": "Diese Kampagne konnte nicht geöffnet werden",
+    "notFoundBody": "Sie wurde möglicherweise gelöscht, oder der Link ist veraltet.",
+    "tags": {
+      "placeholder": "Eingeben und Enter drücken",
+      "add": "Hinzufügen",
+      "remove": "{{value}} entfernen"
     }
   },
   "readiness": {

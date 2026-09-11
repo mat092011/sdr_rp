@@ -1,6 +1,5 @@
 {
   "title": "Coaching Report",
-  "subtitleTurns": "{{type}} call — {{count}} turns",
   "newCall": "New call",
   "empty": "No call data found.",
   "startCall": "Start a call",
@@ -9,9 +8,7 @@
   "backToTraining": "Back to training",
   "reportUnavailable": "This report could not be generated correctly. Please try again.",
   "notEnoughConversation": "You didn't speak during this call, so there's nothing to coach yet. Start a new call and talk with the prospect to get feedback.",
-  "performanceByPillar": "Performance by Pillar",
   "pillarBreakdown": "Pillar Breakdown",
-  "scoreTooltip": "Score",
   "bestMoment": "Best moment",
   "worstMoment": "Worst moment",
   "topImprovements": "Top Improvements",
@@ -62,19 +59,19 @@
   "history": {
     "title": "Call History",
     "subtitle": "All your past call coaching reports",
-    "total": "({{count}} total)",
+    "total": "{{count}} total",
     "filters": {
       "all": "All"
     },
     "loading": "Loading…",
     "failed": "Failed to load reports",
     "empty": "No reports yet",
-    "emptyCta": "Start a call to get coaching feedback →",
+    "emptyCta": "Start a practice call",
     "practice": "Practice",
     "viewReport": "View report",
     "hide": "Hide",
-    "next": "Next →",
-    "prev": "← Prev",
+    "next": "Next",
+    "prev": "Previous",
     "turns_one": "{{count}} turn",
     "turns_few": "{{count}} turns",
     "turns_many": "{{count}} turns",
@@ -91,5 +88,7 @@
     "prospect": "Prospect ({{pct}}%)",
     "good": "Good talk ratio — you are listening well.",
     "tooMuch": "You are talking too much. Aim for under 50%."
-  }
+  },
+  "quote": "“{{text}}”",
+  "gradeLabel": "Grade {{grade}}"
 }

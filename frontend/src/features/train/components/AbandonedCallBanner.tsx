@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../../components/ui';
 
 /**
  * Offered above the Train setup screen when the rep's last call ended without them deciding what to
@@ -27,32 +28,20 @@ export function AbandonedCallBanner({
   const { t } = useTranslation('train');
 
   return (
-    <div
-      className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3"
-      style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
-    >
+    <div role="status" className="flex flex-col gap-3 rounded-card border border-brand-border bg-brand-surface p-4 sm:flex-row sm:items-center">
       <div className="flex-1">
-        <p className="text-sm font-semibold text-content-primary">{t('abandonedBanner.title')}</p>
-        <p className="text-xs text-content-muted mt-0.5">
+        <p className="text-label font-semibold text-content-primary">{t('abandonedBanner.title')}</p>
+        <p className="mt-0.5 text-caption text-content-muted">
           {t('abandonedBanner.subtitle', { type: callTypeLabel, count: turnCount })}
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <button
-          onClick={onReport}
-          disabled={isReporting}
-          style={{ background: 'var(--brand-gradient)' }}
-          className="px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-60"
-        >
+        <Button size="sm" onClick={onReport} disabled={isReporting} aria-busy={isReporting}>
           {isReporting ? t('abandonedBanner.reporting') : t('abandonedBanner.report')}
-        </button>
-        <button
-          onClick={onDiscard}
-          disabled={isReporting}
-          className="px-3 py-2 text-sm font-medium text-content-muted hover:text-content-primary transition-colors disabled:opacity-60"
-        >
+        </Button>
+        <Button variant="quiet" size="sm" onClick={onDiscard} disabled={isReporting}>
           {t('abandonedBanner.discard')}
-        </button>
+        </Button>
       </div>
     </div>
   );

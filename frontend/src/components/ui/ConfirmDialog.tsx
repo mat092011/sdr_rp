@@ -1,4 +1,5 @@
 import { AlertDialog } from './base';
+import { buttonClass } from './buttonClass';
 
 /**
  * Confirm a destructive action. Six call sites, all passing the same props they
@@ -49,16 +50,13 @@ export function ConfirmDialog({
           {body && <AlertDialog.Description>{body}</AlertDialog.Description>}
 
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <AlertDialog.Close className="rounded-control px-4 py-2 text-label text-content-muted transition-colors hover:text-content-primary">
-              {cancelLabel}
-            </AlertDialog.Close>
+            <AlertDialog.Close className={buttonClass({ variant: 'quiet' })}>{cancelLabel}</AlertDialog.Close>
             <button
+              type="button"
               onClick={onConfirm}
               disabled={isPending}
-              className={`rounded-control px-4 py-2 text-label font-semibold transition-opacity disabled:opacity-50 ${
-                danger ? 'bg-danger-solid text-danger-on-solid hover:brightness-110' : 'text-white'
-              }`}
-              style={danger ? undefined : { background: 'var(--brand-gradient)' }}
+              aria-busy={isPending}
+              className={buttonClass({ variant: danger ? 'dangerSolid' : 'primary' })}
             >
               {confirmLabel}
             </button>

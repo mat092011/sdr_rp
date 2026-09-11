@@ -11,14 +11,14 @@
     "prospectHeader": "Prospect",
     "fullName": "Vollständiger Name",
     "prospectEmail": "E-Mail",
-    "prospectEmailPlaceholder": "sarah@acme.com",
+    "prospectEmailPlaceholder": "z. B. sarah@acme.com",
     "outreachOptional": "(für das Vorladen in Outreach erforderlich)",
     "title": "Titel",
     "company": "Unternehmen",
     "required": "*",
-    "fullNamePlaceholder": "Sarah Chen",
-    "titlePlaceholder": "VP of Sales",
-    "companyPlaceholder": "Acme Corp",
+    "fullNamePlaceholder": "z. B. Sarah Chen",
+    "titlePlaceholder": "z. B. VP of Sales",
+    "companyPlaceholder": "z. B. Acme Corp",
     "triggerSignal": "Auslösendes Signal",
     "triggerSignalPlaceholder": "Was hat diese Outreach ausgelöst? z. B. Sie haben gerade eine Series-B-Runde abgeschlossen, eine Stelle als SDR-Manager ausgeschrieben...",
     "socialProof": "Social Proof / Fallstudie",
@@ -32,10 +32,12 @@
     "sender": "Absender",
     "senderName": "Ihr Name",
     "senderTitle": "Ihre Position",
-    "senderNamePlaceholder": "Alex Johnson",
-    "senderTitlePlaceholder": "Account Executive",
+    "senderNamePlaceholder": "z. B. Alex Johnson",
+    "senderTitlePlaceholder": "z. B. Account Executive",
     "submit": "E-Mails generieren",
-    "submitting": "E-Mails werden generiert..."
+    "submitting": "E-Mails werden geschrieben…",
+    "requiredLabel": "Pflichtfeld",
+    "fixErrors": "Füllen Sie die markierten Felder aus, um zu generieren."
   },
   "errors": {
     "EMAIL_FAILED_VALIDATION": "Der Entwurf hat unsere Qualitätsprüfungen nicht bestanden und wurde daher nicht ausgeliefert. Dieser Versuch wird nicht auf Ihr Kontingent angerechnet — bitte versuchen Sie es erneut.",
@@ -204,7 +206,7 @@
   "history": {
     "title": "E-Mail-Verlauf",
     "subtitle": "Jeder erzeugte Entwurf und was Sie davon hielten.",
-    "empty": "Sie haben noch nichts erzeugt.",
+    "empty": "Noch keine Entwürfe",
     "error": "Verlauf konnte nicht geladen werden.",
     "loadMore": "Mehr laden",
     "loading": "Wird geladen…",
@@ -226,6 +228,9 @@
     },
     "reason": "Grund: {{reason}}",
     "noProspect": "Kein Kontakt erfasst",
-    "filterLabel": "Nach Bewertung filtern"
+    "filterLabel": "Nach Bewertung filtern",
+    "emptyBody": "Jede E-Mail, die Sie generieren, wird hier mit Ihrer Bewertung gespeichert.",
+    "emptyCta": "E-Mail schreiben",
+    "emptyFiltered": "Keine Entwürfe für diesen Filter."
   }
 }

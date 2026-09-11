@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { aiApi, reportsApi, trainSessionApi, GatewayError } from '../../api/gateway';
 import type { CallReport, CoachingReport, TranscriptTurn, CallType, Difficulty, Personality, CampaignContext } from '../../types';
 import { ScoreBar } from './components/ScoreBar';
 import { OverallGauge } from './components/OverallGauge';
 import { TalkRatioBar } from './components/TalkRatioBar';
 import { TranscriptView } from './components/TranscriptView';
-import { Spinner } from '../../components/ui';
+import { Button, PageHeader, Spinner } from '../../components/ui';
 import { findWorstRepTurn } from './findWorstRepTurn';
 import { isRenderableReport } from './reportGuards';
 
@@ -34,8 +33,6 @@ interface LocationState {
   session?: CallSessionData;
   reportId?: string;
 }
-
-const PILLAR_COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#f59e0b', '#10b981'];
 
 export function ReportPage() {
   const { t } = useTranslation(['report', 'train', 'common']);
@@ -153,12 +150,9 @@ export function ReportPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <p className="text-content-muted text-sm mb-4">{t('report:empty')}</p>
-        <button
-          onClick={() => navigate('/train')}
-          className="text-label font-medium text-brand-on transition-colors hover:text-content-primary"
-        >
+        <Button variant="secondary" size="sm" onClick={() => navigate('/train')}>
           {t('report:startCall')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -177,12 +171,9 @@ export function ReportPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <p className="text-content-muted text-sm mb-4">{t('report:notEnoughConversation')}</p>
-        <button
-          onClick={() => navigate('/train')}
-          className="text-label font-medium text-brand-on transition-colors hover:text-content-primary"
-        >
+        <Button variant="secondary" size="sm" onClick={() => navigate('/train')}>
           {t('report:startCall')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -190,23 +181,16 @@ export function ReportPage() {
   if (error || !report) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="mb-4 rounded-card border border-danger-border bg-danger-surface p-6 text-label text-danger-on">
+        <div role="alert" className="mb-4 rounded-card border border-danger-border bg-danger-surface p-6 text-label text-danger-on">
           {error ?? t('report:reportUnavailable')}
         </div>
         <div className="flex items-center justify-center gap-4">
-          <button
-            onClick={loadReport}
-            style={{ background: 'var(--brand-gradient)' }}
-            className="px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity"
-          >
+          <Button size="sm" onClick={loadReport}>
             {t('common:actions.retry')}
-          </button>
-          <button
-            onClick={() => navigate('/train')}
-            className="text-label font-medium text-brand-on transition-colors hover:text-content-primary"
-          >
+          </Button>
+          <Button variant="quiet" size="sm" onClick={() => navigate('/train')}>
             {t('report:backToTraining')}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -217,8 +201,6 @@ export function ReportPage() {
     label: t(`report:pillars.${key}`, { defaultValue: key }),
     data,
   }));
-
-  const chartData = pillars.map((p) => ({ name: p.label, score: p.data.score }));
 
   const callTypeLabel = callType
     ? t(`train:callTypes.${callType}`, { defaultValue: callType.replace(/_/g, ' ') })
@@ -252,131 +234,101 @@ export function ReportPage() {
 
   // Was `rgba(255,255,255,0.02)` — a white wash that is invisible on the light theme's white card
   // and was the only thing separating these panels from the page there.
-  const CARD_CLASS = 'rounded-panel border border-brand-border bg-surface-card/60 p-6';
+  const CARD_CLASS = 'rounded-panel border border-brand-border bg-surface-card/60 p-5 sm:p-6';
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary">{t('report:title')}</h1>
-          <p className="text-sm text-content-muted mt-1">
-            {t('report:subtitleTurns', { type: callTypeLabel, count: transcript.length })}
-          </p>
-        </div>
-        <button
-          onClick={() => navigate('/train')}
-          className="text-sm font-medium text-content-muted hover:text-content-primary transition-colors"
-        >
-          {t('report:newCall')}
-        </button>
-      </div>
+    <div className="mx-auto w-[min(56rem,92%)] space-y-6 py-8">
+      <PageHeader
+        title={t('report:title')}
+        description={
+          callTypeLabel
+            ? `${callTypeLabel} · ${t('report:history.turns', { count: transcript.length })}`
+            : t('report:history.turns', { count: transcript.length })
+        }
+        actions={
+          <Button variant="secondary" size="sm" onClick={() => navigate('/train')}>
+            {t('report:newCall')}
+          </Button>
+        }
+      />
 
       {/* Overview card */}
-      <div className={CARD_CLASS}>
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
+      <section className={CARD_CLASS} aria-label={t('report:overallScore')}>
+        <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
           <OverallGauge score={report.overallScore} grade={report.grade ?? '?'} />
-          <div className="flex-1">
-            {report.summary && <p className="mb-4 text-body leading-relaxed text-content-secondary">{report.summary}</p>}
+          <div className="w-full flex-1">
+            {report.summary && <p className="mb-5 max-w-[65ch] text-body leading-relaxed text-content-primary">{report.summary}</p>}
             {typeof report.talkRatio === 'number' && <TalkRatioBar ratio={report.talkRatio} />}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Pillar chart */}
-      <div className={CARD_CLASS}>
-        <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:performanceByPillar')}</h2>
-        <div className="h-48">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} barSize={36}>
-              <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'rgb(var(--text-muted))' }} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, 10]} tick={{ fontSize: 12, fill: 'rgb(var(--text-muted))' }} axisLine={false} tickLine={false} width={24} />
-              <Tooltip
-                formatter={(value: number) => [value.toFixed(1), t('report:scoreTooltip')]}
-                contentStyle={{
-                  borderRadius: 8,
-                  fontSize: 12,
-                  background: 'rgb(var(--surface-page) / 0.95)',
-                  border: '1px solid rgb(var(--brand-rgb) / 0.25)',
-                  color: 'rgb(var(--text-primary))',
-                }}
-                cursor={{ fill: 'rgb(var(--brand-rgb) / 0.08)' }}
-                labelStyle={{ color: 'rgb(var(--text-muted))' }}
-              />
-              <Bar dataKey="score" radius={[4, 4, 0, 0]}>
-                {chartData.map((_, index) => (
-                  <Cell key={index} fill={PILLAR_COLORS[index % PILLAR_COLORS.length]} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Pillar details */}
-      <div className={CARD_CLASS}>
-        <h2 className="text-sm font-semibold text-content-primary mb-5">{t('report:pillarBreakdown')}</h2>
+      {/* Pillars. There used to be a bar chart of the same five scores directly above this list — the
+          same numbers twice in a row, the first time without the feedback that makes them usable, in
+          a hard-coded five-colour palette that meant nothing and ignored the theme. The chart also
+          drew empty until its entrance animation ran. This list carries the score, the length and
+          the reason, and it is the one that stays. */}
+      <section className={CARD_CLASS}>
+        <h2 className="mb-5 text-label font-semibold text-content-primary">{t('report:pillarBreakdown')}</h2>
         <div className="space-y-5">
-          {pillars.map((p) => (
-            <ScoreBar key={p.key} label={p.label} score={p.data.score} feedback={p.data.feedback} />
+          {pillars.map((p, index) => (
+            <ScoreBar key={p.key} label={p.label} score={p.data.score} feedback={p.data.feedback} order={index} />
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Best / worst moments */}
+      {/* Best / worst moments. Headed in sentence case, not as tracked capitals over the quote: the
+          label is a heading, and a heading does not need to look like a kicker to be read as one. */}
       {(report.bestMoment?.quote || report.worstMoment?.quote) && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {report.bestMoment?.quote && (
-            <div className="rounded-panel border border-success-border bg-success-surface p-5">
-              <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-success-on">{t('report:bestMoment')}</p>
-              <blockquote className="mb-2 text-body italic leading-relaxed text-content-secondary">
-                "{report.bestMoment.quote}"
+            <section className="rounded-panel border border-success-border bg-success-surface p-5">
+              <h2 className="mb-2 text-label font-semibold text-success-on">{t('report:bestMoment')}</h2>
+              <blockquote className="mb-2 text-body leading-relaxed text-content-primary">
+                {t('report:quote', { text: report.bestMoment.quote })}
               </blockquote>
-              <p className="text-caption text-success-on">{report.bestMoment.why}</p>
-            </div>
+              <p className="text-caption leading-relaxed text-success-on">{report.bestMoment.why}</p>
+            </section>
           )}
           {report.worstMoment?.quote && (
-            <div className="rounded-panel border border-danger-border bg-danger-surface p-5">
-              <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-danger-on">{t('report:worstMoment')}</p>
-              <blockquote className="mb-2 text-body italic leading-relaxed text-content-secondary">
-                "{report.worstMoment.quote}"
+            <section className="rounded-panel border border-danger-border bg-danger-surface p-5">
+              <h2 className="mb-2 text-label font-semibold text-danger-on">{t('report:worstMoment')}</h2>
+              <blockquote className="mb-2 text-body leading-relaxed text-content-primary">
+                {t('report:quote', { text: report.worstMoment.quote })}
               </blockquote>
-              <p className="text-caption text-danger-on">{report.worstMoment.why}</p>
-            </div>
+              <p className="text-caption leading-relaxed text-danger-on">{report.worstMoment.why}</p>
+            </section>
           )}
         </div>
       )}
 
       {/* Top improvements */}
       {(report.topImprovements ?? []).length > 0 && (
-      <div className={CARD_CLASS}>
-        <h2 className="text-sm font-semibold text-content-primary mb-4">{t('report:topImprovements')}</h2>
-        <ol className="space-y-2">
-          {(report.topImprovements ?? []).map((item, i) => (
-            <li key={i} className="flex gap-3 text-body text-content-secondary">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-pill border border-brand-border bg-brand-surface text-caption font-bold text-brand-on">
-                {i + 1}
-              </span>
-              <span>{item}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
+        <section className={CARD_CLASS}>
+          <h2 className="mb-4 text-label font-semibold text-content-primary">{t('report:topImprovements')}</h2>
+          <ol className="space-y-3">
+            {(report.topImprovements ?? []).map((item, i) => (
+              <li key={i} className="flex gap-3 text-body text-content-secondary">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-pill border border-brand-border bg-brand-surface text-caption font-bold text-brand-on tabular-nums">
+                  {i + 1}
+                </span>
+                <span className="pt-0.5">{item}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
-      {/* Next drill */}
+      {/* Next drill — the report's one forward action, so it gets the page's only primary button. */}
       {report.nextDrill?.name && (
-      <div className="rounded-panel border border-brand-border bg-brand-surface p-6">
-        <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">{t('report:nextDrill')}</p>
-        <p className="text-sm font-semibold text-content-primary mb-1">{report.nextDrill.name}</p>
-        <p className="text-sm text-content-muted">{report.nextDrill.description}</p>
-        <button
-          onClick={handlePracticeFromWorst}
-          style={{ background: 'var(--brand-gradient)' }}
-          className="mt-4 px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity"
-        >
-          {t('report:practiceNow')}
-        </button>
-      </div>
+        <section className="flex flex-col gap-4 rounded-panel border border-brand-border bg-brand-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="min-w-0">
+            <h2 className="text-caption font-medium text-brand-on">{t('report:nextDrill')}</h2>
+            <p className="mt-1 text-body font-semibold text-content-primary">{report.nextDrill.name}</p>
+            <p className="mt-0.5 max-w-[60ch] text-label text-content-secondary">{report.nextDrill.description}</p>
+          </div>
+          <Button onClick={handlePracticeFromWorst}>{t('report:practiceNow')}</Button>
+        </section>
       )}
 
       {/* Full transcript */}

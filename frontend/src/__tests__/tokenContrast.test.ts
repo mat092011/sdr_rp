@@ -222,3 +222,48 @@ describe('semantic state tokens meet WCAG AA in both themes', () => {
     }
   }
 });
+
+/**
+ * The four content tokens as text on every plain surface, in both themes.
+ *
+ * `faint` is the one this exists for. It sets every "(optional)" hint, every field's helper line and
+ * every placeholder, and it measured 2.67:1 on the dark page and 2.43:1 on the light one — the single
+ * most common sub-AA pair in the app — because it was named as though it were decoration.
+ */
+describe('content text tokens meet WCAG AA in both themes', () => {
+  for (const theme of ['dark', 'light'] as const) {
+    const vars = theme === 'dark' ? dark : light;
+    for (const token of ['text-primary', 'text-secondary', 'text-muted', 'text-faint'] as const) {
+      it(`${token} is legible on page, card and input — ${theme}`, () => {
+        expect(vars[token], `${token} missing`).toBeDefined();
+        for (const bgName of ['surface-page', 'surface-card', 'surface-input'] as const) {
+          const ratio = contrast(vars[token], vars[bgName]);
+          expect(ratio, `${token} on ${bgName} (${theme}) is ${ratio.toFixed(2)}:1, below AA 4.5`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+  }
+});
+
+/**
+ * White on both ends of the gradient every primary button wears. A gradient's worst point is one of
+ * its stops (luminance between two stops lies between theirs), so the two stops bound the whole sweep.
+ * The logo's `--brand-gradient` is deliberately not held to this: nothing is set in type on it.
+ */
+describe('the action gradient carries a white label at every point', () => {
+  const m = CSS.match(/--action-gradient:\s*linear-gradient\(\s*[\d.]+deg\s*,\s*rgb\(var\(--([\w-]+)\)\)\s*,\s*rgb\((\d+\s+\d+\s+\d+)\)\s*\)/);
+
+  it('found the gradient, so the assertion below is not vacuous', () => {
+    expect(m, '--action-gradient missing or no longer in the expected shape').not.toBeNull();
+  });
+
+  it('both stops clear AA against white', () => {
+    if (!m) return;
+    const stops: RGB[] = [dark[m[1]], m[2].split(/\s+/).map(Number) as RGB];
+    for (const stop of stops) {
+      expect(stop).toBeDefined();
+      const ratio = contrast([255, 255, 255], stop);
+      expect(ratio, `white on ${stop.join(' ')} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

@@ -6,10 +6,9 @@ import { reportsApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
 import type { CallType } from '../../types';
-import { Spinner } from '../../components/ui';
+import { Button, buttonClass, InlineError, PageHeader, Spinner } from '../../components/ui';
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/base';
-import { GRADE_STYLES, GRADE_FALLBACK, warmthColor } from '../../lib/styles';
-import { formatDate } from '../../lib/format';
+import { CallReportRow } from './components/CallReportRow';
 
 /**
  * Call history (T7) — the full list behind the sidebar's Calls arrow.
@@ -31,13 +30,13 @@ const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'closing',
 const LIMIT = 20;
 
 export function CallHistoryPage() {
-  const { t, i18n } = useTranslation(['report', 'train']);
+  const { t } = useTranslation(['report', 'train']);
   const [filter, setFilter] = useState<string>(ALL_FILTER);
   const [page, setPage] = useState(1);
 
   const callType = filter === ALL_FILTER ? undefined : (filter as CallType);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.callReportPage(page, filter),
     queryFn: () => reportsApi.getAll({ page, limit: LIMIT, callType }),
     // `USER_CONTENT_QUERY` already carries `keepPreviousData`, which is what keeps the list on
@@ -56,18 +55,9 @@ export function CallHistoryPage() {
 
   return (
     <div className="mx-auto w-[min(1100px,92%)] space-y-5 py-8">
-      <header>
-        <h1 className="text-heading font-semibold text-content-primary">{t('report:history.title')}</h1>
-        <p className="mt-0.5 text-label text-content-muted">
-          {t('report:history.subtitle')}
-          {data && (
-            <span className="ml-2 text-content-secondary">
-              {t('report:history.total', { count: data.total })}
-            </span>
-          )}
-        </p>
-      </header>
+      <PageHeader title={t('report:history.title')} description={t('report:history.subtitle')} />
 
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <ToggleGroup
         value={[filter]}
         onValueChange={(next) => {
@@ -86,6 +76,12 @@ export function CallHistoryPage() {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+        {data && (
+          <p className="text-caption text-content-muted tabular-nums" aria-live="polite">
+            {t('report:history.total', { count: data.total })}
+          </p>
+        )}
+      </div>
 
       {isLoading && (
         <div className="flex justify-center py-20">
@@ -93,18 +89,14 @@ export function CallHistoryPage() {
         </div>
       )}
 
-      {error && (
-        <p className="rounded-card border border-danger-border bg-danger-surface px-4 py-3 text-label text-danger-on">
-          {t('report:history.failed')}
-        </p>
-      )}
+      {error && <InlineError message={t('report:history.failed')} onRetry={() => void refetch()} />}
 
       {!isLoading && !error && reports.length === 0 && (
-        <div className="rounded-panel border border-brand-border bg-surface-card/60 px-4 py-16 text-center">
-          <p className="text-label text-content-muted">
+        <div className="flex flex-col items-center gap-3 rounded-panel border border-dashed border-brand-border px-4 py-16 text-center">
+          <p className="text-label font-medium text-content-primary">
             {filter === ALL_FILTER ? t('report:history.empty') : t('report:history.emptyFiltered')}
           </p>
-          <Link to="/train" className="mt-1 inline-block text-label text-brand-on hover:underline">
+          <Link to="/train" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
             {t('report:history.emptyCta')}
           </Link>
         </div>
@@ -112,69 +104,27 @@ export function CallHistoryPage() {
 
       {!isLoading && !error && reports.length > 0 && (
         <ul className="divide-y divide-brand-border overflow-hidden rounded-panel border border-brand-border bg-surface-card/60">
-          {reports.map((report) => {
-            const grade = GRADE_STYLES[report.grade] ?? GRADE_FALLBACK;
-            const warmth = warmthColor(report.warmthFinal);
-            return (
-              <li key={report.id}>
-                <Link
-                  to={`/report/${report.id}`}
-                  className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-brand-surface"
-                >
-                  <span
-                    className="flex size-8 shrink-0 items-center justify-center rounded-control text-label font-bold"
-                    style={{ background: grade.bg, border: `1px solid ${grade.border}`, color: grade.text }}
-                  >
-                    {report.grade ?? '?'}
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-label text-content-primary">
-                      {report.campaign?.name ??
-                        t(`train:callTypes.${report.callType}`, { defaultValue: report.callType })}
-                    </span>
-                    <span className="block truncate text-caption text-content-muted">
-                      {t(`train:callTypes.${report.callType}`, { defaultValue: report.callType })}
-                      {' · '}
-                      {report.language?.toUpperCase() ?? 'EN'}
-                    </span>
-                  </span>
-
-                  <span className="hidden shrink-0 text-caption tabular-nums sm:block" style={{ color: warmth.text }}>
-                    {Number(report.warmthFinal).toFixed(1)}
-                  </span>
-                  <span className="hidden w-20 shrink-0 text-right text-caption text-content-muted sm:block">
-                    {t('report:history.turns', { count: report.transcript?.length ?? 0 })}
-                  </span>
-                  <span className="w-20 shrink-0 text-right text-caption text-content-muted tabular-nums">
-                    {formatDate(report.createdAt, i18n.language, { day: 'numeric', month: 'short' })}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+          {reports.map((report) => (
+            <li key={report.id}>
+              <CallReportRow report={report} />
+            </li>
+          ))}
         </ul>
       )}
 
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-3">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="rounded-control border border-brand-border px-3 py-1.5 text-label text-content-secondary transition-colors hover:bg-brand-surface disabled:opacity-40"
-          >
+          <Button variant="secondary" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
+            <svg className="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
             {t('report:history.prev')}
-          </button>
+          </Button>
           <span className="text-caption text-content-muted tabular-nums">
             {page} / {totalPages}
           </span>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="rounded-control border border-brand-border px-3 py-1.5 text-label text-content-secondary transition-colors hover:bg-brand-surface disabled:opacity-40"
-          >
+          <Button variant="secondary" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}>
             {t('report:history.next')}
-          </button>
+            <svg className="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </Button>
         </div>
       )}
     </div>

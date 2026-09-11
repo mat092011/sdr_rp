@@ -27,32 +27,31 @@ export function AdmissionPanel({ admission, suppressed }: Props) {
   const tone = suppressed ? 'warn' : 'info';
   const palette =
     tone === 'warn'
-      ? { bg: 'rgb(var(--warn-rgb) / 0.08)', border: 'rgb(var(--warn-rgb) / 0.25)', text: 'rgb(var(--warn-text))' }
-      : { bg: 'rgb(var(--info-rgb) / 0.08)', border: 'rgb(var(--info-rgb) / 0.25)', text: 'rgb(var(--info-text))' };
+      ? { box: 'border-warning-border bg-warning-surface', text: 'text-warning-on' }
+      : { box: 'border-info-border bg-info-surface', text: 'text-info-on' };
 
   return (
     <div
-      className="rounded-xl px-4 py-3 mb-4"
-      style={{ background: palette.bg, border: `1px solid ${palette.border}` }}
+      className={`mb-4 rounded-card border px-4 py-3 ${palette.box}`}
       role={suppressed ? 'alert' : 'status'}
     >
       <div className="flex items-start justify-between gap-3 mb-1">
-        <p className="text-sm font-medium" style={{ color: palette.text }}>
+        <p className={`text-label font-semibold ${palette.text}`}>
           {t(`admission.status.${admission.status}`, { defaultValue: t('admission.status.fallback') })}
         </p>
-        <span className="shrink-0 text-xs text-content-muted">
+        <span className="shrink-0 text-caption text-content-muted">
           {t(`admission.evidence.${admission.evidenceLevel}`)}
         </span>
       </div>
 
-      <p className="text-xs text-content-secondary">
+      <p className="text-caption leading-relaxed text-content-secondary">
         {t(`admission.reason.${admission.reasonCode}`, { defaultValue: t('admission.reason.fallback') })}
       </p>
 
       {admission.remediation.length > 0 && (
         <>
-          <p className="text-xs text-content-faint mt-2 mb-1">{t('admission.tryThis')}</p>
-          <ul className="text-xs text-content-secondary space-y-0.5 list-disc list-inside">
+          <p className="mt-2 mb-1 text-caption font-medium text-content-muted">{t('admission.tryThis')}</p>
+          <ul className="list-inside list-disc space-y-0.5 text-caption text-content-secondary">
             {admission.remediation.map((r) => (
               <li key={r}>{t(`admission.remediation.${r}`, { defaultValue: r })}</li>
             ))}

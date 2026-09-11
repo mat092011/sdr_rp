@@ -65,7 +65,11 @@
     "update": "Passwort aktualisieren",
     "cancel": "Abbrechen",
     "change": "Ändern",
-    "masked": "••••••••"
+    "masked": "••••••••",
+    "currentLabel": "Aktuelles Passwort",
+    "newLabel": "Neues Passwort",
+    "confirmLabel": "Neues Passwort bestätigen",
+    "newHint": "Mindestens 8 Zeichen."
   },
   "preferences": {
     "title": "Einstellungen",
@@ -85,7 +89,8 @@
     "placeholder": "DELETE zur Bestätigung eingeben",
     "confirm": "Endgültig löschen",
     "confirming": "Wird gelöscht…",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "inputLabel": "Bestätigung"
   },
   "capabilities": {
     "title": "Produktfähigkeiten",
@@ -225,7 +230,8 @@
     },
     "fields": {
       "company": "Unternehmen",
-      "note": "Was Sie wissen"
+      "note": "Was Sie wissen",
+      "kind": "Art der Notiz"
     }
   }
 }

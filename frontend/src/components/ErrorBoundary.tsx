@@ -1,3 +1,4 @@
+import { buttonClass } from './ui/buttonClass';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -35,18 +36,13 @@ class ErrorBoundaryInner extends Component<BoundaryProps, BoundaryState> {
     const { strings } = this.props;
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div
-          className="rounded-xl p-6 mb-4"
-          style={{ background: 'rgb(var(--bad-rgb) / 0.08)', border: '1px solid rgb(var(--bad-rgb) / 0.25)' }}
-        >
-          <p className="text-sm font-semibold text-red-300 mb-1">{strings.title}</p>
-          <p className="text-sm text-content-muted">{strings.message}</p>
+        {/* On the danger tokens: the title was `text-red-300`, a dark-only pink that measured under
+            2:1 on the light page — on the screen that appears when everything else has failed. */}
+        <div role="alert" className="mb-4 rounded-panel border border-danger-border bg-danger-surface p-6">
+          <p className="mb-1 text-label font-semibold text-danger-on">{strings.title}</p>
+          <p className="text-label text-content-secondary">{strings.message}</p>
         </div>
-        <button
-          onClick={() => window.location.reload()}
-          style={{ background: 'var(--brand-gradient)' }}
-          className="px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity"
-        >
+        <button type="button" onClick={() => window.location.reload()} className={buttonClass()}>
           {strings.reload}
         </button>
       </div>

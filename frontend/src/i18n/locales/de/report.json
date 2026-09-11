@@ -1,6 +1,5 @@
 {
   "title": "Coaching-Bericht",
-  "subtitleTurns": "{{type}}-Anruf — {{count}} Runden",
   "newCall": "Neuer Anruf",
   "empty": "Keine Anrufdaten gefunden.",
   "startCall": "Anruf starten",
@@ -9,9 +8,7 @@
   "backToTraining": "Zurück zum Training",
   "reportUnavailable": "Dieser Bericht konnte nicht korrekt erstellt werden. Bitte versuchen Sie es erneut.",
   "notEnoughConversation": "Sie haben während dieses Anrufs nicht gesprochen, daher gibt es noch nichts zu bewerten. Starten Sie einen neuen Anruf und sprechen Sie mit dem Interessenten, um Feedback zu erhalten.",
-  "performanceByPillar": "Performance nach Säule",
   "pillarBreakdown": "Säulen-Aufschlüsselung",
-  "scoreTooltip": "Score",
   "bestMoment": "Bester Moment",
   "worstMoment": "Schlechtester Moment",
   "topImprovements": "Top-Verbesserungen",
@@ -62,19 +59,19 @@
   "history": {
     "title": "Anrufverlauf",
     "subtitle": "Alle Ihre bisherigen Coaching-Berichte",
-    "total": "({{count}} insgesamt)",
+    "total": "{{count}} insgesamt",
     "filters": {
       "all": "Alle"
     },
     "loading": "Wird geladen…",
     "failed": "Berichte konnten nicht geladen werden",
     "empty": "Noch keine Berichte",
-    "emptyCta": "Starten Sie einen Anruf, um Coaching-Feedback zu erhalten →",
+    "emptyCta": "Übungsanruf starten",
     "practice": "Üben",
     "viewReport": "Bericht anzeigen",
     "hide": "Ausblenden",
-    "next": "Weiter →",
-    "prev": "← Zurück",
+    "next": "Weiter",
+    "prev": "Zurück",
     "turns_one": "{{count}} Runde",
     "turns_few": "{{count}} Runden",
     "turns_many": "{{count}} Runden",
@@ -91,5 +88,7 @@
     "prospect": "Kunde ({{pct}}%)",
     "good": "Guter Redeanteil — Sie hören gut zu.",
     "tooMuch": "Sie reden zu viel. Zielen Sie auf unter 50%."
-  }
+  },
+  "quote": "„{{text}}“",
+  "gradeLabel": "Note {{grade}}"
 }

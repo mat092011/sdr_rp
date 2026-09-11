@@ -11,14 +11,14 @@
     "prospectHeader": "Клиент",
     "fullName": "Полное имя",
     "prospectEmail": "Эл. почта",
-    "prospectEmailPlaceholder": "sarah@acme.com",
+    "prospectEmailPlaceholder": "например, sarah@acme.com",
     "outreachOptional": "(нужна для загрузки в Outreach)",
     "title": "Должность",
     "company": "Компания",
     "required": "*",
-    "fullNamePlaceholder": "Sarah Chen",
-    "titlePlaceholder": "VP of Sales",
-    "companyPlaceholder": "Acme Corp",
+    "fullNamePlaceholder": "например, Sarah Chen",
+    "titlePlaceholder": "например, VP of Sales",
+    "companyPlaceholder": "например, Acme Corp",
     "triggerSignal": "Триггерный сигнал",
     "triggerSignalPlaceholder": "Что стало триггером? Например: подняли Series B, открыли вакансию SDR Manager...",
     "socialProof": "Кейс / соц. доказательство",
@@ -32,10 +32,12 @@
     "sender": "Отправитель",
     "senderName": "Ваше имя",
     "senderTitle": "Ваша должность",
-    "senderNamePlaceholder": "Alex Johnson",
-    "senderTitlePlaceholder": "Account Executive",
+    "senderNamePlaceholder": "например, Alex Johnson",
+    "senderTitlePlaceholder": "например, Account Executive",
     "submit": "Сгенерировать письма",
-    "submitting": "Генерация писем..."
+    "submitting": "Пишем письма…",
+    "requiredLabel": "обязательно",
+    "fixErrors": "Заполните отмеченные поля, чтобы сгенерировать письма."
   },
   "errors": {
     "EMAIL_FAILED_VALIDATION": "Черновик не прошёл проверку качества и не был выдан. Эта попытка не учитывается в вашей квоте — попробуйте ещё раз.",
@@ -204,7 +206,7 @@
   "history": {
     "title": "История писем",
     "subtitle": "Все сгенерированные черновики и ваша оценка каждого.",
-    "empty": "Вы ещё ничего не генерировали.",
+    "empty": "Черновиков пока нет",
     "error": "Не удалось загрузить историю.",
     "loadMore": "Показать ещё",
     "loading": "Загрузка…",
@@ -226,6 +228,9 @@
     },
     "reason": "Причина: {{reason}}",
     "noProspect": "Контакт не указан",
-    "filterLabel": "Фильтр по оценке"
+    "filterLabel": "Фильтр по оценке",
+    "emptyBody": "Каждое сгенерированное письмо сохраняется здесь вместе с вашей оценкой.",
+    "emptyCta": "Написать письмо",
+    "emptyFiltered": "Нет черновиков под этот фильтр."
   }
 }

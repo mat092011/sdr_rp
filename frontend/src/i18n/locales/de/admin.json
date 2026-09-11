@@ -14,7 +14,8 @@
         "email": "E-Mail",
         "role": "Rolle",
         "status": "Status",
-        "lastSeen": "Zuletzt gesehen"
+        "lastSeen": "Zuletzt gesehen",
+        "actions": "Aktionen"
       },
       "active": "Aktiv",
       "inactive": "Inaktiv",
@@ -26,7 +27,11 @@
       "removeConfirmTitle": "Benutzer aus Mandant entfernen?",
       "removeConfirmBody": "{{name}} wird aus {{tenant}} entfernt und wird nicht zugewiesen (nicht gelöscht). Kann später erneut zugewiesen werden.",
       "removeConfirmButton": "Entfernen",
-      "removeCancel": "Abbrechen"
+      "removeCancel": "Abbrechen",
+      "you": "Sie",
+      "seatLimit": "Alle Plätze sind belegt. Entfernen Sie ein Mitglied, um jemanden neu einzuladen.",
+      "loadFailed": "Die Mitgliederliste konnte nicht geladen werden.",
+      "actionsFor": "Aktionen für {{name}}"
     },
     "organisation": {
       "intro": "Beschreiben Sie Ihr Unternehmen, Produkt, Ihr ideales Kundenprofil und Ihr Wertversprechen. Dieser Kontext wird von KI-Funktionen verwendet, um generierte E-Mails und Anrufsimulationen zu personalisieren.",
@@ -36,7 +41,20 @@
       "edit": "Bearbeiten",
       "add": "Beschreibung hinzufügen",
       "empty": "Noch keine Organisationsbeschreibung.",
-      "placeholder": "z. B. Wir verkaufen eine B2B-SaaS-Plattform für Sales-Teams. Unser ICP sind SDR-Manager in mittelständischen SaaS-Unternehmen..."
+      "placeholder": "z. B. Wir verkaufen eine B2B-SaaS-Plattform für Sales-Teams. Unser ICP sind SDR-Manager in mittelständischen SaaS-Unternehmen...",
+      "saveFailed": "Die Beschreibung konnte nicht gespeichert werden. Versuchen Sie es erneut."
+    },
+    "invite": {
+      "title": "Mitglied einladen",
+      "fullName": "Vollständiger Name",
+      "fullNamePlaceholder": "z. B. Jane Smith",
+      "email": "Geschäftliche E-Mail",
+      "emailPlaceholder": "z. B. jane@company.com",
+      "role": "Rolle",
+      "cancel": "Abbrechen",
+      "send": "Einladung senden",
+      "sending": "Wird gesendet…",
+      "hint": "Die Person erhält eine E-Mail mit einem Link zum Festlegen des Passworts."
     }
   },
   "superAdmin": {

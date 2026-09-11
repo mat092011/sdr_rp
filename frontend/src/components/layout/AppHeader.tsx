@@ -33,7 +33,7 @@ export function AppHeader() {
 
   return (
     <header
-      className="fixed inset-x-0 z-[100] grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-brand-border bg-surface-page/92 px-[clamp(0.75rem,4vw,2rem)] backdrop-blur-[18px]"
+      className="app-header fixed inset-x-0 z-[100] grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-brand-border bg-surface-page/92 px-[clamp(0.75rem,4vw,2rem)] backdrop-blur-[18px]"
       style={{ top: isDemo ? DEMO_BANNER_HEIGHT : 0, height: APP_HEADER_HEIGHT }}
     >
       <div className="flex min-w-0 items-center gap-2.5">

@@ -65,7 +65,11 @@
     "update": "Update password",
     "cancel": "Cancel",
     "change": "Change",
-    "masked": "••••••••"
+    "masked": "••••••••",
+    "currentLabel": "Current password",
+    "newLabel": "New password",
+    "confirmLabel": "Confirm new password",
+    "newHint": "At least 8 characters."
   },
   "preferences": {
     "title": "Preferences",
@@ -85,7 +89,8 @@
     "placeholder": "Type DELETE to confirm",
     "confirm": "Permanently delete",
     "confirming": "Deleting…",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "inputLabel": "Confirmation"
   },
   "capabilities": {
     "title": "Product capabilities",
@@ -225,7 +230,8 @@
     },
     "fields": {
       "company": "Company",
-      "note": "What you know"
+      "note": "What you know",
+      "kind": "Type of note"
     }
   }
 }

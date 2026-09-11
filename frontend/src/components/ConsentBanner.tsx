@@ -108,7 +108,8 @@ export function ConsentBanner() {
           style={{
             ...buttonBase,
             border: '1px solid transparent',
-            background: 'var(--brand-gradient)',
+            // The action gradient, not the logo's: white on the logo sweep's light end is 2.34:1.
+            background: 'var(--action-gradient)',
             color: '#ffffff',
           }}
         >

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SequenceEmail, SequenceEmailType } from '../../types';
-import { Card } from '../../components/ui';
+import { buttonClass, Card } from '../../components/ui';
 import { buildOutreachImportUrl } from './outreach-import';
 
 interface Props {
@@ -39,7 +39,13 @@ export function SequencePreview({ sequence, importId, prospect }: Props) {
 
   const handleCopy = async (email: SequenceEmail) => {
     const text = `${email.subject}\n\n${email.body}`;
-    await navigator.clipboard.writeText(text);
+    // The clipboard API rejects outside a secure context and when permission is refused; an
+    // unhandled rejection there left the button saying nothing at all.
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
     setCopiedIdx(email.email);
     setTimeout(() => setCopiedIdx(null), 1500);
   };
@@ -47,76 +53,54 @@ export function SequencePreview({ sequence, importId, prospect }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <h2 className="text-lg font-bold text-content-primary">
+        <h2 className="text-heading font-semibold text-content-primary">
           {t('sequencePreview.header', { count: sequence.length })}
         </h2>
         {outreachImportUrl ? (
-          <a
-            href={outreachImportUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm font-semibold px-4 py-2 rounded-xl text-white text-center"
-            style={{ background: 'var(--brand-gradient)' }}
-          >
+          <a href={outreachImportUrl} target="_blank" rel="noopener noreferrer" className={buttonClass()}>
             {t('sequencePreview.preloadOutreach')}
           </a>
         ) : (
           <button
             type="button"
             onClick={() => setExportError(t('sequencePreview.outreachNeedsEmail'))}
-            className="text-sm font-semibold px-4 py-2 rounded-xl text-white"
-            style={{ background: 'var(--brand-gradient)' }}
+            className={buttonClass()}
           >
             {t('sequencePreview.preloadOutreach')}
           </button>
         )}
       </div>
       {exportError && (
-        <p
-          className="text-sm rounded-xl px-4 py-3 text-amber-200"
-          style={{
-            background: 'rgb(var(--warn-rgb) / 0.1)',
-            border: '1px solid rgb(var(--warn-rgb) / 0.3)',
-          }}
-        >
+        <p role="alert" className="rounded-card border border-warning-border bg-warning-surface px-4 py-3 text-label text-warning-on">
           {exportError}
         </p>
       )}
       <div className="space-y-3">
         {sequence.map((email) => (
-          <Card key={email.email} className="rounded-2xl p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <span
-                  className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                  style={{ background: 'rgb(var(--brand-600-rgb) / 0.3)', color: 'rgb(var(--text-muted))' }}
-                >
+          <Card key={email.email} className="rounded-panel p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="rounded-pill bg-brand-surface px-2 py-0.5 text-caption font-semibold text-brand-on tabular-nums">
                   {t('sequencePreview.emailLabel', { index: email.email })}
                 </span>
-                <span className="text-xs text-brand">
+                <span className="text-caption font-medium text-content-secondary">
                   {t(TYPE_KEY_MAP[email.type])}
                 </span>
-                <span className="text-xs text-content-faint">
+                <span className="text-caption text-content-muted">
                   · {t('sequencePreview.sendDay', { day: email.sendDay })}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopy(email)}
-                className="text-xs px-2.5 py-1 rounded-lg transition-colors"
-                style={{
-                  background: 'rgb(var(--brand-rgb) / 0.1)',
-                  border: '1px solid rgb(var(--brand-rgb) / 0.25)',
-                  color: 'rgb(var(--text-muted))',
-                }}
+                className={buttonClass({ variant: 'secondary', size: 'sm' })}
+                aria-live="polite"
               >
                 {copiedIdx === email.email ? t('sequencePreview.copied') : t('sequencePreview.copy')}
               </button>
             </div>
-            <p className="text-sm font-semibold text-content-primary mb-2">{email.subject}</p>
-            <pre className="text-sm text-content-secondary whitespace-pre-wrap font-sans leading-relaxed">
-              {email.body}
-            </pre>
+            <h3 className="mb-2 text-body font-semibold text-content-primary">{email.subject}</h3>
+            <p className="max-w-[70ch] whitespace-pre-wrap text-body leading-relaxed text-content-secondary">{email.body}</p>
           </Card>
         ))}
       </div>

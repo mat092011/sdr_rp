@@ -26,7 +26,6 @@ export default defineConfig(({ isSsrBuild }) => ({
               'auth': ['better-auth/react', 'better-auth/client/plugins'],
               'i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
               'query': ['@tanstack/react-query'],
-              'charts': ['recharts'],
               'forms': ['react-hook-form', 'zod'],
             },
           },

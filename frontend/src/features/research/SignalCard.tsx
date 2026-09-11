@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Signal } from '../../types';
-import { Card } from '../../components/ui';
+import { Button, Card } from '../../components/ui';
 import { STRENGTH_STYLES } from '../../lib/styles';
 
 interface Props {
@@ -41,34 +41,28 @@ export function SignalCard({ signal, onUse }: Props) {
   ].filter(Boolean);
 
   return (
-    <Card className="rounded-xl p-4 transition-all">
-      <div className="flex items-start justify-between gap-3 mb-2">
+    <Card className="rounded-panel p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {/* Signal type tag */}
-          <span
-            className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium capitalize text-content-muted"
-            style={{ background: 'rgb(var(--brand-rgb) / 0.1)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-          >
+          <span className="inline-flex items-center rounded-control border border-brand-border bg-brand-surface px-2 py-0.5 text-caption font-medium capitalize text-content-secondary">
             {typeLabel}
           </span>
 
           {/* Strength badge */}
           <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-            style={{ background: s.color, border: `1px solid ${s.border}`, color: s.text }}
+            className="inline-flex items-center gap-1.5 rounded-pill border px-2 py-0.5 text-caption font-medium"
+            style={{ background: s.color, borderColor: s.border, color: s.text }}
           >
-            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: s.dot }} />
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-pill" style={{ background: s.dot }} />
             {strengthLabel}
           </span>
 
           {/* Grounded vs unverified badge */}
           <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-            style={
-              grounded
-                ? { background: 'rgb(var(--ok-rgb) / 0.12)', border: '1px solid rgb(var(--ok-rgb) / 0.3)', color: 'rgb(var(--ok-text))' }
-                : { background: 'rgb(var(--warn-rgb) / 0.12)', border: '1px solid rgb(var(--warn-rgb) / 0.3)', color: 'rgb(var(--warn-text))' }
-            }
+            className={`inline-flex items-center gap-1 rounded-pill border px-2 py-0.5 text-caption font-medium ${
+              grounded ? 'border-success-border bg-success-surface text-success-on' : 'border-warning-border bg-warning-surface text-warning-on'
+            }`}
             title={grounded ? t('signal.groundedHint') : t('signal.unverifiedHint')}
           >
             {grounded ? t('signal.grounded') : t('signal.unverified')}
@@ -78,12 +72,7 @@ export function SignalCard({ signal, onUse }: Props) {
               on purpose — it is a fact from Research, not a go/no-go verdict. */}
           {signal.directness && (
             <span
-              className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium"
-              style={{
-                background: 'rgb(var(--info-rgb) / 0.1)',
-                border: '1px solid rgb(var(--info-rgb) / 0.25)',
-                color: 'rgb(var(--info-text))',
-              }}
+              className="inline-flex items-center rounded-control border border-info-border bg-info-surface px-2 py-0.5 text-caption font-medium text-info-on"
               title={t(`signal.directnessHint.${signal.directness}`)}
             >
               {t(`signal.directness.${signal.directness}`)}
@@ -92,28 +81,23 @@ export function SignalCard({ signal, onUse }: Props) {
         </div>
 
         {onUse && (
-          <button
-            onClick={() => onUse(signal)}
-            className="shrink-0 text-xs font-medium px-3 py-1.5 text-white rounded-lg transition-all"
-            style={{
-              background: 'var(--brand-gradient)',
-              boxShadow: '0 2px 10px rgb(var(--brand-600-rgb) / 0.3)',
-            }}
-          >
+          // Secondary, not the gradient: a research run lists up to a dozen signals, and a primary
+          // button on each one made the list a column of equally loud calls to action.
+          <Button variant="secondary" size="sm" onClick={() => onUse(signal)}>
             {t('signal.useInGenerate')}
-          </button>
+          </Button>
         )}
       </div>
 
-      <p className="text-sm text-content-secondary leading-relaxed mb-1">{signal.summary}</p>
+      <p className="mb-1 max-w-[70ch] text-body leading-relaxed text-content-primary">{signal.summary}</p>
 
       {metaBits.length > 0 && (
-        <p className="text-xs text-content-faint mb-2">{metaBits.join(' · ')}</p>
+        <p className="mb-2 text-caption text-content-muted">{metaBits.join(' · ')}</p>
       )}
 
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-brand italic">{signal.relevance}</p>
-        <span className="text-xs text-content-muted font-medium">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-caption text-brand-on">{signal.relevance}</p>
+        <span className="text-caption font-medium text-content-muted">
           {t('signal.frameworkLabel', { letter: signal.suggestedFramework, name: frameworkName })}
         </span>
       </div>
@@ -121,22 +105,22 @@ export function SignalCard({ signal, onUse }: Props) {
       {/* Who would feel this and which work it touches — the fields that decide
           whether this signal is right for the recipient you have in mind. */}
       {hasFitInfo && (
-        <dl className="mt-3 pt-3 space-y-1 text-xs" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
+        <dl className="mt-3 space-y-1 border-t border-brand-border pt-3 text-caption">
           {owners.length > 0 && (
             <div className="flex gap-1.5">
-              <dt className="text-content-faint shrink-0">{t('signal.likelyOwners')}</dt>
+              <dt className="shrink-0 text-content-muted">{t('signal.likelyOwners')}</dt>
               <dd className="text-content-secondary">{owners.join(', ')}</dd>
             </div>
           )}
           {workflows.length > 0 && (
             <div className="flex gap-1.5">
-              <dt className="text-content-faint shrink-0">{t('signal.touchesWork')}</dt>
+              <dt className="shrink-0 text-content-muted">{t('signal.touchesWork')}</dt>
               <dd className="text-content-secondary">{workflows.join(', ')}</dd>
             </div>
           )}
           {signal.whyNow && (
             <div className="flex gap-1.5">
-              <dt className="text-content-faint shrink-0">{t('signal.whyNow')}</dt>
+              <dt className="shrink-0 text-content-muted">{t('signal.whyNow')}</dt>
               <dd className="text-content-secondary">{signal.whyNow}</dd>
             </div>
           )}
@@ -147,14 +131,11 @@ export function SignalCard({ signal, onUse }: Props) {
           rather than buried: writing copy that asserts any of these is the most
           common way a grounded signal still produces a bad email. */}
       {doesNotProve.length > 0 && (
-        <div
-          className="mt-3 px-3 py-2 rounded-lg"
-          style={{ background: 'rgb(var(--warn-rgb) / 0.08)', border: '1px solid rgb(var(--warn-rgb) / 0.22)' }}
-        >
-          <p className="text-xs font-medium mb-1" style={{ color: 'rgb(var(--warn-text))' }}>
+        <div className="mt-3 rounded-card border border-warning-border bg-warning-surface px-3 py-2">
+          <p className="mb-1 text-caption font-semibold text-warning-on">
             {t('signal.doesNotProve')}
           </p>
-          <ul className="text-xs text-content-secondary space-y-0.5 list-disc list-inside">
+          <ul className="list-inside list-disc space-y-0.5 text-caption text-content-secondary">
             {doesNotProve.map((claim, i) => (
               <li key={i}>{claim}</li>
             ))}
@@ -163,8 +144,8 @@ export function SignalCard({ signal, onUse }: Props) {
       )}
 
       {grounded && (
-        <div className="mt-3 pt-3 flex flex-wrap items-center gap-2" style={{ borderTop: '1px solid rgb(var(--brand-rgb) / 0.12)' }}>
-          <span className="text-xs text-content-faint font-medium">{t('signal.sourcesLabel')}</span>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-brand-border pt-3">
+          <span className="text-caption font-medium text-content-muted">{t('signal.sourcesLabel')}</span>
           {sources.map((src, i) => (
             <a
               key={i}
@@ -172,10 +153,9 @@ export function SignalCard({ signal, onUse }: Props) {
               target="_blank"
               rel="noopener noreferrer"
               title={src.title}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs text-brand hover:underline"
-              style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
+              className="inline-flex items-center gap-1 rounded-control border border-brand-border bg-brand-surface px-2 py-0.5 text-caption text-brand-on hover:underline"
             >
-              <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="size-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 010 5.656l-3 3a4 4 0 01-5.656-5.656l1.5-1.5M10.172 13.828a4 4 0 010-5.656l3-3a4 4 0 015.656 5.656l-1.5 1.5" />
               </svg>
               {domainOf(src.url)}

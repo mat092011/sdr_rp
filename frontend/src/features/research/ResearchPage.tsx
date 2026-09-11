@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import { aiApi, usageApi, campaignApi } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass, inputClass } from '../../lib/styles';
-import { DemoUsagePill, ConfirmDialog } from '../../components/ui';
+import { Button, ConfirmDialog, DemoUsagePill, PageHeader, Spinner } from '../../components/ui';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
 import type { ResearchResult, ResearchRun, ResearchRunGroup, Signal } from '../../types';
 
@@ -58,6 +58,7 @@ export function ResearchPage() {
   const consumedRef = useRef(false);
   const campaignId = assistantPrefillRef.current?.campaignId ?? searchParams.get('campaignId') ?? undefined;
   const runId = searchParams.get('runId') ?? undefined;
+  const formId = useId();
   const [company, setCompany] = useState(assistantPrefillRef.current?.company ?? '');
   const [prospectName, setProspectName] = useState(assistantPrefillRef.current?.prospectName ?? '');
   const [prospectUrl, setProspectUrl] = useState('');
@@ -206,15 +207,13 @@ export function ResearchPage() {
     : t('campaignDefaultProduct');
 
   return (
-    <div className="max-w-[min(1200px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-8">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary">{t('title')}</h1>
-          <p className="text-sm text-content-muted mt-1">{t('subtitle')}</p>
-        </div>
-
-        {isDemo && (
-          <div className="shrink-0 sm:ml-4 sm:text-right">
+    <div className="mx-auto w-[min(1200px,92%)] py-8">
+      <PageHeader
+        className="mb-6"
+        title={t('title')}
+        description={t('subtitle')}
+        actions={
+          isDemo ? (
             <DemoUsagePill
               used={researchesUsedToday}
               limit={demoResearchLimit}
@@ -222,137 +221,138 @@ export function ResearchPage() {
               label={t('demoUsage', { used: researchesUsedToday, limit: demoResearchLimit })}
               hint={t('demoLimit')}
             />
-          </div>
-        )}
-      </div>
+          ) : undefined
+        }
+      />
 
       {campaign && (
         <div className="mb-6 rounded-card border border-brand-border bg-brand-surface px-4 py-3">
-          <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">
+          <p className="mb-1 text-label font-semibold text-brand-on">
             {t('campaignActive', { name: campaign.name })}
           </p>
-          <p className="text-sm text-content-secondary">
+          <p className="text-label text-content-secondary">
             {t('campaignDescription', { product: campaignProductLabel })}
           </p>
         </div>
       )}
 
       {/* Search form */}
-      <div className={`${cardClass} rounded-2xl p-6 mb-6`}>
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <div className={`${cardClass} mb-6 rounded-panel p-5 sm:p-6`}>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-content-muted mb-1">
-                {t('form.company')} <span className="text-danger-on">{t('form.required')}</span>
+              <label htmlFor={`${formId}-company`} className="mb-1.5 block text-label font-medium text-content-secondary">
+                {t('form.company')} <span aria-hidden="true" className="text-danger-on">{t('form.required')}</span>
               </label>
               <input
+                id={`${formId}-company`}
                 type="text"
-                required
+                aria-required="true"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 placeholder={t('form.companyPlaceholder')}
-                className={`w-full ${inputClass} py-2.5`}
+                className={`w-full ${inputClass}`}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-content-muted mb-1">
+              <label htmlFor={`${formId}-name`} className="mb-1.5 block text-label font-medium text-content-secondary">
                 {t('form.prospectName')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
               </label>
               <input
+                id={`${formId}-name`}
                 type="text"
                 value={prospectName}
                 onChange={(e) => setProspectName(e.target.value)}
                 placeholder={t('form.prospectNamePlaceholder')}
-                className={`w-full ${inputClass} py-2.5`}
+                className={`w-full ${inputClass}`}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-content-muted mb-1">
+            <label htmlFor={`${formId}-role`} className="mb-1.5 block text-label font-medium text-content-secondary">
               {t('form.targetRole')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
             </label>
             <input
+              id={`${formId}-role`}
+              aria-describedby={`${formId}-role-hint`}
               type="text"
               value={targetRole}
               onChange={(e) => setTargetRole(e.target.value)}
               placeholder={t('form.targetRolePlaceholder')}
-              className={`w-full ${inputClass} py-2.5`}
+              className={`w-full ${inputClass}`}
             />
-            <p className="text-xs text-content-faint mt-1">{t('form.targetRoleHint')}</p>
+            <p id={`${formId}-role-hint`} className="mt-1.5 text-caption text-content-faint">{t('form.targetRoleHint')}</p>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-content-muted mb-1">
+            <label htmlFor={`${formId}-industry`} className="mb-1.5 block text-label font-medium text-content-secondary">
               {t('form.targetIndustry')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
             </label>
             <input
+              id={`${formId}-industry`}
+              aria-describedby={`${formId}-industry-hint`}
               type="text"
               value={targetIndustry}
               onChange={(e) => setTargetIndustry(e.target.value)}
               placeholder={t('form.targetIndustryPlaceholder')}
-              className={`w-full ${inputClass} py-2.5`}
+              className={`w-full ${inputClass}`}
             />
-            <p className="text-xs text-content-faint mt-1">{t('form.targetIndustryHint')}</p>
+            <p id={`${formId}-industry-hint`} className="mt-1.5 text-caption text-content-faint">{t('form.targetIndustryHint')}</p>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-content-muted mb-1">
+            <label htmlFor={`${formId}-url`} className="mb-1.5 block text-label font-medium text-content-secondary">
               {t('form.prospectUrl')} <span className="text-content-faint font-normal">{t('form.optional')}</span>
             </label>
             <input
+              id={`${formId}-url`}
+              inputMode="url"
+              spellCheck={false}
               type="url"
               value={prospectUrl}
               onChange={(e) => setProspectUrl(e.target.value)}
               placeholder={t('form.prospectUrlPlaceholder')}
-              className={`w-full ${inputClass} py-2.5`}
+              className={`w-full ${inputClass}`}
             />
           </div>
 
           {researchMutation.error && (
-            <div className="rounded-control border border-danger-border bg-danger-surface px-3 py-2 text-label text-danger-on">
+            <div role="alert" className="rounded-card border border-danger-border bg-danger-surface px-3 py-2 text-label text-danger-on">
               {(researchMutation.error as Error).message}
             </div>
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <Button
               type="submit"
+              size="lg"
               disabled={researchMutation.isPending || !company.trim()}
-              className="w-full sm:w-auto px-6 py-2.5 text-white text-sm font-semibold rounded-lg disabled:opacity-50 transition-all flex items-center justify-center gap-2"
-              style={{
-                background: 'var(--brand-gradient)',
-                boxShadow: '0 4px 16px rgb(var(--brand-600-rgb) / 0.3)',
-              }}
+              aria-busy={researchMutation.isPending}
+              className="w-full sm:w-auto"
             >
               {researchMutation.isPending ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <Spinner size="sm" tone="white" className="size-4" />
                   {t(STAGE_KEYS[stageIdx])}
                 </>
               ) : (
                 <>
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                   {t('form.submit')}
                 </>
               )}
-            </button>
+            </Button>
 
             {result && !researchMutation.isPending && (
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={!company.trim()}
-                className="px-4 py-2.5 text-sm font-medium rounded-lg text-content-secondary transition-all flex items-center gap-2 disabled:opacity-50"
-                style={{ background: 'rgb(var(--brand-rgb) / 0.08)', border: '1px solid rgb(var(--brand-rgb) / 0.2)' }}
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <Button variant="secondary" size="lg" onClick={handleRefresh} disabled={!company.trim()}>
+                <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
                 {t('form.refresh')}
-              </button>
+              </Button>
             )}
           </div>
         </form>
@@ -360,17 +360,17 @@ export function ResearchPage() {
 
       {/* Loading skeleton */}
       {researchMutation.isPending && (
-        <div className="space-y-4 animate-pulse">
-          <div className={`${cardClass} rounded-2xl p-6`}>
-            <div className="h-4 rounded-sm w-1/3 mb-3" style={{ background: 'rgb(var(--brand-rgb) / 0.1)' }} />
-            <div className="h-3 rounded-sm w-full mb-2" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
-            <div className="h-3 rounded-sm w-4/5" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
+        <div aria-hidden="true" className="animate-pulse space-y-4">
+          <div className={`${cardClass} rounded-panel p-6`}>
+            <div className="mb-3 h-4 w-1/3 rounded-pill bg-brand/15" />
+            <div className="mb-2 h-3 w-full rounded-pill bg-brand/10" />
+            <div className="h-3 w-4/5 rounded-pill bg-brand/10" />
           </div>
           {[1, 2, 3].map((i) => (
-            <div key={i} className={`${cardClass} rounded-xl p-4`}>
-              <div className="h-3 rounded-sm w-1/4 mb-3" style={{ background: 'rgb(var(--brand-rgb) / 0.1)' }} />
-              <div className="h-3 rounded-sm w-full mb-2" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
-              <div className="h-3 rounded-sm w-3/4" style={{ background: 'rgb(var(--brand-rgb) / 0.08)' }} />
+            <div key={i} className={`${cardClass} rounded-panel p-4`}>
+              <div className="mb-3 h-3 w-1/4 rounded-pill bg-brand/15" />
+              <div className="mb-2 h-3 w-full rounded-pill bg-brand/10" />
+              <div className="h-3 w-3/4 rounded-pill bg-brand/10" />
             </div>
           ))}
         </div>
@@ -381,47 +381,40 @@ export function ResearchPage() {
         <div className="space-y-4">
           {/* Detail toolbar: back to the list + (standalone runs) delete */}
           <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="text-sm text-content-muted hover:text-content-primary flex items-center gap-1 transition-colors"
-            >
-              ← {t('result.back')}
-            </button>
+            <Button variant="quiet" size="sm" onClick={handleBack} className="-ml-3">
+              <svg className="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+              {t('result.back')}
+            </Button>
             {focusedRun && focusedRun.campaignId === null && (
-              <button
-                type="button"
-                onClick={() => setDeleteTarget({ id: focusedRun.id })}
-                className="flex items-center gap-1 text-label text-content-muted transition-colors hover:text-danger-on"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <Button variant="quietDanger" size="sm" onClick={() => setDeleteTarget({ id: focusedRun.id })}>
+                <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
                 {t('result.delete')}
-              </button>
+              </Button>
             )}
           </div>
 
           {/* Company overview */}
-          <div className={`${cardClass} rounded-2xl p-6`}>
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-lg font-semibold text-content-primary">{result.company}</h2>
+          <section className={`${cardClass} rounded-panel p-5 sm:p-6`}>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h2 className="text-heading font-semibold text-content-primary">{result.company}</h2>
               {result.asOf && (
-                <span className="text-xs text-content-faint shrink-0">
+                <span className="shrink-0 text-caption text-content-muted">
                   {t('result.asOf', { date: result.asOf })}
                 </span>
               )}
             </div>
-            <p className="text-sm text-content-secondary leading-relaxed mb-3">{result.companyOverview}</p>
+            <p className="mb-4 max-w-[70ch] text-body leading-relaxed text-content-secondary">{result.companyOverview}</p>
             {result.outreachAngle && (
-              <div className="rounded-control border border-brand-border bg-brand-surface px-3 py-2">
-                <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">
-                  {t('result.recommendedAngle')}
-                </p>
-                <p className="text-sm text-content-secondary">{result.outreachAngle}</p>
+              <div className="rounded-card border border-brand-border bg-brand-surface px-4 py-3">
+                <h3 className="mb-1 text-label font-semibold text-brand-on">{t('result.recommendedAngle')}</h3>
+                <p className="text-label leading-relaxed text-content-secondary">{result.outreachAngle}</p>
               </div>
             )}
-          </div>
+          </section>
 
           {/* Prospect profile — provider facts for the submitted LinkedIn URL */}
           {result.prospectProfile && <ProspectProfileCard profile={result.prospectProfile} />}
@@ -430,9 +423,9 @@ export function ResearchPage() {
           {result.signals.length > 0 ? (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-content-primary">
+                <h2 className="text-label font-semibold text-content-primary">
                   {t('result.signalsFound', { count: result.signals.length })}
-                </h3>
+                </h2>
               </div>
               <div className="space-y-3">
                 {result.signals.map((signal, i) => (
@@ -441,17 +434,15 @@ export function ResearchPage() {
               </div>
             </div>
           ) : (
-            <div className={`${cardClass} rounded-card py-8 text-center text-label text-content-muted`}>
+            <div className="rounded-panel border border-dashed border-brand-border py-8 text-center text-label text-content-muted">
               {t('result.noSignals')}
             </div>
           )}
 
           {/* All sources footer — proof of grounding */}
           {collectSources(result).length > 0 && (
-            <div className={`${cardClass} rounded-xl p-4`}>
-              <p className="text-xs font-semibold text-content-muted uppercase tracking-wide mb-2">
-                {t('signal.allSources')}
-              </p>
+            <section className={`${cardClass} rounded-panel p-4`}>
+              <h2 className="mb-2 text-label font-semibold text-content-secondary">{t('signal.allSources')}</h2>
               <div className="flex flex-wrap items-center gap-2">
                 {collectSources(result).map((src, i) => (
                   <a
@@ -466,21 +457,15 @@ export function ResearchPage() {
                   </a>
                 ))}
               </div>
-            </div>
+            </section>
           )}
         </div>
       )}
 
       {!result && !researchMutation.isPending && (
         <>
-          <div
-            className="rounded-2xl p-12 flex flex-col items-center justify-center text-center gap-2"
-            style={{
-              background: 'rgb(var(--surface-page) / 0.4)',
-              border: '1px dashed rgb(var(--brand-rgb) / 0.25)',
-            }}
-          >
-            <svg className="w-8 h-8 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-brand-border px-6 py-12 text-center">
+            <svg className="size-8 text-brand-on" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <p className="text-label text-content-muted">{t('empty')}</p>
@@ -489,7 +474,7 @@ export function ResearchPage() {
           {/* Research history, grouped by company (A4) */}
           {history && history.data.length > 0 && (
             <div className="mt-6">
-              <h3 className="mb-3 text-label font-semibold text-content-primary">{t('history.title')}</h3>
+              <h2 className="mb-3 text-label font-semibold text-content-primary">{t('history.title')}</h2>
               <ul className="divide-y divide-brand-border overflow-hidden rounded-panel border border-brand-border bg-surface-card/60">
                 {history.data.map((group) => (
                   <CompanyHistoryGroup
@@ -556,7 +541,9 @@ function CompanyHistoryGroup({
   const summary = (
     <>
       <span className="min-w-0 flex-1 truncate text-label text-content-primary">{group.company}</span>
-      <span className="shrink-0 text-caption text-content-muted">
+      {/* Hidden on a phone: with the count, the badge, the date and the delete control all refusing
+          to shrink, the company name — the one thing the row is for — was squeezed to zero width. */}
+      <span className="hidden shrink-0 text-caption text-content-muted sm:inline">
         {t('history.signalCount', { count: group.latest.signals.length })}
       </span>
       {expandable && (
@@ -564,7 +551,7 @@ function CompanyHistoryGroup({
           {t('history.researchCount', { count: group.runCount })}
         </span>
       )}
-      <span className="w-20 shrink-0 text-right text-caption text-content-muted tabular-nums">
+      <span className="shrink-0 text-right text-caption text-content-muted tabular-nums sm:w-20">
         {new Date(group.latest.createdAt).toLocaleDateString(i18n.language, {
           day: 'numeric',
           month: 'short',
@@ -599,8 +586,11 @@ function CompanyHistoryGroup({
           <button
             type="button"
             onClick={() => onOpenRun(group.latest)}
-            className="flex min-w-0 flex-1 items-center gap-3 pl-[1.375rem] text-left"
+            className="flex min-w-0 flex-1 items-center gap-3 text-left"
           >
+            {/* The chevron's own box, empty, rather than a left padding guessed at 1.375rem: the
+                guess was 4px short, so single-run rows sat visibly left of expandable ones. */}
+            <span aria-hidden="true" className="size-3.5 shrink-0" />
             {summary}
           </button>
         )}
@@ -608,10 +598,10 @@ function CompanyHistoryGroup({
         {group.latest.campaignId === null && (
           <button
             type="button"
-            aria-label={t('history.delete')}
+            aria-label={`${t('history.delete')}: ${group.company}`}
             title={t('history.delete')}
             onClick={() => onDelete(group.latest.id)}
-            className="shrink-0 text-content-muted transition-colors hover:text-danger-on"
+            className="-my-1 -mr-2 flex size-8 shrink-0 items-center justify-center rounded-control text-content-muted transition-colors hover:bg-danger-surface hover:text-danger-on pointer-coarse:size-11"
           >
             <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

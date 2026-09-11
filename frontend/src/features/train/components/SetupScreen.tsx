@@ -1,12 +1,11 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CallType, Difficulty, Gender } from '../../../types';
 import type { CallConfig } from '../useCallSession';
 import { openerIdentity } from '../openers';
-import { Select } from '../../../components/ui';
+import { Button, PageHeader, Select, TextInput } from '../../../components/ui';
 import { ToggleGroup, ToggleGroupItem, RadioGroup } from '../../../components/ui/base';
-import { inputClass, DIFFICULTY_STYLES } from '../../../lib/styles';
+import { DIFFICULTY_STYLES } from '../../../lib/styles';
 
 const ALL_CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'closing', 'negotiation'];
 const GENDERS: Gender[] = ['female', 'male'];
@@ -93,26 +92,21 @@ export function SetupScreen({
   const difficultyStyle = DIFFICULTY_STYLES[difficulty];
 
   return (
-    <div className="mx-auto w-[min(680px,92%)] space-y-5 py-8">
-      <header>
-        {campaignId && (
-          <Link
-            to={`/campaigns/${campaignId}`}
-            className="mb-3 inline-flex items-center gap-1 text-label text-content-muted transition-colors hover:text-content-primary"
-          >
-            ← {t('setup.backToCampaign')}
-          </Link>
-        )}
-        <h1 className="text-heading font-semibold text-content-primary">{t('setup.title')}</h1>
-        <p className="mt-0.5 text-label text-content-muted">{t('setup.subtitle')}</p>
-        {campaignName && (
-          <p className="mt-3 inline-flex items-center gap-2 rounded-control border border-success-border bg-success-surface px-3 py-1.5 text-caption text-success-on">
-            {t('setup.practising', { name: campaignName })}
-          </p>
-        )}
-      </header>
+    <div className="mx-auto w-[min(680px,92%)] space-y-6 py-8">
+      <PageHeader
+        title={t('setup.title')}
+        description={t('setup.subtitle')}
+        back={campaignId ? { to: `/campaigns/${campaignId}`, label: t('setup.backToCampaign') } : undefined}
+        meta={
+          campaignName ? (
+            <span className="inline-flex items-center rounded-pill border border-success-border bg-success-surface px-2.5 py-0.5 text-caption font-medium text-success-on">
+              {t('setup.practising', { name: campaignName })}
+            </span>
+          ) : undefined
+        }
+      />
 
-      <div className="space-y-6 rounded-panel border border-brand-border bg-surface-card/60 p-6 backdrop-blur-card">
+      <div className="space-y-7 rounded-panel border border-brand-border bg-surface-card/60 p-5 backdrop-blur-card sm:p-6">
         {/* ── Call type ────────────────────────────────────────────────────── */}
         <section>
           <h2 className="mb-2 text-label font-semibold text-content-primary">{t('setup.callType')}</h2>
@@ -132,8 +126,10 @@ export function SetupScreen({
             ))}
           </ToggleGroup>
 
-          <div className="mt-3 space-y-2 rounded-card border border-brand-border bg-surface-page/40 px-4 py-3">
-            <p className="text-caption text-content-secondary">{callInfo.description}</p>
+          {/* Directly under the picker rather than boxed: it describes the pressed option, and a
+              bordered box inside the setup panel read as a second card nested in the first. */}
+          <div className="mt-3 space-y-2">
+            <p className="text-label text-content-secondary">{callInfo.description}</p>
             <div className="flex flex-wrap gap-1.5">
               {callInfo.pillars.map((pillar) => (
                 <span
@@ -184,15 +180,16 @@ export function SetupScreen({
             })}
           </RadioGroup>
 
-          <ul
-            className="mt-3 space-y-1 rounded-card px-4 py-3"
-            style={{ background: difficultyStyle.color, border: difficultyStyle.borderInactive }}
-          >
+          <ul className="mt-3 space-y-1 rounded-card px-4 py-3" style={{ background: difficultyStyle.color }}>
             {difficultyTips.map((tip) => (
-              <li key={tip} className="flex items-start gap-2 text-caption text-content-secondary">
-                <span aria-hidden="true" className="mt-0.5 shrink-0" style={{ color: difficultyStyle.text }}>
-                  ›
-                </span>
+              <li key={tip} className="flex items-start gap-2.5 text-caption text-content-secondary">
+                {/* A drawn mark in the difficulty's own colour rather than a `›` glyph, whose
+                    size and baseline changed with every font fallback the four locales hit. */}
+                <span
+                  aria-hidden="true"
+                  className="mt-[0.45em] size-1.5 shrink-0 rounded-pill"
+                  style={{ background: difficultyStyle.text }}
+                />
                 {tip}
               </li>
             ))}
@@ -205,29 +202,29 @@ export function SetupScreen({
             {t('setup.prospectDetails')}{' '}
             <span className="font-normal text-content-muted">{t('setup.optional')}</span>
           </h2>
+          {/* Labelled fields, not placeholder-as-label: the placeholder vanished on the first
+              keystroke, and with it the only statement of what the field was for. */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <input
-              type="text"
-              aria-label={t('setup.titlePlaceholder')}
+            <TextInput
+              label={t('setup.titleLabel')}
               placeholder={t('setup.titlePlaceholder')}
               value={personaTitle}
+              maxLength={120}
               onChange={(e) => setPersonaTitle(e.target.value)}
-              className={inputClass}
             />
-            <input
-              type="text"
-              aria-label={t('setup.companyPlaceholder')}
+            <TextInput
+              label={t('setup.companyLabel')}
               placeholder={t('setup.companyPlaceholder')}
               value={personaCompany}
+              maxLength={120}
               onChange={(e) => setPersonaCompany(e.target.value)}
-              className={inputClass}
             />
           </div>
 
           {/* Gender drives the prospect voice *and* the fixed name — each (language × gender) pair
               has its own pre-recorded opener, so the two cannot be chosen independently. */}
-          <div className="mt-3">
-            <span className="mb-1.5 block text-caption font-medium text-content-muted">
+          <div className="mt-4">
+            <span className="mb-1.5 block text-label font-medium text-content-secondary">
               {t('setup.gender')}
             </span>
             <ToggleGroup
@@ -260,13 +257,9 @@ export function SetupScreen({
           ))}
         </Select>
 
-        <button
-          onClick={handleStart}
-          className="w-full rounded-card py-3 text-label font-semibold text-white transition-opacity hover:opacity-90"
-          style={{ background: 'var(--brand-gradient)' }}
-        >
+        <Button size="lg" block onClick={handleStart}>
           {t('setup.start')}
-        </button>
+        </Button>
       </div>
     </div>
   );

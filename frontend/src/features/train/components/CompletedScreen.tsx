@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { CallSession } from '../useCallSession';
 import { warmthColor } from '../../../lib/styles';
+import { Button } from '../../../components/ui';
 
 /**
  * The call is over (T5) — who it was with, how long it ran, and one thing to do next.
@@ -58,20 +59,22 @@ export function CompletedScreen({
           )}
         </div>
 
-        <dl className="grid grid-cols-3 gap-2">
-          <div className="rounded-card border border-brand-border bg-surface-page/40 px-2 py-2.5">
+        {/* Three readings separated by rules, not three boxes inside the card: the card already
+            groups them, and a bordered tile in a bordered panel is a card nested in a card. */}
+        <dl className="grid grid-cols-3 divide-x divide-brand-border border-y border-brand-border py-3">
+          <div className="px-2">
             <dt className="text-caption text-content-muted">{t('completed.duration')}</dt>
             <dd className="mt-0.5 text-label font-semibold text-content-primary tabular-nums">
               {duration(startedAt, endedAt)}
             </dd>
           </div>
-          <div className="rounded-card border border-brand-border bg-surface-page/40 px-2 py-2.5">
+          <div className="px-2">
             <dt className="text-caption text-content-muted">{t('completed.turns')}</dt>
             <dd className="mt-0.5 text-label font-semibold text-content-primary tabular-nums">
               {turnCount}
             </dd>
           </div>
-          <div className="rounded-card border border-brand-border bg-surface-page/40 px-2 py-2.5">
+          <div className="px-2">
             <dt className="text-caption text-content-muted">{t('session.warmth')}</dt>
             <dd className="mt-0.5 text-label font-semibold tabular-nums" style={{ color: warmth.text }}>
               {warmthScore.toFixed(1)}
@@ -85,31 +88,20 @@ export function CompletedScreen({
               {t('completed.notSavedYet')}
             </p>
             <div className="flex flex-col gap-2">
-              <button
-                onClick={onViewReport}
-                className="w-full rounded-card py-2.5 text-label font-semibold text-white transition-opacity hover:opacity-90"
-                style={{ background: 'var(--brand-gradient)' }}
-              >
+              <Button size="lg" block onClick={onViewReport}>
                 {t('completed.viewReport')}
-              </button>
-              <button
-                onClick={onNewCall}
-                className="w-full rounded-card border border-brand-border py-2.5 text-label text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary"
-              >
+              </Button>
+              <Button variant="secondary" size="lg" block onClick={onNewCall}>
                 {t('completed.newCall')}
-              </button>
+              </Button>
             </div>
           </>
         ) : (
           <>
             <p className="text-label text-content-muted">{t('completed.nothingToReport')}</p>
-            <button
-              onClick={onNewCall}
-              className="w-full rounded-card py-2.5 text-label font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ background: 'var(--brand-gradient)' }}
-            >
+            <Button size="lg" block onClick={onNewCall}>
               {t('completed.newCall')}
-            </button>
+            </Button>
           </>
         )}
       </div>
