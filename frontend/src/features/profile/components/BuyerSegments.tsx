@@ -288,10 +288,10 @@ function SegmentSummary({ segment }: { segment: BuyerSegment }) {
             {t(`buyerSegments.experience.${segment.experience}`)}
           </p>
         </div>
-        {/* Its own badge rather than the shared one: this card is wider and uses
-            the compact uppercase pill. */}
+        {/* The same pill as the other two registries. This one was a 10px uppercase variant, which
+            put "Reviewed" below the size anything in the app is read at, on the one card that did. */}
         <span
-          className="shrink-0 text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border"
+          className="inline-flex shrink-0 items-center rounded-pill border px-2 py-0.5 text-caption font-medium"
           style={{ background: style.bg, borderColor: style.border, color: style.text }}
         >
           {t(`buyerSegments.status.${segment.status}`)}

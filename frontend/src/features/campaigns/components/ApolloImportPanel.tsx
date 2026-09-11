@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Button, buttonClass } from '../../../components/ui';
+import { inputClass } from '../../../lib/styles';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apolloApi, aiApi } from '../../../api/gateway';
@@ -29,6 +31,7 @@ export function ApolloImportPanel({ campaign }: { campaign: Campaign }) {
   const queryClient = useQueryClient();
   const icp = campaign.context.icp;
 
+  const sizeLabelId = useId();
   const [titles, setTitles] = useState((icp?.titles ?? []).join(', '));
   const [industries, setIndustries] = useState((icp?.industries ?? []).join(', '));
   const [locations, setLocations] = useState((icp?.geographies ?? []).join(', '));
@@ -106,32 +109,29 @@ export function ApolloImportPanel({ campaign }: { campaign: Campaign }) {
 
   const selectedLeads = results.filter((l) => selected[keyFor(l)]);
 
-  const inputClass =
-    'w-full px-3 py-2 bg-surface-input/60 border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500';
-
   return (
     <div className="space-y-4">
-      <p className="text-xs text-content-muted">{t('detail.apollo.intro')}</p>
+      <p className="max-w-[65ch] text-label text-content-muted">{t('detail.apollo.intro')}</p>
 
       {/* Search filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label={t('detail.apollo.titles')}>
-          <input className={inputClass} value={titles} onChange={(e) => setTitles(e.target.value)} placeholder="VP Sales, Head of Growth" />
+          <input className={`w-full ${inputClass}`} value={titles} onChange={(e) => setTitles(e.target.value)} placeholder="VP Sales, Head of Growth" />
         </Field>
         <Field label={t('detail.apollo.industries')}>
-          <input className={inputClass} value={industries} onChange={(e) => setIndustries(e.target.value)} placeholder="SaaS, Fintech" />
+          <input className={`w-full ${inputClass}`} value={industries} onChange={(e) => setIndustries(e.target.value)} placeholder="SaaS, Fintech" />
         </Field>
         <Field label={t('detail.apollo.locations')}>
-          <input className={inputClass} value={locations} onChange={(e) => setLocations(e.target.value)} placeholder="United States, Germany" />
+          <input className={`w-full ${inputClass}`} value={locations} onChange={(e) => setLocations(e.target.value)} placeholder="United States, Germany" />
         </Field>
         <Field label={t('detail.apollo.domains')}>
-          <input className={inputClass} value={domains} onChange={(e) => setDomains(e.target.value)} placeholder="stripe.com, datadoghq.com" />
+          <input className={`w-full ${inputClass}`} value={domains} onChange={(e) => setDomains(e.target.value)} placeholder="stripe.com, datadoghq.com" />
         </Field>
       </div>
 
       <div>
-        <span className="block text-xs font-medium text-content-secondary mb-1">{t('detail.apollo.companySize')}</span>
-        <div className="flex flex-wrap gap-1.5">
+        <span id={sizeLabelId} className="mb-1.5 block text-label font-medium text-content-secondary">{t('detail.apollo.companySize')}</span>
+        <div role="group" aria-labelledby={sizeLabelId} className="flex flex-wrap gap-1.5">
           {SIZE_PRESETS.map((p) => {
             const on = sizes.includes(p.value);
             return (
@@ -139,7 +139,8 @@ export function ApolloImportPanel({ campaign }: { campaign: Campaign }) {
                 key={p.value}
                 type="button"
                 onClick={() => setSizes((s) => (on ? s.filter((v) => v !== p.value) : [...s, p.value]))}
-                className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${on ? 'bg-brand-600 text-white border-brand-600' : 'border-brand/20 text-content-muted hover:text-content-primary'}`}
+                aria-pressed={on}
+                className={buttonClass({ variant: 'toggle', size: 'sm', pill: true, className: 'tabular-nums' })}
               >
                 {p.label}
               </button>
@@ -148,49 +149,43 @@ export function ApolloImportPanel({ campaign }: { campaign: Campaign }) {
         </div>
       </div>
 
-      <button
-        onClick={() => searchMutation.mutate()}
-        disabled={searchMutation.isPending}
-        className="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50"
-      >
+      <Button onClick={() => searchMutation.mutate()} disabled={searchMutation.isPending} aria-busy={searchMutation.isPending}>
         {searchMutation.isPending ? t('detail.apollo.searching') : t('detail.apollo.search')}
-      </button>
+      </Button>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{error}</div>
+        <div role="alert" className="rounded-card border border-danger-border bg-danger-surface px-3 py-2 text-label text-danger-on">{error}</div>
       )}
 
       {/* Search results */}
       {results.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-content-muted">{t('detail.apollo.resultsCount', { count: results.length })}</span>
-            <button
-              onClick={() => importMutation.mutate(selectedLeads)}
-              disabled={selectedLeads.length === 0 || importMutation.isPending}
-              className="text-xs px-3 py-1.5 bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:opacity-40"
-            >
+            <span className="text-caption text-content-muted">{t('detail.apollo.resultsCount', { count: results.length })}</span>
+            <Button size="sm" onClick={() => importMutation.mutate(selectedLeads)} disabled={selectedLeads.length === 0 || importMutation.isPending}>
               {t('detail.apollo.importSelected', { count: selectedLeads.length })}
-            </button>
+            </Button>
           </div>
-          <ul className="divide-y divide-brand/10 border border-brand/10 rounded-lg">
+          <ul className="divide-y divide-brand-border rounded-card border border-brand-border">
             {results.map((l) => {
               const k = keyFor(l);
               return (
-                <li key={k} className="flex items-center gap-3 px-3 py-2">
+                <li key={k}>
+                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-brand-surface">
                   <input
                     type="checkbox"
                     checked={!!selected[k]}
                     onChange={(e) => setSelected((s) => ({ ...s, [k]: e.target.checked }))}
-                    className="accent-brand-600"
+                    className="size-4 accent-brand-600"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm text-content-primary truncate">{l.fullName ?? '—'}</div>
-                    <div className="text-xs text-content-muted truncate">
+                    <div className="truncate text-label text-content-primary">{l.fullName ?? '—'}</div>
+                    <div className="truncate text-caption text-content-muted">
                       {[l.title, l.company].filter(Boolean).join(' · ')}
                       {l.location ? ` — ${l.location}` : ''}
                     </div>
                   </div>
+                  </label>
                 </li>
               );
             })}
@@ -200,35 +195,31 @@ export function ApolloImportPanel({ campaign }: { campaign: Campaign }) {
 
       {/* Imported leads */}
       <div>
-        <h3 className="text-xs font-semibold text-content-primary mb-2">{t('detail.apollo.imported')} ({leads.length})</h3>
+        <h3 className="mb-2 text-label font-semibold text-content-primary">{t('detail.apollo.imported')} ({leads.length})</h3>
         {leads.length === 0 ? (
-          <p className="text-sm text-content-muted">{t('detail.apollo.noLeads')}</p>
+          <p className="text-label text-content-muted">{t('detail.apollo.noLeads')}</p>
         ) : (
           <ul className="space-y-2">
             {leads.map((l) => (
-              <li key={l.id} className="border border-brand/10 rounded-lg px-3 py-2">
+              <li key={l.id} className="rounded-card border border-brand-border px-3 py-2">
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm text-content-primary truncate">{l.fullName ?? '—'}</div>
-                    <div className="text-xs text-content-muted truncate">
+                    <div className="truncate text-label text-content-primary">{l.fullName ?? '—'}</div>
+                    <div className="truncate text-caption text-content-muted">
                       {[l.title, l.company].filter(Boolean).join(' · ')}
                     </div>
                   </div>
                   {l.researchRunId && !research[l.id] && (
-                    <span className="text-xs text-[#00b4ff]">{t('detail.apollo.researched')}</span>
+                    <span className="text-caption font-medium text-info-on">{t('detail.apollo.researched')}</span>
                   )}
-                  <button
-                    onClick={() => runResearch(l)}
-                    disabled={researchingId === l.id || !l.company}
-                    className="text-xs px-3 py-1.5 border border-brand/30 text-brand rounded-lg hover:bg-brand/10 disabled:opacity-40"
-                  >
+                  <Button variant="secondary" size="sm" onClick={() => runResearch(l)} disabled={researchingId === l.id || !l.company}>
                     {researchingId === l.id ? t('detail.apollo.researching') : t('detail.apollo.research')}
-                  </button>
+                  </Button>
                 </div>
                 {research[l.id] && (
                   <div className="mt-2 space-y-2">
                     {research[l.id].companyOverview && (
-                      <p className="text-xs text-[#d0dcff]">{research[l.id].companyOverview}</p>
+                      <p className="text-caption leading-relaxed text-content-secondary">{research[l.id].companyOverview}</p>
                     )}
                     {research[l.id].signals.map((s, i) => (
                       <SignalCard key={i} signal={s} />
@@ -244,11 +235,12 @@ export function ApolloImportPanel({ campaign }: { campaign: Campaign }) {
   );
 }
 
+/** Wraps its control in the label, so the two are associated without threading ids through. */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="block text-xs font-medium text-content-secondary mb-1">{label}</label>
+    <label className="block">
+      <span className="mb-1.5 block text-label font-medium text-content-secondary">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }

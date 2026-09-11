@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/base';
 import { useTranslation } from 'react-i18next';
 import { useTenant } from '../../contexts/TenantContext';
-import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
+import { inputClass } from '../../lib/styles';
+import { Button } from '../../components/ui';
 import type { GeneratedEmailContent } from '../../types';
 
 interface Props {
@@ -34,6 +35,7 @@ export function DislikeFeedbackPopover({ emails, onSubmit, onClose }: Props) {
   const isSuperadmin = role === 'superadmin';
 
   const [tab, setTab] = useState<Tab>('feedback');
+  const promptId = useId();
   const [reason, setReason] = useState('');
   const [drafts, setDrafts] = useState<GeneratedEmailContent[]>(emails);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -74,7 +76,7 @@ export function DislikeFeedbackPopover({ emails, onSubmit, onClose }: Props) {
       ref={containerRef}
       role="dialog"
       aria-label={t('feedback.reasonPrompt')}
-      className="absolute z-20 mt-2 w-[min(28rem,calc(100vw-3rem))] rounded-xl p-4 shadow-xl bg-surface-card border border-brand/20 backdrop-blur-card"
+      className="absolute z-20 mt-2 w-[min(28rem,calc(100vw-3rem))] rounded-panel border border-brand-border bg-surface-card p-4 shadow-popover"
     >
       {isSuperadmin && (
         <div className="mb-3">
@@ -103,10 +105,11 @@ export function DislikeFeedbackPopover({ emails, onSubmit, onClose }: Props) {
 
       {tab === 'feedback' || !isSuperadmin ? (
         <div className="space-y-2">
-          <p className="text-xs text-content-muted">{t('feedback.reasonPrompt')}</p>
+          <p id={`${promptId}-reason`} className="text-label text-content-secondary">{t('feedback.reasonPrompt')}</p>
           <input
             autoFocus
-            className={inputClass}
+            aria-labelledby={`${promptId}-reason`}
+            className={`w-full ${inputClass}`}
             placeholder={t('feedback.reasonPlaceholder')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -115,24 +118,24 @@ export function DislikeFeedbackPopover({ emails, onSubmit, onClose }: Props) {
             }}
           />
           <div className="flex gap-2">
-            <button type="button" className={btnXsPrimary} onClick={() => submit(isSuperadmin)}>
+            <Button size="sm" onClick={() => submit(isSuperadmin)}>
               {t('feedback.submitReason')}
-            </button>
+            </Button>
             {/* Skipping still records the dislike — the verdict matters more
                 than the explanation, and forcing one would cost us both. */}
-            <button type="button" className={btnXsSecondary} onClick={() => onSubmit({})}>
+            <Button variant="quiet" size="sm" onClick={() => onSubmit({})}>
               {t('feedback.skipReason')}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-xs text-content-muted">{t('feedback.correctionHint')}</p>
+          <p className="text-label text-content-secondary">{t('feedback.correctionHint')}</p>
           <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
             {drafts.map((email) => (
               <div key={email.position} className="space-y-1">
                 {drafts.length > 1 && (
-                  <p className="text-xs font-semibold text-content-faint">
+                  <p className="text-caption font-semibold text-content-muted">
                     {t('sequencePreview.emailLabel', { index: email.position })}
                     {email.subject ? ` · ${email.subject}` : ''}
                   </p>
@@ -140,7 +143,8 @@ export function DislikeFeedbackPopover({ emails, onSubmit, onClose }: Props) {
                 {/* Prefilled with what was generated so a rewrite is an edit,
                     not a retype — an empty box gets skipped. */}
                 <textarea
-                  className={`${inputClass} min-h-28 font-sans`}
+                  aria-label={t('sequencePreview.emailLabel', { index: email.position })}
+                  className={`w-full ${inputClass} min-h-28 font-sans`}
                   value={email.body}
                   onChange={(e) => updateDraft(email.position, e.target.value)}
                 />
@@ -148,12 +152,12 @@ export function DislikeFeedbackPopover({ emails, onSubmit, onClose }: Props) {
             ))}
           </div>
           <div className="flex gap-2">
-            <button type="button" className={btnXsPrimary} onClick={() => submit(true)}>
+            <Button size="sm" onClick={() => submit(true)}>
               {t('feedback.saveCorrection')}
-            </button>
-            <button type="button" className={btnXsSecondary} onClick={onClose}>
+            </Button>
+            <Button variant="quiet" size="sm" onClick={onClose}>
               {t('feedback.cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

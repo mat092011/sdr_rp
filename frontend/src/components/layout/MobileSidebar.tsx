@@ -6,6 +6,8 @@ import { useSidebar } from '../../contexts/SidebarContext';
 import { useMediaQuery, MD_BREAKPOINT } from '../../hooks/useMediaQuery';
 import { SidebarTree } from './SidebarTree';
 import { SidebarAccountMenu } from './SidebarAccountMenu';
+import { useProblemReport } from '../../hooks/useProblemReport';
+import { ProblemReportIcon } from '../ProblemReportButton';
 
 /**
  * The sidebar as a modal drawer, below `md`.
@@ -21,10 +23,11 @@ import { SidebarAccountMenu } from './SidebarAccountMenu';
  * where the panel takes over.
  */
 export function MobileSidebar() {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['common', 'problemReports']);
   const { mobileOpen, closeMobile } = useSidebar();
   const isDesktop = useMediaQuery(MD_BREAKPOINT);
   const location = useLocation();
+  const report = useProblemReport(closeMobile);
 
   useEffect(() => {
     if (mobileOpen) closeMobile();
@@ -38,6 +41,7 @@ export function MobileSidebar() {
   }, [isDesktop, mobileOpen, closeMobile]);
 
   return (
+    <>
     <Drawer.Root
       open={mobileOpen && !isDesktop}
       onOpenChange={(open) => { if (!open) closeMobile(); }}
@@ -53,10 +57,24 @@ export function MobileSidebar() {
             </div>
           </ScrollArea>
           <div className="border-t border-brand-border px-2 py-2">
+            <button
+              type="button"
+              data-screenshot-exclude="true"
+              onClick={report.start}
+              disabled={report.capturing}
+              className="mb-1 flex w-full items-center gap-2.5 rounded-control px-2 py-2.5 text-label text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary disabled:opacity-60 [&>svg]:size-4"
+            >
+              <ProblemReportIcon />
+              {t('problemReports:button.label')}
+            </button>
             <SidebarAccountMenu />
           </div>
         </Drawer.Popup>
       </Drawer.Portal>
     </Drawer.Root>
+    {/* Outside the drawer: the row closes the drawer before capturing, and a modal
+        rendered inside it would unmount the moment it did. */}
+    {report.modal}
+    </>
   );
 }

@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect, useId } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { campaignApi } from '../../api/gateway';
@@ -9,22 +9,23 @@ import { ReadinessPanel } from './components/ReadinessPanel';
 import { TagsField } from './components/TagsField';
 import { StatusBadge } from './components/StatusBadge';
 import { OutcomeBadge } from './components/OutcomeBadge';
-import { ConfirmDialog, Modal } from '../../components/ui';
+import { Button, buttonClass, ConfirmDialog, InlineError, Modal, PageHeader, Spinner } from '../../components/ui';
+import { inputClass } from '../../lib/styles';
+import { formatDate } from '../../lib/format';
 import { Collapsible, RadioGroup } from '../../components/ui/base';
-import { HistoryCard } from '../dashboard/components/CallHistorySection';
+import { CallReportRow } from '../report/components/CallReportRow';
 import { ApolloImportPanel } from './components/ApolloImportPanel';
 
 export function CampaignDetailPage() {
-  const { t } = useTranslation('campaigns');
+  const { t, i18n } = useTranslation(['campaigns', 'common']);
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editMode, setEditMode] = useState(false);
   const [localCtx, setLocalCtx] = useState<CampaignContext | null>(null);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [researchDeleteTarget, setResearchDeleteTarget] = useState<string | null>(null);
 
-  const { data: campaign, isLoading } = useQuery<Campaign>({
+  const { data: campaign, isLoading, isError } = useQuery<Campaign>({
     queryKey: ['campaign', id],
     queryFn: () => campaignApi.get(id!),
     enabled: !!id,
@@ -91,9 +92,26 @@ export function CampaignDetailPage() {
     },
   });
 
+  // A failed or empty fetch used to fall into this same branch, so a deleted campaign — or a stale
+  // link from the sidebar — showed "Loading campaigns…" forever with no way off the page.
+  if (isError || (!isLoading && !campaign)) {
+    return (
+      <div className="mx-auto w-[min(48rem,92%)] py-16">
+        <div className="flex flex-col items-center gap-3 rounded-panel border border-dashed border-brand-border px-4 py-14 text-center">
+          <h1 className="text-heading font-semibold text-content-primary">{t('detail.notFound')}</h1>
+          <p className="max-w-[45ch] text-label text-content-muted">{t('detail.notFoundBody')}</p>
+          <Link to="/campaigns" className={buttonClass({ variant: 'secondary', size: 'sm', className: 'mt-2' })}>
+            {t('detail.backToCampaigns')}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (isLoading || !campaign) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-content-muted text-sm">
+      <div role="status" className="flex items-center justify-center gap-3 py-24 text-label text-content-muted">
+        <Spinner size="sm" className="size-4" />
         {t('loading')}
       </div>
     );
@@ -119,61 +137,48 @@ export function CampaignDetailPage() {
   const primaryResearch = research.find((r) => r.isPrimary) ?? research[0];
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      {/* Back */}
-      <button
-        onClick={() => navigate('/campaigns')}
-        className="text-sm text-content-muted hover:text-content-primary mb-6 flex items-center gap-1 transition-colors"
-      >
-        ← {t('detail.backToCampaigns')}
-      </button>
-
-      {/* Title */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          <div className="flex items-center flex-wrap gap-2 mb-1">
+    <div className="mx-auto w-[min(48rem,92%)] py-8">
+      <PageHeader
+        className="mb-6"
+        back={{ to: '/campaigns', label: t('detail.backToCampaigns') }}
+        meta={
+          <>
             <StatusBadge status={campaign.status} />
             {campaign.outcome && <OutcomeBadge outcome={campaign.outcome} />}
-          </div>
-          <h1 className="text-xl font-bold text-content-primary wrap-break-word">{campaign.name}</h1>
-          {campaign.goal && (
-            <p className="text-sm text-content-muted mt-1">{campaign.goal}</p>
-          )}
-        </div>
-        <div className="flex gap-2 flex-wrap sm:flex-nowrap sm:shrink-0">
-          {!isCompleted ? (
-            <button
-              onClick={() => setCloseModalOpen(true)}
-              className="rounded-control border border-brand-border px-3 py-1.5 text-caption text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary disabled:opacity-50"
-            >
-              {t('detail.markComplete')}
-            </button>
-          ) : (
-            <button
-              onClick={() => reopenMutation.mutate()}
-              disabled={reopenMutation.isPending}
-              className="rounded-control border border-info-border bg-info-surface px-3 py-1.5 text-caption text-info-on transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              {reopenMutation.isPending ? t('detail.reopening') : t('detail.reopen')}
-            </button>
-          )}
-          <button
-            onClick={() => navigate(`/campaigns/${id}/chat`)}
-            className="rounded-control border border-brand-border px-3 py-1.5 text-caption text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary"
-          >
-            {t('detail.viewChat')}
-          </button>
-        </div>
-      </div>
+          </>
+        }
+        title={campaign.name}
+        description={campaign.goal || undefined}
+        actions={
+          <>
+            {!isCompleted ? (
+              <Button variant="secondary" size="sm" onClick={() => setCloseModalOpen(true)}>
+                {t('detail.markComplete')}
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => reopenMutation.mutate()}
+                disabled={reopenMutation.isPending}
+                aria-busy={reopenMutation.isPending}
+              >
+                {reopenMutation.isPending ? t('detail.reopening') : t('detail.reopen')}
+              </Button>
+            )}
+            <Link to={`/campaigns/${id}/chat`} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+              {t('detail.viewChat')}
+            </Link>
+          </>
+        }
+      />
 
       {/* Closed campaign outcome summary */}
       {isCompleted && campaign.closeComment && (
-        <div className="mb-6 rounded-card border border-info-border bg-info-surface p-4">
-          <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-info-on">
-            {t('detail.closedSummary')}
-          </p>
-          <p className="text-sm text-content-secondary whitespace-pre-wrap">{campaign.closeComment}</p>
-        </div>
+        <section className="mb-6 rounded-card border border-info-border bg-info-surface p-4">
+          <h2 className="mb-1 text-label font-semibold text-info-on">{t('detail.closedSummary')}</h2>
+          <p className="whitespace-pre-wrap text-label text-content-secondary">{campaign.closeComment}</p>
+        </section>
       )}
 
       {/*
@@ -226,58 +231,64 @@ export function CampaignDetailPage() {
         {primaryResearch ? (
           <div className="space-y-3">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="rounded-pill bg-info-surface px-2 py-0.5 text-caption text-info-on">
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="rounded-pill bg-info-surface px-2 py-0.5 text-caption font-medium text-info-on">
                   {t('detail.research.primary')}
                 </span>
-                <span className="text-xs text-content-muted">{primaryResearch.targetCompany}</span>
-                <span className="text-xs text-brand ml-auto">
-                  {new Date(primaryResearch.createdAt).toLocaleDateString()}
-                </span>
+                <span className="text-label font-medium text-content-primary">{primaryResearch.targetCompany}</span>
+                <time dateTime={primaryResearch.createdAt} className="ml-auto text-caption text-content-muted tabular-nums">
+                  {formatDate(primaryResearch.createdAt, i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}
+                </time>
               </div>
               {primaryResearch.overview && (
-                <p className="text-sm text-content-secondary mt-2">{primaryResearch.overview}</p>
+                <p className="mt-2 max-w-[70ch] text-label leading-relaxed text-content-secondary">{primaryResearch.overview}</p>
               )}
               {primaryResearch.signals.length > 0 && (
-                <ul className="text-xs text-content-muted mt-2 space-y-1">
+                <ul className="mt-3 space-y-1.5">
                   {primaryResearch.signals.slice(0, 5).map((s, i) => (
-                    <li key={i} className="line-clamp-1">• {(s as { summary?: string }).summary ?? JSON.stringify(s)}</li>
+                    <li key={i} className="flex gap-2.5 text-caption text-content-muted">
+                      <span aria-hidden="true" className="mt-[0.45em] size-1.5 shrink-0 rounded-pill bg-brand/50" />
+                      <span className="line-clamp-2">{(s as { summary?: string }).summary ?? JSON.stringify(s)}</span>
+                    </li>
                   ))}
                 </ul>
               )}
             </div>
             {research.length > 1 && (
-              <details className="text-xs text-content-muted">
-                <summary className="cursor-pointer hover:text-content-primary">
+              <details className="group text-label text-content-muted">
+                <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-control hover:text-content-primary">
+                  <svg className="size-3.5 transition-transform duration-(--dur-base) group-open:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
                   {t('detail.research.history')} ({research.length - 1})
                 </summary>
-                <ul className="mt-2 space-y-1.5 pl-3">
+                <ul className="mt-2 divide-y divide-brand-border rounded-card border border-brand-border">
                   {research.filter((r) => !r.isPrimary).map((r) => (
-                    <li key={r.id} className="flex items-center gap-2">
-                      <span className="min-w-0 truncate">
-                        {r.targetCompany} — {new Date(r.createdAt).toLocaleDateString()}
+                    <li key={r.id} className="flex items-center gap-2 px-3 py-2">
+                      <span className="min-w-0 flex-1 truncate text-caption">
+                        <span className="text-content-primary">{r.targetCompany}</span>
+                        {' · '}
+                        {formatDate(r.createdAt, i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
-                      <span className="ml-auto flex items-center gap-2 shrink-0">
-                        {r.researchRunId && (
-                          <Link
-                            to={`/research?runId=${r.researchRunId}`}
-                            className="text-brand hover:text-content-primary transition-colors"
-                          >
-                            {t('detail.research.viewFull')}
-                          </Link>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setResearchDeleteTarget(r.id)}
-                          aria-label={t('detail.research.deleteEntry')}
-                          title={t('detail.research.deleteEntry')}
-                          className="text-content-faint hover:text-red-400 transition-colors"
+                      {r.researchRunId && (
+                        <Link
+                          to={`/research?runId=${r.researchRunId}`}
+                          className={buttonClass({ variant: 'quiet', size: 'sm' })}
                         >
-                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </span>
+                          {t('detail.research.viewFull')}
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setResearchDeleteTarget(r.id)}
+                        aria-label={`${t('detail.research.deleteEntry')}: ${r.targetCompany}`}
+                        title={t('detail.research.deleteEntry')}
+                        className="flex size-8 shrink-0 items-center justify-center rounded-control text-content-muted transition-colors hover:bg-danger-surface hover:text-danger-on pointer-coarse:size-11"
+                      >
+                        <svg className="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -287,26 +298,18 @@ export function CampaignDetailPage() {
               {primaryResearch.researchRunId && (
                 <Link
                   to={`/research?runId=${primaryResearch.researchRunId}`}
-                  style={{ background: 'rgb(var(--brand-rgb) / 0.12)', border: '1px solid rgb(var(--brand-rgb) / 0.25)' }}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-brand px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
+                  className={buttonClass({ variant: 'secondary', size: 'sm' })}
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
                   {t('detail.research.viewFull')}
                 </Link>
               )}
-              <Link
-                to={`/research?campaignId=${id}`}
-                className="inline-block text-xs text-content-muted hover:text-content-primary px-3 py-1.5 rounded-lg border border-brand-400/20 transition-colors"
-              >
-                {t('detail.research.refresh')} →
+              <Link to={`/research?campaignId=${id}`} className={buttonClass({ variant: 'quiet', size: 'sm' })}>
+                {t('detail.research.refresh')}
               </Link>
             </div>
           </div>
         ) : (
-          <p className="text-sm text-content-muted">{t('detail.research.noEntries')}</p>
+          <p className="text-label text-content-muted">{t('detail.research.noEntries')}</p>
         )}
       </Section>
 
@@ -320,36 +323,37 @@ export function CampaignDetailPage() {
       {/* Calls list */}
       <Section title={t('detail.calls.title')} count={reports.length}>
         {reports.length === 0 ? (
-          <p className="text-sm text-content-muted">{t('detail.calls.empty')}</p>
+          <p className="text-label text-content-muted">{t('detail.calls.empty')}</p>
         ) : (
-          <div className="space-y-3">
+          <ul className="-mx-5 -mb-5 divide-y divide-brand-border border-t border-brand-border">
             {reports.map((r) => (
-              <HistoryCard key={r.id} report={r} />
+              <li key={r.id}>
+                <CallReportRow report={r} showCampaign={false} />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </Section>
 
       {/* Emails list */}
       <Section title={t('detail.emails.title')} count={emails.length}>
         {emails.length === 0 ? (
-          <p className="text-sm text-content-muted">{t('detail.emails.empty')}</p>
+          <p className="text-label text-content-muted">{t('detail.emails.empty')}</p>
         ) : (
           <div className="space-y-3">
             {emails.map((e) => (
-              <div key={e.id} className="rounded-card border border-brand-border bg-surface-page/40 p-4">
-                <div className="flex items-center justify-between gap-3 mb-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-content-primary truncate">
-                      {[e.prospectName, e.prospectCompany].filter(Boolean).join(' · ') || e.prospectCompany || '—'}
-                    </p>
-                    <p className="text-xs text-content-muted">
-                      {t('detail.emails.framework')} {e.framework ?? '—'} · {new Date(e.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
+              <article key={e.id} className="rounded-card border border-brand-border bg-surface-page/40 p-4">
+                <div className="mb-2 min-w-0">
+                  <h3 className="truncate text-label font-semibold text-content-primary">
+                    {[e.prospectName, e.prospectCompany].filter(Boolean).join(' · ') || e.prospectCompany || '—'}
+                  </h3>
+                  <p className="text-caption text-content-muted">
+                    {t('detail.emails.framework')} {e.framework ?? '—'} ·{' '}
+                    {formatDate(e.createdAt, i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </p>
                 </div>
-                <pre className="text-xs text-content-secondary whitespace-pre-wrap font-sans">{e.content}</pre>
-              </div>
+                <p className="max-w-[70ch] whitespace-pre-wrap text-label leading-relaxed text-content-secondary">{e.content}</p>
+              </article>
             ))}
           </div>
         )}
@@ -364,35 +368,27 @@ export function CampaignDetailPage() {
       />
 
       {/* Campaign brief — single source of truth (read = grouped sections, edit = form) */}
-      <div className="mb-3 rounded-panel border border-brand-border bg-surface-card/60 p-5">
-        <div className="mb-4 flex items-center justify-between">
+      <section className="mb-3 rounded-panel border border-brand-border bg-surface-card/60 p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-label font-semibold text-content-primary">{t('detail.campaignBrief')}</h2>
           {!editMode ? (
-            <button
-              onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}
-              className="text-xs text-content-muted hover:text-content-primary px-3 py-1 border border-brand-400/20 rounded-lg transition-colors"
-            >
+            <Button variant="secondary" size="sm" onClick={() => { setLocalCtx(campaign.context); setEditMode(true); }}>
               {t('detail.edit')}
-            </button>
+            </Button>
           ) : (
             <div className="flex gap-2">
-              <button
-                onClick={() => { setLocalCtx(null); setEditMode(false); }}
-                className="text-xs text-content-muted hover:text-content-primary px-3 py-1 transition-colors"
-              >
+              <Button variant="quiet" size="sm" onClick={() => { setLocalCtx(null); setEditMode(false); }}>
                 {t('cancel')}
-              </button>
-              <button
-                onClick={() => saveMutation.mutate()}
-                disabled={saveMutation.isPending}
-                style={{ background: 'var(--brand-gradient)' }}
-                className="text-xs text-white px-3 py-1 rounded-lg disabled:opacity-50"
-              >
+              </Button>
+              <Button size="sm" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} aria-busy={saveMutation.isPending}>
                 {saveMutation.isPending ? t('detail.saving') : t('detail.save')}
-              </button>
+              </Button>
             </div>
           )}
         </div>
+        {saveMutation.isError && (
+          <InlineError className="mb-4" message={t('common:errors.failedToSave')} onRetry={() => saveMutation.mutate()} />
+        )}
 
         {/* Whether this context is enough for Generate, and which gap first.
             Sits above the fields so it is read before they are edited. */}
@@ -400,25 +396,25 @@ export function CampaignDetailPage() {
 
         {editMode ? (
           <div className="space-y-4">
-            <ContextField label="Product name" value={ctx.productName ?? ''} onChange={(v) => updateCtx({ productName: v })} />
-            <ContextField label="What it does" value={ctx.productDescription ?? ''} onChange={(v) => updateCtx({ productDescription: v })} />
-            <TagsField label="Key capabilities" tags={ctx.productCapabilities} onChange={(v) => updateCtx({ productCapabilities: v })} />
-            <TagsField label="Pain points solved" tags={ctx.painPoints} onChange={(v) => updateCtx({ painPoints: v })} />
-            <ContextField label="Average contract value" value={ctx.averageContractValue ?? ''} onChange={(v) => updateCtx({ averageContractValue: v })} />
-            <ContextField label="Deal cycle length" value={ctx.dealCycleLength ?? ''} onChange={(v) => updateCtx({ dealCycleLength: v })} />
-            <TagsField label="ICP — industries" tags={ctx.icp.industries} onChange={(v) => updateIcp({ industries: v })} />
-            <TagsField label="ICP — company sizes" tags={ctx.icp.companySizes} onChange={(v) => updateIcp({ companySizes: v })} />
-            <TagsField label="ICP — buyer titles" tags={ctx.icp.titles} onChange={(v) => updateIcp({ titles: v })} />
-            <TagsField label="ICP — geographies" tags={ctx.icp.geographies} onChange={(v) => updateIcp({ geographies: v })} />
-            <ContextField label="What has previously worked" value={ctx.bestPractices ?? ''} onChange={(v) => updateCtx({ bestPractices: v })} />
-            <TagsField label="Common objections" tags={ctx.commonObjections} onChange={(v) => updateCtx({ commonObjections: v })} />
-            <ContextField label="Competitive landscape" value={ctx.competitiveLandscape ?? ''} onChange={(v) => updateCtx({ competitiveLandscape: v })} />
-            <ContextField label="Preferred outreach tone" value={ctx.toneStyle ?? ''} onChange={(v) => updateCtx({ toneStyle: v })} />
+            <ContextField label={t('detail.brief.fields.productName')} value={ctx.productName ?? ''} onChange={(v) => updateCtx({ productName: v })} />
+            <ContextField label={t('detail.brief.fields.productDescription')} value={ctx.productDescription ?? ''} onChange={(v) => updateCtx({ productDescription: v })} />
+            <TagsField label={t('detail.brief.fields.capabilities')} tags={ctx.productCapabilities} onChange={(v) => updateCtx({ productCapabilities: v })} />
+            <TagsField label={t('detail.brief.fields.painPoints')} tags={ctx.painPoints} onChange={(v) => updateCtx({ painPoints: v })} />
+            <ContextField label={t('detail.brief.fields.acv')} value={ctx.averageContractValue ?? ''} onChange={(v) => updateCtx({ averageContractValue: v })} />
+            <ContextField label={t('detail.brief.fields.dealCycle')} value={ctx.dealCycleLength ?? ''} onChange={(v) => updateCtx({ dealCycleLength: v })} />
+            <TagsField label={t('detail.brief.fields.industries')} tags={ctx.icp.industries} onChange={(v) => updateIcp({ industries: v })} />
+            <TagsField label={t('detail.brief.fields.companySizes')} tags={ctx.icp.companySizes} onChange={(v) => updateIcp({ companySizes: v })} />
+            <TagsField label={t('detail.brief.fields.titles')} tags={ctx.icp.titles} onChange={(v) => updateIcp({ titles: v })} />
+            <TagsField label={t('detail.brief.fields.geographies')} tags={ctx.icp.geographies} onChange={(v) => updateIcp({ geographies: v })} />
+            <ContextField label={t('detail.brief.fields.bestPractices')} value={ctx.bestPractices ?? ''} onChange={(v) => updateCtx({ bestPractices: v })} />
+            <TagsField label={t('detail.brief.fields.objections')} tags={ctx.commonObjections} onChange={(v) => updateCtx({ commonObjections: v })} />
+            <ContextField label={t('detail.brief.fields.competition')} value={ctx.competitiveLandscape ?? ''} onChange={(v) => updateCtx({ competitiveLandscape: v })} />
+            <ContextField label={t('detail.brief.fields.tone')} value={ctx.toneStyle ?? ''} onChange={(v) => updateCtx({ toneStyle: v })} />
           </div>
         ) : (
           <BriefView campaign={campaign} ctx={ctx} />
         )}
-      </div>
+      </section>
 
       {closeModalOpen && (
         <CloseCampaignModal
@@ -454,29 +450,30 @@ function NotesSection({
 }) {
   const { t } = useTranslation('campaigns');
   const [notes, setNotes] = useState(initialNotes);
+  const headingId = useId();
   const dirty = notes !== initialNotes;
 
   return (
-    <div className="mb-3 rounded-panel border border-brand-border bg-surface-card/60 p-5">
+    <section className="mb-3 rounded-panel border border-brand-border bg-surface-card/60 p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-label font-semibold text-content-primary">{t('detail.notes.title')}</h2>
-        <button
-          onClick={() => onSave(notes)}
-          disabled={!dirty || isSaving}
-          style={{ background: 'var(--brand-gradient)' }}
-          className="text-xs text-white px-3 py-1 rounded-lg disabled:opacity-40 transition-opacity"
-        >
-          {isSaving ? t('detail.notes.saving') : t('detail.notes.save')}
-        </button>
+        <h2 id={headingId} className="text-label font-semibold text-content-primary">{t('detail.notes.title')}</h2>
+        {/* Only shown once there is something to save: a disabled filled button beside an empty
+            box was the brightest thing in the section and did nothing. */}
+        {(dirty || isSaving) && (
+          <Button size="sm" onClick={() => onSave(notes)} disabled={isSaving} aria-busy={isSaving}>
+            {isSaving ? t('detail.notes.saving') : t('detail.notes.save')}
+          </Button>
+        )}
       </div>
       <textarea
+        aria-labelledby={headingId}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         placeholder={t('detail.notes.placeholder')}
         rows={4}
-        className="w-full resize-y rounded-control border border-brand-border bg-surface-input/70 px-3 py-2 text-label text-content-primary outline-hidden transition-colors placeholder-content-faint focus:border-brand"
+        className={`w-full resize-y ${inputClass}`}
       />
-    </div>
+    </section>
   );
 }
 
@@ -511,26 +508,18 @@ function CloseCampaignModal({
       title={t('detail.close.title')}
       footer={
         <>
-          <button
-            onClick={onCancel}
-            className="flex-1 rounded-control border border-brand-border px-4 py-2 text-label text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary"
-          >
+          <Button variant="secondary" className="flex-1" onClick={onCancel}>
             {t('detail.close.cancel')}
-          </button>
-          <button
-            onClick={() => onConfirm(outcome, comment.trim())}
-            disabled={!canConfirm}
-            style={{ background: 'var(--brand-gradient)' }}
-            className="flex-1 rounded-control px-4 py-2 text-label font-semibold text-white transition-opacity disabled:opacity-40"
-          >
+          </Button>
+          <Button className="flex-1" onClick={() => onConfirm(outcome, comment.trim())} disabled={!canConfirm} aria-busy={isPending}>
             {isPending ? t('detail.marking') : t('detail.close.confirm')}
-          </button>
+          </Button>
         </>
       }
     >
       <div className="space-y-4">
         <div className="space-y-2">
-          <p className="text-caption font-medium text-content-muted">{t('detail.close.outcomeLabel')}</p>
+          <p className="text-label font-medium text-content-secondary">{t('detail.close.outcomeLabel')}</p>
           <RadioGroup
             value={outcome}
             onValueChange={(next) => setOutcome(next as CampaignOutcome)}
@@ -552,7 +541,7 @@ function CloseCampaignModal({
         </div>
 
         <div className="space-y-1">
-          <label className="text-caption font-medium text-content-muted" htmlFor="close-comment">
+          <label className="block text-label font-medium text-content-secondary" htmlFor="close-comment">
             {t('detail.close.commentLabel')}
           </label>
           <textarea
@@ -562,7 +551,7 @@ function CloseCampaignModal({
             placeholder={t('detail.close.commentPlaceholder')}
             rows={4}
             autoFocus
-            className="w-full resize-none rounded-control border border-brand-border bg-surface-input/70 px-3 py-2 text-label text-content-primary outline-hidden transition-colors placeholder-content-faint focus:border-brand"
+            className={`w-full resize-y ${inputClass}`}
           />
         </div>
       </div>
@@ -631,19 +620,20 @@ function BriefView({ campaign, ctx }: { campaign: Campaign; ctx: CampaignContext
     <div className="space-y-5">
       {populated.map((group) => (
         <div key={group.key}>
-          <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-brand-on">
+          {/* A heading in sentence case rather than tracked capitals in brand blue, and a real
+              description list: the label column was a fixed 8rem that broke "Unternehmensgrößen"
+              mid-word, and it now stacks above its value on a phone. */}
+          <h3 className="mb-2 text-label font-semibold text-content-primary">
             {t(`detail.brief.groups.${group.key}`)}
-          </p>
-          <div className="space-y-2">
+          </h3>
+          <dl className="space-y-2">
             {group.rows.map((row) => (
-              <div key={row.key} className="flex gap-3 text-label">
-                <span className="w-32 shrink-0 text-content-muted">
-                  {t(`detail.brief.rows.${row.key}`)}
-                </span>
-                <span className="flex-1 text-content-secondary">{row.value}</span>
+              <div key={row.key} className="grid gap-x-4 gap-y-0.5 text-label sm:grid-cols-[minmax(8rem,11rem)_1fr]">
+                <dt className="text-content-muted">{t(`detail.brief.rows.${row.key}`)}</dt>
+                <dd className="min-w-0 wrap-break-word text-content-secondary">{row.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       ))}
     </div>

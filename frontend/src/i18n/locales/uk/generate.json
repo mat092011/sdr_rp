@@ -11,14 +11,14 @@
     "prospectHeader": "Клієнт",
     "fullName": "Повне ім'я",
     "prospectEmail": "Ел. пошта",
-    "prospectEmailPlaceholder": "sarah@acme.com",
+    "prospectEmailPlaceholder": "наприклад, sarah@acme.com",
     "outreachOptional": "(потрібна для завантаження в Outreach)",
     "title": "Посада",
     "company": "Компанія",
     "required": "*",
-    "fullNamePlaceholder": "Sarah Chen",
-    "titlePlaceholder": "VP of Sales",
-    "companyPlaceholder": "Acme Corp",
+    "fullNamePlaceholder": "наприклад, Sarah Chen",
+    "titlePlaceholder": "наприклад, VP of Sales",
+    "companyPlaceholder": "наприклад, Acme Corp",
     "triggerSignal": "Тригерний сигнал",
     "triggerSignalPlaceholder": "Що стало тригером? Наприклад: підняли Series B, відкрили вакансію SDR Manager...",
     "socialProof": "Кейс / соц. доказ",
@@ -32,10 +32,12 @@
     "sender": "Відправник",
     "senderName": "Ваше ім'я",
     "senderTitle": "Ваша посада",
-    "senderNamePlaceholder": "Alex Johnson",
-    "senderTitlePlaceholder": "Account Executive",
+    "senderNamePlaceholder": "наприклад, Alex Johnson",
+    "senderTitlePlaceholder": "наприклад, Account Executive",
     "submit": "Згенерувати листи",
-    "submitting": "Генерація листів..."
+    "submitting": "Пишемо листи…",
+    "requiredLabel": "обов'язково",
+    "fixErrors": "Заповніть позначені поля, щоб згенерувати листи."
   },
   "errors": {
     "EMAIL_FAILED_VALIDATION": "Чернетка не пройшла перевірку якості й не була видана. Ця спроба не враховується у вашій квоті — спробуйте ще раз.",
@@ -204,7 +206,7 @@
   "history": {
     "title": "Історія листів",
     "subtitle": "Усі згенеровані чернетки та ваша оцінка кожної.",
-    "empty": "Ви ще нічого не генерували.",
+    "empty": "Чернеток поки немає",
     "error": "Не вдалося завантажити історію.",
     "loadMore": "Показати ще",
     "loading": "Завантаження…",
@@ -226,6 +228,9 @@
     },
     "reason": "Причина: {{reason}}",
     "noProspect": "Контакт не вказано",
-    "filterLabel": "Фільтр за оцінкою"
+    "filterLabel": "Фільтр за оцінкою",
+    "emptyBody": "Кожен згенерований лист зберігається тут разом із вашою оцінкою.",
+    "emptyCta": "Написати лист",
+    "emptyFiltered": "Немає чернеток за цим фільтром."
   }
 }

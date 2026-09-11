@@ -56,8 +56,7 @@ export function SidebarAccountMenu({ collapsed = false }: { collapsed?: boolean 
         aria-label={t('sidebar.accountMenu')}
       >
         <span
-          className="flex size-6 shrink-0 items-center justify-center rounded-pill text-caption font-bold text-white"
-          style={{ background: 'var(--brand-gradient)' }}
+          className="flex size-6 shrink-0 items-center justify-center rounded-pill text-caption font-bold text-white [background:var(--action-gradient)]"
           aria-hidden="true"
         >
           {initial}

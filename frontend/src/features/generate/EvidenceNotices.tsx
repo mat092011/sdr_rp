@@ -24,15 +24,14 @@ export function EvidenceNotices({ notices, guidance, capabilityName }: Props) {
 
   return (
     <div
-      className="rounded-xl px-4 py-3 mb-4"
-      style={{ background: 'rgb(var(--info-rgb) / 0.06)', border: '1px solid rgb(var(--info-rgb) / 0.2)' }}
+      className="mb-4 rounded-card border border-info-border bg-info-surface px-4 py-3"
       role="status"
     >
-      <p className="text-xs font-medium mb-1" style={{ color: 'rgb(var(--info-text))' }}>
+      <p className="mb-1 text-label font-semibold text-info-on">
         {t('notices.title')}
       </p>
       {!!notices?.length && (
-        <ul className="text-xs text-content-secondary space-y-0.5 list-disc list-inside">
+        <ul className="list-inside list-disc space-y-0.5 text-caption text-content-secondary">
           {notices.map((notice) => (
             <li key={notice}>{t(`notices.${notice}`)}</li>
           ))}
@@ -45,10 +44,10 @@ export function EvidenceNotices({ notices, guidance, capabilityName }: Props) {
           missing, or picking the signal that was already there. */}
       {!!guidance?.length && (
         <>
-          <p className="text-xs font-medium mt-2 mb-1" style={{ color: 'rgb(var(--info-text))' }}>
+          <p className="mt-2 mb-1 text-caption font-semibold text-info-on">
             {t('guidance.title')}
           </p>
-          <ul className="text-xs text-content-secondary space-y-0.5 list-disc list-inside">
+          <ul className="list-inside list-disc space-y-0.5 text-caption text-content-secondary">
             {guidance.map((g, i) => (
               <li key={`${g.code}-${i}`}>
                 {t(`guidance.${g.code}`, { detail: g.detail ?? '', count: g.count ?? 0 })}
@@ -58,7 +57,7 @@ export function EvidenceNotices({ notices, guidance, capabilityName }: Props) {
         </>
       )}
       {capabilityName && (
-        <p className="text-xs text-content-faint mt-2">
+        <p className="mt-2 text-caption text-content-muted">
           {t('notices.capabilityUsed', { name: capabilityName })}
         </p>
       )}

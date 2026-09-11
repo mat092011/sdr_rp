@@ -17,8 +17,8 @@
     "prospectDetails": "Prospect-Details",
     "optional": "(optional)",
     "namePlaceholder": "Name (z. B. Alex Morgan)",
-    "titlePlaceholder": "Position (z. B. VP of Sales)",
-    "companyPlaceholder": "Unternehmen",
+    "titlePlaceholder": "z. B. VP of Sales",
+    "companyPlaceholder": "z. B. Baltic Hauliers",
     "gender": "Stimme",
     "genders": {
       "female": "Weiblich",
@@ -31,7 +31,9 @@
       "ru": "Russisch",
       "uk": "Ukrainisch"
     },
-    "start": "Anruf starten"
+    "start": "Anruf starten",
+    "titleLabel": "Position",
+    "companyLabel": "Unternehmen"
   },
   "callTypes": {
     "cold_call": "Kaltakquise",

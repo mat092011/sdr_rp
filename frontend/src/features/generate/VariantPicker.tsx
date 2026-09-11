@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmailDraftPreview } from './EmailDraftPreview';
+import { buttonClass } from '../../components/ui';
 import { aiApi } from '../../api/gateway';
 import type { AdmissionDecision } from '../../types';
 
@@ -58,22 +59,14 @@ export function VariantPicker({ primary, alternatives, briefId, campaignId, fram
   return (
     <div>
       <div className="flex items-center gap-2 mb-3 flex-wrap">
-        <p className="text-xs text-content-faint">{t('variants.label')}</p>
+        <p className="text-caption text-content-muted">{t('variants.label')}</p>
         {options.map((_, index) => (
           <button
             key={index}
+            type="button"
             onClick={() => choose(index)}
             aria-pressed={index === selected}
-            className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
-            style={
-              index === selected
-                ? {
-                    background: 'rgb(var(--brand-rgb) / 0.15)',
-                    border: '1px solid rgb(var(--brand-rgb) / 0.35)',
-                    color: 'rgb(var(--brand-600-rgb))',
-                  }
-                : { border: '1px solid rgb(var(--brand-rgb) / 0.15)' }
-            }
+            className={buttonClass({ variant: 'toggle', size: 'sm' })}
           >
             {index === 0 ? t('variants.primary') : t('variants.option', { n: index + 1 })}
           </button>

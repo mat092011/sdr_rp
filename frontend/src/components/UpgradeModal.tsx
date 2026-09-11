@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../store/ui.store';
-import { Modal } from './ui';
+import { buttonClass, Modal } from './ui';
 
 /**
  * Shown when a demo tenant hits a feature limit.
@@ -32,8 +32,9 @@ export function UpgradeModal() {
       footer={
         <>
           <button
+            type="button"
             onClick={closeUpgradeModal}
-            className="flex-1 rounded-control border border-brand-border px-4 py-2 text-label font-medium text-content-secondary transition-colors hover:bg-brand-surface hover:text-content-primary"
+            className={buttonClass({ variant: 'secondary', className: 'flex-1' })}
           >
             {t('upgradeModal.maybeLater')}
           </button>
@@ -42,7 +43,7 @@ export function UpgradeModal() {
           <Link
             to="/contact"
             onClick={closeUpgradeModal}
-            className="flex-1 rounded-control bg-brand-600 px-4 py-2 text-center text-label font-medium text-white hover:bg-brand-700"
+            className={buttonClass({ className: 'flex-1' })}
           >
             {t('upgradeModal.contactSales')}
           </Link>

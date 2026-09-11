@@ -12,7 +12,8 @@ import { VariantPicker } from './VariantPicker';
 import { aiApi, usageApi, campaignApi, GatewayError } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
-import { DemoUsagePill, Spinner } from '../../components/ui';
+import { DemoUsagePill, PageHeader } from '../../components/ui';
+import { DraftSkeleton } from './DraftSkeleton';
 import type { AdmissionDecision, SequenceEmail, Signal, EvidenceNotice, EvidenceGuidance } from '../../types';
 import type { GenerateOption, ProspectFormData } from './ProspectForm';
 
@@ -238,14 +239,12 @@ export function GeneratePage() {
 
   return (
     <div className="mx-auto w-[min(1200px,92%)] py-8">
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-heading font-semibold text-content-primary">{t('title')}</h1>
-          <p className="mt-0.5 text-label text-content-muted">{t('subtitle')}</p>
-        </div>
-
-        {isDemo && (
-          <div className="shrink-0 sm:ml-4 sm:text-right">
+      <PageHeader
+        className="mb-6"
+        title={t('title')}
+        description={t('subtitle')}
+        actions={
+          isDemo ? (
             <DemoUsagePill
               used={emailsUsedToday}
               limit={demoEmailLimit}
@@ -253,9 +252,9 @@ export function GeneratePage() {
               label={t('demoUsage', { used: emailsUsedToday, limit: demoEmailLimit })}
               hint={t('demoLimit')}
             />
-          </div>
-        )}
-      </div>
+          ) : undefined
+        }
+      />
 
       {/*
         Two columns (A1): the form on the left, the draft on the right, and the draft is the hero.
@@ -269,7 +268,7 @@ export function GeneratePage() {
         <div className={hasOutput ? 'lg:sticky lg:top-24 space-y-4' : 'space-y-4'}>
           {campaign && (
             <div className="rounded-card border border-brand-border bg-brand-surface px-4 py-3">
-              <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">
+              <p className="mb-1 text-label font-semibold text-brand-on">
                 {t('campaignActive', { name: campaign.name })}
               </p>
               <p className="text-label text-content-secondary">
@@ -280,7 +279,7 @@ export function GeneratePage() {
 
           {locationState?.signal && (
             <div className="rounded-card border border-brand-border bg-brand-surface px-4 py-3">
-              <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-brand-on">
+              <p className="mb-1 text-label font-semibold text-brand-on">
                 {t('signalPrefilled')}
               </p>
               <p className="text-label text-content-secondary">{locationState.signal.summary}</p>
@@ -288,7 +287,7 @@ export function GeneratePage() {
           )}
 
           {generateMutation.error && (
-            <div className="rounded-card border border-danger-border bg-danger-surface px-4 py-3 text-label text-danger-on">
+            <div role="alert" className="rounded-card border border-danger-border bg-danger-surface px-4 py-3 text-label text-danger-on">
               {/* The validators reject in English from the gateway. These two are
                   the failures a seller can actually hit, so they get translated
                   text saying what to do rather than the raw server string. */}
@@ -318,10 +317,7 @@ export function GeneratePage() {
         {hasOutput && (
           <div ref={resultRef} className="min-w-0">
             {generateMutation.isPending && (
-              <div className="flex flex-col items-center justify-center gap-3 rounded-panel border border-brand-border bg-surface-card/60 p-8 text-center backdrop-blur-card">
-                <Spinner size="md" />
-                <p className="text-label text-content-muted">{t('preview.crafting')}</p>
-              </div>
+              <DraftSkeleton label={t('preview.crafting')} />
             )}
 
             {result && !generateMutation.isPending && (

@@ -17,8 +17,8 @@
     "prospectDetails": "Дані клієнта",
     "optional": "(необов'язково)",
     "namePlaceholder": "Ім'я (наприклад, Alex Morgan)",
-    "titlePlaceholder": "Посада (наприклад, VP of Sales)",
-    "companyPlaceholder": "Компанія",
+    "titlePlaceholder": "наприклад, VP of Sales",
+    "companyPlaceholder": "наприклад, Baltic Hauliers",
     "gender": "Голос",
     "genders": {
       "female": "Жіночий",
@@ -31,7 +31,9 @@
       "ru": "Російська",
       "uk": "Українська"
     },
-    "start": "Почати дзвінок"
+    "start": "Почати дзвінок",
+    "titleLabel": "Посада",
+    "companyLabel": "Компанія"
   },
   "callTypes": {
     "cold_call": "Холодний дзвінок",

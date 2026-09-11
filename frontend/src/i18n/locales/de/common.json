@@ -35,7 +35,9 @@
   "theme": {
     "toggle": "Hell/Dunkel umschalten",
     "light": "Heller Modus",
-    "dark": "Dunkler Modus"
+    "dark": "Dunkler Modus",
+    "lightShort": "Hell",
+    "darkShort": "Dunkel"
   },
   "mode": {
     "label": "Modus",
@@ -118,5 +120,11 @@
     "statusDenied": "Sie haben die Speicherung abgelehnt. Besuche werden weiterhin anonym und ohne Cookies gezählt.",
     "statusPending": "Sie haben noch nicht gewählt. Auf Ihrem Gerät wird nichts gespeichert.",
     "statusUnavailable": "In dieser Umgebung läuft keine Analyse."
+  },
+  "roles": {
+    "owner": "Inhaber",
+    "admin": "Admin",
+    "user": "Mitglied",
+    "superadmin": "Super-Admin"
   }
 }

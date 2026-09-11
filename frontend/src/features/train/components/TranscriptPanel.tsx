@@ -42,7 +42,7 @@ export function TranscriptPanel({
       <div className="flex-1 overflow-y-auto space-y-2 p-4">
         {transcript.map((turn, i) => (
           <div key={`${turn.timestamp}-${turn.role}-${i}`} className="text-left">
-            <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-content-faint">
+            <div className="mb-0.5 text-caption font-medium text-content-muted">
               {turn.role === 'rep' ? t('session.you') : prospectName}
             </div>
             <p className="text-sm leading-relaxed text-content-primary">{turn.content}</p>
@@ -50,7 +50,7 @@ export function TranscriptPanel({
         ))}
         {streamingContent && (
           <div className="text-left">
-            <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-content-faint">
+            <div className="mb-0.5 text-caption font-medium text-content-muted">
               {prospectName}
             </div>
             <p className="text-sm leading-relaxed text-content-primary">

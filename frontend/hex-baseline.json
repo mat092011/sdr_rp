@@ -1,10 +1,5 @@
 {
   "components/ConsentBanner.tsx": 1,
-  "components/ui/TextInput.tsx": 2,
   "features/admin/components/EditUserModal.tsx": 2,
-  "features/campaigns/components/ApolloImportPanel.tsx": 2,
-  "features/campaigns/components/OutcomeBadge.tsx": 2,
-  "features/report/components/ScoreBar.tsx": 1,
-  "features/report/ReportPage.tsx": 5,
   "lib/styles.ts": 5
 }

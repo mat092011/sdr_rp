@@ -31,7 +31,7 @@ export function TalkRatioBar({ ratio }: { ratio: number }) {
         style={{ background: 'rgb(var(--brand-rgb) / 0.12)' }}
       >
         <div
-          className={`h-full transition-[width] duration-700 ${isGood ? 'bg-accent' : 'bg-grade-d'}`}
+          className={`h-full transition-[width] duration-(--dur-entrance) ease-out-expo ${isGood ? 'bg-accent' : 'bg-grade-d'}`}
           style={{ width: `${repPct}%` }}
         />
       </div>

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { TenantPlan } from '../types';
+import { buttonClass } from '../components/ui/buttonClass';
 
 /**
  * Single source of truth for the shared design constants that must stay JS
@@ -13,10 +14,20 @@ import type { TenantPlan } from '../types';
 /** Glassmorphism card: replaces the duplicated inline CARD_STYLE objects. */
 export const cardClass = 'bg-surface-card/60 border border-brand/15 backdrop-blur-card';
 
-/** Dark form input: replaces the duplicated inline INPUT_STYLE objects. */
+/**
+ * Form input: replaces the duplicated inline INPUT_STYLE objects.
+ *
+ * On a coarse pointer the text steps up to 16px and the box to the 44px touch
+ * floor. Below 16px iOS Safari zooms the whole page on focus and leaves it
+ * zoomed after blur, which on the Generate form meant every field tap threw the
+ * layout sideways. `hover:` on the border so a pointer finds the field before
+ * it clicks, and `disabled:` so a locked field stops looking editable.
+ */
 export const inputClass =
   'bg-surface-input/70 border border-brand/30 text-content-primary rounded-lg px-3 py-2 text-sm ' +
-  'placeholder-content-faint focus:outline-hidden focus:ring-2 focus:ring-brand-600';
+  'placeholder-content-faint transition-[border-color,box-shadow] duration-(--dur-fast) hover:border-brand/50 ' +
+  'focus:outline-hidden focus:border-brand/60 focus:ring-2 focus:ring-brand-600/70 ' +
+  'disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:text-base';
 
 /**
  * Inline-style equivalents of the card/input combos, for the few form-heavy
@@ -36,17 +47,21 @@ export const inputStyle: CSSProperties = {
   color: 'rgb(var(--text-primary))',
 };
 
-/** Modal/footer button class combos (dark theme). */
-export const btnPrimary =
-  'flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50';
-export const btnSecondary =
-  'flex-1 px-4 py-2 text-sm font-medium text-content-muted border border-brand/20 rounded-lg hover:bg-brand/10 transition-colors';
+/**
+ * Modal/footer button class combos — aliases of the shared button vocabulary now.
+ *
+ * They were their own recipes: a solid `bg-brand-600` primary beside the gradient
+ * one every other screen used, and a "secondary" with no border that read as
+ * loose text. Thirty-odd call sites across the admin modals and Account use
+ * them, so they are re-pointed here rather than rewritten one by one — every
+ * modal footer picks up the same primary, focus ring and disabled state.
+ */
+export const btnPrimary = buttonClass({ variant: 'primary', className: 'flex-1' });
+export const btnSecondary = buttonClass({ variant: 'secondary', className: 'flex-1' });
 
-/** Compact (text-xs) inline button combos — ProfilePage edit/save, prompt editors. */
-export const btnXsPrimary =
-  'px-3 py-1.5 bg-brand-600 text-white text-xs font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50';
-export const btnXsSecondary =
-  'px-3 py-1.5 text-content-muted text-xs font-medium rounded-lg hover:bg-brand/10 transition-colors';
+/** Compact inline button combos — Account edit/save, registry rows, prompt editors. */
+export const btnXsPrimary = buttonClass({ variant: 'primary', size: 'sm' });
+export const btnXsSecondary = buttonClass({ variant: 'secondary', size: 'sm' });
 
 // ─── Brand gradient (the single most duplicated style — 24 files) ────────────
 
@@ -97,7 +112,7 @@ export const GRADE_FALLBACK: ToneStyle = {
   border: 'var(--color-brand-border)',
 };
 
-/** Score (0–10) → bar/text colour, shared by PillarBar + warmth indicators. */
+/** Score (0–10) → bar/text colour, shared by the report's ScoreBar + warmth indicators. */
 export function scoreColor(score: number): string {
   return score >= 7
     ? 'var(--color-success-on)'

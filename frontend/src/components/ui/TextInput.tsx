@@ -1,35 +1,93 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { inputClass } from '../../lib/styles';
 
 interface FieldProps {
   label?: ReactNode;
   error?: string | null;
+  /** One line under the control that answers the question the label raises. */
+  hint?: ReactNode;
 }
 
-/** Dark form input with optional label + error. Replaces inline INPUT_STYLE. */
+/**
+ * The label, the control, and what went wrong with it — tied together.
+ *
+ * The `<label>` used to sit beside the control without `htmlFor`, so a screen
+ * reader announced every one of these inputs as "edit text" with no name, and
+ * clicking the label did not focus the field. The error was a separate paragraph
+ * the input knew nothing about, in `#fca5a5` — a pale pink picked against the
+ * dark page that measured under 2:1 on the light one.
+ */
+function FieldShell({
+  id,
+  label,
+  error,
+  hint,
+  children,
+}: FieldProps & { id: string; children: ReactNode }) {
+  return (
+    <div>
+      {label && (
+        <label htmlFor={id} className="mb-1.5 block text-label font-medium text-content-secondary">
+          {label}
+        </label>
+      )}
+      {children}
+      {hint && !error && (
+        <p id={`${id}-hint`} className="mt-1.5 text-caption text-content-faint">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-caption text-danger-on">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function describedBy(id: string, error?: string | null, hint?: ReactNode) {
+  return error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+}
+
+/** Form input with optional label, hint and error, wired for assistive tech. */
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & FieldProps>(
-  function TextInput({ label, error, className = '', ...props }, ref) {
+  function TextInput({ label, error, hint, className = '', id: idProp, ...props }, ref) {
+    const autoId = useId();
+    const id = idProp ?? autoId;
     return (
-      <div>
-        {label && <label className="block text-sm font-medium text-content-muted mb-1">{label}</label>}
-        <input ref={ref} className={`w-full ${inputClass} ${className}`} {...props} />
-        {error && <p className="mt-1 text-xs text-[#fca5a5]">{error}</p>}
-      </div>
+      <FieldShell id={id} label={label} error={error} hint={hint}>
+        <input
+          ref={ref}
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          className={`w-full ${error ? inputClass.replace('border-brand/30', 'border-danger-border') : inputClass} ${className}`}
+          {...props}
+        />
+      </FieldShell>
     );
   },
 );
 
-/** Dark select with optional label. */
+/** Native select with optional label, hint and error. */
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & FieldProps>(
-  function Select({ label, error, className = '', children, ...props }, ref) {
+  function Select({ label, error, hint, className = '', children, id: idProp, ...props }, ref) {
+    const autoId = useId();
+    const id = idProp ?? autoId;
     return (
-      <div>
-        {label && <label className="block text-sm font-medium text-content-muted mb-1">{label}</label>}
-        <select ref={ref} className={`w-full ${inputClass} ${className}`} {...props}>
+      <FieldShell id={id} label={label} error={error} hint={hint}>
+        <select
+          ref={ref}
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          className={`w-full ${inputClass} ${className}`}
+          {...props}
+        >
           {children}
         </select>
-        {error && <p className="mt-1 text-xs text-[#fca5a5]">{error}</p>}
-      </div>
+      </FieldShell>
     );
   },
 );

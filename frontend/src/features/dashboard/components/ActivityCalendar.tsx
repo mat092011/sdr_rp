@@ -30,6 +30,14 @@ const LEVEL_CLASS = [
   'bg-brand',
 ] as const;
 
+/**
+ * Today, ringed. The grid ends on the Sunday of this week, so its last column carries days that have
+ * not happened yet, and they were drawn exactly like days with no activity — a rep on a Wednesday
+ * read four blank squares as four missed days. Future days are outlines now, and today has a ring:
+ * the one square that is still the rep's to fill.
+ */
+const TODAY_CLASS = 'ring-2 ring-brand-on/70 ring-offset-1 ring-offset-surface-card';
+
 export function ActivityCalendar({ days, end }: { days: ActivityDay[]; end: string }) {
   const { t, i18n } = useTranslation('dashboard');
   const calendar = useMemo(() => buildCalendar(days, end), [days, end]);
@@ -66,19 +74,25 @@ export function ActivityCalendar({ days, end }: { days: ActivityDay[]; end: stri
     ].filter((part): part is string => part !== null);
   }
 
+  // Columns share the width instead of each being 11px. At a fixed 11px the year ran out at about
+  // 1020px of a 1370px panel on a wide screen and left a third of the card empty beside it; as
+  // fractions the grid fills whatever it is given, and a 9px floor still holds on a phone,
+  // where the box scrolls instead of shrinking the cells past legibility.
+  const columns = { gridTemplateColumns: `repeat(${calendar.weeks.length}, minmax(9px, 1fr))` };
+
   return (
     <TooltipProvider>
       {/* The grid is wider than a phone and does not reflow — a year of weeks has a fixed number of
           columns. Scrolling it inside its own box keeps the page itself from scrolling sideways. */}
       <div className="-mx-1 overflow-x-auto px-1 pb-1">
-        <div className="min-w-max">
-          <div className="mb-1 flex gap-[3px]">
+        <div>
+          <div className="mb-1.5 grid gap-[3px]" style={columns}>
             {calendar.weeks.map((_, column) => {
               const month = calendar.months.find((entry) => entry.column === column);
               return (
-                <div key={column} className="w-[11px] shrink-0">
-                  {/* Absolutely nothing constrains a 3-letter month name to 11px, so it is allowed
-                      to overflow its column into the empty ones after it. */}
+                <div key={column} className="min-w-0">
+                  {/* Absolutely nothing constrains a 3-letter month name to one column, so it is
+                      allowed to overflow into the empty ones after it. */}
                   {month && (
                     <span className="block whitespace-nowrap text-caption leading-none text-content-muted">
                       {monthLabel(month.month)}
@@ -89,9 +103,9 @@ export function ActivityCalendar({ days, end }: { days: ActivityDay[]; end: stri
             })}
           </div>
 
-          <div className="flex gap-[3px]">
+          <div className="grid gap-[3px]" style={columns}>
             {calendar.weeks.map((week, column) => (
-              <div key={column} className="flex flex-col gap-[3px]">
+              <div key={column} className="flex min-w-0 flex-col gap-[3px]">
                 {week.map((cell) =>
                   cell.day ? (
                     <Tooltip
@@ -113,14 +127,17 @@ export function ActivityCalendar({ days, end }: { days: ActivityDay[]; end: stri
                           date: label(cell.date),
                           summary: parts(cell.day).join(', '),
                         })}
-                        className={`size-[11px] shrink-0 rounded-[2px] ${LEVEL_CLASS[cell.level]}`}
+                        aria-current={cell.date === end ? 'date' : undefined}
+                        className={`aspect-square w-full rounded-[3px] transition-[box-shadow] duration-(--dur-fast) hover:ring-2 hover:ring-brand/60 ${LEVEL_CLASS[cell.level]} ${cell.date === end ? TODAY_CLASS : ''}`}
                       />
                     </Tooltip>
                   ) : (
                     <div
                       key={cell.date}
                       aria-hidden="true"
-                      className={`size-[11px] shrink-0 rounded-[2px] ${LEVEL_CLASS[0]}`}
+                      className={`aspect-square w-full rounded-[3px] ${
+                        cell.date > end ? 'border border-dashed border-brand/15' : `${LEVEL_CLASS[0]} ${cell.date === end ? TODAY_CLASS : ''}`
+                      }`}
                     />
                   ),
                 )}

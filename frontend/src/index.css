@@ -470,7 +470,13 @@
   --text-primary: 240 244 255; /* #f0f4ff */
   --text-muted: 133 168 255;   /* #85a8ff */
   --text-secondary: 185 205 255; /* #b9cdff */
-  --text-faint: 58 82 153;     /* #3a5299 — input placeholder */
+  /* #7086c7. Was #3a5299, which measured 2.67:1 on the page and 2.60:1 on a card —
+     and `faint` is not decoration in this app: it sets every "(optional)" hint,
+     every field's helper line, every placeholder and every "Nothing recorded yet".
+     Raised until it clears AA on the densest surface it sits on (5.26:1 on a solid
+     card, 5.55:1 on the page) while staying a step below `muted` (#85a8ff, 8.48:1)
+     and greyer than it, so the two roles still read as two. */
+  --text-faint: 112 134 199;
   --brand-text: 165 184 255;   /* #a5b8ff — brand-coloured text on a brand tint (flips in light) */
 
   /* brand-600 / accent */
@@ -508,6 +514,14 @@
   --blur-card: 16px;
   --brand-gradient-end-rgb: 0 180 255; /* #00b4ff — the cyan end, also used as a tint */
   --brand-gradient: linear-gradient(135deg, rgb(var(--brand-600-rgb)), rgb(var(--brand-gradient-end-rgb)));
+  /* The gradient a button wears, split from the one the logo wears. White on the
+     brand gradient's cyan end is 2.34:1 and its midpoint — where a centred label
+     sits — 4.01:1, the product-wide CTA finding carried since Phase 6. Ending the
+     sweep at #0068e0 keeps a light-to-deep blue direction and holds every point of
+     it above AA: 5.18:1 at the light end, 8.03:1 at the deep one. The logo mark
+     keeps the cyan, because nothing is set in type on top of it. Theme-invariant
+     for the same reason `--bad-solid` is: contrast is measured against the fill. */
+  --action-gradient: linear-gradient(135deg, rgb(var(--brand-600-rgb)), rgb(0 104 224));
 
   /* Elevation, surfaced as --shadow-card/-popover/-modal in @theme. Dark needs a
      near-black shadow to read at all; light needs a much weaker one or every
@@ -639,7 +653,11 @@
   --text-primary: 15 23 42;      /* slate-900 */
   --text-secondary: 51 65 85;    /* slate-700 */
   --text-muted: 71 85 105;       /* slate-600 */
-  --text-faint: 148 163 184;     /* slate-400 — input placeholder */
+  /* #5b6b82. Was slate-400, 2.43:1 on the page — the same failure as the dark
+     value above, for the same helper text and placeholders. The bar is the input
+     surface (#f1f5fa), the lightest thing a placeholder sits on: 4.96:1 there,
+     5.43:1 on a card. slate-500 was the obvious pick and fails that bar at 4.35. */
+  --text-faint: 91 107 130;
   --brand-text: 0 51 230;        /* #0033e6 (brand-600) — dark enough to read on a light brand tint */
 
   /* Semantic text tints — darker shades so they stay legible on light tinted
@@ -802,6 +820,13 @@ html[data-focus-src='pointer'] :focus-visible {
   from { background-position: 200% 50%; }
   to   { background-position: 0% 50%; }
 }
+/* The coach report's grade arriving. It lands as the first pillar bar starts to fill, so the
+   medallion and the scorecard read as one moment rather than two effects. Scale from 0.92, not from
+   zero: it is a verdict settling, not an object flying in. */
+@keyframes gradeIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
 /* Masked line rise-in for hero text */
 @keyframes riseIn {
   from { transform: translateY(110%); }
@@ -828,6 +853,29 @@ html[data-focus-src='pointer'] :focus-visible {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* ...except the two loops that ARE the state. The blanket rule above runs every
+     animation once and stops it, which is right for an entrance and wrong for a
+     spinner: a spinner frozen mid-turn is a broken-looking arc on a screen that is
+     still loading, so under reduced motion the one signal "this is working" was the
+     one that disappeared. Rotation in place moves nothing across the screen and
+     `pulse` is opacity alone — neither is the vestibular trigger this media query
+     exists for. Slowed, not restored. */
+  .animate-spin {
+    animation-duration: calc(var(--dur-entrance) * 2) !important;
+    animation-iteration-count: infinite !important;
+  }
+  .animate-pulse {
+    animation-duration: calc(var(--dur-slow) * 10) !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Selection is a browser default that belongs to no design system, and on the
+   dark page it was the OS highlight blue under near-white text. Tinted from the
+   brand at an alpha that leaves text colour untouched in both themes. */
+::selection {
+  background: rgb(var(--brand-rgb) / 0.32);
 }
 
 /* ── Marketing buttons ──────────────────────────────────────────────────
@@ -1743,6 +1791,17 @@ html[data-focus-src='pointer'] :focus-visible {
 .mode-pill-item[data-pressed] { color: var(--pill-label-on); }
 .mode-pill-item:focus-visible { outline: 2px solid rgb(var(--brand-rgb)); outline-offset: 2px; }
 .mode-pill-item svg { flex-shrink: 0; width: var(--pill-icon); height: var(--pill-icon); }
+
+/* A phone header is three columns fighting for ~360px: hamburger and logo, the
+   pill, the assistant. In English the pill fits; in German ("Training") it is
+   228px wide and slid over the logo mark at 390px. Below 26rem the icon goes —
+   the word is the cue the component's own header calls primary — and the item
+   padding tightens, which brings the German pill to ~166px. Scoped to the app
+   header so the `/primitives` specimen and any future use keep the full size. */
+@media (max-width: 26rem) {
+  .app-header .mode-pill { --pill-item-pad: 0.45rem 0.7rem; }
+  .app-header .mode-pill-item svg { display: none; }
+}
 
 /* ── Marketing mode pill ────────────────────────────────────────────────
    Split from `.mode-pill` on 2026-09-02, at the user's request, so the landing's

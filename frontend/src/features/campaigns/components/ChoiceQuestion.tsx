@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Button, buttonClass } from '../../../components/ui';
+import { inputClass } from '../../../lib/styles';
 import { useTranslation } from 'react-i18next';
 import type { CampaignQuestion } from '../../../types';
 
@@ -8,26 +10,29 @@ interface Props {
   onSubmit: (message: string) => void;
 }
 
-const CHIP_BASE =
-  'text-xs px-3 py-1.5 rounded-full border transition-colors flex items-center gap-1 cursor-pointer select-none';
+/**
+ * Choices as toggle chips. They were buttons carrying inline pressed and unpressed colours and
+ * announcing no state; a selected chip is `aria-pressed` now and the shared toggle look reads that
+ * attribute, so the picture and what a screen reader hears cannot disagree. The tick and the remove
+ * cross were `✓` and `×` characters, which change size and weight with every fallback font the four
+ * locales reach.
+ */
+const CHIP = buttonClass({ variant: 'toggle', size: 'sm', pill: true });
 
-const CHIP_UNSELECTED = {
-  background: 'rgb(var(--brand-rgb) / 0.10)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.20)',
-  color: 'rgb(var(--text-muted))',
-};
-
-const CHIP_SELECTED = {
-  background: 'rgb(var(--brand-rgb) / 0.35)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.55)',
-  color: 'rgb(var(--text-primary))',
-};
+function Tick() {
+  return (
+    <svg className="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+  );
+}
 
 export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
   const { t } = useTranslation('campaigns');
   const [selected, setSelected] = useState<string[]>([]);
   const [customChips, setCustomChips] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
+  const promptId = useId();
 
   const isMulti = question.kind === 'multi';
 
@@ -69,15 +74,12 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
   };
 
   return (
-    <div
-      style={{ background: 'rgb(var(--brand-rgb) / 0.05)', border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
-      className="rounded-xl p-3 ml-10"
-    >
-      <p className="text-xs text-content-muted uppercase tracking-wide mb-2">
+    <div className="ml-10 rounded-card border border-brand-border bg-surface-card/60 p-3">
+      <p id={promptId} className="mb-2 text-caption font-medium text-content-secondary">
         {isMulti ? t('chat.choice.selectMulti') : t('chat.choice.selectSingle')}
       </p>
 
-      <div className="flex flex-wrap gap-1.5 mb-3">
+      <div role="group" aria-labelledby={promptId} className="mb-3 flex flex-wrap gap-1.5">
         {question.choices.map((choice) => {
           const isSelected = selected.includes(choice);
           return (
@@ -86,29 +88,27 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
               type="button"
               onClick={() => toggle(choice)}
               disabled={disabled}
-              style={isSelected ? CHIP_SELECTED : CHIP_UNSELECTED}
-              className={CHIP_BASE}
+              aria-pressed={isSelected}
+              className={CHIP}
             >
-              {isSelected && <span aria-hidden="true">✓</span>}
+              {isSelected && <Tick />}
               {choice}
             </button>
           );
         })}
         {customChips.map((c) => (
-          <span
-            key={c}
-            style={CHIP_SELECTED}
-            className={CHIP_BASE}
-          >
-            <span aria-hidden="true">✓</span>
+          <span key={c} className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-brand/60 bg-brand-surface pl-3 pr-1 text-label font-medium text-brand-on">
+            <Tick />
             {c}
             <button
               type="button"
               onClick={() => removeCustom(c)}
-              aria-label={`Remove ${c}`}
-              className="ml-1 hover:text-red-400 leading-none"
+              aria-label={t('chat.removeChoice', { value: c })}
+              className="flex size-6 items-center justify-center rounded-pill transition-colors hover:bg-danger-surface hover:text-danger-on"
             >
-              <span aria-hidden="true">×</span>
+              <svg className="size-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </span>
         ))}
@@ -127,30 +127,19 @@ export function ChoiceQuestion({ question, disabled, onSubmit }: Props) {
             }}
             disabled={disabled}
             placeholder={t('chat.choice.customPlaceholder')}
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgb(var(--brand-rgb) / 0.18)' }}
-            className="flex-1 rounded-lg px-3 py-1.5 text-sm text-content-primary placeholder-content-faint outline-hidden focus:border-brand-400/45 transition-colors"
+            aria-label={t('chat.choice.customPlaceholder')}
+            className={`min-w-0 flex-1 ${inputClass}`}
           />
-          <button
-            type="button"
-            onClick={addCustom}
-            disabled={disabled || !draft.trim()}
-            className="px-3 py-1.5 text-xs text-content-muted hover:text-content-primary border border-brand-400/20 rounded-lg transition-colors disabled:opacity-40"
-          >
+          <Button variant="secondary" onClick={addCustom} disabled={disabled || !draft.trim()}>
             {t('chat.choice.addCustom')}
-          </button>
+          </Button>
         </div>
       )}
 
       <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleSend}
-          disabled={!canSend}
-          style={{ background: 'var(--brand-gradient)' }}
-          className="px-4 py-1.5 rounded-lg text-sm font-semibold text-white disabled:opacity-40 transition-opacity"
-        >
+        <Button size="sm" onClick={handleSend} disabled={!canSend}>
           {t('chat.choice.send')}
-        </button>
+        </Button>
       </div>
     </div>
   );

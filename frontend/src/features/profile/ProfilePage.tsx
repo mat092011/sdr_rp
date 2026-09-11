@@ -1,27 +1,106 @@
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../contexts/TenantContext';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useLocale } from '../../contexts/LocaleContext';
 import { userApi, tenantApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { STATIC_QUERY } from '../../api/queryDefaults';
 import { authClient } from '../../lib/authClient';
 import { formatDate } from '../../lib/format';
-import { inputClass, btnXsPrimary, btnXsSecondary } from '../../lib/styles';
-import { Section, Spinner } from '../../components/ui';
+import { inputClass } from '../../lib/styles';
+import { Button, PageHeader, Section, Spinner } from '../../components/ui';
+import { ToggleGroup, ToggleGroupItem } from '../../components/ui/base';
 import { Field } from './components/Field';
 import { AccountHistory } from './components/AccountHistory';
 import { BuyerSegments } from './components/BuyerSegments';
 import { CapabilityRegistry } from './components/CapabilityRegistry';
 import { ProofLibrary } from './components/ProofLibrary';
-import { LanguageSwitcher } from '../../components/LanguageSwitcher';
-import { ThemeToggle } from '../../components/ThemeToggle';
-import { BRAND } from '../../i18n';
+import { BRAND, LANGUAGE_LABELS, type SupportedLanguage } from '../../i18n';
+
+/**
+ * An inline editor's label, control slot, messages and actions — the shape Account repeats five
+ * times. Before, each copy had its own `text-xs text-red-400` error (a dark-theme palette red that
+ * measured under 3:1 on the light card), none of the controls had a label tied to them, and the
+ * messages were silent to a screen reader.
+ */
+function InlineEditor({
+  label,
+  hint,
+  error,
+  saving,
+  saveLabel,
+  savingLabel,
+  cancelLabel,
+  onSave,
+  onCancel,
+  children,
+}: {
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+  saving: boolean;
+  saveLabel: string;
+  savingLabel: string;
+  cancelLabel: string;
+  onSave: () => void;
+  onCancel: () => void;
+  children: (control: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) => ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className="block text-label font-medium text-content-secondary">
+        {label}
+      </label>
+      {children({
+        id,
+        'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
+        'aria-invalid': error ? true : undefined,
+      })}
+      {hint && (
+        <p id={`${id}-hint`} className="text-caption text-content-faint">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-caption text-danger-on">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2 pt-1">
+        <Button size="sm" onClick={onSave} disabled={saving} aria-busy={saving}>
+          {saving ? savingLabel : saveLabel}
+        </Button>
+        <Button variant="quiet" size="sm" onClick={onCancel}>
+          {cancelLabel}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The read state of an editable field: its value, or a quiet "not set", and an Edit action. */
+function ReadRow({ value, empty, editLabel, onEdit, multiline }: { value?: string | null; empty: string; editLabel?: string; onEdit?: () => void; multiline?: boolean }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <p className={`min-w-0 flex-1 text-label ${multiline ? 'whitespace-pre-wrap' : ''} ${value ? 'text-content-secondary' : 'text-content-muted'}`}>
+        {value || empty}
+      </p>
+      {onEdit && editLabel && (
+        <Button variant="secondary" size="sm" onClick={onEdit}>
+          {editLabel}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export function ProfilePage() {
-  const { t } = useTranslation('profile');
+  const { t, i18n } = useTranslation(['profile', 'common']);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, signOut } = useAuth();
@@ -130,198 +209,247 @@ export function ProfilePage() {
     setTimeout(() => { setPwMode(false); setPwSuccess(false); }, 2000);
   };
 
+  const { theme, setTheme } = useTheme();
+  const { language, setLanguage, supported } = useLocale();
+  const languageId = useId();
+  const deleteInputId = useId();
+
+  // Formatted in the interface language. It was pinned to `en-US`, so a German account read
+  // "August 23, 2026" under a German label.
   const joinedDate = profile?.createdAt
-    ? formatDate(profile.createdAt, 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? formatDate(profile.createdAt, i18n.language, { year: 'numeric', month: 'long', day: 'numeric' })
     : '—';
 
   const canEditOrg = role === 'owner' || role === 'admin' || role === 'superadmin';
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div role="status" aria-label={t('loading')} className="flex h-64 items-center justify-center">
         <Spinner />
       </div>
     );
   }
 
-  return (
-    <div className="max-w-[min(1100px,92%)] mx-auto px-[clamp(1rem,2.5vw,2rem)] py-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-lg font-bold text-content-primary">{t('title')}</h1>
-        <button
-          onClick={() => navigate(-1)}
-          className="text-xs text-content-muted hover:text-content-primary flex items-center gap-1"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          {t('back')}
-        </button>
-      </div>
+  // The three password fields, labelled. They were placeholder-only, and the middle one asked for
+  // `password.nextPlaceholder` — a key that does not exist — so it rendered its own key as the hint.
+  const passwordFields = [
+    { key: 'current', label: t('password.currentLabel'), autoComplete: 'current-password', hint: undefined },
+    { key: 'next', label: t('password.newLabel'), autoComplete: 'new-password', hint: t('password.newHint') },
+    { key: 'confirm', label: t('password.confirmLabel'), autoComplete: 'new-password', hint: undefined },
+  ] as const;
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+  return (
+    <div className="mx-auto w-[min(1100px,92%)] py-8">
+      <PageHeader
+        className="mb-6"
+        title={t('title')}
+        actions={
+          <Button variant="quiet" size="sm" onClick={() => navigate(-1)}>
+            <svg className="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            {t('back')}
+          </Button>
+        }
+      />
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {/* Left column — account & settings */}
         <div className="space-y-4">
-          {/* Info */}
           <Section title={t('profileSection')}>
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-5">
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label={t('fields.email')} value={user?.email ?? ''} />
-                <Field label={t('fields.role')} value={role ?? '—'} />
+                <Field label={t('fields.role')} value={role ? t(`common:roles.${role}`, { defaultValue: role }) : '—'} />
                 <Field label={t('fields.workspace')} value={tenant?.name ?? '—'} />
                 <Field label={t('fields.joined')} value={joinedDate} />
-              </div>
+              </dl>
 
-              {/* Full name */}
-              <div className="pt-2 border-t border-brand/15">
+              <div className="border-t border-brand-border pt-4">
                 {nameEdit ? (
-                  <div className="space-y-2">
-                    <label className="text-xs text-content-muted">{t('fields.fullName')}</label>
-                    <input
-                      autoFocus
-                      type="text"
-                      value={nameValue}
-                      onChange={e => setNameValue(e.target.value)}
-                      onKeyDown={e => e.key === 'Enter' && handleNameSave()}
-                      placeholder={t('fields.fullNamePlaceholder')}
-                      className={`w-full ${inputClass}`}
-                    />
-                    {nameError && <p className="text-xs text-red-400">{nameError}</p>}
-                    <div className="flex gap-2">
-                      <button onClick={handleNameSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
-                        {updateMutation.isPending ? t('name.saving') : t('name.save')}
-                      </button>
-                      <button onClick={() => { setNameEdit(false); setNameError(''); }} className={btnXsSecondary}>
-                        {t('name.cancel')}
-                      </button>
-                    </div>
-                  </div>
+                  <InlineEditor
+                    label={t('fields.fullName')}
+                    error={nameError}
+                    saving={updateMutation.isPending}
+                    saveLabel={t('name.save')}
+                    savingLabel={t('name.saving')}
+                    cancelLabel={t('name.cancel')}
+                    onSave={handleNameSave}
+                    onCancel={() => { setNameEdit(false); setNameError(''); }}
+                  >
+                    {(control) => (
+                      <input
+                        {...control}
+                        autoFocus
+                        type="text"
+                        autoComplete="name"
+                        value={nameValue}
+                        onChange={(e) => setNameValue(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleNameSave()}
+                        placeholder={t('fields.fullNamePlaceholder')}
+                        className={`w-full ${inputClass}`}
+                      />
+                    )}
+                  </InlineEditor>
                 ) : (
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs text-content-muted">{t('fields.fullName')}</span>
-                      <p className="text-sm font-medium text-content-primary mt-0.5">{profile?.fullName || '—'}</p>
-                    </div>
-                    <button
-                      onClick={() => { setNameEdit(true); setNameValue(profile?.fullName ?? ''); }}
-                      className="text-xs text-content-muted hover:text-content-primary font-medium"
-                    >
+                  <div className="flex items-end justify-between gap-4">
+                    <Field label={t('fields.fullName')} value={profile?.fullName ?? ''} as="div" />
+                    <Button variant="secondary" size="sm" onClick={() => { setNameEdit(true); setNameValue(profile?.fullName ?? ''); }}>
                       {t('name.edit')}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
             </div>
           </Section>
 
-          {/* Preferences */}
           <Section title={t('preferences.title')}>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium text-content-primary">{t('preferences.language')}</p>
-                  <p className="text-xs text-content-muted mt-0.5">{t('preferences.languageHint', { brand: BRAND })}</p>
+            <div className="space-y-5">
+              {/* A native select and a two-option group, replacing a hand-rolled dropdown with its own
+                  outside-click listener and a sun/moon button that announced "Toggle light/dark mode"
+                  without saying which one you were in. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0">
+                  <label htmlFor={languageId} className="text-label font-medium text-content-primary">
+                    {t('preferences.language')}
+                  </label>
+                  <p className="mt-0.5 text-caption text-content-muted">{t('preferences.languageHint', { brand: BRAND })}</p>
                 </div>
-                <LanguageSwitcher />
+                <select
+                  id={languageId}
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
+                  className={`w-auto min-w-36 ${inputClass}`}
+                >
+                  {supported.map((lang) => (
+                    <option key={lang} value={lang}>
+                      {LANGUAGE_LABELS[lang]}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium text-content-primary">{t('preferences.theme')}</p>
-                  <p className="text-xs text-content-muted mt-0.5">{t('preferences.themeHint')}</p>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0">
+                  <p className="text-label font-medium text-content-primary">{t('preferences.theme')}</p>
+                  <p className="mt-0.5 text-caption text-content-muted">{t('preferences.themeHint')}</p>
                 </div>
-                <ThemeToggle />
+                <ToggleGroup
+                  value={[theme]}
+                  onValueChange={(next) => {
+                    const picked = next[0];
+                    if (picked === 'light' || picked === 'dark') setTheme(picked);
+                  }}
+                  aria-label={t('preferences.theme')}
+                >
+                  <ToggleGroupItem value="light">{t('common:theme.lightShort')}</ToggleGroupItem>
+                  <ToggleGroupItem value="dark">{t('common:theme.darkShort')}</ToggleGroupItem>
+                </ToggleGroup>
               </div>
             </div>
           </Section>
 
-          {/* Password */}
           <Section title={t('password.title')}>
             {pwMode ? (
-              <div className="space-y-3">
-                <div className="space-y-2">
-                  {/* Current password is required: changing a password now proves
-                      knowledge of the old one, so a hijacked session cannot lock
-                      the owner out. */}
-                  {(['current', 'next', 'confirm'] as const).map(k => (
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handlePasswordChange();
+                }}
+              >
+                {/* Current password is required: changing a password now proves
+                    knowledge of the old one, so a hijacked session cannot lock
+                    the owner out. */}
+                {passwordFields.map((field) => (
+                  <div key={field.key}>
+                    <label htmlFor={`pw-${field.key}`} className="mb-1.5 block text-label font-medium text-content-secondary">
+                      {field.label}
+                    </label>
                     <input
-                      key={k}
+                      id={`pw-${field.key}`}
                       type="password"
-                      value={pw[k]}
-                      onChange={e => setPw(p => ({ ...p, [k]: e.target.value }))}
-                      placeholder={t(`password.${k}Placeholder`)}
+                      autoComplete={field.autoComplete}
+                      value={pw[field.key]}
+                      onChange={(e) => setPw((p) => ({ ...p, [field.key]: e.target.value }))}
+                      aria-describedby={field.hint ? `pw-${field.key}-hint` : undefined}
                       className={`w-full ${inputClass}`}
                     />
-                  ))}
-                </div>
-                {pwError && <p className="text-xs text-red-400">{pwError}</p>}
-                {pwSuccess && <p className="text-xs text-green-400">{t('password.success')}</p>}
-                <div className="flex gap-2">
-                  <button onClick={handlePasswordChange} className={btnXsPrimary}>
+                    {field.hint && (
+                      <p id={`pw-${field.key}-hint`} className="mt-1.5 text-caption text-content-faint">
+                        {field.hint}
+                      </p>
+                    )}
+                  </div>
+                ))}
+                {pwError && <p role="alert" className="text-caption text-danger-on">{pwError}</p>}
+                {pwSuccess && <p role="status" className="text-caption text-success-on">{t('password.success')}</p>}
+                <div className="flex gap-2 pt-1">
+                  <Button type="submit" size="sm">
                     {t('password.update')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    size="sm"
                     onClick={() => { setPwMode(false); setPwError(''); setPw({ current: '', next: '', confirm: '' }); }}
-                    className={btnXsSecondary}
                   >
                     {t('password.cancel')}
-                  </button>
+                  </Button>
                 </div>
-              </div>
+              </form>
             ) : (
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-content-muted">{t('password.masked')}</p>
-                <button
-                  onClick={() => setPwMode(true)}
-                  className="text-xs text-content-muted hover:text-content-primary font-medium"
-                >
-                  {t('password.change')}
-                </button>
-              </div>
+              <ReadRow value={t('password.masked')} empty="" editLabel={t('password.change')} onEdit={() => setPwMode(true)} />
             )}
           </Section>
 
-          {/* Danger zone */}
           <Section title={t('danger.title')}>
             {!deleteConfirm ? (
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-content-primary font-medium">{t('danger.lead')}</p>
-                  <p className="text-xs text-content-muted mt-0.5">{t('danger.description')}</p>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-label font-medium text-content-primary">{t('danger.lead')}</p>
+                  <p className="mt-0.5 text-caption text-content-muted">{t('danger.description')}</p>
                 </div>
-                <button
-                  onClick={() => setDeleteConfirm(true)}
-                  className="px-3 py-1.5 bg-red-900/20 text-red-400 text-xs font-medium rounded-lg hover:bg-red-900/40 border border-red-400"
-                >
+                <Button variant="danger" size="sm" onClick={() => setDeleteConfirm(true)}>
                   {t('danger.delete')}
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="p-3 bg-red-900/20 border border-red-800 rounded-lg">
-                  <p className="text-sm font-semibold text-red-300">{t('danger.warningTitle')}</p>
-                  <p className="text-xs text-red-400 mt-1">
+                {/* On the state tokens: this block was `bg-red-900/20` with `text-red-300`, a dark-only
+                    recipe that turned into pale pink on pale pink in the light theme — on the one
+                    warning in the app about losing everything. */}
+                <div role="alert" className="rounded-card border border-danger-border bg-danger-surface p-3">
+                  <p className="text-label font-semibold text-danger-on">{t('danger.warningTitle')}</p>
+                  <p className="mt-1 text-caption text-danger-on">
                     {t('danger.warningBody')} {t('danger.warningType')}
                   </p>
                 </div>
+                <label htmlFor={deleteInputId} className="sr-only">
+                  {t('danger.inputLabel')}
+                </label>
                 <input
+                  id={deleteInputId}
                   autoFocus
                   type="text"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={deleteInput}
-                  onChange={e => setDeleteInput(e.target.value)}
+                  onChange={(e) => setDeleteInput(e.target.value)}
                   placeholder={t('danger.placeholder')}
-                  className="w-full bg-surface-input/70 border border-red-700 text-content-primary placeholder-content-faint rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-red-500"
+                  className={`w-full ${inputClass.replace('border-brand/30', 'border-danger-border')}`}
                 />
                 <div className="flex gap-2">
-                  <button
+                  <Button
+                    variant="dangerSolid"
+                    size="sm"
                     onClick={() => deleteMutation.mutate()}
                     disabled={deleteInput !== 'DELETE' || deleteMutation.isPending}
-                    className="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700 disabled:opacity-40"
+                    aria-busy={deleteMutation.isPending}
                   >
                     {deleteMutation.isPending ? t('danger.confirming') : t('danger.confirm')}
-                  </button>
-                  <button onClick={() => { setDeleteConfirm(false); setDeleteInput(''); }} className={btnXsSecondary}>
+                  </Button>
+                  <Button variant="quiet" size="sm" onClick={() => { setDeleteConfirm(false); setDeleteInput(''); }}>
                     {t('danger.cancel')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -330,40 +458,38 @@ export function ProfilePage() {
 
         {/* Right column — bio & organisation context */}
         <div className="space-y-4">
-          {/* About me */}
           <Section title={t('aboutMe.title')}>
             {aboutMeEdit ? (
-              <div className="space-y-2">
-                <textarea
-                  autoFocus
-                  rows={4}
-                  value={aboutMeValue}
-                  onChange={e => setAboutMeValue(e.target.value)}
-                  placeholder={t('aboutMe.placeholder')}
-                  className={`w-full ${inputClass} resize-none`}
-                />
-                {aboutMeError && <p className="text-xs text-red-400">{aboutMeError}</p>}
-                <div className="flex gap-2">
-                  <button onClick={handleAboutMeSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
-                    {updateMutation.isPending ? t('aboutMe.saving') : t('aboutMe.save')}
-                  </button>
-                  <button onClick={() => { setAboutMeEdit(false); setAboutMeError(''); }} className={btnXsSecondary}>
-                    {t('aboutMe.cancel')}
-                  </button>
-                </div>
-              </div>
+              <InlineEditor
+                label={t('aboutMe.title')}
+                error={aboutMeError}
+                saving={updateMutation.isPending}
+                saveLabel={t('aboutMe.save')}
+                savingLabel={t('aboutMe.saving')}
+                cancelLabel={t('aboutMe.cancel')}
+                onSave={handleAboutMeSave}
+                onCancel={() => { setAboutMeEdit(false); setAboutMeError(''); }}
+              >
+                {(control) => (
+                  <textarea
+                    {...control}
+                    autoFocus
+                    rows={4}
+                    value={aboutMeValue}
+                    onChange={(e) => setAboutMeValue(e.target.value)}
+                    placeholder={t('aboutMe.placeholder')}
+                    className={`w-full resize-y ${inputClass}`}
+                  />
+                )}
+              </InlineEditor>
             ) : (
-              <div className="flex items-start justify-between gap-4">
-                <p className="text-sm text-content-secondary whitespace-pre-wrap flex-1">
-                  {profile?.aboutMe || <span className="text-content-muted italic">{t('aboutMe.empty')}</span>}
-                </p>
-                <button
-                  onClick={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
-                  className="text-xs text-content-muted hover:text-content-primary font-medium shrink-0"
-                >
-                  {t('aboutMe.edit')}
-                </button>
-              </div>
+              <ReadRow
+                multiline
+                value={profile?.aboutMe}
+                empty={t('aboutMe.empty')}
+                editLabel={t('aboutMe.edit')}
+                onEdit={() => { setAboutMeEdit(true); setAboutMeValue(profile?.aboutMe ?? ''); }}
+              />
             )}
           </Section>
 
@@ -374,78 +500,73 @@ export function ProfilePage() {
               their own company. */}
           <Section title={t('companyName.title')}>
             {companyNameEdit ? (
-              <div className="space-y-2">
-                <input
-                  autoFocus
-                  type="text"
-                  maxLength={100}
-                  value={companyNameValue}
-                  onChange={e => setCompanyNameValue(e.target.value)}
-                  placeholder={t('companyName.placeholder')}
-                  className={`w-full ${inputClass}`}
-                />
-                <p className="text-xs text-content-muted">{t('companyName.hint')}</p>
-                {companyNameError && <p className="text-xs text-red-400">{companyNameError}</p>}
-                <div className="flex gap-2">
-                  <button onClick={handleCompanyNameSave} disabled={updateMutation.isPending} className={btnXsPrimary}>
-                    {updateMutation.isPending ? t('companyName.saving') : t('companyName.save')}
-                  </button>
-                  <button onClick={() => { setCompanyNameEdit(false); setCompanyNameError(''); }} className={btnXsSecondary}>
-                    {t('companyName.cancel')}
-                  </button>
-                </div>
-              </div>
+              <InlineEditor
+                label={t('companyName.title')}
+                hint={t('companyName.hint')}
+                error={companyNameError}
+                saving={updateMutation.isPending}
+                saveLabel={t('companyName.save')}
+                savingLabel={t('companyName.saving')}
+                cancelLabel={t('companyName.cancel')}
+                onSave={handleCompanyNameSave}
+                onCancel={() => { setCompanyNameEdit(false); setCompanyNameError(''); }}
+              >
+                {(control) => (
+                  <input
+                    {...control}
+                    autoFocus
+                    type="text"
+                    autoComplete="organization"
+                    maxLength={100}
+                    value={companyNameValue}
+                    onChange={(e) => setCompanyNameValue(e.target.value)}
+                    placeholder={t('companyName.placeholder')}
+                    className={`w-full ${inputClass}`}
+                  />
+                )}
+              </InlineEditor>
             ) : (
-              <div className="flex items-start justify-between gap-4">
-                <p className="text-sm text-content-secondary flex-1">
-                  {profile?.companyName || <span className="text-content-muted italic">{t('companyName.empty')}</span>}
-                </p>
-                <button
-                  onClick={() => { setCompanyNameEdit(true); setCompanyNameValue(profile?.companyName ?? ''); }}
-                  className="text-xs text-content-muted hover:text-content-primary font-medium shrink-0"
-                >
-                  {t('companyName.edit')}
-                </button>
-              </div>
+              <ReadRow
+                value={profile?.companyName}
+                empty={t('companyName.empty')}
+                editLabel={t('companyName.edit')}
+                onEdit={() => { setCompanyNameEdit(true); setCompanyNameValue(profile?.companyName ?? ''); }}
+              />
             )}
           </Section>
 
-          {/* About organisation */}
           <Section title={t('aboutOrg.title')}>
             {aboutOrgEdit && canEditOrg ? (
-              <div className="space-y-2">
-                <textarea
-                  autoFocus
-                  rows={4}
-                  value={aboutOrgValue}
-                  onChange={e => setAboutOrgValue(e.target.value)}
-                  placeholder={t('aboutOrg.placeholder')}
-                  className={`w-full ${inputClass} resize-none`}
-                />
-                {aboutOrgError && <p className="text-xs text-red-400">{aboutOrgError}</p>}
-                <div className="flex gap-2">
-                  <button onClick={handleAboutOrgSave} disabled={aboutOrgSaving} className={btnXsPrimary}>
-                    {aboutOrgSaving ? t('aboutOrg.saving') : t('aboutOrg.save')}
-                  </button>
-                  <button onClick={() => { setAboutOrgEdit(false); setAboutOrgError(''); }} className={btnXsSecondary}>
-                    {t('aboutOrg.cancel')}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-start justify-between gap-4">
-                <p className="text-sm text-content-secondary whitespace-pre-wrap flex-1">
-                  {tenant?.about || <span className="text-content-muted italic">{t('aboutOrg.empty')}</span>}
-                </p>
-                {canEditOrg && (
-                  <button
-                    onClick={() => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); }}
-                    className="text-xs text-content-muted hover:text-content-primary font-medium shrink-0"
-                  >
-                    {t('aboutOrg.edit')}
-                  </button>
+              <InlineEditor
+                label={t('aboutOrg.title')}
+                error={aboutOrgError}
+                saving={aboutOrgSaving}
+                saveLabel={t('aboutOrg.save')}
+                savingLabel={t('aboutOrg.saving')}
+                cancelLabel={t('aboutOrg.cancel')}
+                onSave={() => void handleAboutOrgSave()}
+                onCancel={() => { setAboutOrgEdit(false); setAboutOrgError(''); }}
+              >
+                {(control) => (
+                  <textarea
+                    {...control}
+                    autoFocus
+                    rows={4}
+                    value={aboutOrgValue}
+                    onChange={(e) => setAboutOrgValue(e.target.value)}
+                    placeholder={t('aboutOrg.placeholder')}
+                    className={`w-full resize-y ${inputClass}`}
+                  />
                 )}
-              </div>
+              </InlineEditor>
+            ) : (
+              <ReadRow
+                multiline
+                value={tenant?.about}
+                empty={t('aboutOrg.empty')}
+                editLabel={canEditOrg ? t('aboutOrg.edit') : undefined}
+                onEdit={canEditOrg ? () => { setAboutOrgEdit(true); setAboutOrgValue(tenant?.about ?? ''); } : undefined}
+              />
             )}
           </Section>
 

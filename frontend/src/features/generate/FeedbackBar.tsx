@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { aiApi } from '../../api/gateway';
 import { qk } from '../../api/queryKeys';
 import { DislikeFeedbackPopover } from './DislikeFeedbackPopover';
+import { buttonClass } from '../../components/ui';
 import type { GeneratedEmailContent } from '../../types';
 
 interface Props {
@@ -75,19 +76,10 @@ export function FeedbackBar({ feature, generationId, emails, liked, onRegenerate
     onRegenerate();
   };
 
-  const voteButtonStyle = (active: boolean) =>
-    active
-      ? {
-          background: 'rgb(var(--brand-rgb) / 0.15)',
-          border: '1px solid rgb(var(--brand-rgb) / 0.35)',
-          color: 'rgb(var(--brand-600-rgb))',
-        }
-      : { border: '1px solid rgb(var(--brand-rgb) / 0.15)' };
-
   return (
     <div className="mt-3">
       <div className="flex items-center gap-2 flex-wrap">
-        <p className="text-xs text-content-faint mr-1">{t('feedback.question')}</p>
+        <p className="mr-1 text-caption text-content-muted">{t('feedback.question')}</p>
 
         {canVote && (
           <>
@@ -95,8 +87,7 @@ export function FeedbackBar({ feature, generationId, emails, liked, onRegenerate
               type="button"
               onClick={() => send(true)}
               aria-pressed={vote === true}
-              className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
-              style={voteButtonStyle(vote === true)}
+              className={buttonClass({ variant: 'toggle', size: 'sm' })}
             >
               {t('feedback.like')}
             </button>
@@ -109,8 +100,7 @@ export function FeedbackBar({ feature, generationId, emails, liked, onRegenerate
                 onClick={() => setAsking((open) => !open)}
                 aria-pressed={vote === false}
                 aria-expanded={asking}
-                className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
-                style={voteButtonStyle(vote === false)}
+                className={buttonClass({ variant: 'toggle', size: 'sm' })}
               >
                 {t('feedback.dislike')}
               </button>
@@ -129,8 +119,7 @@ export function FeedbackBar({ feature, generationId, emails, liked, onRegenerate
           <button
             type="button"
             onClick={regenerate}
-            className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors"
-            style={{ border: '1px solid rgb(var(--brand-rgb) / 0.15)' }}
+            className={buttonClass({ variant: 'quiet', size: 'sm' })}
           >
             {t('feedback.regenerate')}
           </button>
@@ -138,11 +127,11 @@ export function FeedbackBar({ feature, generationId, emails, liked, onRegenerate
       </div>
 
       {vote !== null && !failed && (
-        <p className="text-xs text-content-faint mt-2">
+        <p role="status" className="mt-2 text-caption text-content-muted">
           {t(`feedback.thanks.${vote ? 'liked' : 'disliked'}`)}
         </p>
       )}
-      {failed && <p className="text-xs text-red-300 mt-2">{t('feedback.voteFailed')}</p>}
+      {failed && <p role="alert" className="mt-2 text-caption text-danger-on">{t('feedback.voteFailed')}</p>}
     </div>
   );
 }

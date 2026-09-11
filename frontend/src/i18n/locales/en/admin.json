@@ -14,7 +14,8 @@
         "email": "Email",
         "role": "Role",
         "status": "Status",
-        "lastSeen": "Last seen"
+        "lastSeen": "Last seen",
+        "actions": "Actions"
       },
       "active": "Active",
       "inactive": "Inactive",
@@ -26,7 +27,11 @@
       "removeConfirmTitle": "Remove user from tenant?",
       "removeConfirmBody": "{{name}} will be removed from {{tenant}} and become unassigned (not deleted). They can be re-assigned later.",
       "removeConfirmButton": "Remove",
-      "removeCancel": "Cancel"
+      "removeCancel": "Cancel",
+      "you": "You",
+      "seatLimit": "All seats are in use. Remove a member to invite someone new.",
+      "loadFailed": "The member list could not be loaded.",
+      "actionsFor": "Actions for {{name}}"
     },
     "organisation": {
       "intro": "Describe your company, product, ideal customer profile, and value proposition. This context will be used by AI features to personalise generated emails and call simulations.",
@@ -36,7 +41,20 @@
       "edit": "Edit",
       "add": "Add description",
       "empty": "No organisation description yet.",
-      "placeholder": "e.g. We sell a B2B SaaS platform for sales teams. Our ICP is SDR managers at mid-market SaaS companies..."
+      "placeholder": "e.g. We sell a B2B SaaS platform for sales teams. Our ICP is SDR managers at mid-market SaaS companies...",
+      "saveFailed": "The description could not be saved. Try again."
+    },
+    "invite": {
+      "title": "Invite a member",
+      "fullName": "Full name",
+      "fullNamePlaceholder": "e.g. Jane Smith",
+      "email": "Work email",
+      "emailPlaceholder": "e.g. jane@company.com",
+      "role": "Role",
+      "cancel": "Cancel",
+      "send": "Send invite",
+      "sending": "Sending…",
+      "hint": "They get an email with a link to set their password."
     }
   },
   "superAdmin": {
