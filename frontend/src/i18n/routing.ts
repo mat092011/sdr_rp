@@ -18,7 +18,15 @@ export const NON_DEFAULT_LOCALES = SUPPORTED_LANGUAGES.filter(
 );
 
 /** Unprefixed paths of the pages that get prerendered and indexed. */
-export const MARKETING_ROUTES = ['/', '/platform', '/pricing', '/contact', '/privacy'] as const;
+export const MARKETING_ROUTES = [
+  '/',
+  '/platform',
+  '/pricing',
+  '/contact',
+  '/privacy',
+  '/cookies',
+  '/demo',
+] as const;
 
 export type MarketingRoute = (typeof MARKETING_ROUTES)[number];
 

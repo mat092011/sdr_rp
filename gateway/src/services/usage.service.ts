@@ -67,6 +67,48 @@ export async function countEventsToday(
   return Number(result.count);
 }
 
+/**
+ * Count one user's events of the given type(s) for the whole life of the account.
+ *
+ * The self-serve demo's hard cap. No date predicate is the point: the allowance
+ * never resets, and counting an append-only log with no delete route is what makes
+ * it unresettable by the person it applies to. `tenant_id` stays in the predicate
+ * even though `user_id` is unique — isolation is the gateway's job everywhere, and
+ * it keeps this query honest if a user is ever moved between tenants.
+ *
+ * Served by idx_usage_events_user (user_id, created_at DESC); the event_type filter
+ * is a heap step over the tens of rows a capped demo user can produce.
+ */
+export async function countUserEventsLifetime(
+  tenantId: string,
+  userId: string,
+  eventTypes: EventType[],
+): Promise<number> {
+  const result = await getDb()
+    .selectFrom('usage_events')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .where('event_type', 'in', eventTypes)
+    .executeTakeFirstOrThrow();
+
+  return Number(result.count);
+}
+
+/** Lifetime token spend for one user. Summed in Postgres — the row count is unbounded in principle. */
+export async function sumUserTokensLifetime(tenantId: string, userId: string): Promise<number> {
+  const result = await getDb()
+    .selectFrom('usage_events')
+    .select((eb) => eb.fn.sum<string | null>('tokens_in').as('tokens_in'))
+    .select((eb) => eb.fn.sum<string | null>('tokens_out').as('tokens_out'))
+    .where('tenant_id', '=', tenantId)
+    .where('user_id', '=', userId)
+    .executeTakeFirstOrThrow();
+
+  // sum() of bigint comes back as a string, and as NULL when no rows matched.
+  return Number(result.tokens_in ?? 0) + Number(result.tokens_out ?? 0);
+}
+
 // How far back to look for an unbroken run of TTS fallbacks. Long enough to be confident the primary
 // engine is down rather than flaky, short enough that one query stays trivial.
 const FALLBACK_SCAN_LIMIT = 20;

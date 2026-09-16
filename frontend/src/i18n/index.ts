@@ -15,6 +15,7 @@ import enCampaigns from './locales/en/campaigns.json';
 import enDashboard from './locales/en/dashboard.json';
 import enProblemReports from './locales/en/problemReports.json';
 import enAssistant from './locales/en/assistant.json';
+import enDemo from './locales/en/demo.json';
 
 import deCommon from './locales/de/common.json';
 import deAuth from './locales/de/auth.json';
@@ -29,6 +30,7 @@ import deCampaigns from './locales/de/campaigns.json';
 import deDashboard from './locales/de/dashboard.json';
 import deProblemReports from './locales/de/problemReports.json';
 import deAssistant from './locales/de/assistant.json';
+import deDemo from './locales/de/demo.json';
 
 import ruCommon from './locales/ru/common.json';
 import ruAuth from './locales/ru/auth.json';
@@ -43,6 +45,7 @@ import ruCampaigns from './locales/ru/campaigns.json';
 import ruDashboard from './locales/ru/dashboard.json';
 import ruProblemReports from './locales/ru/problemReports.json';
 import ruAssistant from './locales/ru/assistant.json';
+import ruDemo from './locales/ru/demo.json';
 
 import ukCommon from './locales/uk/common.json';
 import ukAuth from './locales/uk/auth.json';
@@ -57,6 +60,7 @@ import ukCampaigns from './locales/uk/campaigns.json';
 import ukDashboard from './locales/uk/dashboard.json';
 import ukProblemReports from './locales/uk/problemReports.json';
 import ukAssistant from './locales/uk/assistant.json';
+import ukDemo from './locales/uk/demo.json';
 
 export const SUPPORTED_LANGUAGES = ['en', 'de', 'ru', 'uk'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -94,6 +98,7 @@ export const NAMESPACES = [
   'dashboard',
   'problemReports',
   'assistant',
+  'demo',
 ] as const;
 
 const resources = {
@@ -111,6 +116,7 @@ const resources = {
     dashboard: enDashboard,
     problemReports: enProblemReports,
     assistant: enAssistant,
+    demo: enDemo,
   },
   de: {
     common: deCommon,
@@ -126,6 +132,7 @@ const resources = {
     dashboard: deDashboard,
     problemReports: deProblemReports,
     assistant: deAssistant,
+    demo: deDemo,
   },
   ru: {
     common: ruCommon,
@@ -141,6 +148,7 @@ const resources = {
     dashboard: ruDashboard,
     problemReports: ruProblemReports,
     assistant: ruAssistant,
+    demo: ruDemo,
   },
   uk: {
     common: ukCommon,
@@ -156,6 +164,7 @@ const resources = {
     dashboard: ukDashboard,
     problemReports: ukProblemReports,
     assistant: ukAssistant,
+    demo: ukDemo,
   },
 };
 

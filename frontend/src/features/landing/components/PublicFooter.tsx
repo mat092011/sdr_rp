@@ -104,11 +104,17 @@ export function PublicFooter() {
         }}
       >
         <span>{t('footer.copyright', { brand: BRAND })}</span>
-        {/* Also where the consent banner sends people, and where the choice can be
-            changed again — withdrawing has to be as easy as granting. */}
-        <Link to={localePath(language, '/privacy')} className="mkt-footer-link">
-          {t('privacy.label')}
-        </Link>
+        {/* /privacy also carries the provider identification (§5 TMG); /cookies is
+            where the analytics choice can be changed again — withdrawing has to be
+            as easy as granting. */}
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
+          <Link to={localePath(language, '/privacy')} className="mkt-footer-link">
+            {t('privacy.label')}
+          </Link>
+          <Link to={localePath(language, '/cookies')} className="mkt-footer-link">
+            {t('cookies.label')}
+          </Link>
+        </span>
       </div>
     </footer>
   );

@@ -69,7 +69,8 @@
       "problemReports": "Problemberichte",
       "leadApplications": "Bewerbungen",
       "generateQuality": "Generate-Qualität",
-      "models": "KI-Modell"
+      "models": "KI-Modell",
+      "demoSignups": "Demo-Anmeldungen"
     },
     "leadApplications": {
       "intro": "Bewerbungen von den öffentlichen Preis- und Kontaktseiten.",
@@ -134,6 +135,44 @@
       "fallbackBadge": {
         "label": "Schlüssel",
         "hint": "Die HD-Sprach-Engine ist in der letzten Stunde auf Standard zurückgefallen — öffnen Sie Schlüssel, um die Zugangsdaten zu prüfen."
+      }
+    },
+    "demoSignups": {
+      "intro": "Alle, die sich auf der öffentlichen Demo-Seite registriert haben, mit ihrem verbrauchten Kontingent. Nur hier werden Namen und E-Mail-Adressen des Funnels angezeigt - die Analyse erhält sie nie.",
+      "empty": "Bisher hat sich niemand für die Demo registriert.",
+      "email": "E-Mail",
+      "role": "Rolle",
+      "country": "Land",
+      "verified": "Bestätigt",
+      "source": "Quelle",
+      "landingPath": "Einstiegsseite",
+      "status": "Status",
+      "grantIntro": "Lebenslanges Kontingent dieser Person erhöhen. Leeres Feld heißt: Wert bleibt.",
+      "hasOverride": "Ein individuelles Kontingent ist bereits gesetzt.",
+      "notVerified": "Diese Person hat ihren Code noch nicht eingegeben - es gibt kein Konto, dem etwas zugeteilt werden könnte.",
+      "grant": "Kontingent speichern",
+      "prev": "Zurück",
+      "next": "Weiter",
+      "features": {
+        "calls": "Gespräche",
+        "emails": "E-Mails",
+        "researches": "Recherchen"
+      },
+      "statuses": {
+        "pending": "Code gesendet",
+        "activated": "Aktiv",
+        "existing_user": "Bestandskunde",
+        "exhausted": "Aufgebraucht",
+        "converted": "Vertrieb angefragt",
+        "blocked": "Gesperrt"
+      },
+      "roles": {
+        "sdr": "SDR / BDR",
+        "ae": "Account Executive",
+        "sales_manager": "Vertriebsleitung",
+        "head_of_sales": "Head of Sales",
+        "founder": "Gründer:in",
+        "other": "Andere"
       }
     }
   },

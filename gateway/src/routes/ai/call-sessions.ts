@@ -7,6 +7,7 @@ import { logger } from '../../lib/logger.js';
 import type { JsonArray, JsonObject } from '../../types/db.js';
 import { createAppError } from '../../types/index.js';
 import { track } from '../../services/usage.service.js';
+import { enforceDemoUserQuota } from '../../plugins/demo.plugin.js';
 import { hdConcurrency, reserveChannel, touchChannel } from '../../services/train/hd-channels.service.js';
 import { resolveIdleLine } from '../../services/train/idle-lines.js';
 import { hasCoachableRepTurns } from './coach-report.js';
@@ -222,6 +223,12 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
   // here is informational for the client (an "HD/Standard" badge); every /ai/tts request re-resolves it
   // server-side from the session id, so the client can never talk itself onto the HD engine.
   fastify.post('/ai/call-session/start', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
+    // The self-serve demo's call cap sits here rather than on the coach route, because
+    // this is where `call_started` is written. Counting completions instead would let a
+    // demo user who closes the tab at the end of every call take unlimited calls.
+    await enforceDemoUserQuota('calls', request, reply);
+    if (reply.sent) return;
+
     const body = startSchema.parse(request.body);
     const { tenant, user } = request;
 
@@ -249,8 +256,9 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
       persona: body.persona,
     };
 
-    // Not gated by enforceDemoLimit: the demo `calls` quota counts `call_completed` (emitted by the coach
-    // route), and adding a second gate here would silently change demo behaviour.
+    // Not gated by enforceDemoLimit: the per-*tenant* demo quota counts `call_completed` (emitted by the
+    // coach route), and adding a second gate here would silently change demo behaviour. The self-serve
+    // per-user cap does gate here, at the top of the handler — see enforceDemoUserQuota above.
     await track({
       tenantId: tenant.id,
       userId: user.id,

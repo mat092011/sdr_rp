@@ -14,6 +14,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import type { MarketingRoute } from '../src/i18n/routing';
 import {
   SITE_URL,
   SUPPORTED_LANGUAGES,
@@ -28,13 +29,21 @@ import {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 
-/** Vite manifest key for the lazy chunk that owns each route. */
-const ROUTE_MODULES: Record<string, string> = {
+/**
+ * Vite manifest key for the lazy chunk that owns each route.
+ *
+ * Typed against `MarketingRoute` rather than `string`: a route added to
+ * MARKETING_ROUTES without an entry here used to typecheck and then crash
+ * `collectAssets` at build time with no clue which route was missing.
+ */
+const ROUTE_MODULES: Record<MarketingRoute, string> = {
   '/': 'src/features/landing/LandingPage.tsx',
   '/platform': 'src/features/landing/PlatformPage.tsx',
   '/pricing': 'src/features/landing/PricingPage.tsx',
   '/contact': 'src/features/landing/ContactPage.tsx',
   '/privacy': 'src/features/landing/PrivacyPage.tsx',
+  '/cookies': 'src/features/landing/CookiesPage.tsx',
+  '/demo': 'src/features/demo/DemoPage.tsx',
 };
 
 type ManifestEntry = { file: string; css?: string[]; imports?: string[] };
@@ -71,11 +80,11 @@ function injectIntoHead(html: string, snippet: string): string {
 function buildPage(
   template: string,
   manifest: Manifest,
-  route: string,
+  route: MarketingRoute,
   locale: string,
   markup: string,
 ): string {
-  const headData = head(route as never, locale as never);
+  const headData = head(route, locale as never);
   const { title, tags } = renderHeadTags(headData);
   const { css, js } = collectAssets(manifest, ROUTE_MODULES[route]);
 

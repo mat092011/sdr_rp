@@ -1,0 +1,119 @@
+{
+  "seo": {
+    "title": "{{brand}} testen — echte Verkaufsgespräche üben",
+    "description": "Führen Sie ein realistisches, KI-gespieltes Verkaufsgespräch direkt im Browser. Keine Installation, kein Vorgespräch. Daten hinterlassen, Code erhalten, loslegen."
+  },
+  "hero": {
+    "eyebrow": "Kostenlose Demo",
+    "title": "Üben Sie das Gespräch, bevor es den Abschluss kostet",
+    "subtitle": "{{brand}} stellt Ihre Vertriebsleute einem realistischen KI-Einkäufer gegenüber, der widerspricht, schweigt und Einwände bringt wie im echten Leben — und sagt danach genau, was besser geht.",
+    "cta": "{{brand}} jetzt testen"
+  },
+  "points": {
+    "one": {
+      "title": "Ein Gegenüber, das widerspricht",
+      "body": "Wählen Sie Gesprächsart und Härtegrad. Der Interessent spricht, unterbricht und bringt Einwände — laut."
+    },
+    "two": {
+      "title": "Coaching nach jedem Gespräch",
+      "body": "Direkt nach dem Auflegen ein bewerteter Bericht: was gewirkt hat, was nicht, und welcher Satz beim nächsten Mal besser ist."
+    },
+    "three": {
+      "title": "Nichts zu installieren",
+      "body": "Läuft im Browser. Mikrofon und fünf Minuten sind die ganze Einrichtung."
+    }
+  },
+  "form": {
+    "title": "Test starten",
+    "subtitle": "Wir senden einen 6-stelligen Code an Ihr Postfach. Kein Passwort nötig.",
+    "fields": {
+      "fullName": "Vollständiger Name",
+      "email": "Geschäftliche E-Mail",
+      "jobRole": "Ihre Rolle",
+      "company": "Unternehmen",
+      "country": "Land"
+    },
+    "roles": {
+      "sdr": "SDR / BDR",
+      "ae": "Account Executive",
+      "sales_manager": "Vertriebsleitung",
+      "head_of_sales": "Head of Sales",
+      "founder": "Gründer:in",
+      "other": "Etwas anderes"
+    },
+    "consent": "Ich bin damit einverstanden, dass {{brand}} meine Angaben speichert und mich zu dieser Demo kontaktiert. Siehe Datenschutzhinweis.",
+    "submit": "{{brand}} jetzt testen",
+    "submitting": "Code wird gesendet…",
+    "errors": {
+      "required": "Pflichtfeld",
+      "email": "Bitte eine gültige E-Mail-Adresse eingeben",
+      "country": "Bitte Land auswählen",
+      "consent": "Bitte stimmen Sie zu, um fortzufahren",
+      "submit": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+      "rateLimit": "Zu viele Versuche. Bitte später erneut versuchen."
+    }
+  },
+  "code": {
+    "title": "Sehen Sie in Ihr Postfach",
+    "subtitle": "Wir haben einen 6-stelligen Code an {{email}} gesendet. Er ist 10 Minuten gültig.",
+    "label": "6-stelliger Code",
+    "submit": "{{brand}} jetzt testen",
+    "submitting": "Wird geprüft…",
+    "resend": "Neuen Code senden",
+    "resendIn": "Neuen Code in {{seconds}}s anfordern",
+    "resent": "Ein neuer Code ist unterwegs.",
+    "back": "Andere E-Mail verwenden",
+    "errors": {
+      "invalid": "Der Code stimmt nicht. Bitte prüfen und erneut versuchen.",
+      "expired": "Der Code ist abgelaufen. Bitte einen neuen anfordern.",
+      "required": "Bitte den 6-stelligen Code eingeben",
+      "submit": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
+    }
+  },
+  "done": {
+    "title": "Sie sind drin",
+    "subtitle": "Ihr Szenario steht bereit — ein Discovery-Gespräch mit einem realistischen Einkäufer. Dauert etwa fünf Minuten.",
+    "cta": "Testgespräch starten",
+    "existingTitle": "Willkommen zurück",
+    "existingSubtitle": "Zu dieser E-Mail gibt es bereits einen {{brand}}-Arbeitsbereich — wir haben Sie dort angemeldet.",
+    "existingCta": "Zum Arbeitsbereich"
+  },
+  "quotaModal": {
+    "title": "Das war Ihre Demo",
+    "body": "Sie haben alle {{limit}} {{feature}} der Demo genutzt. Erzählen Sie uns von Ihrem Team, dann richten wir das Echte ein.",
+    "features": {
+      "calls": "Übungsgespräche",
+      "emails": "E-Mail-Generierungen",
+      "researches": "Recherchen",
+      "tokens": "KI-Guthaben"
+    },
+    "fields": {
+      "teamSize": "Teamgröße",
+      "message": "Was möchten Sie verbessern?",
+      "phone": "Telefon (optional)"
+    },
+    "teamSizes": {
+      "1-10": "1–10",
+      "11-50": "11–50",
+      "51-200": "51–200",
+      "200+": "200+"
+    },
+    "submit": "Mit dem Vertrieb sprechen",
+    "submitting": "Wird gesendet…",
+    "close": "Später",
+    "success": {
+      "title": "Vielen Dank",
+      "body": "Ihre Nachricht ist da. Wir melden uns innerhalb eines Werktags."
+    },
+    "errors": {
+      "message": "Ein, zwei Sätze genügen",
+      "submit": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
+    }
+  },
+  "scenarioBanner": "Ihr Demo-Szenario steht bereit. Starten Sie, wenn Sie so weit sind.",
+  "footer": {
+    "privacy": "Datenschutz",
+    "cookies": "Cookies",
+    "rights": "© {{year}} {{brand}}. Alle Rechte vorbehalten."
+  }
+}

@@ -1,7 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { config } from '../../config.js';
-import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
+import {
+  enforceDemoLimit,
+  enforceDemoUserQuota,
+  enforceDemoUserTokenBudget,
+  enforceTokenBudget,
+} from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { buildRealtimeInstructions } from '../../services/train-prompt-builder.js';
@@ -89,7 +94,11 @@ export async function realtimeRoutes(fastify: FastifyInstance) {
     }
     await enforceDemoLimit('calls', request, reply);
     if (reply.sent) return;
+    await enforceDemoUserQuota('calls', request, reply);
+    if (reply.sent) return;
     await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
     if (reply.sent) return;
 
     const body = schema.parse(request.body);

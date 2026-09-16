@@ -48,6 +48,8 @@ export const qk = {
   aiKeyStatus: (id: string) => ['ai-key-status', id] as const,
   problemReports: (page: number) => ['problem-reports', page] as const,
   leadApplications: (page: number) => ['lead-applications', page] as const,
+  demoSignups: (page: number) => ['demo-signups', page] as const,
+  demoQuota: ['demo-quota'] as const,
 
   /**
    * The sidebar's recent-item dropdowns (§2.3) — deliberately *not* sharing the

@@ -1,5 +1,5 @@
 import { createAuthClient } from 'better-auth/react';
-import { magicLinkClient } from 'better-auth/client/plugins';
+import { emailOTPClient, magicLinkClient } from 'better-auth/client/plugins';
 
 const GATEWAY_URL = import.meta.env.VITE_GATEWAY_URL as string;
 if (!GATEWAY_URL) throw new Error('VITE_GATEWAY_URL is required');
@@ -9,7 +9,10 @@ if (!GATEWAY_URL) throw new Error('VITE_GATEWAY_URL is required');
 export const authClient = createAuthClient({
   baseURL: `${GATEWAY_URL}/api/auth`,
   fetchOptions: { credentials: 'include' },
-  plugins: [magicLinkClient()],
+  // emailOTPClient adds signIn.emailOtp, the demo funnel's only credential.
+  // Sending the code is NOT done through this client — it goes via POST
+  // /demo/signup, so the form and the consent it records cannot be skipped.
+  plugins: [magicLinkClient(), emailOTPClient()],
 });
 
 export const { signIn, signOut, signUp, useSession } = authClient;

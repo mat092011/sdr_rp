@@ -24,10 +24,17 @@ import { usageApi, campaignApi, aiApi, trainSessionApi, userApi } from '../../ap
 import { qk } from '../../api/queryKeys';
 import { STATIC_QUERY } from '../../api/queryDefaults';
 import { DemoUsagePill } from '../../components/ui';
+import { useDemoQuota } from '../../hooks/useDemoQuota';
+import { capture } from '../../lib/analytics';
 import { SetupScreen } from './components/SetupScreen';
 import { CompletedScreen } from './components/CompletedScreen';
 import { AbandonedCallBanner } from './components/AbandonedCallBanner';
 import { ActiveCallScreen } from './components/ActiveCallScreen';
+
+// The two unions as values, so a URL parameter can be validated against them.
+// Kept here rather than in types/index.ts because this is the only caller.
+const CALL_TYPES: CallType[] = ['cold_call', 'discovery', 'demo', 'closing', 'negotiation'];
+const DIFFICULTIES: Difficulty[] = [1, 2, 3];
 
 // Map platform language codes → BCP-47 tags for the Web Speech API (rec.lang).
 // Bare 2-letter codes are unreliable for non-English recognition.
@@ -40,6 +47,7 @@ const SPEECH_LANG: Record<string, string> = {
 
 export function TrainPage() {
   const { t, i18n } = useTranslation('train');
+  const { t: tDemo } = useTranslation('demo');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -50,6 +58,14 @@ export function TrainPage() {
   } | null;
   const resumePayload = locationState?.resume;
   const campaignId = searchParams.get('campaignId');
+
+  // The demo funnel's prepared scenario. Query parameters rather than router state
+  // because the link is followed straight after an email round-trip, where a
+  // refresh is entirely plausible and state does not survive one. Validated against
+  // the unions, so a hand-edited URL cannot put an unknown call type into a call.
+  const isDemoScenario = searchParams.get('demo') === '1';
+  const paramCallType = CALL_TYPES.find((c) => c === searchParams.get('callType'));
+  const paramDifficulty = DIFFICULTIES.find((d) => String(d) === searchParams.get('difficulty'));
   const { isDemo, tenant } = useTenant();
   const [realtimeFallbackNotice, setRealtimeFallbackNotice] = useState<string | null>(null);
   const fallbackReasonRef = useRef<string | null>(null);
@@ -259,8 +275,14 @@ export function TrainPage() {
     refetchOnWindowFocus: true,
   });
 
-  const callsUsedToday = (usageSummary?.today as { calls_completed?: number } | null)?.calls_completed ?? 0;
-  const demoCallLimit = tenant?.demoLimits?.callsPerDay ?? 2;
+  const dailyCallsUsed = (usageSummary?.today as { calls_completed?: number } | null)?.calls_completed ?? 0;
+  // On the self-serve demo tenant the per-day tenant numbers above are about
+  // everybody and measured against an abuse ceiling; the cap a user actually
+  // feels is per user and for life. Null on every other tenant, so the daily
+  // figures stand unchanged there.
+  const lifetimeCalls = useDemoQuota('calls');
+  const callsUsedToday = lifetimeCalls?.used ?? dailyCallsUsed;
+  const demoCallLimit = lifetimeCalls?.limit ?? tenant?.demoLimits?.callsPerDay ?? 2;
 
   // The call the rep never finished — the tab closed, or the connection went. The gateway only
   // returns one whose transcript has something coachable in it.
@@ -445,6 +467,9 @@ export function TrainPage() {
       // reserved HD-audio channel is released immediately instead of waiting out its TTL.
       void trainSessionApi.completeSession(completionUsage).catch(() => {});
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+      // The self-serve demo's lifetime counter is a different number from the
+      // daily one above, and the pill reads it whenever the tenant is that demo.
+      void queryClient.invalidateQueries({ queryKey: qk.demoQuota });
       void queryClient.invalidateQueries({ queryKey: qk.trainAbandonedSession });
     },
     [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, setMicMuted, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
@@ -564,6 +589,16 @@ export function TrainPage() {
   );
 
   const handleStart = async (config: CallConfig) => {
+    // The last step of the demo funnel. Fired here rather than on the reservation
+    // response, so the gap to `demo_scenario_opened` reads as "reached Train and
+    // never pressed start" rather than being confounded by a failed reservation.
+    if (isDemoScenario) {
+      capture('demo_test_started', {
+        locale: i18n.language,
+        call_type: config.callType,
+        difficulty: config.difficulty,
+      });
+    }
     setIsProcessing(true);
     setRealtimeFallbackNotice(null);
     fallbackReasonRef.current = null;
@@ -641,10 +676,22 @@ export function TrainPage() {
             />
           </div>
         )}
+        {/* The demo funnel lands here with the scenario already chosen. It stops at
+            the setup screen rather than starting the call outright: the opener is
+            audio, and browser autoplay policy needs a user gesture — an auto-started
+            call would strand the visitor on a silent loader, and fire a microphone
+            prompt with no context. One press is the shortest honest path. */}
+        {isDemoScenario && (
+          <div className="max-w-2xl mx-auto px-4 pt-4">
+            <p className="text-label text-content-secondary">{tDemo('scenarioBanner')}</p>
+          </div>
+        )}
         <SetupScreen
           initialPersona={campaignInitialPersona}
-          initialCallType={locationState?.callType}
-          initialDifficulty={locationState?.difficulty}
+          // Router state still wins: it is set by "Practice now" on a report, which
+          // is a more specific intent than a link's default.
+          initialCallType={locationState?.callType ?? paramCallType}
+          initialDifficulty={locationState?.difficulty ?? paramDifficulty}
           campaignName={campaign?.name}
           campaignContext={campaignContext}
           campaignId={campaignId ?? undefined}

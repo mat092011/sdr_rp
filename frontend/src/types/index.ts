@@ -22,6 +22,10 @@ export interface DemoLimits {
 export interface TenantSettings {
   features?: Record<string, boolean>;
   demoLimits?: DemoLimits;
+  // True on the shared self-serve demo tenant. Where it is set, the per-day
+  // demoLimits above are an abuse ceiling rather than the cap a user feels —
+  // that one is per user and for life (see useDemoQuota).
+  selfServeDemo?: boolean;
   theme?: Record<string, string>;
   // How many of this tenant's calls may run on the HD (Cartesia) engine at once. Absent = the platform
   // default. Calls beyond the cap use the Standard engine — a quality boundary, not a spend one.

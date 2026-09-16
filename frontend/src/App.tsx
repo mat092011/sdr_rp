@@ -16,10 +16,11 @@ import { ROLES } from './lib/roles';
 import { NON_DEFAULT_LOCALES, isMarketingPath } from './i18n/routing';
 import type { UserRole } from './types';
 import { UpgradeModal } from './components/UpgradeModal';
+import { DemoQuotaModal } from './components/DemoQuotaModal';
 import { TenantInactiveScreen } from './components/TenantInactiveScreen';
 import { AppHeader, APP_HEADER_HEIGHT } from './components/layout/AppHeader';
 import { MarketingHeader } from './components/layout/MarketingHeader';
-import { HIDE_HEADER_PATHS, hidesChrome } from './components/layout/chrome';
+import { HIDE_HEADER_PATHS, hidesChrome, hidesMarketingHeader } from './components/layout/chrome';
 import { AppSidebar, SIDEBAR_WIDTH, SIDEBAR_RAIL_WIDTH } from './components/layout/AppSidebar';
 import { ModeProvider } from './contexts/ModeProvider';
 import { AnalyticsIdentity } from './components/AnalyticsIdentity';
@@ -53,6 +54,8 @@ const PricingPage = lazy(() => import('./features/landing/PricingPage').then(m =
 const PlatformPage = lazy(() => import('./features/landing/PlatformPage').then(m => ({ default: m.PlatformPage })));
 const ContactPage = lazy(() => import('./features/landing/ContactPage').then(m => ({ default: m.ContactPage })));
 const PrivacyPage = lazy(() => import('./features/landing/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
+const CookiesPage = lazy(() => import('./features/landing/CookiesPage').then(m => ({ default: m.CookiesPage })));
+const DemoPage = lazy(() => import('./features/demo/DemoPage').then(m => ({ default: m.DemoPage })));
 const ProfilePage = lazy(() => import('./features/profile/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const CampaignsPage = lazy(() => import('./features/campaigns/CampaignsPage').then(m => ({ default: m.CampaignsPage })));
 const CampaignChatPage = lazy(() => import('./features/campaigns/CampaignChatPage').then(m => ({ default: m.CampaignChatPage })));
@@ -149,7 +152,10 @@ function AppShellInner() {
       style={{ background: 'rgb(var(--surface-page))', minHeight: '100vh' }}
     >
       <DemoBanner />
-      {!hideHeader && (isMarketing ? <MarketingHeader /> : <AppHeader />)}
+      {/* /demo renders its own minimal head: the shared marketing header carries three
+          nav links and a CTA of its own, and the brief allows the page exactly one. */}
+      {!hideHeader && !hidesMarketingHeader(location.pathname) &&
+        (isMarketing ? <MarketingHeader /> : <AppHeader />)}
       <AppSidebar />
       <main className="md:pl-(--sidebar-w)" style={mainStyle}>
         {/* key resets the boundary on navigation so one crashed page doesn't brick the rest */}
@@ -165,6 +171,8 @@ function AppShellInner() {
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/cookies" element={<CookiesPage />} />
+            <Route path="/demo" element={<DemoPage />} />
 
             {/* Design-system workbench — see the guarded lazy() above. Deliberately not
                 in seo/config.ts's ROUTE_SLUGS, so the prerender and sitemap never see it. */}
@@ -180,6 +188,8 @@ function AppShellInner() {
                 <Route path={`/${locale}/pricing`} element={<PricingPage />} />
                 <Route path={`/${locale}/contact`} element={<ContactPage />} />
                 <Route path={`/${locale}/privacy`} element={<PrivacyPage />} />
+                <Route path={`/${locale}/cookies`} element={<CookiesPage />} />
+                <Route path={`/${locale}/demo`} element={<DemoPage />} />
               </Fragment>
             ))}
 
@@ -201,6 +211,7 @@ function AppShellInner() {
         </ErrorBoundary>
       </main>
       <UpgradeModal />
+      <DemoQuotaModal />
       <TenantInactiveScreen />
       {/* No fallback: both are floating affordances, so an empty frame while the
           chunk arrives is better than a placeholder shifting the layout. */}

@@ -13,6 +13,7 @@ import { aiApi, usageApi, campaignApi, GatewayError } from '../../api/gateway';
 import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { DemoUsagePill, PageHeader } from '../../components/ui';
+import { useDemoQuota } from '../../hooks/useDemoQuota';
 import { DraftSkeleton } from './DraftSkeleton';
 import type { AdmissionDecision, SequenceEmail, Signal, EvidenceNotice, EvidenceGuidance } from '../../types';
 import type { GenerateOption, ProspectFormData } from './ProspectForm';
@@ -105,8 +106,14 @@ export function GeneratePage() {
     refetchOnWindowFocus: true,
   });
 
-  const emailsUsedToday = (usageSummary?.today as { emails_generated?: number } | null)?.emails_generated ?? 0;
-  const demoEmailLimit = tenant?.demoLimits?.emailsPerDay ?? 3;
+  const dailyEmailsUsed = (usageSummary?.today as { emails_generated?: number } | null)?.emails_generated ?? 0;
+  // On the self-serve demo tenant the per-day tenant numbers above are about
+  // everybody and measured against an abuse ceiling; the cap a user actually
+  // feels is per user and for life. Null on every other tenant, so the daily
+  // figures stand unchanged there.
+  const lifetimeEmails = useDemoQuota('emails');
+  const emailsUsedToday = lifetimeEmails?.used ?? dailyEmailsUsed;
+  const demoEmailLimit = lifetimeEmails?.limit ?? tenant?.demoLimits?.emailsPerDay ?? 3;
 
   const suggested = locationState?.signal?.suggestedFramework;
   const suggestedOption: GenerateOption | undefined = suggested === 'D' ? 'sequence' : suggested;
@@ -209,6 +216,9 @@ export function GeneratePage() {
     onSuccess: (data) => {
       setResult(data);
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+      // The self-serve demo's lifetime counter is a different number from the
+      // daily one above, and the pill reads it whenever the tenant is that demo.
+      void queryClient.invalidateQueries({ queryKey: qk.demoQuota });
       void queryClient.invalidateQueries({ queryKey: qk.generatedEmails() });
     },
   });

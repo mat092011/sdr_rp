@@ -10,7 +10,7 @@ import {
   type CampaignQuestion,
 } from '../../services/campaign.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceTokenBudget } from '../../plugins/demo.plugin.js';
+import { enforceDemoUserTokenBudget, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { createAppError } from '../../types/index.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
@@ -70,6 +70,8 @@ export async function campaignChatRoutes(fastify: FastifyInstance) {
     config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
   }, async (request, reply) => {
     await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
     if (reply.sent) return;
 
     const { campaignId, message } = bodySchema.parse(request.body);

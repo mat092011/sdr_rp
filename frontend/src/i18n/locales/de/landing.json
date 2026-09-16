@@ -56,7 +56,11 @@
     "subtitle": "{{brand}} gibt jedem Rep Recherche, E-Mails und Anruftraining — damit dasselbe Team mehr schafft.",
     "cta": "Demo buchen",
     "footnote": "Jede Anfrage wird beantwortet · Ein 30-minütiges Gespräch · Preis nach Teamgröße",
-    "footnotes": ["Jede Anfrage wird beantwortet", "Ein 30-minütiges Gespräch", "Preis nach Teamgröße"]
+    "footnotes": [
+      "Jede Anfrage wird beantwortet",
+      "Ein 30-minütiges Gespräch",
+      "Preis nach Teamgröße"
+    ]
   },
   "footer": {
     "copyright": "© 2026 {{brand}}. Alle Rechte vorbehalten.",
@@ -183,11 +187,26 @@
     },
     "faqHeadline": "Häufige Fragen",
     "faqs": [
-      { "q": "Wie wird der Preis festgelegt?", "a": "Im Gespräch. Er richtet sich nach Ihrer Teamgröße und dem Volumen an E-Mails, Recherchen und Gesprächen — es gibt also keinen Listenpreis, den man herunterhandeln müsste." },
-      { "q": "Was passiert nach meiner Anfrage?", "a": "Jede Anfrage wird von einem Menschen gelesen. Passt es, melden wir uns innerhalb von zwei Werktagen mit einem Gesprächstermin; passt es nicht, sagen wir es, statt Sie warten zu lassen." },
-      { "q": "Brauchen wir ein eigenes OpenAI-Konto?", "a": "Nein. Der KI-Zugang gehört zum Arbeitsbereich — Anbieter-Schlüssel liegen auf unseren Servern, im Ruhezustand verschlüsselt, und erreichen nie den Browser. Ihr Team muss nichts einrichten oder aufladen." },
-      { "q": "Wie lange dauert das Onboarding?", "a": "Wir richten den Arbeitsbereich ein, Ihr Team ist also in derselben Woche angemeldet, in der die Vereinbarung steht. Die erste Kampagne zu importieren und die ersten E-Mails zu verschicken dauert einen Nachmittag." },
-      { "q": "Sind meine Daten von anderen Tenants isoliert?", "a": "Vollständig. Jeder Lese- und Schreibzugriff wird vom Gateway auf Ihren Arbeitsbereich beschränkt, das zuvor Ihren Tenant aus der Session ermittelt. Ihre Daten kommen nie mit dem Arbeitsbereich eines anderen Tenants in Berührung." }
+      {
+        "q": "Wie wird der Preis festgelegt?",
+        "a": "Im Gespräch. Er richtet sich nach Ihrer Teamgröße und dem Volumen an E-Mails, Recherchen und Gesprächen — es gibt also keinen Listenpreis, den man herunterhandeln müsste."
+      },
+      {
+        "q": "Was passiert nach meiner Anfrage?",
+        "a": "Jede Anfrage wird von einem Menschen gelesen. Passt es, melden wir uns innerhalb von zwei Werktagen mit einem Gesprächstermin; passt es nicht, sagen wir es, statt Sie warten zu lassen."
+      },
+      {
+        "q": "Brauchen wir ein eigenes OpenAI-Konto?",
+        "a": "Nein. Der KI-Zugang gehört zum Arbeitsbereich — Anbieter-Schlüssel liegen auf unseren Servern, im Ruhezustand verschlüsselt, und erreichen nie den Browser. Ihr Team muss nichts einrichten oder aufladen."
+      },
+      {
+        "q": "Wie lange dauert das Onboarding?",
+        "a": "Wir richten den Arbeitsbereich ein, Ihr Team ist also in derselben Woche angemeldet, in der die Vereinbarung steht. Die erste Kampagne zu importieren und die ersten E-Mails zu verschicken dauert einen Nachmittag."
+      },
+      {
+        "q": "Sind meine Daten von anderen Tenants isoliert?",
+        "a": "Vollständig. Jeder Lese- und Schreibzugriff wird vom Gateway auf Ihren Arbeitsbereich beschränkt, das zuvor Ihren Tenant aus der Session ermittelt. Ihre Daten kommen nie mit dem Arbeitsbereich eines anderen Tenants in Berührung."
+      }
     ],
     "ctaTitle": "Sprechen wir über Zahlen",
     "ctaSubtitle": "Erzählen Sie uns von Ihrem Team — wir melden uns mit einem Preis.",
@@ -259,6 +278,14 @@
     "privacy": {
       "title": "Datenschutzerklärung | {{brand}}",
       "description": "Was {{brand}} erhebt, warum, wer es sonst verarbeitet, wie lange es aufbewahrt wird und wie Sie Ihre Analyse-Entscheidung ändern oder Ihre Daten löschen lassen."
+    },
+    "demo": {
+      "title": "{{brand}} kostenlos testen - echte Verkaufsgespräche üben",
+      "description": "Führen Sie ein realistisches, KI-gespieltes Verkaufsgespräch im Browser. Daten hinterlassen, Code per E-Mail erhalten, in unter einer Minute starten."
+    },
+    "cookies": {
+      "title": "Cookies - {{brand}}",
+      "description": "Was {{brand}} auf Ihrem Gerät speichert, warum, und wie Sie Ihre Wahl ändern."
     }
   },
   "privacy": {
@@ -399,6 +426,80 @@
           "location": "Finnland, EU"
         }
       ]
+    },
+    "imprint": {
+      "heading": "Anbieterkennzeichnung",
+      "intro": "Angaben gemäß §5 TMG und §18 Abs. 2 MStV.",
+      "labels": {
+        "entity": "Unternehmen",
+        "legalForm": "Rechtsform",
+        "address": "Anschrift",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "registerCourt": "Registergericht",
+        "registerNumber": "Registernummer",
+        "vatId": "USt-IdNr.",
+        "managingDirectors": "Geschäftsführung",
+        "editorialResponsible": "Verantwortlich i.S.d. §18 Abs. 2 MStV"
+      },
+      "values": {
+        "entity": "",
+        "legalForm": "",
+        "address": "",
+        "email": "",
+        "phone": "",
+        "registerCourt": "",
+        "registerNumber": "",
+        "vatId": "",
+        "managingDirectors": "",
+        "editorialResponsible": ""
+      }
     }
+  },
+  "demo": {
+    "label": "Demo"
+  },
+  "cookies": {
+    "label": "Cookies",
+    "title": "Cookies und lokale Speicherung",
+    "updated": "Zuletzt aktualisiert am 16. September 2026",
+    "intro": "{{brand}} speichert so wenig wie möglich auf Ihrem Gerät. Diese Seite listet alles auf, was doch gespeichert wird, und Sie können Ihre Analyse-Einwilligung jederzeit ändern.",
+    "columnName": "Name",
+    "columnPurpose": "Zweck",
+    "columnType": "Art",
+    "columnRetention": "Speicherdauer",
+    "rows": [
+      {
+        "name": "nb.session_token",
+        "purpose": "Hält Sie angemeldet. Ohne ihn würde jede Seite erneut nach dem Passwort fragen.",
+        "type": "Unbedingt erforderlich",
+        "retention": "7 Tage"
+      },
+      {
+        "name": "ph_* (PostHog)",
+        "purpose": "Produktanalyse: welche Seiten und Funktionen genutzt werden. Wird nur nach Ihrer Zustimmung gesetzt; bei Ablehnung läuft PostHog cookielos und speichert nichts.",
+        "type": "Analyse - Ihre Wahl",
+        "retention": "12 Monate"
+      },
+      {
+        "name": "nb.lang",
+        "purpose": "Merkt sich Ihre Sprachwahl, damit die Seite beim nächsten Mal darin öffnet.",
+        "type": "Funktional - Local Storage",
+        "retention": "Bis Sie den Browser leeren"
+      },
+      {
+        "name": "nb.theme",
+        "purpose": "Merkt sich hell oder dunkel.",
+        "type": "Funktional - Local Storage",
+        "retention": "Bis Sie den Browser leeren"
+      },
+      {
+        "name": "nb.demo.attr",
+        "purpose": "Merkt sich, über welchen Link Sie auf die Demo-Seite kamen, damit die Anmeldung zugeordnet werden kann. Verlässt Ihr Gerät nur mit einer von Ihnen abgeschickten Demo-Anmeldung.",
+        "type": "Funktional - Session Storage",
+        "retention": "Bis Sie den Tab schließen"
+      }
+    ],
+    "note": "Unbedingt erforderliche Einträge lassen sich nicht abschalten - ohne sie funktioniert die Seite nicht. Alles andere ist Ihre Wahl und unten änderbar."
   }
 }

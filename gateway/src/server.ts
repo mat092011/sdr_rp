@@ -44,6 +44,7 @@ import { campaignChatRoutes } from './routes/ai/campaign-chat.js';
 import { apolloRoutes } from './routes/apollo/index.js';
 import { problemReportsRoutes } from './routes/problem-reports/index.js';
 import { leadApplicationRoutes } from './routes/lead-applications/index.js';
+import { demoRoutes } from './routes/demo/index.js';
 import { inviteRoutes } from './routes/invites/index.js';
 
 // Reuse the app logger rather than letting Fastify build a second pino instance: the inline options
@@ -178,6 +179,7 @@ async function buildApp() {
   await fastify.register(campaignChatRoutes);
   await fastify.register(problemReportsRoutes);
   await fastify.register(leadApplicationRoutes);
+  await fastify.register(demoRoutes);
   await fastify.register(inviteRoutes);
   await fastify.register(apolloRoutes);
 

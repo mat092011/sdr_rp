@@ -42,9 +42,28 @@ export interface DemoLimits {
   tokensPerDay: number;
 }
 
+/**
+ * The self-serve demo's per-user, whole-of-life allowance.
+ *
+ * Deliberately not `DemoLimits`: those are per tenant and reset at UTC midnight,
+ * which is the opposite of what this is for. A demo user gets this much, ever,
+ * and only a super-admin can grant more (demo_user_quota).
+ */
+export interface DemoUserQuota {
+  calls: number;
+  emails: number;
+  researches: number;
+  tokens: number;
+}
+
 export interface TenantSettings {
   features?: Record<string, boolean>;
   demoLimits?: DemoLimits;
+  // True on the shared self-serve demo tenant (slug 'demo-platform'), and what the
+  // per-user lifetime quota keys off. Not `plan === 'demo'`: that would impose a
+  // lifetime cap on the bespoke pilot tenants, which are billed and are not this.
+  selfServeDemo?: boolean;
+  demoUserQuota?: Partial<DemoUserQuota>;
   theme?: Record<string, string>;
   // Phase E — how many of this tenant's calls may run on the HD (Cartesia) engine at the same time.
   // Absent = AI_HD_AUDIO_DEFAULT_CONCURRENCY. Calls beyond it use the Standard engine, which is cheaper
@@ -392,4 +411,19 @@ export const DEFAULT_DEMO_LIMITS: DemoLimits = {
   researchesPerDay: 5,
   callsPerDay: 2,
   tokensPerDay: 50000,
+};
+
+/**
+ * The floor for the self-serve demo, used when the tenant row says nothing.
+ *
+ * It exists so the quota check can **fail closed**. `PATCH /tenants/:id` replaces
+ * the settings JSON wholesale, so a super-admin editing the demo tenant without
+ * sending the merged object would delete `demoUserQuota` — and if an absent
+ * setting meant "unlimited", that one slip would unlock every demo user at once.
+ */
+export const DEFAULT_DEMO_USER_QUOTA: DemoUserQuota = {
+  calls: 3,
+  emails: 5,
+  researches: 5,
+  tokens: 300000,
 };

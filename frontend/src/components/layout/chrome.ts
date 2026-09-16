@@ -1,4 +1,4 @@
-import { isMarketingPath } from '../../i18n/routing';
+import { isMarketingPath, parseLocaleFromPath } from '../../i18n/routing';
 
 /**
  * Which chrome a route gets, and which mode it belongs to.
@@ -29,6 +29,20 @@ export const HIDE_HEADER_PATHS = [
  */
 export function hidesChrome(pathname: string): boolean {
   return isMarketingPath(pathname) || HIDE_HEADER_PATHS.includes(pathname);
+}
+
+/**
+ * Marketing routes that render their own minimal head instead of `MarketingHeader`.
+ *
+ * `/demo` has one job and is allowed exactly one primary button; the shared header
+ * would add three nav links and a second CTA beside it. Stated as unprefixed routes
+ * and resolved through `parseLocaleFromPath`, so `/de/demo` behaves the same — the
+ * mistake `HIDE_HEADER_PATHS`' flat list makes impossible to avoid.
+ */
+export const BARE_MARKETING_ROUTES = new Set(['/demo']);
+
+export function hidesMarketingHeader(pathname: string): boolean {
+  return BARE_MARKETING_ROUTES.has(parseLocaleFromPath(pathname).route);
 }
 
 /** The two halves the product splits into (redesign roadmap §2.1). */

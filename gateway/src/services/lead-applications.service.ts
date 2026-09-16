@@ -44,6 +44,9 @@ export async function createLeadApplication(params: {
   locale: string | null;
   pageUrl: string | null;
   sourceIp: string | null;
+  // Set only by POST /demo/contact-sales, which knows which demo account asked.
+  // The public marketing form has no session and leaves it null.
+  demoSignupId?: string | null;
 }): Promise<LeadApplication> {
   const row = await getDb()
     .insertInto('lead_applications')
@@ -57,6 +60,7 @@ export async function createLeadApplication(params: {
       locale: params.locale,
       page_url: params.pageUrl,
       source_ip: params.sourceIp,
+      demo_signup_id: params.demoSignupId ?? null,
     })
     .returningAll()
     .executeTakeFirstOrThrow();

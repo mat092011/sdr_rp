@@ -117,6 +117,54 @@ const TEMPLATES: Record<TemplateKey, Record<EmailLanguage, Template>> = {
   },
 };
 
+/**
+ * The demo sign-in code.
+ *
+ * A separate type rather than a fourth `TemplateKey`, because every `Template` is
+ * built around an action URL — `renderHtml` emits a button and repeats the link in
+ * the footer — and a one-time code has no URL at all. `subject` is a function of
+ * the code so it can carry it: a code in the subject line measurably improves
+ * completion, and it is what every provider does.
+ */
+interface OtpTemplate {
+  subject: (code: string) => string;
+  heading: string;
+  body: string;
+  expiry: string;
+  ignore: string;
+}
+
+const OTP_TEMPLATES: Record<EmailLanguage, OtpTemplate> = {
+  en: {
+    subject: (code) => `Your ${BRAND} code: ${code}`,
+    heading: 'Your sign-in code',
+    body: `Enter this code on the ${BRAND} page to start your demo.`,
+    expiry: 'The code expires in 10 minutes.',
+    ignore: 'If you did not request this, you can safely ignore this email.',
+  },
+  de: {
+    subject: (code) => `Ihr ${BRAND}-Code: ${code}`,
+    heading: 'Ihr Anmeldecode',
+    body: `Geben Sie diesen Code auf der ${BRAND}-Seite ein, um Ihre Demo zu starten.`,
+    expiry: 'Der Code ist 10 Minuten gültig.',
+    ignore: 'Falls Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.',
+  },
+  ru: {
+    subject: (code) => `Ваш код ${BRAND}: ${code}`,
+    heading: 'Код для входа',
+    body: `Введите этот код на странице ${BRAND}, чтобы начать демо.`,
+    expiry: 'Код действует 10 минут.',
+    ignore: 'Если вы этого не запрашивали, просто проигнорируйте письмо.',
+  },
+  uk: {
+    subject: (code) => `Ваш код ${BRAND}: ${code}`,
+    heading: 'Код для входу',
+    body: `Введіть цей код на сторінці ${BRAND}, щоб почати демо.`,
+    expiry: 'Код дійсний 10 хвилин.',
+    ignore: 'Якщо ви цього не запитували, просто проігноруйте лист.',
+  },
+};
+
 // Only the lead notification needs this: it is the one template whose values come
 // from an unauthenticated stranger rather than from our own tokens.
 function escapeHtml(value: string): string {
@@ -262,6 +310,77 @@ export async function sendLeadApplicationEmail(lead: {
   }
 
   logger.info({ subject }, 'lead notification sent');
+}
+
+/**
+ * The code block. Exported for the test, which asserts the code is present and
+ * that the markup contains no `href` — a link here would be a second, unintended
+ * way in, and the whole point of a code is that there isn't one.
+ */
+export function renderOtpHtml(
+  t: OtpTemplate,
+  code: string,
+): { html: string; text: string } {
+  const safeCode = escapeHtml(code);
+  const html = `<!doctype html>
+<html><body style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f7f9;padding:32px">
+  <table role="presentation" style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:32px">
+    <tr><td>
+      <h1 style="margin:0 0 12px;font-size:20px;color:#111">${t.heading}</h1>
+      <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#444">${t.body}</p>
+      <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:32px;font-weight:700;letter-spacing:8px;color:#111;background:#f6f7f9;border-radius:8px;padding:16px;text-align:center">${safeCode}</div>
+      <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#888">${t.expiry}</p>
+      <p style="margin:8px 0 0;font-size:12px;line-height:1.6;color:#888">${t.ignore}</p>
+    </td></tr>
+  </table>
+</body></html>`;
+
+  return { html, text: `${t.body}\n\n${code}\n\n${t.expiry}\n\n${t.ignore}` };
+}
+
+/** Exported for the test that asserts all four languages are present. */
+export function otpTemplateFor(language?: string | null): OtpTemplate {
+  return OTP_TEMPLATES[normaliseLanguage(language)];
+}
+
+/**
+ * The demo funnel's sign-in code.
+ *
+ * Keeps the same "unset key = log and return, never throw" contract as `sendEmail`
+ * — with RESEND_API_KEY unset the logged code *is* the local verification path for
+ * the whole funnel.
+ */
+export async function sendDemoOtpEmail(
+  to: string,
+  code: string,
+  language?: string | null,
+): Promise<void> {
+  const template = otpTemplateFor(language);
+  const subject = template.subject(code);
+  const { html, text } = renderOtpHtml(template, code);
+
+  if (!config.RESEND_API_KEY) {
+    logger.warn({ to, code }, 'RESEND_API_KEY unset — demo OTP not sent, code logged instead');
+    return;
+  }
+
+  const res = await fetch(RESEND_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${config.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ from: config.EMAIL_FROM, to: [to], subject, html, text }),
+  });
+
+  if (!res.ok) {
+    // Never log the code on failure — it is a live credential for ten minutes.
+    const detail = await res.text().catch(() => '');
+    logger.error({ to, status: res.status, detail: detail.slice(0, 300) }, 'resend otp send failed');
+    throw new Error(`Failed to send email (${res.status})`);
+  }
+
+  logger.info({ to }, 'demo otp sent');
 }
 
 export async function sendResetPasswordEmail(

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PublicFooter } from './components/PublicFooter';
 import { Reveal } from './components/Reveal';
+import { ConsentControls } from './components/ConsentControls';
 import { Seo } from '../../seo/Seo';
 import { BRAND } from '../../i18n';
-import { consentStatus, setConsent, type ConsentStatus } from '../../lib/analytics';
 
 const PAGE_BG = 'var(--color-mkt-canvas)';
 
@@ -20,91 +20,6 @@ interface Subprocessor {
 }
 
 /**
- * Lets someone see and change the analytics choice they made in the banner —
- * the banner only appears while the choice is still open, so without this there
- * would be no way back. Withdrawing has to be as easy as granting.
- */
-function ConsentControls() {
-  const { t } = useTranslation('common');
-  const [status, setStatus] = useState<ConsentStatus | null>(null);
-
-  useEffect(() => {
-    setStatus(consentStatus());
-  }, []);
-
-  const statusText =
-    status === 'granted'
-      ? t('consent.statusGranted')
-      : status === 'denied'
-        ? t('consent.statusDenied')
-        : status === 'pending'
-          ? t('consent.statusPending')
-          : t('consent.statusUnavailable');
-
-  const choose = (granted: boolean) => {
-    setConsent(granted);
-    setStatus(granted ? 'granted' : 'denied');
-  };
-
-  const button: React.CSSProperties = {
-    fontFamily: 'var(--font-sans)',
-    fontSize: '0.875rem',
-    fontWeight: 600,
-    padding: '0.55rem 1.1rem',
-    borderRadius: 10,
-    cursor: 'pointer',
-    border: '1px solid var(--color-mkt-hairline)',
-    background: 'transparent',
-    color: 'var(--color-mkt-ink)',
-  };
-
-  return (
-    <div
-      style={{
-        padding: '1.5rem',
-        borderRadius: 14,
-        border: '1px solid var(--color-mkt-hairline)',
-        background: 'var(--color-mkt-card)',
-      }}
-    >
-      <h2
-        style={{
-          fontFamily: 'var(--font-sans)',
-          fontSize: '1.25rem',
-          fontWeight: 700,
-          color: 'var(--color-mkt-ink)',
-          margin: '0 0 0.75rem',
-        }}
-      >
-        {t('consent.settingsTitle')}
-      </h2>
-      <p
-        style={{
-          fontFamily: 'var(--font-sans)',
-          fontSize: '0.95rem',
-          lineHeight: 1.7,
-          color: 'var(--color-mkt-pencil)',
-          margin: '0 0 1.25rem',
-        }}
-      >
-        {statusText}
-      </p>
-      {/* No analytics in this environment means there is no choice to offer. */}
-      {status !== null && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-          <button type="button" onClick={() => choose(true)} disabled={status === 'granted'} style={{ ...button, opacity: status === 'granted' ? 0.45 : 1 }}>
-            {t('consent.accept')}
-          </button>
-          <button type="button" onClick={() => choose(false)} disabled={status === 'denied'} style={{ ...button, opacity: status === 'denied' ? 0.45 : 1 }}>
-            {t('consent.decline')}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
  * The privacy policy. Long-form prose rather than marketing copy, so it drops the
  * gradient headline treatment the other public pages use and reads as a document.
  */
@@ -117,6 +32,23 @@ export function PrivacyPage() {
   // interpolated too — the same call shape HowItWorksSection uses for its steps.
   const sections = t('privacy.sections', { returnObjects: true, brand: BRAND }) as Section[];
   const rows = t('privacy.subprocessors.rows', { returnObjects: true }) as Subprocessor[];
+
+  // Fixed order, because an Impressum is read as a block rather than scanned.
+  const imprintRows: { label: string; value: string }[] = [
+    'entity',
+    'legalForm',
+    'address',
+    'email',
+    'phone',
+    'registerCourt',
+    'registerNumber',
+    'vatId',
+    'managingDirectors',
+    'editorialResponsible',
+  ].map((key) => ({
+    label: t(`privacy.imprint.labels.${key}`),
+    value: t(`privacy.imprint.values.${key}`),
+  }));
 
   const headingStyle: React.CSSProperties = {
     fontFamily: 'var(--font-sans)',
@@ -235,6 +167,28 @@ export function PrivacyPage() {
               </tbody>
             </table>
           </div>
+        </Reveal>
+      </section>
+
+      {/* Provider identification (§5 TMG / §18 MStV). Rendered from the values in
+          landing.json; a field left blank there is simply not shown, so the page
+          stays honest while the entity details are still being filled in. */}
+      <section style={{ padding: '0 2rem 2rem', maxWidth: 780, margin: '0 auto' }}>
+        <Reveal>
+          <h2 style={headingStyle}>{t('privacy.imprint.heading')}</h2>
+          <p style={bodyStyle}>{t('privacy.imprint.intro')}</p>
+          <dl style={{ margin: '1.25rem 0 0', display: 'grid', gap: '0.5rem' }}>
+            {imprintRows
+              .filter((row) => row.value.trim().length > 0)
+              .map((row) => (
+                <div key={row.label} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <dt style={{ ...bodyStyle, margin: 0, minWidth: '11rem', color: 'var(--color-mkt-ink)' }}>
+                    {row.label}
+                  </dt>
+                  <dd style={{ ...bodyStyle, margin: 0 }}>{row.value}</dd>
+                </div>
+              ))}
+          </dl>
         </Reveal>
       </section>
 

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { config } from '../../config.js';
-import { enforceTokenBudget } from '../../plugins/demo.plugin.js';
+import { enforceDemoUserTokenBudget, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
@@ -54,6 +54,8 @@ export async function assistantRoutes(fastify: FastifyInstance) {
   }, async (request, reply) => {
     await enforceTokenBudget(request, reply);
     if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
+    if (reply.sent) return;
 
     const body = schema.parse(request.body);
     const { tenant, user } = request;
@@ -103,6 +105,8 @@ export async function assistantRoutes(fastify: FastifyInstance) {
   }, async (request, reply) => {
     await enforceTokenBudget(request, reply);
     if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
+    if (reply.sent) return;
 
     const body = chatSchema.parse(request.body);
     const { tenant, user } = request;
@@ -142,6 +146,8 @@ export async function assistantRoutes(fastify: FastifyInstance) {
     config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
   }, async (request, reply) => {
     await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
     if (reply.sent) return;
 
     const body = webSearchSchema.parse(request.body);

@@ -28,6 +28,8 @@ export const ROUTE_SLUGS: Record<MarketingRoute, string> = {
   '/pricing': 'pricing',
   '/contact': 'contact',
   '/privacy': 'privacy',
+  '/cookies': 'cookies',
+  '/demo': 'demo',
 };
 
 /**

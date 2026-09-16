@@ -1,0 +1,119 @@
+{
+  "seo": {
+    "title": "Try {{brand}} — practise real sales calls",
+    "description": "Run a live, AI-roleplayed sales call in your browser. No install, no sales call first. Leave your details, get a code, start testing."
+  },
+  "hero": {
+    "eyebrow": "Free demo",
+    "title": "Practise the call before it costs you the deal",
+    "subtitle": "{{brand}} puts your reps in front of a realistic AI buyer who pushes back, goes quiet and objects like the real thing — then tells them exactly what to fix.",
+    "cta": "Start testing {{brand}}"
+  },
+  "points": {
+    "one": {
+      "title": "A buyer who argues back",
+      "body": "Pick the call type and how hard it should be. The prospect talks, interrupts and objects out loud."
+    },
+    "two": {
+      "title": "Coaching on every call",
+      "body": "A scored report right after you hang up: what landed, what did not, and the line to try next time."
+    },
+    "three": {
+      "title": "Nothing to install",
+      "body": "It runs in the browser. Your microphone and five minutes are the whole setup."
+    }
+  },
+  "form": {
+    "title": "Start your test",
+    "subtitle": "We send a 6-digit code to your inbox. No password to choose.",
+    "fields": {
+      "fullName": "Full name",
+      "email": "Work email",
+      "jobRole": "Your role",
+      "company": "Company",
+      "country": "Country"
+    },
+    "roles": {
+      "sdr": "SDR / BDR",
+      "ae": "Account executive",
+      "sales_manager": "Sales manager",
+      "head_of_sales": "Head of sales",
+      "founder": "Founder",
+      "other": "Something else"
+    },
+    "consent": "I agree that {{brand}} may store my details and contact me about this demo. See the privacy notice.",
+    "submit": "Start testing {{brand}}",
+    "submitting": "Sending your code…",
+    "errors": {
+      "required": "Required",
+      "email": "Enter a valid email address",
+      "country": "Select your country",
+      "consent": "Please agree to continue",
+      "submit": "Something went wrong. Please try again.",
+      "rateLimit": "Too many attempts. Please try again later."
+    }
+  },
+  "code": {
+    "title": "Check your inbox",
+    "subtitle": "We sent a 6-digit code to {{email}}. It expires in 10 minutes.",
+    "label": "6-digit code",
+    "submit": "Start testing {{brand}}",
+    "submitting": "Checking…",
+    "resend": "Send a new code",
+    "resendIn": "You can ask for a new code in {{seconds}}s",
+    "resent": "A new code is on its way.",
+    "back": "Use a different email",
+    "errors": {
+      "invalid": "That code is not right. Check the email and try again.",
+      "expired": "That code has expired. Ask for a new one.",
+      "required": "Enter the 6-digit code",
+      "submit": "Something went wrong. Please try again."
+    }
+  },
+  "done": {
+    "title": "You are in",
+    "subtitle": "Your scenario is ready — a discovery call with a realistic buyer. It takes about five minutes.",
+    "cta": "Start your test call",
+    "existingTitle": "Welcome back",
+    "existingSubtitle": "This email already has a {{brand}} workspace, so we have signed you into it.",
+    "existingCta": "Go to your workspace"
+  },
+  "quotaModal": {
+    "title": "That is the end of your demo",
+    "body": "You have used all {{limit}} {{feature}} included in the demo. Tell us about your team and we will set up the real thing.",
+    "features": {
+      "calls": "practice calls",
+      "emails": "email generations",
+      "researches": "prospect researches",
+      "tokens": "AI credit"
+    },
+    "fields": {
+      "teamSize": "Team size",
+      "message": "What are you trying to fix?",
+      "phone": "Phone (optional)"
+    },
+    "teamSizes": {
+      "1-10": "1–10",
+      "11-50": "11–50",
+      "51-200": "51–200",
+      "200+": "200+"
+    },
+    "submit": "Talk to sales",
+    "submitting": "Sending…",
+    "close": "Not now",
+    "success": {
+      "title": "Thank you",
+      "body": "We have your message and will be in touch within one working day."
+    },
+    "errors": {
+      "message": "A sentence or two is enough",
+      "submit": "Something went wrong. Please try again."
+    }
+  },
+  "scenarioBanner": "Your demo scenario is ready. Press start when you are.",
+  "footer": {
+    "privacy": "Privacy",
+    "cookies": "Cookies",
+    "rights": "© {{year}} {{brand}}. All rights reserved."
+  }
+}

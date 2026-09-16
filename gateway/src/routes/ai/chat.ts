@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { aiApi, trainTextProvider } from '../../services/ai/ai-api.service.js';
 import { trainCredentialSlot } from '../../services/ai/credentials.js';
 import { track } from '../../services/usage.service.js';
-import { enforceTokenBudget } from '../../plugins/demo.plugin.js';
+import { enforceDemoUserTokenBudget, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getTrainPrompts } from '../../services/train-prompts.service.js';
 import { config } from '../../config.js';
@@ -81,6 +81,8 @@ function credentialSlot(tenantId: string) {
 export async function chatRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/chat', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
     await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
     if (reply.sent) return;
 
     const body = schema.parse(request.body);
@@ -159,6 +161,8 @@ export async function chatRoutes(fastify: FastifyInstance) {
 
   fastify.post('/ai/chat/stream', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (request, reply) => {
     await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
     if (reply.sent) return;
 
     const body = schema.parse(request.body);

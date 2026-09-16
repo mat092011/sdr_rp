@@ -87,6 +87,11 @@ Only what the DDL doesn't tell you:
   via `modelName` overrides in `lib/auth.ts`, because a plain `user` table beside the app's `users`
   would be a permanent foot-gun. Passwords are bcrypt in `auth_account.password` where
   `providerId = 'credential'`. `public.users.id` references `auth_user.id` `ON DELETE CASCADE`.
+  Demo OTPs live in `auth_verification` too — the `emailOTP` plugin needs no table of its own.
+- **`lead_applications`, `demo_signups` and `demo_user_quota` carry no `tenant_id`**, and are the
+  only tables that do not. All three are written before an account exists or (for the quota) belong
+  to one person; reads are superadmin-only, which is what keeps them from leaking. Do not "fix" the
+  missing predicate.
 
 ### Tenant isolation — no RLS
 
@@ -105,14 +110,62 @@ The database is not client-reachable, so isolation is entirely the gateway's job
 3. Owner receives an invite email (Resend) carrying a Better Auth token → `/accept-invite?token=`
 4. Owner sets a password → session cookie issued → tenant workspace loads
 
-### Demo Mode
+### Demo Mode (the bespoke pilot tenants)
 - Plan = `'demo'`, `demo_expires_at` set to +14 days from creation
-- Feature restrictions enforced per-route via `enforceDemoLimit(feature)` from `plugins/demo.plugin.ts` (checks today's `usage_daily` row):
-  - Max 3 email generations per day
-  - Max 5 prospect researches per day
-  - Max 2 call simulations per day
-  - UI shows "Demo Mode" banner + upgrade CTA
-- After expiry: read-only mode, no new AI calls allowed
+- Per **tenant**, per UTC day, enforced by `enforceDemoLimit(feature)` in `plugins/demo.plugin.ts`:
+  3 email generations, 5 prospect researches, 2 call simulations, 50 000 tokens
+  (`DEFAULT_DEMO_LIMITS`, merged with `settings.demoLimits` in `tenant.plugin.ts`).
+- It reads **live `usage_events`**, not `usage_daily` — pg_cron was dropped in migration `0003`, so
+  the hourly aggregate is behind by up to an hour and the quota would under-count.
+- `enforceDemoLimit` is **not a preHandler**. It is called inline as the handler's first statement
+  and sends the reply itself, so every call site is followed by `if (reply.sent) return;`.
+- UI shows a "Demo Mode" banner + upgrade CTA. The per-page `DemoUsagePill`s read
+  `GET /usage/summary` (i.e. `usage_daily`), so they **under-report** relative to what the gateway
+  enforces; a user can see "1 of 3 used" and still get a 403.
+- "Read-only after expiry" is only true of the eight AI routes that call
+  `enforceDemoLimit`/`enforceTokenBudget`. Everything else stays writable.
+
+### Self-serve demo funnel (`/demo`)
+
+A second, separate thing that happens to share the word "demo". Public page → registration → a
+6-digit code by email → a seat on **one shared tenant**, `slug='demo-platform'`, with a **lifetime**
+cap. Read `db/migrations/0024_demo_funnel.sql` before changing any of it.
+
+- **Enforcement keys off `tenant.settings.selfServeDemo`, never `plan === 'demo'`** — the pilot
+  tenants above are also `plan='demo'` and are billed; a lifetime cap would break them.
+- **The shared tenant's `demo_expires_at` MUST stay NULL.** `rejectIfExpired()` runs first for every
+  `plan='demo'` tenant, so any timestamp there 403s every demo user the moment it passes, with no
+  other symptom. `demoTenantId()` logs loudly if it ever finds one.
+- **Its `demoLimits` are abuse ceilings (100 000/day), deliberately.** They are tenant-wide and the
+  tenant is shared — at the usual 3/5/2 the third demo user of the day would get nothing.
+- `enforceDemoUserQuota(feature)` / `enforceDemoUserTokenBudget` are siblings of the two above, same
+  inline-reply convention, 403 `DEMO_QUOTA_EXHAUSTED` (no `retryAfter` — there is no later).
+  Allowance = `demo_user_quota` override → `settings.demoUserQuota` → `DEFAULT_DEMO_USER_QUOTA`,
+  and it **fails closed**: `PATCH /tenants/:id` replaces the settings JSON wholesale, so an absent
+  setting meaning "unlimited" would unlock everyone from one admin slip.
+- **`USER_QUOTA_EVENT_TYPES.calls` is `call_started`, not `call_completed`.** Completion is written
+  by `/ai/coach`, which only runs if the user opens the report; the gate therefore sits on
+  `POST /ai/call-session/start`. This divergence from `FEATURE_EVENT_TYPES` is the point of the
+  second map, and is pinned by `test/demo-user-quota.test.ts`.
+- Usage is **counted from `usage_events`, never stored as a counter** — an append-only log with no
+  delete route is what makes the cap unresettable by the person it applies to. Only
+  `PATCH /demo/quota/:userId` (superadmin) can raise it.
+- Routes: `routes/demo/index.ts`. `POST /demo/signup` and `POST /demo/activate` are public
+  (exempted in `auth.plugin.ts` by method **and** exact path, so `GET /demo/signups` beside them
+  stays superadmin-only). `/demo/activate` resolves the session itself, because it runs after Better
+  Auth set the cookie but before the `public.users` row exists — the exact state authPlugin 401s on.
+- **`/demo/activate` requires a `demo_signups` row**, which is what stops anyone skipping the form
+  (and the consent it records) by calling `/api/auth/email-otp/*` directly. An email that already
+  belongs to another tenant is signed into **its own workspace** and nothing is touched.
+- Idempotency is the unique index on `lower(email)` plus `ON CONFLICT`. A disabled button does not
+  survive two tabs. The conflict update refreshes the profile but keeps known attribution
+  (`coalesce(excluded.x, demo_signups.x)`), so a later direct visit cannot erase the campaign.
+- `emailOTP` (Better Auth) sends the code; `emailAndPassword.disableSignUp` is **on**, so
+  `createInvitedUser()` writes `auth_user` + `auth_account` directly rather than via `signUpEmail`.
+- Frontend: `features/demo/`, the `demo` i18n namespace, `components/DemoQuotaModal.tsx` (its own
+  modal, not `UpgradeModal` — that one says "maybe later", and here there is no later), and
+  `hooks/useDemoQuota.ts`, which is what makes the three usage pills show the lifetime cap instead
+  of the meaningless shared daily one.
 
 ### Tenant Isolation
 - All DB queries filtered by an explicit `tenant_id` predicate in the gateway — there is no RLS backstop
@@ -339,12 +392,35 @@ repair attempt; the request is sound, the upstream answer is not).
 
 ### Internationalisation (i18n)
 - Supported languages: `en` (default), `de`, `ru`, `uk` — single source of truth in `src/i18n/index.ts` (`SUPPORTED_LANGUAGES`)
-- 13 namespaces per language: `common, auth, landing, generate, research, train, report, admin, profile, campaigns, dashboard, problemReports, assistant` — authoritative list is `NAMESPACES` in `src/i18n/index.ts`
+- 14 namespaces per language: `common, auth, landing, generate, research, train, report, admin, profile, campaigns, dashboard, problemReports, assistant, demo` — authoritative list is `NAMESPACES` in `src/i18n/index.ts`
 - Locale files: `src/i18n/locales/<lang>/<namespace>.json`
 - `LocaleContext` (`src/contexts/LocaleContext.tsx`) manages language state + DB sync; `LanguageSwitcher` component reads `useLocale().supported`
 - Reconciliation rule on login: local language wins unless local=`'en'` (device default), in which case DB value is applied. On first login with a non-English local pref, it syncs local → DB silently.
 - Multi-namespace hooks: `useTranslation(['admin', 'train'])`; cross-namespace lookup: `t('key', { ns: 'train' })`
 - **Never put brand name `Neurobound` in translation strings** — use `{{brand}}` interpolation with `BRAND` constant from `src/i18n/index.ts`
+
+### Analytics
+
+PostHog (EU cloud), wired in `src/lib/analytics.ts` — the whole wrapper. Strict opt-in
+(`opt_out_capturing_by_default`), with `cookieless_mode: 'on_reject'` so a declining visitor is
+still counted without a durable identifier. `posthog-js` is imported **only** in `main.tsx`, so the
+build-time prerender can never reach it; `capture()` is a no-op there, and during local dev and CI,
+because there is no key.
+
+Custom events go through `capture(event, props)` and nothing else:
+
+- `AnalyticsEvent` is a closed union, so renaming an event is a compile error rather than a
+  silently orphaned funnel.
+- **`DENIED_PROP_KEYS` is a control, not a convention.** It throws in dev and strips in prod for
+  `email`, `name`, `company`, `phone`, `transcript`, `otp` and friends. `company` is on the list
+  despite being firmographic: at demo volumes it identifies a person.
+- `AnalyticsIdentity` sends `identify(user.id)` with **no email and no name** — the id is the join
+  key back to Postgres, which is where those live and where a human reads them.
+
+The split that makes "track the user's email" and "no PII in analytics" both true: Postgres holds
+100 % of the funnel's identities (`demo_signups`, no consent gate, first-party and necessary to
+deliver what was asked for); PostHog holds the behaviour of the consenting subset, keyed by
+`distinct_id` with closed-vocabulary cohort dimensions only.
 
 ### API Client
 All gateway calls go through `src/api/gateway.ts` — a typed fetch wrapper that:
@@ -365,7 +441,10 @@ Two conventions, both enforced by tests in `src/__tests__/`:
 `zustand` holds only client-side UI state; anything from the gateway goes through React Query.
 
 ### Feature Flags
-Read from `tenant.settings.features` object. Check with `useTenantFeatures()` hook before rendering premium UI.
+Read from the `tenant.settings.features` object via `useTenant()` (`contexts/TenantContext.tsx`),
+checking the flag by hand: `tenant?.settings.features?.realtimeTrain === true`. There is **no
+`useTenantFeatures()` hook** — this doc claimed one for a long time and it has never existed.
+Note `streamingStt` is an **opt-out**, so it is tested with `!== false`.
 
 Three Generate-quality flags are **off by default**, and behaviour-changing when on:
 
@@ -391,8 +470,21 @@ names the broken rules, and the failed attempt is recorded as `email_generation_
 
 ### Admin Routes
 - `/admin` — Tenant admin (user management, usage for own tenant)
-- `/superadmin` — Super-admin only (all tenants, global usage)
+- `/superadmin` — Super-admin only (all tenants, global usage). Ten tabs; "Demo signups" is where
+  the self-serve funnel's names, emails and spent quota are read, and the only place a cap can be
+  raised. Analytics deliberately never receives any of that.
 Both are guarded by role check in the router.
+
+### Public marketing routes
+`src/i18n/routing.ts` `MARKETING_ROUTES` is the single source of truth, shared by the router, the
+links, the sitemap and the prerender. Adding one means four touches: that array, `ROUTE_SLUGS` in
+`seo/config.ts`, `ROUTE_MODULES` in `scripts/prerender.ts` (typed `Record<MarketingRoute, string>`,
+so a missing entry is a compile error rather than a build-time crash), and the `<Route>`s in
+`App.tsx` — the unprefixed one plus the `NON_DEFAULT_LOCALES` set. Caddy needs nothing;
+`try_files` already serves new directories. An OG card is **not** automatic: a route left out of
+`OG_CARD_ROUTES` falls back to the home card, which `/privacy`, `/cookies` and `/demo` all do.
+`/demo` also sits in `BARE_MARKETING_ROUTES` (`components/layout/chrome.ts`), which suppresses
+`MarketingHeader` so the page can keep to its one call to action.
 
 ## Environment Variables
 

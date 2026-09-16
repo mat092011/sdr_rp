@@ -85,3 +85,76 @@ export function setConsent(granted: boolean): void {
   if (granted) client.opt_in_capturing();
   else client.opt_out_capturing();
 }
+
+/**
+ * Every custom event this app sends, as a closed set.
+ *
+ * A union rather than a string, so the vocabulary is reviewable in one place and
+ * renaming an event is a compile error rather than a silently orphaned funnel.
+ */
+export type AnalyticsEvent =
+  | 'demo_page_viewed'
+  | 'demo_cta_clicked'
+  | 'demo_form_started'
+  | 'demo_registered'
+  | 'demo_verified'
+  | 'demo_scenario_opened'
+  | 'demo_test_started';
+
+export type AnalyticsProps = Record<string, string | number | boolean | null | undefined>;
+
+/**
+ * Property names that must never reach the analytics provider.
+ *
+ * This is the mechanism, not a convention. A comment saying "don't send PII" does
+ * not survive someone adding a field in six months; a throw in development does.
+ * `company` is on the list despite being firmographic rather than personal: at the
+ * volumes a demo funnel produces, one company name plus a timestamp identifies a
+ * person.
+ */
+export const DENIED_PROP_KEYS = new Set([
+  'email',
+  'name',
+  'full_name',
+  'fullName',
+  'first_name',
+  'last_name',
+  'phone',
+  'company',
+  'transcript',
+  'message',
+  'code',
+  'otp',
+  'password',
+]);
+
+/**
+ * Send one product event.
+ *
+ * No-ops when analytics is not configured, when the visitor has not consented
+ * (PostHog enforces that itself), and during the build-time prerender, where
+ * `client` is null because `registerAnalytics` is only ever called from main.tsx.
+ */
+export function capture(event: AnalyticsEvent, props?: AnalyticsProps): void {
+  if (!client) return;
+
+  if (props) {
+    const denied = Object.keys(props).filter((key) => DENIED_PROP_KEYS.has(key));
+    if (denied.length > 0) {
+      const message = `analytics: refusing to send personal properties (${denied.join(', ')}) on "${event}"`;
+      // Loud in development so it is caught in review; in production the event is
+      // still worth having without the offending keys, and a thrown error inside a
+      // tracking call must never break the page.
+      if (import.meta.env.DEV) throw new Error(message);
+      console.error(message);
+      const safe: AnalyticsProps = {};
+      for (const [key, value] of Object.entries(props)) {
+        if (!DENIED_PROP_KEYS.has(key)) safe[key] = value;
+      }
+      client.capture(event, safe);
+      return;
+    }
+  }
+
+  client.capture(event, props);
+}

@@ -8,7 +8,12 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
+import {
+  enforceDemoLimit,
+  enforceDemoUserQuota,
+  enforceDemoUserTokenBudget,
+  enforceTokenBudget,
+} from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignEmail } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
@@ -50,7 +55,11 @@ export async function generateEmailsRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/generate-emails', { preHandler: [requireTenantConsistency()], config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
     await enforceDemoLimit('emails', request, reply);
     if (reply.sent) return;
+    await enforceDemoUserQuota('emails', request, reply);
+    if (reply.sent) return;
     await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
     if (reply.sent) return;
 
     const body = schema.parse(request.body);

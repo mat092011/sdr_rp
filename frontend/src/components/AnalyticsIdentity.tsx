@@ -41,7 +41,12 @@ export function AnalyticsIdentity() {
 
     if (identifiedAs.current === user.id) return;
     identifiedAs.current = user.id;
-    analytics.identify(user.id, { email: user.email, name: user.name ?? null });
+    // The id alone, deliberately: no email and no name. PostHog does not need
+    // either to be useful — the id is the join key back to Postgres, which is
+    // where the person's details live and where a human reads them. Keeping PII
+    // out of the analytics provider is a hard requirement of the self-serve demo
+    // and costs nothing anywhere else.
+    analytics.identify(user.id);
   }, [user]);
 
   useEffect(() => {

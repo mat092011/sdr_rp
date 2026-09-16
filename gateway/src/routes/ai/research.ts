@@ -4,7 +4,12 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
+import {
+  enforceDemoLimit,
+  enforceDemoUserQuota,
+  enforceDemoUserTokenBudget,
+  enforceTokenBudget,
+} from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign, saveCampaignResearch } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
@@ -374,7 +379,11 @@ export async function researchRoutes(fastify: FastifyInstance) {
 
     await enforceDemoLimit('researches', request, reply);
     if (reply.sent) return;
+    await enforceDemoUserQuota('researches', request, reply);
+    if (reply.sent) return;
     await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
     if (reply.sent) return;
 
     // What this tenant can actually serve, in their own words. Research invents

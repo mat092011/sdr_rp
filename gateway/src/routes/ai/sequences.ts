@@ -12,7 +12,12 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { aiApi } from '../../services/ai/ai-api.service.js';
 import { track } from '../../services/usage.service.js';
-import { enforceDemoLimit, enforceTokenBudget } from '../../plugins/demo.plugin.js';
+import {
+  enforceDemoLimit,
+  enforceDemoUserQuota,
+  enforceDemoUserTokenBudget,
+  enforceTokenBudget,
+} from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getCampaign } from '../../services/campaign.service.js';
 import { getAiPrompts } from '../../services/ai-prompts.service.js';
@@ -101,7 +106,11 @@ export async function sequencesRoutes(fastify: FastifyInstance) {
   fastify.post('/ai/sequences', { preHandler: [requireTenantConsistency()] }, async (request, reply) => {
     await enforceDemoLimit('emails', request, reply);
     if (reply.sent) return;
+    await enforceDemoUserQuota('emails', request, reply);
+    if (reply.sent) return;
     await enforceTokenBudget(request, reply);
+    if (reply.sent) return;
+    await enforceDemoUserTokenBudget(request, reply);
     if (reply.sent) return;
 
     const body = schema.parse(request.body);

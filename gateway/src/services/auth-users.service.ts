@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { auth } from '../lib/auth.js';
+import bcrypt from 'bcryptjs';
+import { auth, BCRYPT_ROUNDS } from '../lib/auth.js';
 import { getDb } from '../lib/db.js';
 import { config } from '../config.js';
 import { createAppError } from '../types/index.js';
@@ -23,23 +24,51 @@ export interface AuthUserRow {
  * invite link. Creating the row up front matches the previous Supabase behaviour,
  * where the auth user existed before acceptance (that is what listAllUsers'
  * `isOrphaned` flag keys off).
+ *
+ * Written as a direct insert rather than `auth.api.signUpEmail`, because
+ * `emailAndPassword.disableSignUp` is now on: public self-registration with a
+ * chosen password is an account-takeover vector once OTP sign-in exists (an
+ * attacker pre-creates the victim's work email with a password they know, the
+ * victim later signs in by OTP into that same account, and the password keeps
+ * working). Turning the flag on closes the public route and also blocks the
+ * server-side call, so the two rows Better Auth would have written are written
+ * here instead — same shape, same bcrypt cost, same `providerId: 'credential'`,
+ * so `requestPasswordReset` and `signInEmail` treat the row identically.
  */
 export async function createInvitedUser(email: string, fullName: string): Promise<string> {
   const temporaryPassword = `${randomBytes(24).toString('base64url')}Aa1!`;
+  const id = randomUUID();
+  const now = new Date();
 
   try {
-    const result = await auth.api.signUpEmail({
-      body: { email, password: temporaryPassword, name: fullName },
-    });
-    const id = result?.user?.id;
-    if (!id) throw new Error('Better Auth did not return a user id');
+    await getDb()
+      .transaction()
+      .execute(async (trx) => {
+        await trx
+          .insertInto('auth_user')
+          .values({ id, email, name: fullName, emailVerified: false, updatedAt: now })
+          .execute();
+
+        await trx
+          .insertInto('auth_account')
+          .values({
+            // Better Auth stores the user id as the credential account's accountId.
+            accountId: id,
+            providerId: 'credential',
+            userId: id,
+            password: await bcrypt.hash(temporaryPassword, BCRYPT_ROUNDS),
+            updatedAt: now,
+          })
+          .execute();
+      });
+
     return id;
   } catch (error) {
-    const message = (error as Error).message ?? 'Failed to create account';
-    if (/exists/i.test(message)) {
+    // 23505 on auth_user's unique email index — the check signUpEmail used to make.
+    if ((error as { code?: string }).code === '23505') {
       throw createAppError('CONFLICT', 'A user with this email already exists', 409);
     }
-    throw createAppError('AUTH_ERROR', message, 500);
+    throw createAppError('AUTH_ERROR', (error as Error).message ?? 'Failed to create account', 500);
   }
 }
 

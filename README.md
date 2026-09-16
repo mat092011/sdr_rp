@@ -71,9 +71,10 @@ bun run local:admin        # create/reset the local super-admin from .env.local
 tsc && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && bun scripts/prerender.ts
 ```
 
-The last step renders the landing, platform and pricing pages to static HTML for all four
-languages — 12 files — so crawlers that do not run JavaScript (GPTBot, ClaudeBot, PerplexityBot,
-and Google on its first pass) get the real copy instead of an empty `<div id="root">`.
+The last step renders every route in `MARKETING_ROUTES` to static HTML for all four languages —
+currently `/`, `/platform`, `/pricing`, `/contact`, `/privacy`, `/cookies`, `/demo`, so 28 files —
+so crawlers that do not run JavaScript (GPTBot, ClaudeBot, PerplexityBot, and Google on its first
+pass) get the real copy instead of an empty `<div id="root">`.
 
 - **URLs.** English is unprefixed (`/pricing`); the other languages live under a path prefix
   (`/de/pricing`). `src/i18n/routing.ts` is the single source of truth and is used by the router,

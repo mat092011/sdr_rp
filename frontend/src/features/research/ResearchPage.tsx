@@ -9,6 +9,7 @@ import { useTenant } from '../../contexts/TenantContext';
 import { qk } from '../../api/queryKeys';
 import { cardClass, inputClass } from '../../lib/styles';
 import { Button, ConfirmDialog, DemoUsagePill, PageHeader, Spinner } from '../../components/ui';
+import { useDemoQuota } from '../../hooks/useDemoQuota';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
 import type { ResearchResult, ResearchRun, ResearchRunGroup, Signal } from '../../types';
 
@@ -108,8 +109,14 @@ export function ResearchPage() {
     setFocusedRun({ id: deepRun.id, campaignId: deepRun.campaignId });
   }, [deepRun]);
 
-  const researchesUsedToday = (usageSummary?.today as { signals_researched?: number } | null)?.signals_researched ?? 0;
-  const demoResearchLimit = tenant?.demoLimits?.researchesPerDay ?? 5;
+  const dailyResearchesUsed = (usageSummary?.today as { signals_researched?: number } | null)?.signals_researched ?? 0;
+  // On the self-serve demo tenant the per-day tenant numbers above are about
+  // everybody and measured against an abuse ceiling; the cap a user actually
+  // feels is per user and for life. Null on every other tenant, so the daily
+  // figures stand unchanged there.
+  const lifetimeResearches = useDemoQuota('researches');
+  const researchesUsedToday = lifetimeResearches?.used ?? dailyResearchesUsed;
+  const demoResearchLimit = lifetimeResearches?.limit ?? tenant?.demoLimits?.researchesPerDay ?? 5;
 
   const researchMutation = useMutation({
     mutationFn: (opts: { forceRefresh?: boolean }) =>
@@ -128,6 +135,9 @@ export function ResearchPage() {
       setResult({ ...data.data, prospectProfile: data.prospectProfile ?? null });
       setFocusedRun(data.runId ? { id: data.runId, campaignId: campaignId ?? null } : null);
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
+      // The self-serve demo's lifetime counter is a different number from the
+      // daily one above, and the pill reads it whenever the tenant is that demo.
+      void queryClient.invalidateQueries({ queryKey: qk.demoQuota });
       void queryClient.invalidateQueries({ queryKey: qk.researchHistoryGrouped });
     },
   });

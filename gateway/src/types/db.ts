@@ -58,6 +58,15 @@ export type ProblemReportCategory = 'ai_behavior' | 'language' | 'technical' | '
 // Must stay in sync with the CHECKs in db/migrations/0020_lead_applications.sql.
 export type LeadTeamSize = '1-10' | '11-50' | '51-200' | '200+';
 export type LeadStatus = 'contacted' | 'lost' | 'new' | 'qualified' | 'won';
+// Must stay in sync with the CHECKs in db/migrations/0024_demo_funnel.sql.
+export type DemoJobRole = 'ae' | 'founder' | 'head_of_sales' | 'other' | 'sales_manager' | 'sdr';
+export type DemoSignupStatus =
+  | 'activated'
+  | 'blocked'
+  | 'converted'
+  | 'exhausted'
+  | 'existing_user'
+  | 'pending';
 // Must stay in sync with the provider CHECK in db/migrations/0018_train_text_credentials.sql (which
 // supersedes 0004's) and with AiProviderId in services/ai/contracts.ts.
 export type AiCredentialProvider = 'openai' | 'openai-compatible' | 'openai-compatible-train' | 'cartesia' | 'deepgram';
@@ -301,6 +310,48 @@ export interface LeadApplicationTable {
   source_ip: NullableColumn<string>;
   status: Generated<LeadStatus>;
   created_at: GeneratedTimestamp;
+  // Set only when the request came from the in-app demo quota modal (0024).
+  demo_signup_id: NullableColumn<string>;
+}
+
+// Self-serve demo funnel (db/migrations/0024_demo_funnel.sql). Neither table is
+// tenant-scoped: demo_signups is written before an account exists, and
+// demo_user_quota is keyed on the user the super-admin granted it to.
+
+export interface DemoSignupTable {
+  id: Generated<string>;
+  email: string;
+  full_name: string;
+  job_role: DemoJobRole;
+  company: string;
+  country: string;
+  consent_at: ColumnType<Date, Date | string, Date | string>;
+  consent_version: string;
+  locale: NullableColumn<UserLanguage>;
+  referrer: NullableColumn<string>;
+  utm_source: NullableColumn<string>;
+  utm_medium: NullableColumn<string>;
+  utm_campaign: NullableColumn<string>;
+  utm_term: NullableColumn<string>;
+  utm_content: NullableColumn<string>;
+  landing_path: NullableColumn<string>;
+  source_ip: NullableColumn<string>;
+  user_id: NullableColumn<string>;
+  verified_at: NullableTimestamp;
+  status: Generated<DemoSignupStatus>;
+  created_at: GeneratedTimestamp;
+}
+
+export interface DemoUserQuotaTable {
+  user_id: string;
+  // Null means "no override" — the tenant default applies. Not zero.
+  calls_granted: NullableColumn<number>;
+  emails_granted: NullableColumn<number>;
+  researches_granted: NullableColumn<number>;
+  tokens_granted: NullableColumn<number>;
+  notes: NullableColumn<string>;
+  granted_by: NullableColumn<string>;
+  updated_at: GeneratedTimestamp;
 }
 
 export interface CampaignLeadTable {
@@ -564,6 +615,8 @@ export interface DB {
   account_notes: AccountNoteTable;
   buyer_segments: BuyerSegmentTable;
   campaigns: CampaignTable;
+  demo_signups: DemoSignupTable;
+  demo_user_quota: DemoUserQuotaTable;
   generated_emails: GeneratedEmailTable;
   generation_feedback: GenerationFeedbackTable;
   lead_applications: LeadApplicationTable;

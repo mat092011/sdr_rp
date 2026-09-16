@@ -56,7 +56,11 @@
     "subtitle": "{{brand}} gives every rep research, writing and call practice — so the same team covers more ground.",
     "cta": "Book a Demo",
     "footnote": "Every request gets a reply · A 30-minute call · Priced around your team",
-    "footnotes": ["Every request gets a reply", "A 30-minute call", "Priced around your team"]
+    "footnotes": [
+      "Every request gets a reply",
+      "A 30-minute call",
+      "Priced around your team"
+    ]
   },
   "footer": {
     "copyright": "© 2026 {{brand}}. All rights reserved.",
@@ -183,11 +187,26 @@
     },
     "faqHeadline": "Common questions",
     "faqs": [
-      { "q": "How is the price decided?", "a": "On a call. It follows your team size and the email, research and call volume you run — so there is no list price to negotiate down from." },
-      { "q": "What happens after I ask for a demo?", "a": "A person reads every request. If it looks like a fit we come back within two working days with a time to talk; if it isn't, we say so rather than leaving you waiting." },
-      { "q": "Do we need our own OpenAI account?", "a": "No. AI access comes with the workspace — provider keys live on our servers, encrypted at rest, and never reach the browser. There is nothing for your team to set up or top up." },
-      { "q": "How long does onboarding take?", "a": "We provision the workspace, so your team is signed in the same week the agreement is done. Importing a first campaign and getting the first emails out takes an afternoon." },
-      { "q": "Is my data isolated from other tenants?", "a": "Completely. Every read and write is scoped to your workspace by the gateway, which resolves your tenant from the session first. Your data never touches another tenant's workspace." }
+      {
+        "q": "How is the price decided?",
+        "a": "On a call. It follows your team size and the email, research and call volume you run — so there is no list price to negotiate down from."
+      },
+      {
+        "q": "What happens after I ask for a demo?",
+        "a": "A person reads every request. If it looks like a fit we come back within two working days with a time to talk; if it isn't, we say so rather than leaving you waiting."
+      },
+      {
+        "q": "Do we need our own OpenAI account?",
+        "a": "No. AI access comes with the workspace — provider keys live on our servers, encrypted at rest, and never reach the browser. There is nothing for your team to set up or top up."
+      },
+      {
+        "q": "How long does onboarding take?",
+        "a": "We provision the workspace, so your team is signed in the same week the agreement is done. Importing a first campaign and getting the first emails out takes an afternoon."
+      },
+      {
+        "q": "Is my data isolated from other tenants?",
+        "a": "Completely. Every read and write is scoped to your workspace by the gateway, which resolves your tenant from the session first. Your data never touches another tenant's workspace."
+      }
     ],
     "ctaTitle": "Let's talk numbers",
     "ctaSubtitle": "Tell us about your team and we'll come back with a price.",
@@ -259,6 +278,14 @@
     "privacy": {
       "title": "Privacy Policy | {{brand}}",
       "description": "What {{brand}} collects, why, who else processes it, how long it is kept, and how to change your analytics choice or have your data removed."
+    },
+    "demo": {
+      "title": "Try {{brand}} free - practise real sales calls",
+      "description": "Run a live, AI-roleplayed sales call in your browser. Leave your details, get a code by email, start testing in under a minute."
+    },
+    "cookies": {
+      "title": "Cookies - {{brand}}",
+      "description": "What {{brand}} stores on your device, why, and how to change your mind."
     }
   },
   "privacy": {
@@ -399,6 +426,80 @@
           "location": "Finland, EU"
         }
       ]
+    },
+    "imprint": {
+      "heading": "Provider identification",
+      "intro": "Information required under §5 TMG and §18(2) MStV.",
+      "labels": {
+        "entity": "Company",
+        "legalForm": "Legal form",
+        "address": "Address",
+        "email": "Email",
+        "phone": "Phone",
+        "registerCourt": "Register court",
+        "registerNumber": "Register number",
+        "vatId": "VAT ID",
+        "managingDirectors": "Managing directors",
+        "editorialResponsible": "Responsible for content (§18(2) MStV)"
+      },
+      "values": {
+        "entity": "",
+        "legalForm": "",
+        "address": "",
+        "email": "",
+        "phone": "",
+        "registerCourt": "",
+        "registerNumber": "",
+        "vatId": "",
+        "managingDirectors": "",
+        "editorialResponsible": ""
+      }
     }
+  },
+  "demo": {
+    "label": "Demo"
+  },
+  "cookies": {
+    "label": "Cookies",
+    "title": "Cookies and local storage",
+    "updated": "Last updated 16 September 2026",
+    "intro": "{{brand}} keeps as little on your device as it can. This page lists everything it does keep, and lets you change your analytics choice at any time.",
+    "columnName": "Name",
+    "columnPurpose": "Purpose",
+    "columnType": "Type",
+    "columnRetention": "Kept for",
+    "rows": [
+      {
+        "name": "nb.session_token",
+        "purpose": "Keeps you signed in. Without it every page would ask for your password again.",
+        "type": "Strictly necessary",
+        "retention": "7 days"
+      },
+      {
+        "name": "ph_* (PostHog)",
+        "purpose": "Product analytics: which pages and features get used. Only set after you accept; declining switches PostHog to a cookieless mode that stores nothing.",
+        "type": "Analytics - your choice",
+        "retention": "12 months"
+      },
+      {
+        "name": "nb.lang",
+        "purpose": "Remembers the language you chose, so the site opens in it next time.",
+        "type": "Functional - local storage",
+        "retention": "Until you clear your browser"
+      },
+      {
+        "name": "nb.theme",
+        "purpose": "Remembers light or dark.",
+        "type": "Functional - local storage",
+        "retention": "Until you clear your browser"
+      },
+      {
+        "name": "nb.demo.attr",
+        "purpose": "Remembers which link brought you to the demo page, so the signup can be attributed. Never leaves your device except with a demo registration you submit.",
+        "type": "Functional - session storage",
+        "retention": "Until you close the tab"
+      }
+    ],
+    "note": "Strictly necessary entries cannot be switched off - the site does not work without them. Everything else is your choice, and you can change it below."
   }
 }

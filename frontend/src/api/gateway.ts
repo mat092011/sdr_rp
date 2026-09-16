@@ -90,6 +90,21 @@ async function gatewayFetch<T>(
       useUiStore.getState().openUpgradeModal(body.error.message);
       throw new GatewayError(403, body.error.code, body.error.message ?? 'Limit exceeded');
     }
+    // The self-serve demo's lifetime cap. A different modal from the one above: that
+    // one serves paying pilot tenants and offers "maybe later", and there is no later
+    // here — the allowance never resets.
+    if (body.error?.code === 'DEMO_QUOTA_EXHAUSTED') {
+      const err = body.error as DemoQuotaError;
+      useUiStore.getState().openDemoQuotaModal({
+        // Defaulted rather than asserted: the modal's copy is generic enough to
+        // read correctly for any feature, and a malformed error must still raise
+        // the wall rather than fall through to a silent 403.
+        feature: err.feature ?? 'calls',
+        used: err.used ?? 0,
+        limit: err.limit ?? 0,
+      });
+      throw new GatewayError(403, body.error.code, body.error.message ?? 'Demo quota exhausted');
+    }
     if (body.error?.code === 'TENANT_INACTIVE') {
       useUiStore.getState().setTenantInactive(true);
     }
@@ -1358,6 +1373,135 @@ export const invitesApi = {
     gatewayFetch<void>('/invites/name', {
       method: 'POST',
       body: JSON.stringify({ token, fullName }),
+    }),
+};
+
+/** The extra fields the gateway attaches to a DEMO_QUOTA_EXHAUSTED error. */
+interface DemoQuotaError {
+  code?: string;
+  message?: string;
+  feature?: DemoQuotaFeature;
+  used?: number;
+  limit?: number;
+}
+
+export type DemoQuotaFeature = 'calls' | 'emails' | 'researches' | 'tokens';
+
+export type DemoJobRole = 'sdr' | 'ae' | 'sales_manager' | 'head_of_sales' | 'founder' | 'other';
+
+export interface DemoSignupInput {
+  fullName: string;
+  email: string;
+  jobRole: DemoJobRole;
+  company: string;
+  country: string;
+  consent: true;
+  locale?: string;
+  referrer?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmTerm?: string;
+  utmContent?: string;
+  landingPath?: string;
+}
+
+export interface DemoActivateResponse {
+  demo: boolean;
+  redirect: string;
+  quota?: { calls: number; emails: number; researches: number; tokens: number };
+}
+
+export type DemoQuotaResponse =
+  | { selfServeDemo: false }
+  | {
+      selfServeDemo: true;
+      used: { calls: number; emails: number; researches: number };
+      granted: { calls: number; emails: number; researches: number; tokens: number };
+    };
+
+export interface DemoSignupRow {
+  id: string;
+  email: string;
+  fullName: string;
+  jobRole: DemoJobRole;
+  company: string;
+  country: string;
+  locale: string | null;
+  referrer: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  landingPath: string | null;
+  status: 'pending' | 'activated' | 'existing_user' | 'exhausted' | 'converted' | 'blocked';
+  userId: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  hasOverride: boolean;
+  used: { calls: number; emails: number; researches: number };
+  granted: { calls: number; emails: number; researches: number; tokens: number };
+}
+
+export type DemoSignupStatus = DemoSignupRow['status'];
+
+export const demoApi = {
+  // Public — the visitor has no session yet. Same reasoning as leadApplicationsApi.
+  signup: (input: DemoSignupInput) =>
+    gatewayFetch<{ ok: true }>('/demo/signup', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
+  /** Runs right after the OTP set the session cookie, before public.users exists. */
+  activate: () => gatewayFetch<DemoActivateResponse>('/demo/activate', { method: 'POST' }),
+
+  /** What the signed-in demo user has left. `selfServeDemo: false` on any other tenant. */
+  quota: () => gatewayFetch<DemoQuotaResponse>('/demo/quota'),
+
+  contactSales: (input: {
+    teamSize: LeadTeamSize;
+    message: string;
+    phone?: string;
+    locale?: string;
+  }) =>
+    gatewayFetch<{ id: string }>('/demo/contact-sales', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
+  listSignups: (params?: { page?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return gatewayFetch<{
+      data: DemoSignupRow[];
+      total: number;
+      page: number;
+      limit: number;
+    }>(`/demo/signups${qs ? `?${qs}` : ''}`);
+  },
+
+  updateSignupStatus: (id: string, status: DemoSignupStatus) =>
+    gatewayFetch<{ id: string; status: DemoSignupStatus }>(`/demo/signups/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  /** `null` clears an override back to the tenant default; omitting a key leaves it alone. */
+  setQuota: (
+    userId: string,
+    grant: {
+      calls?: number | null;
+      emails?: number | null;
+      researches?: number | null;
+      tokens?: number | null;
+      notes?: string | null;
+    },
+  ) =>
+    gatewayFetch<{ ok: true }>(`/demo/quota/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(grant),
     }),
 };
 
