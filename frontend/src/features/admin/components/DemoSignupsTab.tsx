@@ -19,13 +19,20 @@ const STATUSES: DemoSignupStatus[] = [
   'blocked',
 ];
 
+/**
+ * Semantic state tokens rather than palette classes, so the badges theme with the
+ * rest of the panel (`scripts/check-tokens.ts` enforces this).
+ *
+ * `pending` is the neutral one on purpose: it means nothing has happened yet, and
+ * colouring it would put six lit badges on screen with no hierarchy between them.
+ */
 const STATUS_STYLES: Record<DemoSignupStatus, string> = {
-  pending: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  activated: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  existing_user: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-  exhausted: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  converted: 'bg-emerald-500/25 text-emerald-200 border-emerald-500/40',
-  blocked: 'bg-content-faint/10 text-content-faint border-brand/20',
+  pending: 'border-brand-border text-content-muted',
+  activated: 'bg-info-surface text-info-on border-info-border',
+  existing_user: 'bg-brand-surface text-brand-on border-brand-border',
+  exhausted: 'bg-warning-surface text-warning-on border-warning-border',
+  converted: 'bg-success-surface text-success-on border-success-border',
+  blocked: 'bg-danger-surface text-danger-on border-danger-border',
 };
 
 /** The three capped features, in the order the quota form shows them. */
