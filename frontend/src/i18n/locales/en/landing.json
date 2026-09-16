@@ -3,8 +3,8 @@
     "headlineLine1": "We don’t replace people.",
     "headlineLine2": "We make them better.",
     "subtitle": "{{brand}} does the research and writes the first draft. Your reps practise the call against an AI buyer, then make it themselves.",
-    "primaryCta": "Book a Demo",
-    "secondaryCta": "See how it works"
+    "secondaryCta": "See how it works",
+    "salesCta": "Talk to sales"
   },
   "features": {
     "label": "The product",
@@ -54,13 +54,13 @@
     "headlineLine1": "Close deals at the",
     "headlineLine2": "speed of thought",
     "subtitle": "{{brand}} gives every rep research, writing and call practice — so the same team covers more ground.",
-    "cta": "Book a Demo",
-    "footnote": "Every request gets a reply · A 30-minute call · Priced around your team",
+    "footnote": "No credit card · Ready in under a minute · 3 practice calls included",
     "footnotes": [
-      "Every request gets a reply",
-      "A 30-minute call",
-      "Priced around your team"
-    ]
+      "No credit card",
+      "Ready in under a minute",
+      "3 practice calls included"
+    ],
+    "salesCta": "Talk to sales"
   },
   "footer": {
     "copyright": "© 2026 {{brand}}. All rights reserved.",

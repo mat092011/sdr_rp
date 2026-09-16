@@ -3,8 +3,8 @@
     "headlineLine1": "Wir ersetzen keine Menschen.",
     "headlineLine2": "Wir machen sie besser.",
     "subtitle": "{{brand}} übernimmt die Recherche und schreibt den ersten Entwurf. Ihre Reps üben das Gespräch mit einem KI-Käufer — und führen es dann selbst.",
-    "primaryCta": "Demo buchen",
-    "secondaryCta": "So funktioniert es"
+    "secondaryCta": "So funktioniert es",
+    "salesCta": "Mit dem Vertrieb sprechen"
   },
   "features": {
     "label": "Das Produkt",
@@ -54,13 +54,13 @@
     "headlineLine1": "Deals abschließen mit der",
     "headlineLine2": "Geschwindigkeit des Denkens",
     "subtitle": "{{brand}} gibt jedem Rep Recherche, E-Mails und Anruftraining — damit dasselbe Team mehr schafft.",
-    "cta": "Demo buchen",
-    "footnote": "Jede Anfrage wird beantwortet · Ein 30-minütiges Gespräch · Preis nach Teamgröße",
+    "footnote": "Keine Kreditkarte · In unter einer Minute startklar · 3 Übungsanrufe inklusive",
     "footnotes": [
-      "Jede Anfrage wird beantwortet",
-      "Ein 30-minütiges Gespräch",
-      "Preis nach Teamgröße"
-    ]
+      "Keine Kreditkarte",
+      "In unter einer Minute startklar",
+      "3 Übungsanrufe inklusive"
+    ],
+    "salesCta": "Mit dem Vertrieb sprechen"
   },
   "footer": {
     "copyright": "© 2026 {{brand}}. Alle Rechte vorbehalten.",

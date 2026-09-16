@@ -93,6 +93,12 @@ export function setConsent(granted: boolean): void {
  * renaming an event is a compile error rather than a silently orphaned funnel.
  */
 export type AnalyticsEvent =
+  // Somebody left a marketing page *for* /demo. Deliberately not the same event
+  // as `demo_cta_clicked`, which fires on /demo itself and does not navigate: one
+  // measures which page sends traffic to the funnel, the other measures whether
+  // the funnel's own button gets pressed, and folding them together would make
+  // the demo page's conversion rate exceed one.
+  | 'demo_referral_clicked'
   | 'demo_page_viewed'
   | 'demo_cta_clicked'
   | 'demo_form_started'

@@ -12,7 +12,8 @@
     "retry": "Erneut versuchen",
     "getStarted": "Loslegen",
     "signOut": "Abmelden",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "tryFree": "Kostenlos testen"
   },
   "errorBoundary": {
     "title": "Etwas ist schiefgelaufen",

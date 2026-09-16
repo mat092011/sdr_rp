@@ -10,6 +10,7 @@ import { ThemeToggle } from '../ThemeToggle';
 import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
 import { dropdownItemStyle } from '../../lib/styles';
 import { AssistantLauncher } from '../../features/assistant/AssistantLauncher';
+import { DemoCtaLink } from '../../features/demo/components/DemoCtaLink';
 import { LogoMark } from './logo';
 
 /**
@@ -297,12 +298,16 @@ export function MarketingHeader() {
             )}
           </div>
         ) : (
-          <button
-            onClick={() => navigate('/login')}
-            className={`mkt-btn mkt-btn-primary whitespace-nowrap${showPublicMenu ? ' hidden sm:inline-flex' : ''}`}
-          >
-            {t('actions.getStarted')}
-          </button>
+          // The demo takes the header's one button and sign-in steps down to a
+          // link. A visitor who already has an account knows to look for "sign
+          // in"; a visitor who does not is the one this bar has to convert, and
+          // /login is a dead end for them — there is no self-serve sign-up.
+          <span className={`flex items-center gap-3${showPublicMenu ? ' hidden sm:flex' : ''}`}>
+            <Link to="/login" className="mkt-nav-link whitespace-nowrap">
+              {t('actions.getStarted')}
+            </Link>
+            <DemoCtaLink source="header" short className="whitespace-nowrap" />
+          </span>
         )}
 
         {/* Hamburger — unauthenticated, mobile only */}
@@ -388,9 +393,14 @@ export function MarketingHeader() {
               <LanguageSwitcher label={t('header.languageLabel')} />
             </div>
 
+            <DemoCtaLink
+              source="header_menu"
+              className="mt-5 w-full"
+              onClick={() => setPublicMenuOpen(false)}
+            />
             <button
               onClick={() => { setPublicMenuOpen(false); navigate('/login'); }}
-              className="mkt-btn mkt-btn-primary mt-5 w-full"
+              className="mkt-btn mkt-btn-ghost mt-2 w-full"
             >
               {t('actions.getStarted')}
             </button>

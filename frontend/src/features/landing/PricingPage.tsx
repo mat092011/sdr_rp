@@ -7,6 +7,7 @@ import { PricingCard } from './components/PricingCard';
 import { ApplyForm } from './components/ApplyForm';
 import { FAQItem } from './components/FAQItem';
 import { MarketingGround } from './components/MarketingGround';
+import { DemoCtaLink } from '../demo/components/DemoCtaLink';
 import { Seo } from '../../seo/Seo';
 import type { Plan } from './components/PricingCard';
 
@@ -147,7 +148,15 @@ export function PricingPage() {
         <Reveal>
           <h2 className="mkt-h2" style={{ marginBottom: '1rem' }}>{t('pricing.ctaTitle')}</h2>
           <p className="mkt-lead" style={{ marginBottom: '2rem' }}>{t('pricing.ctaSubtitle')}</p>
-          <LandingCTA onClick={scrollToApply}>{t('pricing.ctaButton')}</LandingCTA>
+          {/* Someone reading the prices has the question "is it worth it", and the
+              demo answers it better than a form does. The application form keeps
+              its place beside it, demoted. */}
+          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <DemoCtaLink source="pricing" />
+            <LandingCTA variant="secondary" onClick={scrollToApply}>
+              {t('pricing.ctaButton')}
+            </LandingCTA>
+          </div>
         </Reveal>
       </section>
 

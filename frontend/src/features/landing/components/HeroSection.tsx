@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { BRAND } from '../../../i18n';
+import { DemoCtaLink } from '../../demo/components/DemoCtaLink';
 
 /**
  * The hero, rebuilt on the marketing token layer (roadmap §8, decisions 14–19).
@@ -89,8 +90,14 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
           className="mt-10 flex flex-wrap justify-center gap-3"
           style={{ animation: 'fadeInUp var(--dur-entrance) var(--ease-out-expo) 0.38s both' }}
         >
-          <button type="button" onClick={onStartClick} className="mkt-btn mkt-btn-primary">
-            {t('hero.primaryCta')}
+          {/* The demo takes the primary slot, and the sales form steps down to a
+              ghost. Not a preference: this button used to read "Book a Demo" and
+              led to a form that books a *call*, which was already the weaker of
+              the two paths and became an outright lie the day /demo shipped. The
+              lowest-friction route now gets the loudest button. */}
+          <DemoCtaLink source="landing_hero" />
+          <button type="button" onClick={onStartClick} className="mkt-btn mkt-btn-ghost">
+            {t('hero.salesCta')}
           </button>
           <button type="button" onClick={onSeeHowClick} className="mkt-btn mkt-btn-ghost">
             {t('hero.secondaryCta')}

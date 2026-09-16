@@ -16,8 +16,10 @@ export function LandingPage() {
   const navigate = useNavigate();
   const { language } = useLocale();
 
-  // There is no self-serve signup — accounts are provisioned after a call — so
-  // every headline CTA leads to the application form, in the visitor's locale.
+  // The secondary path, for a visitor who wants a person rather than a product.
+  // It was the *only* path until /demo shipped — there was no self-serve signup,
+  // so every headline CTA led here. Now the headline button goes straight into the
+  // demo (`DemoCtaLink`) and this is what sits beside it, in the visitor's locale.
   const applyPath = localePath(language, '/contact');
 
   useEffect(() => {

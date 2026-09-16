@@ -12,7 +12,8 @@
     "retry": "Повторить",
     "getStarted": "Начать",
     "signOut": "Выйти",
-    "dashboard": "Дашборд"
+    "dashboard": "Дашборд",
+    "tryFree": "Попробовать бесплатно"
   },
   "errorBoundary": {
     "title": "Что-то пошло не так",

@@ -11,6 +11,7 @@ import { TrainMock } from './components/TrainMock';
 import { AdminMock } from './components/AdminMock';
 import { SecuritySection } from './components/SecuritySection';
 import { MarketingGround } from './components/MarketingGround';
+import { DemoCtaLink } from '../demo/components/DemoCtaLink';
 import { Seo } from '../../seo/Seo';
 import { BRAND } from '../../i18n';
 import { localePath } from '../../i18n/routing';
@@ -166,7 +167,12 @@ export function PlatformPage() {
           <h2 className="mkt-h2" style={{ marginBottom: '1rem' }}>{t('platform.ctaTitle')}</h2>
           <p className="mkt-lead" style={{ marginBottom: '2rem' }}>{t('platform.ctaSubtitle')}</p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <LandingCTA to={localePath(language, '/contact')}>{t('platform.ctaStart')}</LandingCTA>
+            {/* The deepest explanation of the product on the site ends with the
+                shortest way to go and use it. */}
+            <DemoCtaLink source="platform" />
+            <LandingCTA variant="secondary" to={localePath(language, '/contact')}>
+              {t('platform.ctaStart')}
+            </LandingCTA>
             <LandingCTA variant="secondary" to={localePath(language, '/pricing')}>
               {t('platform.ctaPricing')}
             </LandingCTA>

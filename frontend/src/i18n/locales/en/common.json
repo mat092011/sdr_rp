@@ -12,7 +12,8 @@
     "retry": "Retry",
     "getStarted": "Get Started",
     "signOut": "Sign out",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "tryFree": "Try it free"
   },
   "errorBoundary": {
     "title": "Something went wrong",

@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Reveal } from './Reveal';
 import { BRAND } from '../../../i18n';
+import { DemoCtaLink } from '../../demo/components/DemoCtaLink';
 
 /**
  * The closing CTA.
@@ -41,9 +42,21 @@ export function FinalCTASection({ onCtaClick }: { onCtaClick: () => void }) {
           <p style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lead)', color: 'rgb(var(--text-muted))', marginBottom: '2.5rem', lineHeight: 1.65, maxWidth: 540, marginInline: 'auto' }}>
             {t('finalCta.subtitle', { brand: BRAND })}
           </p>
-          <button type="button" onClick={onCtaClick} className="mkt-btn mkt-btn-primary">
-            {t('finalCta.cta')}
-          </button>
+          {/* Same swap as the hero: the demo is the button, the sales call is the
+              way out for someone who wants a person instead. It is a text link
+              rather than a second button so the closing section keeps one
+              unambiguous action. */}
+          <DemoCtaLink source="landing_final" />
+          <div style={{ marginTop: '1rem' }}>
+            <button
+              type="button"
+              onClick={onCtaClick}
+              className="mkt-footer-link underline"
+              style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }}
+            >
+              {t('finalCta.salesCta')}
+            </button>
+          </div>
           <div style={{
             marginTop: '1.25rem', display: 'flex', gap: '1.25rem', flexWrap: 'wrap',
             justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: '0.8rem',
