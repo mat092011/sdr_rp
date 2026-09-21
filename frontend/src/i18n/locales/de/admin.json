@@ -72,30 +72,6 @@
       "models": "KI-Modell",
       "demoSignups": "Demo-Anmeldungen"
     },
-    "latency": {
-      "intro": "Serverseitiges Timing der KI-Stufen (p50/p95, in ms). Netzwerk, Mikrofonaufnahme und Audiowiedergabe werden nicht gemessen.",
-      "period": {
-        "24h": "24h",
-        "7d": "7T",
-        "30d": "30T"
-      },
-      "columns": {
-        "stage": "Stufe",
-        "provider": "Anbieter",
-        "p50": "p50 (ms)",
-        "p95": "p95 (ms)",
-        "samples": "Samples"
-      },
-      "stages": {
-        "sttMs": "STT (Transkription)",
-        "llmTtfbMs": "LLM erstes Token",
-        "llmTotalMs": "LLM vollständige Antwort",
-        "ttsTtfbMs": "TTS erstes Byte",
-        "aiMs": "Andere KI-Aufrufe"
-      },
-      "empty": "Keine Latenzdaten für diesen Zeitraum.",
-      "loadError": "Latenz-Statistiken konnten nicht geladen werden."
-    },
     "promptCategories": {
       "train": "Training",
       "generate": "Generieren",
