@@ -20,18 +20,5 @@
     "ai_behavior": "AI response quality",
     "visual": "UI / Visual",
     "language": "Translation / Text"
-  },
-  "admin": {
-    "empty": "No problem reports yet.",
-    "user": "User",
-    "tenant": "Organisation",
-    "page": "Page",
-    "submitted": "Submitted",
-    "description": "Description",
-    "screenshot": "Screenshot",
-    "noScreenshot": "No screenshot attached.",
-    "delete": "Delete",
-    "prev": "Previous",
-    "next": "Next"
   }
 }
