@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantApi, userApi } from '../../../api/gateway';
 import type { Tenant } from '../../../types';
 import { qk } from '../../../api/queryKeys';
 import { STATIC_QUERY } from '../../../api/queryDefaults';
-import { Spinner } from '../../../components/ui';
+import { Button, Spinner } from '../../../components/ui';
 import { formatDate } from '../../../lib/format';
 import { useTenant } from '../../../contexts/TenantContext';
 import { PlanBadge, StatusBadge } from './shared';
@@ -18,7 +17,6 @@ import { DeleteTenantModal } from './DeleteTenantModal';
 const PLATFORM_SLUG = 'platform';
 
 export function TenantsTab() {
-  const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
   const { tenant: activeTenant, refresh } = useTenant();
   const [showNewModal, setShowNewModal] = useState(false);
@@ -93,13 +91,12 @@ export function TenantsTab() {
             <p className="text-2xl font-bold text-content-faint">{tenants.length - activeTenants}</p>
           </div>
         </div>
-        <button
-          onClick={() => setShowNewModal(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 whitespace-nowrap self-start sm:self-auto"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+        <Button className="self-start whitespace-nowrap sm:self-auto" onClick={() => setShowNewModal(true)}>
+          <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
           New Tenant
-        </button>
+        </Button>
       </div>
 
       {isLoading ? (
@@ -143,6 +140,8 @@ export function TenantsTab() {
                           onClick={() => trainPromptsMutation.mutate({ tenant, enabled: !enabled })}
                           disabled={trainPromptsMutation.isPending}
                           title={enabled ? 'Train Prompts visible to this tenant' : 'Train Prompts hidden from this tenant'}
+                          role="switch"
+                          aria-checked={enabled}
                           aria-label="Toggle Train Prompts access"
                           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${enabled ? 'bg-brand-600' : 'bg-content-faint/50'}`}
                         >
@@ -157,20 +156,25 @@ export function TenantsTab() {
                       {tenant.id === activeTenant?.id ? (
                         <span className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/40 text-brand bg-brand/10">Active</span>
                       ) : (
-                        <button onClick={() => switchMutation.mutate(tenant.id)} disabled={switchMutation.isPending} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10 disabled:opacity-50">Switch</button>
+                        <Button variant="secondary" size="sm" onClick={() => switchMutation.mutate(tenant.id)} disabled={switchMutation.isPending}>Switch</Button>
                       )}
-                      <button onClick={() => setUsersTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Users</button>
-                      <button
+                      <Button variant="secondary" size="sm" onClick={() => setUsersTenant(tenant)}>Users</Button>
+                      {/* E8: without this the only symptom of a dead primary engine is "the old voice, and slow". */}
+                      <Button
+                        variant={tenant.ttsFallingBack ? 'warning' : 'secondary'}
+                        size="sm"
                         onClick={() => setKeysTenant(tenant)}
-                        title={tenant.ttsFallingBack ? t('superAdmin.keys.fallbackBadge.hint') : undefined}
-                        className={`text-xs font-medium px-2.5 py-1 rounded-lg border ${tenant.ttsFallingBack ? 'border-warning-border text-warning-on bg-warning-surface hover:bg-warning-surface' : 'border-brand/20 text-content-secondary hover:bg-brand/10'}`}
+                        title={
+                          tenant.ttsFallingBack
+                            ? 'HD voice engine fell back to Standard in the last hour — open Keys to check the credential.'
+                            : undefined
+                        }
                       >
-                        {/* E8: without this the only symptom of a dead primary engine is "the old voice, and slow". */}
-                        {tenant.ttsFallingBack ? `⚠ ${t('superAdmin.keys.fallbackBadge.label')}` : 'Keys'}
-                      </button>
-                      <button onClick={() => setEditingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Edit</button>
+                        {tenant.ttsFallingBack ? '⚠ Keys' : 'Keys'}
+                      </Button>
+                      <Button variant="secondary" size="sm" onClick={() => setEditingTenant(tenant)}>Edit</Button>
                       {tenant.slug !== PLATFORM_SLUG && (
-                        <button onClick={() => setDeletingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-danger-border text-danger-on hover:bg-danger-surface">Delete</button>
+                        <Button variant="danger" size="sm" onClick={() => setDeletingTenant(tenant)}>Delete</Button>
                       )}
                     </div>
                   </td>
