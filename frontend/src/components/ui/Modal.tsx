@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Dialog } from './base';
 
-type Size = 'sm' | 'md' | 'lg';
+type Size = 'sm' | 'md' | 'lg' | 'xl';
 
 /**
  * Inline rather than `max-w-*` classes, because `Dialog.Popup` already carries
@@ -14,6 +14,10 @@ const SIZES: Record<Size, string> = {
   sm: '24rem',
   md: '28rem',
   lg: '32rem',
+  // Wide enough for a table rather than a form. Added for the tenant users
+  // dialog, whose table has a 640px minimum before it starts scrolling
+  // horizontally inside a card that would otherwise be narrower than its content.
+  xl: '48rem',
 };
 
 /**
