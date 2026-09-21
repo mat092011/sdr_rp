@@ -1,11 +1,7 @@
-// One locale's fourteen namespaces, in a single module so the bundler emits
-// one chunk per language instead of one per namespace. Nothing imports this
-// directly except `../../index.ts`, which loads it on demand — see the note
-// there about why the dictionaries stopped being part of the entry chunk.
+// The namespaces that only render behind sign-in. Loaded with the first app route,
+// inside the same promise as the route's own chunk, so the existing Suspense
+// fallback covers both — see `appPage` in `src/App.tsx`.
 
-import common from './common.json';
-import auth from './auth.json';
-import landing from './landing.json';
 import generate from './generate.json';
 import research from './research.json';
 import train from './train.json';
@@ -16,12 +12,8 @@ import campaigns from './campaigns.json';
 import dashboard from './dashboard.json';
 import problemReports from './problemReports.json';
 import assistant from './assistant.json';
-import demo from './demo.json';
 
 export default {
-  common,
-  auth,
-  landing,
   generate,
   research,
   train,
@@ -32,5 +24,4 @@ export default {
   dashboard,
   problemReports,
   assistant,
-  demo,
 };

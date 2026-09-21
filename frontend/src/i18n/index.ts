@@ -2,7 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
-import en from './locales/en/index';
+import enCore from './locales/en/core';
 
 
 
@@ -49,40 +49,73 @@ export const NAMESPACES = [
 
 
 /**
- * English is bundled; the other three are fetched when something asks for them.
+ * Dictionaries load in two dimensions: by language, and by whether a namespace can
+ * be reached before sign-in.
  *
- * All four used to be static imports, which put 481 KB of JSON — 131 KB gzipped —
- * into the entry chunk of every page, so an English reader of the landing page
- * downloaded the German, Russian and Ukrainian dictionaries, and the `train`,
- * `report` and `admin` namespaces that no marketing page can render. English stays
- * static because it is `fallbackLng`: a missing key in any other language resolves
- * through it synchronously, and making that path await a fetch would mean rendering
- * the key itself for a frame.
+ * All fourteen namespaces of all four languages used to be static imports — 481 KB
+ * of JSON, 131 KB gzipped, in the entry chunk of every page. An English reader of
+ * the landing page paid for German, Russian and Ukrainian, and for the `train`,
+ * `report` and `admin` vocabularies that no marketing page can render.
+ *
+ * English `core` stays static. It is `fallbackLng`, so a missing key in any other
+ * language resolves through it, and that resolution has to be synchronous or the
+ * UI paints the key itself for a frame. Everything else is fetched: `core` when a
+ * language is chosen, `app` when the first signed-in route loads.
  */
-const lazyResources: Record<
-  Exclude<SupportedLanguage, 'en'>,
-  () => Promise<{ default: Record<string, object> }>
-> = {
-  de: () => import('./locales/de/index'),
-  ru: () => import('./locales/ru/index'),
-  uk: () => import('./locales/uk/index'),
+type Group = 'core' | 'app';
+type Bundle = { default: Record<string, object> };
+
+const groups: Record<Group, Record<SupportedLanguage, (() => Promise<Bundle>) | null>> = {
+  core: {
+    en: null, // already in `resources` below
+    de: () => import('./locales/de/core'),
+    ru: () => import('./locales/ru/core'),
+    uk: () => import('./locales/uk/core'),
+  },
+  app: {
+    en: () => import('./locales/en/app'),
+    de: () => import('./locales/de/app'),
+    ru: () => import('./locales/ru/app'),
+    uk: () => import('./locales/uk/app'),
+  },
 };
 
-const loaded = new Set<SupportedLanguage>(['en']);
+const loaded = new Set<string>(['core:en']);
 
-/**
- * Makes a language's dictionaries available, and resolves immediately once they
- * are. Every caller must await this before `changeLanguage`, or the first render
- * in that language shows raw keys — and on a prerendered page, mismatches the
- * server HTML.
- */
-export async function loadLanguage(lng: SupportedLanguage): Promise<void> {
-  if (loaded.has(lng)) return;
-  const bundle = (await lazyResources[lng as Exclude<SupportedLanguage, 'en'>]()).default;
+async function loadGroup(lng: SupportedLanguage, group: Group): Promise<void> {
+  const token = `${group}:${lng}`;
+  if (loaded.has(token)) return;
+  const load = groups[group][lng];
+  if (!load) return;
+  const bundle = (await load()).default;
   for (const [ns, table] of Object.entries(bundle)) {
     i18n.addResourceBundle(lng, ns, table, true, true);
   }
-  loaded.add(lng);
+  loaded.add(token);
+}
+
+/**
+ * True once anything has asked for the signed-in namespaces. After that a language
+ * switch has to bring them along, or the app the visitor is looking at loses half
+ * its words on the way to the new language.
+ */
+let appNamespacesNeeded = false;
+
+/**
+ * Makes a language usable, and resolves immediately once it is. Every caller must
+ * await this before `changeLanguage`: otherwise the first render in that language
+ * shows raw keys, and on a prerendered page it replaces translated markup with
+ * English.
+ */
+export async function loadLanguage(lng: SupportedLanguage): Promise<void> {
+  await loadGroup(lng, 'core');
+  if (appNamespacesNeeded) await loadGroup(lng, 'app');
+}
+
+/** The signed-in half, awaited alongside the first app route's own chunk. */
+export async function loadAppNamespaces(lng: SupportedLanguage): Promise<void> {
+  appNamespacesNeeded = true;
+  await loadGroup(lng, 'app');
 }
 
 export function isSupportedLanguage(lang: string | null | undefined): lang is SupportedLanguage {
@@ -96,7 +129,7 @@ const instance = import.meta.env.SSR ? i18n : i18n.use(LanguageDetector);
 instance
   .use(initReactI18next)
   .init({
-    resources: { en },
+    resources: { en: enCore },
     lng: import.meta.env.SSR ? 'en' : undefined,
     fallbackLng: 'en',
     supportedLngs: SUPPORTED_LANGUAGES as unknown as string[],

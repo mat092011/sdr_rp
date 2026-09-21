@@ -94,7 +94,7 @@ function buildPage(
   // this page's German markup wholesale. Preloading puts that fetch alongside the
   // entry's instead of after it.
   if (locale !== 'en') {
-    const locale_ = collectAssets(manifest, `src/i18n/locales/${locale}/index.ts`);
+    const locale_ = collectAssets(manifest, `src/i18n/locales/${locale}/core.ts`);
     locale_.js.forEach((f) => js.push(f));
     locale_.css.forEach((f) => css.push(f));
   }

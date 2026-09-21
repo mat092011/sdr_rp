@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import { loadLanguage, SUPPORTED_LANGUAGES } from './i18n';
+import { loadAppNamespaces, loadLanguage, SUPPORTED_LANGUAGES } from './i18n';
 
 /**
  * Every dictionary, up front.
@@ -14,7 +14,9 @@ import { loadLanguage, SUPPORTED_LANGUAGES } from './i18n';
  * unhandled rejection rather than as a failing assertion. Awaiting here is
  * allowed — Vitest runs setup files as modules.
  */
-await Promise.all(SUPPORTED_LANGUAGES.map((lng) => loadLanguage(lng)));
+await Promise.all(
+  SUPPORTED_LANGUAGES.flatMap((lng) => [loadLanguage(lng), loadAppNamespaces(lng)]),
+);
 
 afterEach(() => {
   cleanup();

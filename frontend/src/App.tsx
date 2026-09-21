@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense } from 'react';
+import type { ComponentType } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from './contexts/AuthContext';
@@ -13,6 +14,7 @@ import { RoleRoute } from './components/RoleRoute';
 import { DemoBanner, DEMO_BANNER_HEIGHT } from './components/DemoBanner';
 import { useTenant } from './contexts/TenantContext';
 import { ROLES } from './lib/roles';
+import i18n, { loadAppNamespaces, type SupportedLanguage } from './i18n';
 import { NON_DEFAULT_LOCALES, isMarketingPath } from './i18n/routing';
 import type { UserRole } from './types';
 import { MarketingHeader } from './components/layout/MarketingHeader';
@@ -33,24 +35,47 @@ import { SidebarProvider } from './contexts/SidebarProvider';
 // Signed-in-only chrome. Both already render conditionally, so splitting them keeps
 // their code off the critical path of the prerendered marketing pages, which are the
 // only routes a first-time visitor (or a crawler) ever downloads.
-const AssistantOverlay = lazy(() =>
+/**
+ * A route that only exists behind sign-in.
+ *
+ * Its chunk and the signed-in half of the dictionaries are awaited together, so
+ * the Suspense fallback that already covers the chunk covers the words too — and
+ * the marketing pages, which can never reach one of these routes, never download
+ * the `train`, `report` or `admin` vocabulary.
+ */
+// The `any` mirrors React.lazy's own constraint. Narrowing it makes inference
+// resolve `never` for the propless pages and every call site fails to typecheck.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function appPage<T extends ComponentType<any>>(
+  load: () => Promise<{ default: T }>,
+): React.LazyExoticComponent<T> {
+  return lazy(async () => {
+    const [mod] = await Promise.all([
+      load(),
+      loadAppNamespaces(i18n.language as SupportedLanguage),
+    ]);
+    return mod;
+  });
+}
+
+const AssistantOverlay = appPage(() =>
   import('./features/assistant/AssistantOverlay').then(m => ({ default: m.AssistantOverlay })),
 );
-const ProblemReportButton = lazy(() =>
+const ProblemReportButton = appPage(() =>
   import('./components/ProblemReportButton').then(m => ({ default: m.ProblemReportButton })),
 );
 
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const ResetPasswordPage = lazy(() => import('./features/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const AcceptInvitePage = lazy(() => import('./features/auth/AcceptInvitePage').then(m => ({ default: m.AcceptInvitePage })));
-const GeneratePage = lazy(() => import('./features/generate/GeneratePage').then(m => ({ default: m.GeneratePage })));
-const GenerateHistoryPage = lazy(() => import('./features/generate/HistoryPage').then(m => ({ default: m.HistoryPage })));
-const ResearchPage = lazy(() => import('./features/research/ResearchPage').then(m => ({ default: m.ResearchPage })));
-const TrainPage = lazy(() => import('./features/train/TrainPage').then(m => ({ default: m.TrainPage })));
-const ReportPage = lazy(() => import('./features/report/ReportPage').then(m => ({ default: m.ReportPage })));
-const CallHistoryPage = lazy(() => import('./features/report/CallHistoryPage').then(m => ({ default: m.CallHistoryPage })));
-const TenantAdminPage = lazy(() => import('./features/admin/TenantAdminPage').then(m => ({ default: m.TenantAdminPage })));
-const SuperAdminPage = lazy(() => import('./features/admin/SuperAdminPage').then(m => ({ default: m.SuperAdminPage })));
+const GeneratePage = appPage(() => import('./features/generate/GeneratePage').then(m => ({ default: m.GeneratePage })));
+const GenerateHistoryPage = appPage(() => import('./features/generate/HistoryPage').then(m => ({ default: m.HistoryPage })));
+const ResearchPage = appPage(() => import('./features/research/ResearchPage').then(m => ({ default: m.ResearchPage })));
+const TrainPage = appPage(() => import('./features/train/TrainPage').then(m => ({ default: m.TrainPage })));
+const ReportPage = appPage(() => import('./features/report/ReportPage').then(m => ({ default: m.ReportPage })));
+const CallHistoryPage = appPage(() => import('./features/report/CallHistoryPage').then(m => ({ default: m.CallHistoryPage })));
+const TenantAdminPage = appPage(() => import('./features/admin/TenantAdminPage').then(m => ({ default: m.TenantAdminPage })));
+const SuperAdminPage = appPage(() => import('./features/admin/SuperAdminPage').then(m => ({ default: m.SuperAdminPage })));
 const LandingPage = lazy(() => import('./features/landing/LandingPage').then(m => ({ default: m.LandingPage })));
 const PricingPage = lazy(() => import('./features/landing/PricingPage').then(m => ({ default: m.PricingPage })));
 const PlatformPage = lazy(() => import('./features/landing/PlatformPage').then(m => ({ default: m.PlatformPage })));
@@ -58,18 +83,18 @@ const ContactPage = lazy(() => import('./features/landing/ContactPage').then(m =
 const PrivacyPage = lazy(() => import('./features/landing/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const CookiesPage = lazy(() => import('./features/landing/CookiesPage').then(m => ({ default: m.CookiesPage })));
 const DemoPage = lazy(() => import('./features/demo/DemoPage').then(m => ({ default: m.DemoPage })));
-const ProfilePage = lazy(() => import('./features/profile/ProfilePage').then(m => ({ default: m.ProfilePage })));
-const CampaignsPage = lazy(() => import('./features/campaigns/CampaignsPage').then(m => ({ default: m.CampaignsPage })));
-const CampaignChatPage = lazy(() => import('./features/campaigns/CampaignChatPage').then(m => ({ default: m.CampaignChatPage })));
-const CampaignDetailPage = lazy(() => import('./features/campaigns/CampaignDetailPage').then(m => ({ default: m.CampaignDetailPage })));
-const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const ProfilePage = appPage(() => import('./features/profile/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const CampaignsPage = appPage(() => import('./features/campaigns/CampaignsPage').then(m => ({ default: m.CampaignsPage })));
+const CampaignChatPage = appPage(() => import('./features/campaigns/CampaignChatPage').then(m => ({ default: m.CampaignChatPage })));
+const CampaignDetailPage = appPage(() => import('./features/campaigns/CampaignDetailPage').then(m => ({ default: m.CampaignDetailPage })));
+const DashboardPage = appPage(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
 // Design-system workbench, dev only. The `import.meta.env.DEV` test has to wrap
 // the `lazy()` itself, not just the <Route> below: a top-level `import()` is
 // enough for Rollup to emit the chunk even when nothing renders it, which put
 // the page and all of Base UI into the production bundle. Guarded here, the
 // dynamic import sits in a branch that constant-folds away and no chunk is built.
 const PrimitivesPage = import.meta.env.DEV
-  ? lazy(() => import('./features/dev/PrimitivesPage').then(m => ({ default: m.PrimitivesPage })))
+  ? appPage(() => import('./features/dev/PrimitivesPage').then(m => ({ default: m.PrimitivesPage })))
   : null;
 
 // The signed-in chrome, loaded only once a route needs it.
