@@ -3,8 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
-import { Modal, TextInput, Select, FormError } from '../../../components/ui';
-import { btnPrimary, btnSecondary } from '../../../lib/styles';
+import { Modal, TextInput, Select, FormError, Button } from '../../../components/ui';
 import type { TenantPlan } from '../../../types';
 
 interface NewTenantForm {
@@ -87,10 +86,13 @@ export function NewTenantModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex gap-3 pt-2">
-          <button type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
-          <button type="submit" disabled={isPending} className={btnPrimary}>
+          {/* Kept in the body rather than moved to `Modal`'s footer: the footer
+              renders outside this `<form>`, and a submit button outside its form
+              submits nothing. */}
+          <Button variant="secondary" onClick={onClose} className="flex-1">Cancel</Button>
+          <Button type="submit" disabled={isPending} className="flex-1">
             {isPending ? 'Creating...' : 'Create Tenant'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

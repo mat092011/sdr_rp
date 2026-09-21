@@ -3,8 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
-import { Modal, Select, FormError } from '../../../components/ui';
-import { btnPrimary, btnSecondary } from '../../../lib/styles';
+import { Modal, Select, FormError, Button } from '../../../components/ui';
 import type { Tenant } from '../../../types';
 import { ConfirmSuperadminModal } from './ConfirmSuperadminModal';
 
@@ -51,12 +50,12 @@ export function AssignUserModal({
       subtitle={user.email}
       footer={
         <>
-          <button type="button" onClick={onClose} className={btnSecondary}>
+          <Button variant="secondary" onClick={onClose} className="flex-1">
             Cancel
-          </button>
-          <button onClick={handleAssign} disabled={isPending || !tenantId} className={btnPrimary}>
+          </Button>
+          <Button onClick={handleAssign} disabled={isPending || !tenantId} className="flex-1">
             {isPending ? 'Assigning...' : 'Assign'}
-          </button>
+          </Button>
         </>
       }
     >

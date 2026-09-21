@@ -3,8 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
-import { Modal, TextInput, Select, FormError } from '../../../components/ui';
-import { btnPrimary, btnSecondary } from '../../../lib/styles';
+import { Modal, TextInput, Select, FormError, Button } from '../../../components/ui';
 import type { Tenant } from '../../../types';
 
 export function InviteUserGlobalModal({ tenants, onClose }: { tenants: Tenant[]; onClose: () => void }) {
@@ -40,10 +39,11 @@ export function InviteUserGlobalModal({ tenants, onClose }: { tenants: Tenant[];
           <option value="superadmin" style={{ background: 'rgb(var(--surface-page))' }}>Super Admin</option>
         </Select>
         <div className="flex gap-3 pt-2">
-          <button type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
-          <button type="submit" disabled={isPending || !tenantId} className={btnPrimary}>
+          {/* Inside the form on purpose — see NewTenantModal. */}
+          <Button variant="secondary" onClick={onClose} className="flex-1">Cancel</Button>
+          <Button type="submit" disabled={isPending || !tenantId} className="flex-1">
             {isPending ? 'Inviting...' : 'Send Invite'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
