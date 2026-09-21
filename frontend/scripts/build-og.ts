@@ -95,7 +95,7 @@ function card(headline: string[], sub: string): string {
       <div style="height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:72px 80px;">
         <div style="display:flex;align-items:center;gap:16px;">
           <div style="width:56px;height:56px;border-radius:16px;padding:13px;
-                      background:linear-gradient(135deg,#0033e6,#0078ff);">${LOGO_SVG}</div>
+                      background:#0033e6;">${LOGO_SVG}</div>
           <span style="font-size:32px;font-weight:700;letter-spacing:0.01em;">neurobound</span>
         </div>
 
@@ -119,7 +119,7 @@ function logo(): string {
     512,
     `<div style="height:100%;display:flex;align-items:center;justify-content:center;">
        <div style="width:352px;height:352px;border-radius:88px;padding:80px;
-                   background:linear-gradient(135deg,#0033e6,#0078ff);">${LOGO_SVG}</div>
+                   background:#0033e6;">${LOGO_SVG}</div>
      </div>`,
   );
 }

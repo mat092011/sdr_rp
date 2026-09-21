@@ -1,7 +1,22 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import './i18n';
+import { loadAppNamespaces, loadLanguage, SUPPORTED_LANGUAGES } from './i18n';
+
+/**
+ * Every dictionary, up front.
+ *
+ * In the app only English is bundled and the rest are fetched per language, which
+ * is what keeps three unused locales out of the entry chunk. Tests are the one
+ * place that wants the old all-at-once shape: a test that renders in German
+ * should assert on German text, not on whether a chunk happened to arrive, and a
+ * dynamic import still in flight when the suite tears down surfaces as an
+ * unhandled rejection rather than as a failing assertion. Awaiting here is
+ * allowed — Vitest runs setup files as modules.
+ */
+await Promise.all(
+  SUPPORTED_LANGUAGES.flatMap((lng) => [loadLanguage(lng), loadAppNamespaces(lng)]),
+);
 
 afterEach(() => {
   cleanup();

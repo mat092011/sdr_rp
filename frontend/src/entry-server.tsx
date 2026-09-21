@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next';
 import { prerenderToNodeStream } from 'react-dom/static';
 import { StaticRouter } from 'react-router-dom/server';
 import App from './App';
-import i18n, { type SupportedLanguage } from './i18n';
+import i18n, { loadLanguage, type SupportedLanguage } from './i18n';
 import type { MarketingRoute } from './i18n/routing';
 import { buildHead, renderHeadTags, type HeadData } from './seo/meta';
 import './index.css';
@@ -18,6 +18,9 @@ import './index.css';
  */
 export async function render(url: string, locale: SupportedLanguage): Promise<string> {
   // Pages are rendered one at a time, so mutating the shared instance is safe here.
+  // Only English is bundled; the other three are loaded on demand, and the load
+  // has to finish first or this page's HTML would come out full of raw keys.
+  await loadLanguage(locale);
   await i18n.changeLanguage(locale);
 
   const { prelude } = await prerenderToNodeStream(

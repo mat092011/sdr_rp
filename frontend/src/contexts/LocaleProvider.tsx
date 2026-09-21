@@ -4,10 +4,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import i18n, {
   isSupportedLanguage,
+  loadLanguage,
   LOCAL_STORAGE_KEY,
   SUPPORTED_LANGUAGES,
   type SupportedLanguage,
 } from '../i18n';
+import { readInitialLanguage, readStoredPreference } from '../i18n/initialLanguage';
 import { useAuth } from './AuthContext';
 import { LocaleContext } from './LocaleContext';
 import {
@@ -21,30 +23,12 @@ import { userApi } from '../api/gateway';
 import { qk } from '../api/queryKeys';
 import { STATIC_QUERY } from '../api/queryDefaults';
 
-/** The visitor's own preference, independent of whatever URL they arrived on. */
-function readStoredPreference(): SupportedLanguage | null {
-  if (typeof window === 'undefined') return null;
-  const stored = window.localStorage.getItem(LOCAL_STORAGE_KEY);
-  if (isSupportedLanguage(stored)) return stored;
-  const nav = window.navigator?.language?.slice(0, 2).toLowerCase();
-  if (isSupportedLanguage(nav)) return nav;
-  return null;
-}
-
-function readInitialLanguage(pathname: string): SupportedLanguage {
-  const { locale } = parseLocaleFromPath(pathname);
-  // A locale-prefixed marketing URL is an explicit request for that language.
-  if (locale !== DEFAULT_LOCALE) return locale;
-  // An unprefixed marketing URL is served as prerendered English, so the first
-  // render has to be English or it would not match the HTML. `useLocaleRedirect`
-  // then moves a visitor with another preference to their own locale's URL.
-  if (isMarketingPath(pathname)) return DEFAULT_LOCALE;
-  return readStoredPreference() ?? DEFAULT_LOCALE;
-}
-
 function applyLanguage(lang: SupportedLanguage) {
   if (i18n.language !== lang) {
-    void i18n.changeLanguage(lang);
+    // The dictionaries for anything but English arrive in their own chunk, so the
+    // switch waits for them. Without the await the UI would flash raw keys for as
+    // long as the fetch takes.
+    void loadLanguage(lang).then(() => i18n.changeLanguage(lang));
   }
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(LOCAL_STORAGE_KEY, lang);

@@ -10,6 +10,11 @@ import { Link } from 'react-router-dom';
  * dark-mode value that stayed dark on the light theme, and twice as `bg-red-50 text-red-700`,
  * which is a baked light-mode value that stayed light on the dark one. The same product, the same
  * flow, two opposite bugs.
+ *
+ * Both actions are solid `brand-600`, the same fill the marketing CTA wears. They were
+ * `--brand-gradient` — the *logo* sweep, which `buttonClass.ts` documents as 4.01:1 under a white
+ * label, below AA — so the one button on the front door was both off-palette and unreadable at its
+ * cyan end. Solid brand-600 measures 8.03:1.
  */
 
 export function PrimaryButton({
@@ -28,8 +33,7 @@ export function PrimaryButton({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className="w-full rounded-control py-2.5 text-label font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-      style={{ background: 'var(--brand-gradient)' }}
+      className="w-full rounded-control py-2.5 text-label font-semibold bg-brand-600 text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </button>
@@ -88,8 +92,7 @@ export function PrimaryLink({ to, children }: { to: string; children: ReactNode 
   return (
     <Link
       to={to}
-      className="block w-full rounded-control py-2.5 text-center text-label font-semibold text-white no-underline transition-opacity hover:opacity-90"
-      style={{ background: 'var(--brand-gradient)' }}
+      className="block w-full rounded-control py-2.5 text-center text-label font-semibold bg-brand-600 text-white no-underline transition-opacity hover:opacity-90"
     >
       {children}
     </Link>

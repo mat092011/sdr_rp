@@ -50,6 +50,29 @@
       "position": "Schritt {{n}} von {{total}}"
     }
   },
+  "campaigns": {
+    "headlineLine1": "Werkzeuge vergessen.",
+    "headlineAccent": "Eine Kampagne erinnert sich.",
+    "lead": "Recherche, Übungsgespräche und Kaltakquise sind vier getrennte Aufgaben, solange sie nichts zusammenhält. Eine Kampagne ist das Projekt, das genau das tut — ein Ziel, ein Briefing, ein ICP, einmal beantwortet und von allem gelesen, was darin läuft.",
+    "points": [
+      {
+        "title": "Das Briefing wird einmal ausgefüllt",
+        "body": "Die KI befragt Sie — was das Produkt kann, wer es kauft, welche Einwände immer wiederkehren, welchen Ton Sie wollen — und schreibt die Antworten in die Kampagne. Jede Mail und jedes Übungsgespräch darin startet aus demselben Briefing."
+      },
+      {
+        "title": "Alles kommt dorthin zurück",
+        "body": "Recherchen, importierte Leads, Gesprächsberichte, gespeicherte Mails. Jedes davon hängt an der Kampagne, die es erzeugt hat, statt auf einem vierten Screen zu landen, den niemand ein zweites Mal öffnet."
+      },
+      {
+        "title": "Sie sagt, was noch fehlt",
+        "body": "Ein Bereitschaftswert benennt die Felder, die der Generierung noch fehlen, und was jedes leere Feld kostet — ohne freigegebene Belege kann keine Mail ein Ergebnis zitieren. Nichts geht auf Verdacht raus."
+      },
+      {
+        "title": "Sie endet mit einem Urteil",
+        "body": "Als erfolgreich oder gescheitert markieren und begründen. Eine geschlossene Kampagne behält ihre Recherche, ihre Gespräche und ihre Mails — was funktioniert hat, ist beim nächsten Mal noch nachlesbar."
+      }
+    ]
+  },
   "finalCta": {
     "headlineLine1": "Deals abschließen mit der",
     "headlineLine2": "Geschwindigkeit des Denkens",

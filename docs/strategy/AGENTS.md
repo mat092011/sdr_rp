@@ -127,8 +127,8 @@ Tick every box that applies:
   **Reuse the existing ID — never renumber.** A new task takes the next free number in its letter.
   - **Workstream letters:** `A` = TTS/voice · `B` = brain/prompts/harness · `C` = latency ·
     `D` = audio · `E` = governance/resilience · `F` = real-time transport.
-  - In use: `A0`–`A6` · `B1a`–`B11` (incl. `B5c`, `B6.1`–`B6.7`, `B6.1a`–`B6.1c`) · `C1`–`C7` (incl. `C1a`–`C1e`, `C6a`–`C6c`) ·
-    `D1`–`D3` · `E1`–`E14` · `F1`–`F5` · `TTS-audition`.
+  - In use: `A0`–`A8` · `B1a`–`B11` (incl. `B5c`, `B6.1`–`B6.7`, `B6.1a`–`B6.1c`) · `C1`–`C7` (incl. `C1a`–`C1e`, `C6a`–`C6c`) ·
+    `D1`–`D3` · `E1`–`E14` · `F1`–`F7` · `TTS-audition`.
   - **An ID listed here must be defined in [roadmap.md](roadmap.md).** `B6.1`–`B6.7` sat in this list
     for weeks with no definition anywhere, so the numbers were reserved but their meaning was not —
     which is how a shipped item (`B6.7`) went on looking like open work. If you reserve a number here,
@@ -139,6 +139,9 @@ Tick every box that applies:
   and commit messages. They are not a plan — the plan is the wave order in [roadmap.md](roadmap.md).
 - **Measurement IDs:** `M<n>` for open measurements, listed in
   [roadmap.md](roadmap.md#open-measurements).
+- **Risk IDs:** `R<n>` for risk-register rows, listed in [roadmap.md](roadmap.md#risk-register).
+  A closed risk **keeps its number and is struck through in place** rather than removed — `R1` and
+  `R8` are closed and still occupy theirs, for the same reason task IDs are never renumbered.
 - **Reports:** `test-reports/YYYY-MM-DD-<phase>-<type>-report.md` (see the folder README).
 
 ## 6. Commits / PRs

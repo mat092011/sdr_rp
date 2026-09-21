@@ -2,65 +2,11 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
-import enCommon from './locales/en/common.json';
-import enAuth from './locales/en/auth.json';
-import enLanding from './locales/en/landing.json';
-import enGenerate from './locales/en/generate.json';
-import enResearch from './locales/en/research.json';
-import enTrain from './locales/en/train.json';
-import enReport from './locales/en/report.json';
-import enAdmin from './locales/en/admin.json';
-import enProfile from './locales/en/profile.json';
-import enCampaigns from './locales/en/campaigns.json';
-import enDashboard from './locales/en/dashboard.json';
-import enProblemReports from './locales/en/problemReports.json';
-import enAssistant from './locales/en/assistant.json';
-import enDemo from './locales/en/demo.json';
+import enCore from './locales/en/core';
 
-import deCommon from './locales/de/common.json';
-import deAuth from './locales/de/auth.json';
-import deLanding from './locales/de/landing.json';
-import deGenerate from './locales/de/generate.json';
-import deResearch from './locales/de/research.json';
-import deTrain from './locales/de/train.json';
-import deReport from './locales/de/report.json';
-import deAdmin from './locales/de/admin.json';
-import deProfile from './locales/de/profile.json';
-import deCampaigns from './locales/de/campaigns.json';
-import deDashboard from './locales/de/dashboard.json';
-import deProblemReports from './locales/de/problemReports.json';
-import deAssistant from './locales/de/assistant.json';
-import deDemo from './locales/de/demo.json';
 
-import ruCommon from './locales/ru/common.json';
-import ruAuth from './locales/ru/auth.json';
-import ruLanding from './locales/ru/landing.json';
-import ruGenerate from './locales/ru/generate.json';
-import ruResearch from './locales/ru/research.json';
-import ruTrain from './locales/ru/train.json';
-import ruReport from './locales/ru/report.json';
-import ruAdmin from './locales/ru/admin.json';
-import ruProfile from './locales/ru/profile.json';
-import ruCampaigns from './locales/ru/campaigns.json';
-import ruDashboard from './locales/ru/dashboard.json';
-import ruProblemReports from './locales/ru/problemReports.json';
-import ruAssistant from './locales/ru/assistant.json';
-import ruDemo from './locales/ru/demo.json';
 
-import ukCommon from './locales/uk/common.json';
-import ukAuth from './locales/uk/auth.json';
-import ukLanding from './locales/uk/landing.json';
-import ukGenerate from './locales/uk/generate.json';
-import ukResearch from './locales/uk/research.json';
-import ukTrain from './locales/uk/train.json';
-import ukReport from './locales/uk/report.json';
-import ukAdmin from './locales/uk/admin.json';
-import ukProfile from './locales/uk/profile.json';
-import ukCampaigns from './locales/uk/campaigns.json';
-import ukDashboard from './locales/uk/dashboard.json';
-import ukProblemReports from './locales/uk/problemReports.json';
-import ukAssistant from './locales/uk/assistant.json';
-import ukDemo from './locales/uk/demo.json';
+
 
 export const SUPPORTED_LANGUAGES = ['en', 'de', 'ru', 'uk'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -101,72 +47,76 @@ export const NAMESPACES = [
   'demo',
 ] as const;
 
-const resources = {
-  en: {
-    common: enCommon,
-    auth: enAuth,
-    landing: enLanding,
-    generate: enGenerate,
-    research: enResearch,
-    train: enTrain,
-    report: enReport,
-    admin: enAdmin,
-    profile: enProfile,
-    campaigns: enCampaigns,
-    dashboard: enDashboard,
-    problemReports: enProblemReports,
-    assistant: enAssistant,
-    demo: enDemo,
+
+/**
+ * Dictionaries load in two dimensions: by language, and by whether a namespace can
+ * be reached before sign-in.
+ *
+ * All fourteen namespaces of all four languages used to be static imports — 481 KB
+ * of JSON, 131 KB gzipped, in the entry chunk of every page. An English reader of
+ * the landing page paid for German, Russian and Ukrainian, and for the `train`,
+ * `report` and `admin` vocabularies that no marketing page can render.
+ *
+ * English `core` stays static. It is `fallbackLng`, so a missing key in any other
+ * language resolves through it, and that resolution has to be synchronous or the
+ * UI paints the key itself for a frame. Everything else is fetched: `core` when a
+ * language is chosen, `app` when the first signed-in route loads.
+ */
+type Group = 'core' | 'app';
+type Bundle = { default: Record<string, object> };
+
+const groups: Record<Group, Record<SupportedLanguage, (() => Promise<Bundle>) | null>> = {
+  core: {
+    en: null, // already in `resources` below
+    de: () => import('./locales/de/core'),
+    ru: () => import('./locales/ru/core'),
+    uk: () => import('./locales/uk/core'),
   },
-  de: {
-    common: deCommon,
-    auth: deAuth,
-    landing: deLanding,
-    generate: deGenerate,
-    research: deResearch,
-    train: deTrain,
-    report: deReport,
-    admin: deAdmin,
-    profile: deProfile,
-    campaigns: deCampaigns,
-    dashboard: deDashboard,
-    problemReports: deProblemReports,
-    assistant: deAssistant,
-    demo: deDemo,
-  },
-  ru: {
-    common: ruCommon,
-    auth: ruAuth,
-    landing: ruLanding,
-    generate: ruGenerate,
-    research: ruResearch,
-    train: ruTrain,
-    report: ruReport,
-    admin: ruAdmin,
-    profile: ruProfile,
-    campaigns: ruCampaigns,
-    dashboard: ruDashboard,
-    problemReports: ruProblemReports,
-    assistant: ruAssistant,
-    demo: ruDemo,
-  },
-  uk: {
-    common: ukCommon,
-    auth: ukAuth,
-    landing: ukLanding,
-    generate: ukGenerate,
-    research: ukResearch,
-    train: ukTrain,
-    report: ukReport,
-    admin: ukAdmin,
-    profile: ukProfile,
-    campaigns: ukCampaigns,
-    dashboard: ukDashboard,
-    problemReports: ukProblemReports,
-    assistant: ukAssistant,
-    demo: ukDemo,
+  app: {
+    en: () => import('./locales/en/app'),
+    de: () => import('./locales/de/app'),
+    ru: () => import('./locales/ru/app'),
+    uk: () => import('./locales/uk/app'),
   },
 };
+
+const loaded = new Set<string>(['core:en']);
+
+async function loadGroup(lng: SupportedLanguage, group: Group): Promise<void> {
+  const token = `${group}:${lng}`;
+  if (loaded.has(token)) return;
+  const load = groups[group][lng];
+  if (!load) return;
+  const bundle = (await load()).default;
+  for (const [ns, table] of Object.entries(bundle)) {
+    i18n.addResourceBundle(lng, ns, table, true, true);
+  }
+  loaded.add(token);
+}
+
+/**
+ * True once anything has asked for the signed-in namespaces. After that a language
+ * switch has to bring them along, or the app the visitor is looking at loses half
+ * its words on the way to the new language.
+ */
+let appNamespacesNeeded = false;
+
+/**
+ * Makes a language usable, and resolves immediately once it is. Every caller must
+ * await this before `changeLanguage`: otherwise the first render in that language
+ * shows raw keys, and on a prerendered page it replaces translated markup with
+ * English.
+ */
+export async function loadLanguage(lng: SupportedLanguage): Promise<void> {
+  await loadGroup(lng, 'core');
+  if (appNamespacesNeeded) await loadGroup(lng, 'app');
+}
+
+/** The signed-in half, awaited alongside the first app route's own chunk. */
+export async function loadAppNamespaces(lng: SupportedLanguage): Promise<void> {
+  appNamespacesNeeded = true;
+  await loadGroup(lng, 'app');
+}
 
 export function isSupportedLanguage(lang: string | null | undefined): lang is SupportedLanguage {
   return !!lang && (SUPPORTED_LANGUAGES as readonly string[]).includes(lang);
@@ -179,7 +129,7 @@ const instance = import.meta.env.SSR ? i18n : i18n.use(LanguageDetector);
 instance
   .use(initReactI18next)
   .init({
-    resources,
+    resources: { en: enCore },
     lng: import.meta.env.SSR ? 'en' : undefined,
     fallbackLng: 'en',
     supportedLngs: SUPPORTED_LANGUAGES as unknown as string[],

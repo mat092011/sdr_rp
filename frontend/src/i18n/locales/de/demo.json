@@ -6,8 +6,7 @@
   "hero": {
     "eyebrow": "Kostenlose Demo",
     "title": "Üben Sie das Gespräch, bevor es den Abschluss kostet",
-    "subtitle": "{{brand}} stellt Ihre Vertriebsleute einem realistischen KI-Einkäufer gegenüber, der widerspricht, schweigt und Einwände bringt wie im echten Leben — und sagt danach genau, was besser geht.",
-    "cta": "{{brand}} jetzt testen"
+    "subtitle": "{{brand}} stellt Ihre Vertriebsleute einem realistischen KI-Einkäufer gegenüber, der widerspricht, schweigt und Einwände bringt wie im echten Leben — und sagt danach genau, was besser geht."
   },
   "points": {
     "one": {
@@ -42,7 +41,6 @@
       "other": "Etwas anderes"
     },
     "consent": "Ich bin damit einverstanden, dass {{brand}} meine Angaben speichert und mich zu dieser Demo kontaktiert. Siehe Datenschutzhinweis.",
-    "submit": "{{brand}} jetzt testen",
     "submitting": "Code wird gesendet…",
     "errors": {
       "required": "Pflichtfeld",
@@ -57,7 +55,6 @@
     "title": "Sehen Sie in Ihr Postfach",
     "subtitle": "Wir haben einen 6-stelligen Code an {{email}} gesendet. Er ist 10 Minuten gültig.",
     "label": "6-stelliger Code",
-    "submit": "{{brand}} jetzt testen",
     "submitting": "Wird geprüft…",
     "resend": "Neuen Code senden",
     "resendIn": "Neuen Code in {{seconds}}s anfordern",

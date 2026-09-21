@@ -52,7 +52,7 @@ interface Props {
  *  - **Errors next to the field**, never a summary at the top.
  */
 export function DemoSignupForm({ onSent }: Props) {
-  const { t } = useTranslation('demo');
+  const { t } = useTranslation(['demo', 'common']);
   const { language } = useLocale();
   const formRef = useRef<HTMLFormElement>(null);
   const startedRef = useRef(false);
@@ -320,7 +320,7 @@ export function DemoSignupForm({ onSent }: Props) {
           opacity: mutation.isPending ? 0.6 : 1,
         }}
       >
-        {mutation.isPending ? t('form.submitting') : t('form.submit', { brand: BRAND })}
+        {mutation.isPending ? t('form.submitting') : t('common:actions.tryFree')}
       </button>
     </form>
   );

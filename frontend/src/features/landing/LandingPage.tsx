@@ -5,6 +5,7 @@ import { Seo } from '../../seo/Seo';
 import { PublicFooter } from './components/PublicFooter';
 import { HeroSection } from './components/HeroSection';
 import { FeaturesSection } from './components/FeaturesSection';
+import { CampaignsSection } from './components/CampaignsSection';
 import { FinalCTASection } from './components/FinalCTASection';
 import { MarketingGround } from './components/MarketingGround';
 import { useLocale } from '../../contexts/LocaleContext';
@@ -62,6 +63,17 @@ export function LandingPage() {
         only evidence it had that was true.
       */}
       <FeaturesSection />
+
+      {/*
+        The deck above walks four jobs and every one of them is a verb that forgets
+        what it did. This is the noun they run inside, and it has to follow them:
+        before the four cards there is nothing yet for a campaign to gather.
+
+        It also takes the canvas back, which is what gives the night slab a bottom
+        edge. `CampaignsSection` carries the rest of that argument, including why
+        it is the one section after the showcase with no contour field behind it.
+      */}
+      <CampaignsSection />
 
       {/*
         `HowItWorksSection` — "From zero to pipeline in minutes" — stood here until

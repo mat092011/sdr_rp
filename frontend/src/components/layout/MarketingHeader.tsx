@@ -306,7 +306,7 @@ export function MarketingHeader() {
             <Link to="/login" className="mkt-nav-link whitespace-nowrap">
               {t('actions.getStarted')}
             </Link>
-            <DemoCtaLink source="header" short className="whitespace-nowrap" />
+            <DemoCtaLink source="header" className="whitespace-nowrap" />
           </span>
         )}
 

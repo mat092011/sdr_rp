@@ -62,10 +62,7 @@ export function AuthLayout({
 
       <div className="mx-auto w-full max-w-[26rem]">
         <Link to="/" className="mb-7 flex items-center justify-center gap-2.5 no-underline">
-          <span
-            className="flex size-9 shrink-0 items-center justify-center rounded-control"
-            style={{ background: 'var(--brand-gradient)' }}
-          >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-600">
             <LogoMark size={20} />
           </span>
           <span className="font-display text-[1.15rem] font-bold tracking-[0.01em] text-content-primary">

@@ -8,7 +8,8 @@ import { AssistantLauncher } from '../../features/assistant/AssistantLauncher';
 import { ModeToggle } from './ModeToggle';
 import { LogoMark } from './logo';
 
-export const APP_HEADER_HEIGHT = 64;
+export { APP_HEADER_HEIGHT } from './chrome';
+import { APP_HEADER_HEIGHT } from './chrome';
 
 /**
  * The signed-in app header (`STITCH_BRIEF.md` §2): wordmark left, mode toggle
@@ -55,10 +56,10 @@ export function AppHeader() {
         )}
 
         <Link to="/dashboard" className="flex min-w-0 items-center gap-2.5 no-underline" aria-label={t('header.navDashboard')}>
-          <span
-            className="flex size-[34px] shrink-0 items-center justify-center rounded-control"
-            style={{ background: 'var(--brand-gradient)' }}
-          >
+          {/* Solid brand-600, the same tile the marketing header and footer wear.
+              The logo is one mark across the product; it was the gradient here and
+              on the auth screens only, so signing in changed the logo. */}
+          <span className="flex size-[34px] shrink-0 items-center justify-center rounded-control bg-brand-600">
             <LogoMark />
           </span>
           {/* Below sm the toggle needs the room more than the wordmark does. */}

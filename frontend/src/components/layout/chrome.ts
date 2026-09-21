@@ -14,6 +14,17 @@ import { isMarketingPath, parseLocaleFromPath } from '../../i18n/routing';
  */
 
 /** Paths that render with no header at all. */
+/**
+ * Chrome measurements. They live here rather than beside the components that use
+ * them because App.tsx needs the numbers to lay out `<main>` on every page, while
+ * the components themselves are app-only and now load lazily: importing a
+ * constant from `AppHeader.tsx` pulls the whole module, and with it Base UI, back
+ * into the entry chunk that the marketing pages block on.
+ */
+export const APP_HEADER_HEIGHT = 64;
+export const SIDEBAR_WIDTH = '13rem';
+export const SIDEBAR_RAIL_WIDTH = '3.5rem';
+
 export const HIDE_HEADER_PATHS = [
   '/login',
   '/reset-password',
