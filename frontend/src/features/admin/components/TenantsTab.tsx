@@ -86,7 +86,7 @@ export function TenantsTab() {
           </div>
           <div className="bg-surface-card border border-brand/15 rounded-xl px-3 sm:px-5 py-3">
             <p className="text-xs text-content-muted">Active</p>
-            <p className="text-2xl font-bold text-green-400">{activeTenants}</p>
+            <p className="text-2xl font-bold text-success-on">{activeTenants}</p>
           </div>
           <div className="bg-surface-card border border-brand/15 rounded-xl px-3 sm:px-5 py-3">
             <p className="text-xs text-content-muted">Inactive</p>
@@ -144,7 +144,7 @@ export function TenantsTab() {
                           disabled={trainPromptsMutation.isPending}
                           title={enabled ? 'Train Prompts visible to this tenant' : 'Train Prompts hidden from this tenant'}
                           aria-label="Toggle Train Prompts access"
-                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${enabled ? 'bg-brand-600' : 'bg-gray-600'}`}
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${enabled ? 'bg-brand-600' : 'bg-content-faint/50'}`}
                         >
                           <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ${enabled ? 'translate-x-5' : 'translate-x-0'}`} />
                         </button>
@@ -163,14 +163,14 @@ export function TenantsTab() {
                       <button
                         onClick={() => setKeysTenant(tenant)}
                         title={tenant.ttsFallingBack ? t('superAdmin.keys.fallbackBadge.hint') : undefined}
-                        className={`text-xs font-medium px-2.5 py-1 rounded-lg border ${tenant.ttsFallingBack ? 'border-amber-400/60 text-amber-600 bg-amber-400/10 hover:bg-amber-400/20' : 'border-brand/20 text-content-secondary hover:bg-brand/10'}`}
+                        className={`text-xs font-medium px-2.5 py-1 rounded-lg border ${tenant.ttsFallingBack ? 'border-warning-border text-warning-on bg-warning-surface hover:bg-warning-surface' : 'border-brand/20 text-content-secondary hover:bg-brand/10'}`}
                       >
                         {/* E8: without this the only symptom of a dead primary engine is "the old voice, and slow". */}
                         {tenant.ttsFallingBack ? `⚠ ${t('superAdmin.keys.fallbackBadge.label')}` : 'Keys'}
                       </button>
                       <button onClick={() => setEditingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10">Edit</button>
                       {tenant.slug !== PLATFORM_SLUG && (
-                        <button onClick={() => setDeletingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-red-400/40 text-red-400 hover:bg-red-900/30">Delete</button>
+                        <button onClick={() => setDeletingTenant(tenant)} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-danger-border text-danger-on hover:bg-danger-surface">Delete</button>
                       )}
                     </div>
                   </td>

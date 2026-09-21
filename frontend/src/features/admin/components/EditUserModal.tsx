@@ -79,7 +79,7 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
                   : { background: 'rgb(var(--bad-rgb) / 0.12)', borderColor: 'rgb(var(--bad-rgb) / 0.3)', color: 'rgb(var(--bad-text))' }
               }
             >
-              <span className="w-2 h-2 rounded-full" style={{ background: isActive ? '#22c55e' : '#ef4444' }} />
+              <span className="w-2 h-2 rounded-full" style={{ background: isActive ? 'var(--color-success)' : 'var(--color-danger)' }} />
               {isActive ? 'Active' : 'Inactive'}
             </button>
           </div>

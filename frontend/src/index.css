@@ -55,12 +55,28 @@
   the built CSS, not assumed — see `bun scripts/check-palette.ts` and the note in
   the redesign roadmap §6.
 
-  DO NOT add `--color-*: initial` to reset Tailwind's default palette. It is the
-  obvious way to shrink this layer and it fails silently: every surviving
-  `bg-red-500` in the codebase would stop emitting any rule at all, with no build
-  error. Only safe once `palette-baseline.json` is empty.
+  `--color-*: initial` IS NOW SET, on 2026-09-21 (decision D14), because
+  `palette-baseline.json` finally reached empty. Until then it was refused, and
+  the reason is worth keeping: with a `bg-red-500` still in the tree the reset
+  makes that class stop emitting any rule at all — no build error, just an
+  unstyled element. What makes it safe is the ratchet, not the reset: a palette
+  class planted anywhere now fails `bun run build` before Tailwind ever runs.
+  Keep the ratchet.
 */
 @theme {
+  /* Tailwind's default palette, removed. Nothing may reach for `bg-red-500` — the
+     tokens below are the whole vocabulary. `white`, `black`, `transparent`,
+     `current` and `inherit` are put back immediately after: they carry no theme
+     of their own, and `text-white` on a brand-coloured fill is a correct answer,
+     not palette drift. */
+  --color-*: initial;
+
+  --color-white: #fff;
+  --color-black: #000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-inherit: inherit;
+
   /* ── Brand ────────────────────────────────────────────────────────────── */
   --color-brand-50: #f0f4ff;
   --color-brand-100: #dce6ff;
@@ -130,6 +146,37 @@
   --color-warning-surface: rgb(var(--warn-rgb) / 0.12);
   --color-warning-border: rgb(var(--warn-rgb) / 0.3);
   --color-warning-on: rgb(var(--warn-text));
+
+  /* Categorical ramp — four peers, for sets where no member is better or worse
+     than another: problem-report kinds, lead-application statuses. It is a ramp
+     rather than four ad-hoc colours so a fifth category has somewhere to go, and
+     so the set stays legible in both themes. The four hues are the two status
+     hues that read as neutral out of context plus the two categorical-only ones;
+     the surfaces are 15% and the borders 30%, matching what these badges already
+     drew by hand.
+
+     Measured worst contrast of `-on` over `-surface` and over page and card, in
+     both themes, across the alphas in use: cat-1 5.79 · cat-2 6.26 · cat-3 5.62 ·
+     cat-4 5.52. */
+  --color-cat-1: rgb(var(--warn-rgb));
+  --color-cat-1-surface: rgb(var(--warn-rgb) / 0.15);
+  --color-cat-1-border: rgb(var(--warn-rgb) / 0.3);
+  --color-cat-1-on: rgb(var(--warn-text));
+
+  --color-cat-2: rgb(var(--violet-rgb));
+  --color-cat-2-surface: rgb(var(--violet-rgb) / 0.15);
+  --color-cat-2-border: rgb(var(--violet-rgb) / 0.3);
+  --color-cat-2-on: rgb(var(--violet-text));
+
+  --color-cat-3: rgb(var(--sky-rgb));
+  --color-cat-3-surface: rgb(var(--sky-rgb) / 0.15);
+  --color-cat-3-border: rgb(var(--sky-rgb) / 0.3);
+  --color-cat-3-on: rgb(var(--sky-text));
+
+  --color-cat-4: rgb(var(--ok-rgb));
+  --color-cat-4-surface: rgb(var(--ok-rgb) / 0.15);
+  --color-cat-4-border: rgb(var(--ok-rgb) / 0.3);
+  --color-cat-4-on: rgb(var(--ok-text));
 
   --color-danger: rgb(var(--bad-rgb));
   --color-danger-surface: rgb(var(--bad-rgb) / 0.12);
@@ -487,6 +534,11 @@
   --ok-rgb: 34 197 94;         /* green  — A / easy / strong */
   --info-rgb: 59 130 246;      /* blue   — B */
   --warn-rgb: 234 179 8;       /* yellow — C / medium */
+  /* Categorical only. These two carry no meaning of their own — they exist so a
+     set of peer categories (report kinds, lead statuses) can be told apart
+     without borrowing a status colour that says "this one is a warning". */
+  --violet-rgb: 139 92 246;
+  --sky-rgb: 14 165 233;
   --orange-rgb: 249 115 22;    /* orange — D */
   --bad-rgb: 239 68 68;        /* red    — F / hard / weak */
   /* Was its own red-600. It is the same idea as --bad-rgb and the two-shade
@@ -507,6 +559,8 @@
   --ok-text: 74 222 128;       /* #4ade80 */
   --info-text: 96 165 250;     /* #60a5fa */
   --warn-text: 251 191 36;     /* #fbbf24 */
+  --violet-text: 196 181 253;  /* #c4b5fd */
+  --sky-text: 125 211 252;     /* #7dd3fc */
   --orange-text: 251 146 60;   /* #fb923c */
   --bad-text: 248 113 113;     /* #f87171 */
 
@@ -681,6 +735,8 @@
   --ok-text: 22 101 52;          /* green-800 */
   --info-text: 29 78 216;        /* blue-700 */
   --warn-text: 146 64 14;        /* amber-800 */
+  --violet-text: 91 33 182;      /* violet-800 */
+  --sky-text: 7 89 133;          /* sky-800 */
   --orange-text: 154 52 18;      /* orange-800 */
   --bad-text: 153 27 27;         /* red-800 */
 

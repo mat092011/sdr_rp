@@ -195,9 +195,6 @@ export const PLAN_COLORS: Record<TenantPlan, string> = {
   enterprise: 'bg-success-surface text-success-on',
 };
 
-// ─── Misc shared constants ───────────────────────────────────────────────────
-
-export const PILLAR_COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#f59e0b', '#10b981'];
 
 export const dropdownItemStyle: CSSProperties = {
   display: 'block',

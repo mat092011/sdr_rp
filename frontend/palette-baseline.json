@@ -1,16 +1,1 @@
-{
-  "components/LanguageSwitcher.tsx": 2,
-  "features/admin/components/ConfirmSuperadminModal.tsx": 5,
-  "features/admin/components/DeleteTenantModal.tsx": 5,
-  "features/admin/components/EditTenantModal.tsx": 2,
-  "features/admin/components/GlobalPromptsTab.tsx": 3,
-  "features/admin/components/LatencyTab.tsx": 3,
-  "features/admin/components/LeadApplicationsTab.tsx": 12,
-  "features/admin/components/ModelConfigTab.tsx": 7,
-  "features/admin/components/ProblemReportsTab.tsx": 15,
-  "features/admin/components/shared.tsx": 6,
-  "features/admin/components/TenantAiKeysModal.tsx": 16,
-  "features/admin/components/TenantsTab.tsx": 9,
-  "features/admin/components/TenantUsersModal.tsx": 3,
-  "features/admin/components/UsersTab.tsx": 11
-}
+{}
