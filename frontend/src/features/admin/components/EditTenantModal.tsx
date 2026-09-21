@@ -3,8 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
-import { Modal, TextInput, Select, FormError } from '../../../components/ui';
-import { btnPrimary, btnSecondary, inputClass } from '../../../lib/styles';
+import { Modal, TextInput, TextArea, Select, FormError, Button } from '../../../components/ui';
 import type { Tenant, TenantPlan } from '../../../types';
 
 export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: () => void }) {
@@ -47,7 +46,21 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
   });
 
   return (
-    <Modal onClose={onClose} title="Edit Tenant" subtitle={`${tenant.id.slice(0, 8)}…`} size="lg" zIndex={50}>
+    <Modal
+      onClose={onClose}
+      title="Edit Tenant"
+      subtitle={`${tenant.id.slice(0, 8)}…`}
+      size="lg"
+      zIndex={50}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} className="flex-1">Cancel</Button>
+          <Button onClick={() => mutate()} disabled={isPending} className="flex-1">
+            {isPending ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </>
+      }
+    >
       <FormError message={errorMessage} className="mb-4" />
 
       <div className="space-y-4">
@@ -87,25 +100,33 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
           </p>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-content-muted mb-1">About organisation</label>
-          <textarea rows={4} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Company description, ICP, value proposition..." className={`w-full ${inputClass} resize-none`} />
-        </div>
+        <TextArea
+          label="About organisation"
+          rows={4}
+          value={about}
+          onChange={(e) => setAbout(e.target.value)}
+          placeholder="Company description, ICP, value proposition..."
+          className="resize-none"
+        />
 
         <div className="flex items-center justify-between py-2">
           <div>
-            <p className="text-sm font-medium text-content-primary">Active</p>
-            <p className="text-xs text-content-muted">Inactive tenants cannot sign in</p>
+            <p id="edit-tenant-active-label" className="text-sm font-medium text-content-primary">Active</p>
+            <p id="edit-tenant-active-hint" className="text-xs text-content-muted">Inactive tenants cannot sign in</p>
           </div>
-          <button type="button" onClick={() => setIsActive((v) => !v)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-brand-600' : 'bg-content-faint/50'}`}>
+          {/* Hand-rolled rather than `Button`: a track and a thumb, and Base UI has
+              no Switch. It had no role, no state and no name at all — a bare button
+              with no text, which a screen reader can only call "button". */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isActive}
+            aria-labelledby="edit-tenant-active-label"
+            aria-describedby="edit-tenant-active-hint"
+            onClick={() => setIsActive((v) => !v)}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-brand-600' : 'bg-content-faint/50'}`}
+          >
             <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ${isActive ? 'translate-x-5' : 'translate-x-0'}`} />
-          </button>
-        </div>
-
-        <div className="flex gap-3 pt-2">
-          <button type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
-          <button onClick={() => mutate()} disabled={isPending} className={btnPrimary}>
-            {isPending ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </div>

@@ -1,4 +1,11 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import {
+  forwardRef,
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { inputClass } from '../../lib/styles';
 
 interface FieldProps {
@@ -91,3 +98,31 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
     );
   },
 );
+
+/**
+ * Multi-line input, on the same shell as the other two.
+ *
+ * Added late: the admin modals each had their own `<label>` + `<textarea>` pair
+ * with no `htmlFor` between them, so a screen reader announced the bio and the
+ * organisation description as unnamed edit boxes — the same defect `FieldShell`
+ * was written to end for the single-line fields.
+ */
+export const TextArea = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps
+>(function TextArea({ label, error, hint, className = '', id: idProp, ...props }, ref) {
+  const autoId = useId();
+  const id = idProp ?? autoId;
+  return (
+    <FieldShell id={id} label={label} error={error} hint={hint}>
+      <textarea
+        ref={ref}
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, error, hint)}
+        className={`w-full ${error ? inputClass.replace('border-brand/30', 'border-danger-border') : inputClass} ${className}`}
+        {...props}
+      />
+    </FieldShell>
+  );
+});
