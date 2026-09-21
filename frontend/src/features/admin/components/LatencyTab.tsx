@@ -27,8 +27,8 @@ function stageRank(metric: string): number {
 // p95 thresholds (ms): below warning = fine, between = warning, above danger = danger.
 function p95Class(p95: number | null): string {
   if (p95 === null) return 'text-content-secondary';
-  if (p95 > 5000) return 'text-red-500 font-semibold';
-  if (p95 > 2000) return 'text-amber-500 font-medium';
+  if (p95 > 5000) return 'text-danger-on font-semibold';
+  if (p95 > 2000) return 'text-warning-on font-medium';
   return 'text-content-secondary';
 }
 
@@ -71,7 +71,7 @@ export function LatencyTab() {
       {isLoading ? (
         <div className="flex justify-center py-16"><Spinner /></div>
       ) : isError ? (
-        <div className="text-center py-16 text-sm text-red-500">{t('latency.loadError')}</div>
+        <div className="text-center py-16 text-sm text-danger-on">{t('latency.loadError')}</div>
       ) : rows.length === 0 ? (
         <div className="text-center py-16 text-sm text-content-faint">{t('latency.empty')}</div>
       ) : (

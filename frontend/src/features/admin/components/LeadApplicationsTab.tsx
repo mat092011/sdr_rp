@@ -12,11 +12,14 @@ const PAGE_SIZE = 20;
 
 const STATUSES: LeadStatus[] = ['new', 'contacted', 'qualified', 'won', 'lost'];
 
+// A pipeline, not a scale: `won` is an outcome rather than a success state, and
+// `lost` is not a danger. The four live statuses take the categorical ramp and
+// `lost` goes neutral, which is what actually distinguishes it in a list.
 const STATUS_STYLES: Record<LeadStatus, string> = {
-  new: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  contacted: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  qualified: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-  won: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  new: 'bg-cat-3-surface text-cat-3-on border-cat-3-border',
+  contacted: 'bg-cat-1-surface text-cat-1-on border-cat-1-border',
+  qualified: 'bg-cat-2-surface text-cat-2-on border-cat-2-border',
+  won: 'bg-cat-4-surface text-cat-4-on border-cat-4-border',
   lost: 'bg-content-faint/10 text-content-faint border-brand/20',
 };
 

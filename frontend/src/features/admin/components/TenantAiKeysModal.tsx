@@ -134,14 +134,14 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
       <p className="text-xs text-content-muted mb-5">Each group below is an independent credential — changing one does not affect the others. Train has its own slot on purpose, so an endpoint swap made for email generation cannot move live call simulations. Credentials are encrypted at rest.</p>
       <FormError message={errorMessage} className="mb-4" />
       {(status?.ttsFallbackRun ?? 0) >= FALLBACK_ALERT_THRESHOLD && (
-        <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-amber-100 text-amber-800">
+        <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-warning-surface text-warning-on">
           <p className="font-medium">{t('superAdmin.keys.fallbackAlert.title')}</p>
           <p className="text-xs mt-0.5">
             {t('superAdmin.keys.fallbackAlert.body', { count: status?.ttsFallbackRun ?? 0 })}
           </p>
         </div>
       )}
-      {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-green-100 text-green-700">Configuration saved successfully.</div>}
+      {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-success-surface text-success-on">Configuration saved successfully.</div>}
       <div className="space-y-5">
         <div className="flex items-center justify-between rounded-lg border border-brand/15 bg-surface-input/40 px-3 py-2.5">
           <div className="pr-4">
@@ -154,7 +154,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
             aria-checked={platformKey}
             onClick={() => platformKeyMutation.mutate(!platformKey)}
             disabled={platformKeyMutation.isPending}
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${platformKey ? 'bg-brand-600' : 'bg-gray-400/50'}`}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${platformKey ? 'bg-brand-600' : 'bg-content-faint/50'}`}
           >
             <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${platformKey ? 'translate-x-5' : 'translate-x-0.5'}`} />
           </button>
@@ -166,7 +166,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
                 <p className="text-sm font-medium text-content-primary">{title}</p>
                 <p className="text-xs text-content-faint mt-0.5">{description}</p>
               </div>
-              <Badge className={source === 'inherited' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}>{source}</Badge>
+              <Badge className={source === 'inherited' ? 'bg-info-surface text-info-on' : 'bg-surface-input text-content-muted'}>{source}</Badge>
             </div>
             {endpoint && (
               <div className="mb-3">
@@ -185,12 +185,12 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
                   <button
                     type="button"
                     onClick={() => { key.set(''); endpoint?.set(''); setClearKeys((previous) => ({ ...previous, [id]: !previous[id] })); }}
-                    className="text-xs text-red-600 hover:underline"
+                    className="text-xs text-danger hover:underline"
                   >
                     {clearKeys[id] ? 'Undo' : 'Clear'}
                   </button>
                 )}
-                <Badge className={clearKeys[id] ? 'bg-amber-100 text-amber-700' : key.isSet ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}>{clearKeys[id] ? 'Removed on save' : key.isSet ? 'Key set' : 'Not set'}</Badge>
+                <Badge className={clearKeys[id] ? 'bg-warning-surface text-warning-on' : key.isSet ? 'bg-success-surface text-success-on' : 'bg-surface-input text-content-muted'}>{clearKeys[id] ? 'Removed on save' : key.isSet ? 'Key set' : 'Not set'}</Badge>
               </div>
             </div>
             <div className="relative">

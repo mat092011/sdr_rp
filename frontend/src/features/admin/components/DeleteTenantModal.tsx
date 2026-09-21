@@ -29,7 +29,7 @@ export function DeleteTenantModal({ tenant, onClose }: { tenant: Tenant; onClose
       <FormError message={errorMessage} className="mb-4" />
 
       <div className="space-y-4">
-        <div className="rounded-lg border border-red-400/40 bg-red-500/10 p-4 text-sm text-red-300">
+        <div className="rounded-lg border border-danger-border bg-danger-surface p-4 text-sm text-danger-on">
           <p className="font-semibold mb-1">This action is permanent.</p>
           <p>
             All of this tenant's data — campaigns, research, usage, reports and AI keys — will be
@@ -55,7 +55,7 @@ export function DeleteTenantModal({ tenant, onClose }: { tenant: Tenant; onClose
             type="button"
             onClick={() => mutate()}
             disabled={!canDelete || isPending}
-            className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-danger-solid text-danger-on-solid hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isPending ? 'Deleting...' : 'Delete Tenant'}
           </button>

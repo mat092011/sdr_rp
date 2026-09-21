@@ -4,17 +4,19 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { problemReportsApi, type ProblemReport } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY } from '../../../api/queryDefaults';
-import { Spinner } from '../../../components/ui';
+import { Button, Spinner } from '../../../components/ui';
 import { formatDate, formatTime } from '../../../lib/format';
 import { useLocale } from '../../../contexts/LocaleContext';
 
 const PAGE_SIZE = 20;
 
+// The four report kinds are peers, so they take the categorical ramp rather than
+// status colours — nothing here is a warning or a success.
 const CATEGORY_STYLES: Record<string, string> = {
-  technical: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  ai_behavior: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-  visual: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  language: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  technical: 'bg-cat-1-surface text-cat-1-on border-cat-1-border',
+  ai_behavior: 'bg-cat-2-surface text-cat-2-on border-cat-2-border',
+  visual: 'bg-cat-3-surface text-cat-3-on border-cat-3-border',
+  language: 'bg-cat-4-surface text-cat-4-on border-cat-4-border',
 };
 
 function CategoryBadge({ category }: { category: string }) {
@@ -108,14 +110,9 @@ function ReportRow({ report, onDelete, deleting }: {
           </div>
 
           <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => onDelete(report.id)}
-              disabled={deleting}
-              className="px-3 py-1.5 text-xs font-medium text-red-300 border border-red-500/30 rounded-lg hover:bg-red-500/10 disabled:opacity-50"
-            >
+            <Button variant="danger" size="sm" onClick={() => onDelete(report.id)} disabled={deleting}>
               {t('admin.delete')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

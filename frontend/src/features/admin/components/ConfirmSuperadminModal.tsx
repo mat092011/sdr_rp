@@ -21,7 +21,7 @@ export function ConfirmSuperadminModal({
   return (
     <Modal onClose={onCancel} title="Grant Super Admin" subtitle={email} zIndex={70}>
       <div className="space-y-4">
-        <div className="rounded-lg border border-red-400/40 bg-red-500/10 p-4 text-sm text-red-300">
+        <div className="rounded-lg border border-danger-border bg-danger-surface p-4 text-sm text-danger-on">
           <p className="font-semibold mb-1">This grants full platform access.</p>
           <p>
             A super admin can manage every tenant, user and setting across the entire
@@ -44,7 +44,7 @@ export function ConfirmSuperadminModal({
             type="button"
             onClick={onConfirm}
             disabled={!canGrant || isPending}
-            className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-danger-solid text-danger-on-solid hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isPending ? 'Granting...' : 'Grant Super Admin'}
           </button>

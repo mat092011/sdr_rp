@@ -116,7 +116,9 @@ export function ConsentBanner() {
             border: '1px solid transparent',
             // The action gradient, not the logo's: white on the logo sweep's light end is 2.34:1.
             background: 'var(--action-gradient)',
-            color: '#ffffff',
+            // `white`, not a token: this sits on the action gradient, and it is the
+            // same answer the shared Button's `primary` variant gives with `text-white`.
+            color: 'white',
           }}
         >
           {t('consent.accept')}

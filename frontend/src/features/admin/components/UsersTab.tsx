@@ -142,7 +142,7 @@ export function UsersTab() {
                   <td className="px-4 py-3 text-content-secondary text-xs">{user.email}</td>
                   <td className="px-4 py-3">
                     {noTenant ? (
-                      <span className="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">{user.isUnassigned ? 'Unassigned' : 'No tenant'}</span>
+                      <span className="text-xs text-warning-on font-medium bg-warning-surface px-2 py-0.5 rounded-full border border-warning-border">{user.isUnassigned ? 'Unassigned' : 'No tenant'}</span>
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <span className="text-content-secondary text-xs">{user.tenantName ?? '—'}</span>
@@ -178,7 +178,7 @@ export function UsersTab() {
                   </td>
                   <td className="px-4 py-3">
                     {user.isOrphaned
-                      ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Auth only</span>
+                      ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-warning-surface text-warning-on">Auth only</span>
                       : <StatusBadge active={user.isActive} />
                     }
                   </td>
@@ -207,7 +207,7 @@ export function UsersTab() {
                           ) : (
                             <button
                               onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
-                              className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-red-400 text-red-400 hover:bg-red-900/30' : 'border-green-400 text-green-400 hover:bg-green-900/30'}`}
+                              className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-danger-border text-danger-on hover:bg-danger-surface' : 'border-success-border text-success-on hover:bg-success-surface'}`}
                             >
                               {user.isActive ? 'Deactivate' : 'Activate'}
                             </button>

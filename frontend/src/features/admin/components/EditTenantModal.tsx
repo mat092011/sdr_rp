@@ -57,7 +57,7 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
           </div>
           <div className="col-span-2">
             <TextInput label="Slug" type="text" value={slug} onChange={(e) => setSlug(e.target.value)} pattern="[a-z0-9\-]+" className="font-mono" />
-            <p className="text-xs text-amber-400 mt-1">Warning: changing slug may break existing bookmarks or integrations.</p>
+            <p className="text-xs text-warning-on mt-1">Warning: changing slug may break existing bookmarks or integrations.</p>
           </div>
           <Select label="Plan" value={plan} onChange={(e) => setPlan(e.target.value as TenantPlan)}>
             <option value="demo" style={{ background: 'rgb(var(--surface-page))' }}>Demo</option>
@@ -97,7 +97,7 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
             <p className="text-sm font-medium text-content-primary">Active</p>
             <p className="text-xs text-content-muted">Inactive tenants cannot sign in</p>
           </div>
-          <button type="button" onClick={() => setIsActive((v) => !v)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-brand-600' : 'bg-gray-600'}`}>
+          <button type="button" onClick={() => setIsActive((v) => !v)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${isActive ? 'bg-brand-600' : 'bg-content-faint/50'}`}>
             <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ${isActive ? 'translate-x-5' : 'translate-x-0'}`} />
           </button>
         </div>

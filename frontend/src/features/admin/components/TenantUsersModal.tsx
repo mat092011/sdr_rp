@@ -143,7 +143,7 @@ export function TenantUsersModal({ tenant, onClose }: { tenant: Tenant; onClose:
                           {removable && (
                             <button
                               onClick={() => setRemovingUser(user)}
-                              className="text-xs font-medium px-2.5 py-1 rounded-lg border border-red-400 text-red-400 hover:bg-red-900/30 transition-colors"
+                              className="text-xs font-medium px-2.5 py-1 rounded-lg border border-danger-border text-danger-on hover:bg-danger-surface transition-colors"
                             >
                               Remove
                             </button>

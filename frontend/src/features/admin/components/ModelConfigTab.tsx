@@ -62,7 +62,7 @@ export function ModelConfigTab() {
         Text provider: <span className="font-mono text-content-primary">{data?.provider}</span> (
         <span className="font-mono">AI_TEXT_PROVIDER</span>, gateway env)
         {data?.provider !== 'openai-compatible' && (
-          <span className="block mt-1 text-amber-600">
+          <span className="block mt-1 text-warning-on">
             Vendor-prefixed ids such as <span className="font-mono">deepseek/deepseek-v4-flash-0731</span> need{' '}
             <span className="font-mono">openai-compatible</span> and will be rejected on save.
           </span>
@@ -70,13 +70,13 @@ export function ModelConfigTab() {
       </div>
 
       <FormError message={errorMessage} className="mb-4" />
-      {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-green-100 text-green-700">Model configuration saved.</div>}
+      {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-success-surface text-success-on">Model configuration saved.</div>}
 
       <div className="space-y-5">
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="text-sm font-medium text-content-muted">Text model</label>
-            <Badge className={data?.text.source === 'db' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}>
+            <Badge className={data?.text.source === 'db' ? 'bg-success-surface text-success-on' : 'bg-surface-input text-content-muted'}>
               {data?.text.source === 'db' ? 'Override active' : 'Env default'}
             </Badge>
           </div>

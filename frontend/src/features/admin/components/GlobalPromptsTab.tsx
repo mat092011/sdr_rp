@@ -20,7 +20,7 @@ function PromptCard({ label, description, text }: { label: string; description?:
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium text-content-primary">{label}</span>
         {!text && (
-          <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-700/50">
+          <span className="text-xs px-1.5 py-0.5 rounded-full bg-danger-surface text-danger-on border border-danger-border">
             empty
           </span>
         )}
