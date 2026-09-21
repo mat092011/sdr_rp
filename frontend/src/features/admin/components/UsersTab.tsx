@@ -4,7 +4,7 @@ import { tenantApi, userApi } from '../../../api/gateway';
 import type { Tenant, User } from '../../../types';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY, STATIC_QUERY } from '../../../api/queryDefaults';
-import { Spinner } from '../../../components/ui';
+import { Badge, Button, Spinner } from '../../../components/ui';
 import { formatDate } from '../../../lib/format';
 import { PlanBadge, StatusBadge } from './shared';
 import { AssignUserModal } from './AssignUserModal';
@@ -87,15 +87,16 @@ export function UsersTab() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search users by name or email"
             placeholder="Search by name or email..."
             className="w-full pl-9 pr-3 py-2 bg-surface-input border border-brand/20 text-content-primary placeholder-content-faint rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600"
           />
         </div>
-        <select value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
+        <select aria-label="Filter by tenant" value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
           <option value="">All tenants</option>
           {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
+        <select aria-label="Filter by role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 border border-brand/20 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-600 bg-surface-input text-content-primary">
           <option value="">All roles</option>
           <option value="superadmin">Super Admin</option>
           <option value="owner">Owner</option>
@@ -103,14 +104,16 @@ export function UsersTab() {
           <option value="user">User</option>
         </select>
         <span className="text-sm text-content-muted whitespace-nowrap">{filtered.length} user{filtered.length !== 1 ? 's' : ''}</span>
-        <button
+        <Button
+          className="ml-auto whitespace-nowrap"
           onClick={() => setShowInviteModal(true)}
           disabled={tenants.length === 0}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 disabled:opacity-50 whitespace-nowrap ml-auto"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+          <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
           Invite User
-        </button>
+        </Button>
       </div>
 
       {isLoading ? (
@@ -142,7 +145,9 @@ export function UsersTab() {
                   <td className="px-4 py-3 text-content-secondary text-xs">{user.email}</td>
                   <td className="px-4 py-3">
                     {noTenant ? (
-                      <span className="text-xs text-warning-on font-medium bg-warning-surface px-2 py-0.5 rounded-full border border-warning-border">{user.isUnassigned ? 'Unassigned' : 'No tenant'}</span>
+                      <Badge className="border border-warning-border bg-warning-surface text-warning-on">
+                        {user.isUnassigned ? 'Unassigned' : 'No tenant'}
+                      </Badge>
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <span className="text-content-secondary text-xs">{user.tenantName ?? '—'}</span>
@@ -167,6 +172,7 @@ export function UsersTab() {
                           }
                           roleMutation.mutate({ tenantId: user.tenantId, userId: user.id, role: nextRole });
                         }}
+                        aria-label={`Role for ${user.email}`}
                         className="text-xs border border-brand/20 rounded-sm px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
                       >
                         <option value="user">user</option>
@@ -178,7 +184,7 @@ export function UsersTab() {
                   </td>
                   <td className="px-4 py-3">
                     {user.isOrphaned
-                      ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-warning-surface text-warning-on">Auth only</span>
+                      ? <Badge className="bg-warning-surface text-warning-on">Auth only</Badge>
                       : <StatusBadge active={user.isActive} />
                     }
                   </td>
@@ -188,29 +194,27 @@ export function UsersTab() {
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
                       {noTenant ? (
-                        <button
-                          onClick={() => setAssigningUser(user)}
-                          className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/40 text-brand hover:bg-brand/10 transition-colors"
-                        >
+                        <Button variant="secondary" size="sm" onClick={() => setAssigningUser(user)}>
                           Assign
-                        </button>
+                        </Button>
                       ) : (
                         <>
-                          <button
-                            onClick={() => setEditingUser(user)}
-                            className="text-xs font-medium px-2.5 py-1 rounded-lg border border-brand/20 text-content-secondary hover:bg-brand/10"
-                          >
+                          <Button variant="secondary" size="sm" onClick={() => setEditingUser(user)}>
                             Edit
-                          </button>
+                          </Button>
                           {isSelf ? (
                             <span className="text-xs font-medium px-2.5 py-1 text-content-faint">You</span>
                           ) : (
-                            <button
+                            // Deactivating revokes access on one click, with no
+                            // confirmation step — so it is marked. Activating is not
+                            // a warning and goes neutral.
+                            <Button
+                              variant={user.isActive ? 'danger' : 'secondary'}
+                              size="sm"
                               onClick={() => toggleMutation.mutate({ tenantId: user.tenantId!, userId: user.id, isActive: !user.isActive })}
-                              className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${user.isActive ? 'border-danger-border text-danger-on hover:bg-danger-surface' : 'border-success-border text-success-on hover:bg-success-surface'}`}
                             >
                               {user.isActive ? 'Deactivate' : 'Activate'}
-                            </button>
+                            </Button>
                           )}
                         </>
                       )}
