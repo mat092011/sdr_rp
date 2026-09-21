@@ -208,20 +208,58 @@ export interface QuotaGrant {
   notes?: string | null;
 }
 
-/** The only write path in the system that can raise a demo user's cap. */
+/** The column each grant key writes to. Also the list of keys a grant may carry. */
+const QUOTA_COLUMNS = {
+  calls: 'calls_granted',
+  emails: 'emails_granted',
+  researches: 'researches_granted',
+  tokens: 'tokens_granted',
+  notes: 'notes',
+} as const satisfies Record<keyof QuotaGrant, keyof DemoUserQuotaTable>;
+
+/**
+ * The columns one grant writes, and only those.
+ *
+ * Pure, so the absent/null distinction is pinned by a test rather than by whoever
+ * next edits the upsert around it.
+ */
+export function quotaPatch(grant: QuotaGrant): Partial<Insertable<DemoUserQuotaTable>> {
+  const keys = (Object.keys(QUOTA_COLUMNS) as (keyof QuotaGrant)[]).filter((key) => key in grant);
+  return Object.fromEntries(
+    keys.map((key) => [QUOTA_COLUMNS[key], grant[key] ?? null]),
+  ) as Partial<Insertable<DemoUserQuotaTable>>;
+}
+
+/**
+ * The only write path in the system that can raise a demo user's cap.
+ *
+ * A key the caller left out is left alone; only an explicit `null` clears one back
+ * to the tenant default. The two used to collapse into the same `null` before the
+ * upsert, so the update branch rewrote all five columns every time — and the admin
+ * form, which sends only the boxes that were filled in, wiped the other allowances
+ * and the notes on every save while telling the operator "leave a box empty to keep
+ * the current value".
+ */
 export async function upsertUserQuota(
   userId: string,
   grant: QuotaGrant,
   grantedBy: string,
 ): Promise<void> {
+  const patch = quotaPatch(grant);
+
+  // Nothing to change, and an insert would create an all-null row that reads as an
+  // override in the admin list.
+  if (Object.keys(patch).length === 0) return;
+
   const values: Insertable<DemoUserQuotaTable> = {
     user_id: userId,
-    calls_granted: grant.calls ?? null,
-    emails_granted: grant.emails ?? null,
-    researches_granted: grant.researches ?? null,
-    tokens_granted: grant.tokens ?? null,
-    notes: grant.notes ?? null,
+    calls_granted: null,
+    emails_granted: null,
+    researches_granted: null,
+    tokens_granted: null,
+    notes: null,
     granted_by: grantedBy,
+    ...patch,
   };
 
   await getDb()
@@ -229,12 +267,8 @@ export async function upsertUserQuota(
     .values(values)
     .onConflict((oc) =>
       oc.column('user_id').doUpdateSet({
-        calls_granted: values.calls_granted,
-        emails_granted: values.emails_granted,
-        researches_granted: values.researches_granted,
-        tokens_granted: values.tokens_granted,
-        notes: values.notes,
-        granted_by: values.granted_by,
+        ...patch,
+        granted_by: grantedBy,
         updated_at: new Date(),
       }),
     )
