@@ -5,6 +5,8 @@ import App from './App';
 import './i18n';
 import './index.css';
 import { analyticsEnabled, registerAnalytics } from './lib/analytics';
+import { loadLanguage } from './i18n';
+import { readInitialLanguage } from './i18n/initialLanguage';
 import { registerFocusModality } from './lib/focusModality';
 
 // This is the browser-only entry — entry-server.tsx imports App directly and never
@@ -40,10 +42,20 @@ if (analyticsEnabled) {
 // documents must come out with no such attribute on them.
 registerFocusModality();
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>,
-);
+// Only English ships in the bundle, so anyone arriving on /de, /ru or /uk — or
+// carrying that preference into the app — needs their dictionaries before React
+// runs. This mounts with `createRoot`, not `hydrateRoot`, so the prerendered
+// markup is replaced rather than adopted: render before the dictionary is here
+// and the visitor watches the German page they were served flip to English and
+// back. English resolves without a fetch, which is the common case.
+const initialLanguage = readInitialLanguage(window.location.pathname);
+
+void loadLanguage(initialLanguage).then(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </React.StrictMode>,
+  );
+});

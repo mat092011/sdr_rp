@@ -88,6 +88,17 @@ function buildPage(
   const { title, tags } = renderHeadTags(headData);
   const { css, js } = collectAssets(manifest, ROUTE_MODULES[route]);
 
+  // English is in the bundle; the other three dictionaries are fetched. Without a
+  // preload here the browser cannot even discover that chunk until it has parsed
+  // and run the entry — and the client render waits on it, because it replaces
+  // this page's German markup wholesale. Preloading puts that fetch alongside the
+  // entry's instead of after it.
+  if (locale !== 'en') {
+    const locale_ = collectAssets(manifest, `src/i18n/locales/${locale}/index.ts`);
+    locale_.js.forEach((f) => js.push(f));
+    locale_.css.forEach((f) => css.push(f));
+  }
+
   const assetTags = [
     ...css.filter((f) => !template.includes(f)).map((f) => `<link rel="stylesheet" href="/${f}" />`),
     ...js.filter((f) => !template.includes(f)).map((f) => `<link rel="modulepreload" href="/${f}" />`),
