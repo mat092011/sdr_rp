@@ -22,7 +22,13 @@ export default defineConfig(({ isSsrBuild }) => ({
         ? {}
         : {
             manualChunks: {
-              'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+              // 'react-dom/client' is listed as well as 'react-dom'. They are
+              // different module ids, and it is the one main.tsx imports, so
+              // matching only 'react-dom' left react-dom-client — 172 KB of it —
+              // in the entry chunk while react-vendor held 35 KB of the rest.
+              'react-vendor': ['react', 'react-dom', 'react-dom/client', 'react-router-dom'],
+              // Kept out of the entry chunk on purpose; see main.tsx.
+              'posthog': ['posthog-js'],
               'auth': ['better-auth/react', 'better-auth/client/plugins'],
               'i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
               'query': ['@tanstack/react-query'],

@@ -15,13 +15,15 @@ import { useTenant } from './contexts/TenantContext';
 import { ROLES } from './lib/roles';
 import { NON_DEFAULT_LOCALES, isMarketingPath } from './i18n/routing';
 import type { UserRole } from './types';
-import { UpgradeModal } from './components/UpgradeModal';
-import { DemoQuotaModal } from './components/DemoQuotaModal';
-import { TenantInactiveScreen } from './components/TenantInactiveScreen';
-import { AppHeader, APP_HEADER_HEIGHT } from './components/layout/AppHeader';
 import { MarketingHeader } from './components/layout/MarketingHeader';
-import { HIDE_HEADER_PATHS, hidesChrome, hidesMarketingHeader } from './components/layout/chrome';
-import { AppSidebar, SIDEBAR_WIDTH, SIDEBAR_RAIL_WIDTH } from './components/layout/AppSidebar';
+import {
+  APP_HEADER_HEIGHT,
+  HIDE_HEADER_PATHS,
+  SIDEBAR_RAIL_WIDTH,
+  SIDEBAR_WIDTH,
+  hidesChrome,
+  hidesMarketingHeader,
+} from './components/layout/chrome';
 import { ModeProvider } from './contexts/ModeProvider';
 import { AnalyticsIdentity } from './components/AnalyticsIdentity';
 import { ConsentBanner } from './components/ConsentBanner';
@@ -69,6 +71,34 @@ const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').th
 const PrimitivesPage = import.meta.env.DEV
   ? lazy(() => import('./features/dev/PrimitivesPage').then(m => ({ default: m.PrimitivesPage })))
   : null;
+
+// The signed-in chrome, loaded only once a route needs it.
+//
+// The routes were already lazy, but this chrome was not, so a visitor reading the
+// landing page downloaded the header, the sidebar and three dialogs — and through
+// them Base UI's Menu, Drawer, ScrollArea and floating-ui — before seeing a word.
+// None of it can render on a marketing page: the header is the `isMarketing`
+// branch below, the sidebar needs a user, and the three dialogs are driven by
+// tenant state that only exists after sign-in.
+//
+// The layout does not wait for any of it. `<main>`'s padding and the sidebar
+// width come from the constants in `chrome.ts`, which is why they moved there —
+// so the chunk arriving late changes what is painted, never where it sits.
+const AppHeader = lazy(() =>
+  import('./components/layout/AppHeader').then(m => ({ default: m.AppHeader })),
+);
+const AppSidebar = lazy(() =>
+  import('./components/layout/AppSidebar').then(m => ({ default: m.AppSidebar })),
+);
+const UpgradeModal = lazy(() =>
+  import('./components/UpgradeModal').then(m => ({ default: m.UpgradeModal })),
+);
+const DemoQuotaModal = lazy(() =>
+  import('./components/DemoQuotaModal').then(m => ({ default: m.DemoQuotaModal })),
+);
+const TenantInactiveScreen = lazy(() =>
+  import('./components/TenantInactiveScreen').then(m => ({ default: m.TenantInactiveScreen })),
+);
 
 const RouteFallback = () => (
   <div className="flex items-center justify-center min-h-screen">
@@ -155,8 +185,20 @@ function AppShellInner() {
       {/* /demo renders its own minimal head: the shared marketing header carries three
           nav links and a CTA of its own, and the brief allows the page exactly one. */}
       {!hideHeader && !hidesMarketingHeader(location.pathname) &&
-        (isMarketing ? <MarketingHeader /> : <AppHeader />)}
-      <AppSidebar />
+        (isMarketing ? (
+          <MarketingHeader />
+        ) : (
+          // No fallback: the height is reserved by `mainStyle` either way, so an
+          // empty strip for one frame beats a placeholder that has to be replaced.
+          <Suspense fallback={null}>
+            <AppHeader />
+          </Suspense>
+        ))}
+      {!isMarketing && (
+        <Suspense fallback={null}>
+          <AppSidebar />
+        </Suspense>
+      )}
       <main className="md:pl-(--sidebar-w)" style={mainStyle}>
         {/* key resets the boundary on navigation so one crashed page doesn't brick the rest */}
         <ErrorBoundary key={location.pathname}>
@@ -210,9 +252,13 @@ function AppShellInner() {
         </Suspense>
         </ErrorBoundary>
       </main>
-      <UpgradeModal />
-      <DemoQuotaModal />
-      <TenantInactiveScreen />
+      {!isMarketing && (
+        <Suspense fallback={null}>
+          <UpgradeModal />
+          <DemoQuotaModal />
+          <TenantInactiveScreen />
+        </Suspense>
+      )}
       {/* No fallback: both are floating affordances, so an empty frame while the
           chunk arrives is better than a placeholder shifting the layout. */}
       <Suspense fallback={null}>

@@ -96,7 +96,11 @@ export function HeroSection({ onStartClick, onSeeHowClick }: { onStartClick: () 
               the two paths and became an outright lie the day /demo shipped. The
               lowest-friction route now gets the loudest button. */}
           <DemoCtaLink source="landing_hero" />
-          <button type="button" onClick={onStartClick} className="mkt-btn mkt-btn-ghost">
+          {/* `mkt-btn-beam` — the showcase's travelling rim, reused. Of the two ghost
+              buttons beside the demo, this is the one with a person at the end of it,
+              and it had no way to say so while it was byte-identical to "see how it
+              works". See `.mkt-btn-beam` in `landing.css`. */}
+          <button type="button" onClick={onStartClick} className="mkt-btn mkt-btn-ghost mkt-btn-beam">
             {t('hero.salesCta')}
           </button>
           <button type="button" onClick={onSeeHowClick} className="mkt-btn mkt-btn-ghost">

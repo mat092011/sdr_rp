@@ -6,8 +6,7 @@
   "hero": {
     "eyebrow": "Free demo",
     "title": "Practise the call before it costs you the deal",
-    "subtitle": "{{brand}} puts your reps in front of a realistic AI buyer who pushes back, goes quiet and objects like the real thing — then tells them exactly what to fix.",
-    "cta": "Start testing {{brand}}"
+    "subtitle": "{{brand}} puts your reps in front of a realistic AI buyer who pushes back, goes quiet and objects like the real thing — then tells them exactly what to fix."
   },
   "points": {
     "one": {
@@ -42,7 +41,6 @@
       "other": "Something else"
     },
     "consent": "I agree that {{brand}} may store my details and contact me about this demo. See the privacy notice.",
-    "submit": "Start testing {{brand}}",
     "submitting": "Sending your code…",
     "errors": {
       "required": "Required",
@@ -57,7 +55,6 @@
     "title": "Check your inbox",
     "subtitle": "We sent a 6-digit code to {{email}}. It expires in 10 minutes.",
     "label": "6-digit code",
-    "submit": "Start testing {{brand}}",
     "submitting": "Checking…",
     "resend": "Send a new code",
     "resendIn": "You can ask for a new code in {{seconds}}s",

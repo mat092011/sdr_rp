@@ -6,15 +6,15 @@ import { useSidebar } from '../../contexts/SidebarContext';
 import { useMode } from '../../contexts/ModeContext';
 import { ScrollArea } from '../ui/base';
 import { DEMO_BANNER_HEIGHT } from '../DemoBanner';
-import { APP_HEADER_HEIGHT } from './AppHeader';
+import { APP_HEADER_HEIGHT } from './chrome';
 import { SidebarTree } from './SidebarTree';
 import { TREE } from './tree';
 import { SidebarAccountMenu } from './SidebarAccountMenu';
 import { MobileSidebar } from './MobileSidebar';
 import { hidesChrome } from './chrome';
 
-export const SIDEBAR_WIDTH = '13rem';
-export const SIDEBAR_RAIL_WIDTH = '3.5rem';
+export { SIDEBAR_WIDTH, SIDEBAR_RAIL_WIDTH } from './chrome';
+import { SIDEBAR_WIDTH, SIDEBAR_RAIL_WIDTH } from './chrome';
 
 /**
  * The desktop sidebar (§2.3): a mode-driven tree over a scroll region, with the

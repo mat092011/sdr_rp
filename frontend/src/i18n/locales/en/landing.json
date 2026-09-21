@@ -50,6 +50,29 @@
       "position": "Step {{n}} of {{total}}"
     }
   },
+  "campaigns": {
+    "headlineLine1": "Tools forget.",
+    "headlineAccent": "A campaign remembers.",
+    "lead": "Research, practice calls and cold email are four separate jobs until something holds them together. A campaign is the project that does — one goal, one brief, one ICP, answered once and read by everything you run inside it.",
+    "points": [
+      {
+        "title": "The brief is filled in once",
+        "body": "The AI interviews you — what the product does, who buys it, which objections keep coming back, what tone you want — and writes the answers into the campaign. Every email and every practice call inside it starts from that same brief."
+      },
+      {
+        "title": "Everything comes back to it",
+        "body": "Research runs, imported leads, call reports, saved emails. Each one is attached to the campaign that produced it, instead of landing on a fourth screen nobody opens twice."
+      },
+      {
+        "title": "It says what is still missing",
+        "body": "A readiness score names the fields generation still needs and what each empty one costs you — no approved proof means no email can cite a result. Nothing goes out on a guess."
+      },
+      {
+        "title": "It closes with a verdict",
+        "body": "Mark it successful or failed and say why. A closed campaign keeps its research, its calls and its emails, so what worked is still there to read when the next one starts."
+      }
+    ]
+  },
   "finalCta": {
     "headlineLine1": "Close deals at the",
     "headlineLine2": "speed of thought",

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BRAND } from '../../../i18n';
 import { useLocale } from '../../../contexts/LocaleContext';
 import { localePath } from '../../../i18n/routing';
 import { capture } from '../../../lib/analytics';
@@ -16,13 +15,6 @@ export type DemoCtaSource =
 
 interface Props {
   source: DemoCtaSource;
-  /**
-   * The short label (`common:actions.tryFree`) instead of the full
-   * "Start testing Neurobound". Only the header uses it: the bar is 64px with the
-   * nav links and the language switcher already in it, and the full string wraps
-   * the first time a German visitor narrows the window.
-   */
-  short?: boolean;
   variant?: 'primary' | 'ghost';
   className?: string;
   onClick?: () => void;
@@ -34,19 +26,20 @@ interface Props {
  * A `Link`, never a button with a navigate() — a crawler cannot follow an
  * onClick, and this is now the landing page's primary call to action.
  *
- * The label comes from the `demo` namespace rather than `landing`, so the string
- * the brief pins ("Neurobound jetzt testen" / "Start testing Neurobound") has one
- * definition and the page it leads to cannot drift from the button that sends
- * people there.
+ * The label is `common:actions.tryFree` — "Try it free" — everywhere, including on
+ * `/demo` itself, so the button and the page it leads to cannot drift. There used to
+ * be two: a long `demo:hero.cta` ("Start testing Neurobound") and this short one, with
+ * the header taking the short one because the long string wrapped a 64px bar. Naming
+ * the product in a button the visitor clicked *from* a page about the product was the
+ * weaker half of that pair, and dropping it retires the width problem with it.
  */
 export function DemoCtaLink({
   source,
-  short = false,
   variant = 'primary',
   className = '',
   onClick,
 }: Props) {
-  const { t } = useTranslation(['demo', 'common']);
+  const { t } = useTranslation('common');
   const { language } = useLocale();
 
   return (
@@ -61,7 +54,7 @@ export function DemoCtaLink({
       }}
       className={`mkt-btn ${variant === 'primary' ? 'mkt-btn-primary' : 'mkt-btn-ghost'} ${className}`.trim()}
     >
-      {short ? t('common:actions.tryFree') : t('demo:hero.cta', { brand: BRAND })}
+      {t('actions.tryFree')}
     </Link>
   );
 }

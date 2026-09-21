@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTenant } from '../contexts/TenantContext';
-import { analyticsEnabled, getAnalytics } from '../lib/analytics';
+import { analyticsEnabled, getAnalytics, onAnalyticsReady } from '../lib/analytics';
 
 /**
  * Ties PostHog's identity to the signed-in user, and — just as importantly —
@@ -26,6 +26,13 @@ export function AnalyticsIdentity() {
   const identifiedAs = useRef<string | null>(null);
   const groupedAs = useRef<string | null>(null);
 
+  // The SDK loads in its own chunk, so on a cold visit both effects below would
+  // run, find no client and return — and nothing would ever call them again,
+  // leaving a signed-in user permanently unidentified. This flips when the client
+  // lands and re-runs them.
+  const [ready, setReady] = useState(false);
+  useEffect(() => onAnalyticsReady(() => setReady(true)), []);
+
   useEffect(() => {
     const analytics = getAnalytics();
     if (!analyticsEnabled || !analytics) return;
@@ -47,7 +54,7 @@ export function AnalyticsIdentity() {
     // out of the analytics provider is a hard requirement of the self-serve demo
     // and costs nothing anywhere else.
     analytics.identify(user.id);
-  }, [user]);
+  }, [user, ready]);
 
   useEffect(() => {
     const analytics = getAnalytics();
@@ -59,7 +66,7 @@ export function AnalyticsIdentity() {
     analytics.setPersonProperties({ role, tenant_id: tenant.id });
     // Tenant as a group, so usage reads per customer and not only per seat.
     analytics.group('tenant', tenant.id, { name: tenant.name, plan: tenant.plan });
-  }, [user, tenant, role]);
+  }, [user, tenant, role, ready]);
 
   return null;
 }

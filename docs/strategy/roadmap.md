@@ -38,8 +38,9 @@ Do not re-litigate these without new evidence. Each states what it rests on and 
 | **D3·mode** | **Transcript becomes a toggle, not a removal; prospect text renders in step with its audio; a non-text liveness cue carries the pause; `auto` becomes the only input mode** | Answers the product question `D3` posed — *call simulator or coached transcript?* — with **both, per user**. Reading ahead is what makes a call read as a chat, but non-native reps train in en/de and rely on reading, so the fix is option 2 (sentence-by-sentence reveal) plus a switch, **not** withholding. The warmth meter and coach hints **stay** — only the transcript is in scope. With text gone the screen has no liveness signal at all, hence the cue. `auto`-only follows from the same metaphor: hold-to-talk is a walkie-talkie, not a phone. Owner decision, 2026-08-05 | Measured evidence that the reveal-in-step version still reads as a chat, or that `auto` false-cut rate stays unacceptable after `C6c` |
 | **B1b** | **No model A/B; `gpt-5.6-luna` stays** | Both triggers for the comparison are gone: the 06-01 collapse modes do not reproduce on the current default (0 breaks across the 07-16, 07-19, 07-20 and 07-31 runs, including the elite seller track), and warmth-flat was a gateway parser bug, not model capacity | **Reopened on the other axis, 2026-08-04, as [`B10`](#b10--choose-the-train-brain-engine)** — latency and unit economics, which this row explicitly left open. `B1b` stays closed on *quality*: nothing here is re-litigated |
 | — | **The ≤ 300 ms TTS TTFB target is dead** | Physically unreachable on request/response HTTP with `gpt-4o-mini-tts` — the floor was provider generation time, independent of text length and request shape | Superseded outright: Cartesia measures ~155 ms |
-| — | **The HTTP component pipeline stays the default lane; OpenAI Realtime stays a flagged premium lane** | Realtime *is* the LLM — the speech-to-speech loop runs on OpenAI's own model, so it cannot host a per-tenant text provider and preserves warmth only via the `report_warmth` function tool. The per-tenant brain is the differentiator the strategy protects | Never for the default lane. Realtime remains available behind `features.realtimeTrain`, with HTTP as its fallback |
-| — | **No WebRTC orchestrator (LiveKit / Pipecat) — build in place, adopt on a trigger** | An orchestrator would be a *third* transport lane whose only unique value is full-duplex **and** the per-tenant brain together. Latency is not the argument: the dominant term is the LLM, which no transport can fix | Only when **both** hold: full-duplex with the per-tenant brain becomes a priority, **and** Realtime's OpenAI-model-only limit blocks key tenants. If triggered, prefer LiveKit Agents (Node) over Pipecat (Python) |
+| — | **The HTTP component pipeline stays the default lane; OpenAI Realtime stays a flagged premium lane** | Realtime *is* the LLM — the speech-to-speech loop runs on OpenAI's own model, so it cannot host a per-tenant text provider and preserves warmth only via the `report_warmth` function tool. The per-tenant brain is the differentiator the strategy protects | Never for the default lane. Realtime remains available behind `features.realtimeTrain`, with HTTP as its fallback. **Re-affirmed 2026-09-12** during the `F6` review: Realtime is a premium lane, **not a path to full duplex on the default lane**, and nothing about `gpt-live-1` changes that. `gpt-realtime-2.1-mini` is not deprecated, so the lane is under no vendor pressure |
+| **F6** | **`gpt-live-1` (OpenAI Live API) — NO-GO** | Reviewed 2026-09-12, two days after GA. Three independent blockers. **Cost:** $0.05/min for the voice layer alone, with the backend model billed separately — **$0.25 for a 5-minute call** against a ≤ $0.15 all-in budget and a measured ~$0.02 today. **Coverage:** OpenAI publishes no language list; the launch material claims optimisation for "most spoken languages" and openly admits accent and fluency gaps elsewhere. Russian shows up as second tier in third-party write-ups; **Ukrainian appears in no source at all**, and the product ships uk. **Maturity:** a brand-new endpoint (`v1/live/sessions` — *not* `v1/realtime`) with a new event protocol and no production report on ru/uk anywhere. Concurrency is capped per tier (25 sessions on Tier 1), below even today's HD cap question in `E11`. It also cannot serve the Standard TTS path at all: the model supports the Live endpoint only, so it is **not** a replacement for `gpt-4o-mini-tts` on `noHdVoice` personas — and `gpt-4o-mini-tts-2025-12-15`, already pinned, is OpenAI's current TTS snapshot | Revisit when OpenAI publishes a language list that covers **uk**, or when the per-minute price lands inside the call budget. What the review *did* change is the row below |
+| **F4** | **No WebRTC orchestrator (LiveKit / Pipecat) — build in place, adopt on a trigger** | An orchestrator would be a *third* transport lane whose only unique value is full-duplex **and** the per-tenant brain together. Latency is not the argument: the dominant term is the LLM, which no transport can fix | **REOPENED 2026-09-12 — the trigger as written could never fire.** It required **both** "full duplex with the per-tenant brain becomes a priority" **and** "Realtime's OpenAI-model-only limit blocks key tenants". The second condition was written against *Realtime* and **does not apply to an orchestrator**, which never had that limit — an orchestrator runs whatever brain it is handed. Waiting on it meant waiting on a condition belonging to a different option, so anyone reading this row would have deferred the work for a reason that cannot arrive. **The trigger is the first condition alone.** Scoped as [`F7`](#longer-horizon-backlog); preference for LiveKit Agents (Node) over Pipecat (Python) is unchanged |
 | — | **Hosted Cartesia API, not self-hosted Sonic on SageMaker** | Self-hosting is a **fixed hourly** GPU cost paid whether or not calls happen, plus MLOps and on-call, against the hosted API's per-minute cost and zero ops. It removes the tier cap but replaces it with provisioned capacity + autoscale lag (minutes) | It is a **scale or compliance play**: revisit when aggregate concurrent load keeps a fleet busy, when the cap becomes a real cross-tenant constraint, or when an EU-enterprise deal needs data residency (Cartesia has SOC 2/HIPAA/PCI but no GDPR cert). The gating unknown is **concurrent real-time streams per instance** — that one number sets the crossover and needs a sizing test. The `synthesizeSpeech` seam keeps the switch mostly an adapter swap |
 | — | **Cartesia keys are platform-managed; the HD cap is a quality boundary, not a spend one** | Each large tenant gets a platform-provisioned account with a configurable `settings.hdAudio.concurrency`; calls past the cap run on the Standard engine, which is *cheaper* per minute. So overflow costs less, it just sounds worse | If a shared Enterprise pool with per-tenant sub-limits replaces the per-tenant account model |
 | — | **Idle nudge/sign-off lines are a static gateway module, not prompt rows** | No prompt key in this product carries a language axis — prompts are English prose that instruct the model via `{{language}}` — while per-language *prospect utterances* (the openers) are already a static map. New prompt keys would also be invisible in the read-only admin views | Promoting them to editable rows later is a gateway-only change; the wire shape is already just text in the start response |
@@ -87,7 +88,7 @@ observed".
 | C7 | `reasoning_effort` never reaches the Train hot path | high | S | `P2-C7` | `M2` ✅ — **shipped 08-05, passed** |
 | C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta — **`C6a` live service-wide; `P2-C6` PASSED 08-18 (p50 113–265 ms, flat); `C6b` NO-GO at `endpointing=300` (65 % of turns would be cut, n = 51); `C6c` sweep at 700/1000 is the open work** |
 | B8 | Chat system prompt is not cache-prefix friendly | **low (was medium)** | L | `P2-B8` | `M2` ✅ — **re-scoped**; now blocked on the novel-prefix share, not on `M2` |
-| B11 | Prompts order interruptions the half-duplex lane cannot perform, so they arrive as non-sequiturs | medium | S | `P15-B11` | nothing — option 1 is available today; harness run |
+| B11 | Prompts order interruptions the half-duplex lane cannot perform, so they arrive as non-sequiturs | medium | S | `P15-B11` | nothing — **decided 2026-09-12: option 1 (reframe), restore hook in `F7`**; prompt release + harness run |
 | C1e | Filler audio has no off switch, so no clean latency figure exists | medium | S | `P2-C1e` | — |
 | C1c | Filler covers a fifth to a third of the silence it masks | medium | M | `P2-C1c` | `C1e`, `B8`, `C6` (they set its target) |
 | D3 | Prospect text renders before its audio | medium (product decision) | M | `P2-D3` | a product decision; `B5c` item 2 ✅ |
@@ -1087,16 +1088,62 @@ the prospect answering a different question. The instruction does not fail silen
 the artefact. And it is not even producing short turns: [§8.5](measurements.md#85-prospect-reply-length--the-dispersion-behind-b61)
 finds 0 backchannels and 67 % of replies inside one 15-word band.
 
-**Fix — a decision, not an implementation.** Either
-
-1. **Remove or reframe** every interruption instruction until the transport can execute one, restating
-   the intent in terms the lane *can* honour ("answer in one clipped sentence and stop" rather than
-   "interrupt"). This also shrinks the matrix cells, which is the largest block in `B8`; or
-2. **Keep them and record this as a known artefact**, so the next reader does not rediscover it.
-
-Option 1 is available today and depends on nothing. **It is not part of the `B6` pack** and should not
-wait for Wave 2 — the pack adds realism, this removes an anti-realism instruction, and the two have
+**DECIDED 2026-09-12 — option 1 (reframe), with a restore hook in [`F7`](#longer-horizon-backlog).**
+Owner decision. The two options on the table were (1) remove or reframe every interruption instruction
+until the transport can execute one, restating the intent in terms the lane *can* honour, or (2) keep
+them and record the artefact. **Option 1 ships.** It is available today, depends on nothing, and also
+shrinks the matrix cells — the largest block in `B8`. **It is not part of the `B6` pack** and must not
+wait for Wave 2: the pack adds realism, this removes an anti-realism instruction, and the two have
 different risk profiles.
+
+**The objection that was raised and answered: "if `F7` lands, interruption becomes possible — are we
+not just undoing this?"** No, for two reasons, both checked against the prompt text rather than assumed.
+
+*One — the instructions are two layers in one block, and only the thin layer moves.* Take
+`prompts/train/chat_matrix_cold_call_realistic.md:39`:
+
+```
+PATIENCE + INTERRUPTION MODEL
+- Start at 1.5 patience units.
+- Trigger event or exact incumbent-friction recognition -> +1 unit.
+- Generic personalization, long setup, or feature pitch -> -1 unit.
+- At 0 units, end the call or route to "send something."
+- VP interrupts after 2 meandering sentences; C-suite after 1 long explanation without point.
+```
+
+The patience economy — the thresholds, the seniority axis, what spends a unit and what returns one —
+is **transport-independent and is where the authored work actually sits**. Only the verb on the last
+line is unexecutable on a half-duplex lane. So this is a **verb swap inside existing blocks, not a
+deletion of blocks**, and the reverse operation is the same size.
+
+*Two — the restored text would not be this text.* Today's wording is written for a model that emits a
+**whole turn**: "interrupts when explanation runs 3+ sentences without a question" tells it which turn
+to produce. Under full duplex, interruption stops being that kind of instruction and becomes a timing
+one — whether to speak over or backchannel, how long to wait, what to do when both talk at once — and
+part of the decision moves out of the prompt into VAD and transport config entirely. Preserving the
+current phrasing "for later" preserves a draft that gets rewritten regardless.
+
+**The real risk is not rework, it is forgetting** — a reframe that hardens "answer in one clipped
+sentence and stop" into a rule will keep the prospect silent on a transport that can finally cut in,
+and nobody will trace that to a prompt changed months earlier. Hence the restore hook: **returning the
+interruption instructions is part of `F7`'s definition of done.** Record the prompts-repo commit that
+removes them here when it lands — `B6.5`/`B6.6` are the precedent for recovering removed prompt text
+from git history, so the pointer is the whole mechanism.
+
+> **Removal commit (`sdr_rp_prompts`):** _to be filled when the reframe ships._
+
+**Scope — eight blocks, not six.** The evidence list above was assembled from the matrix and
+personality prompts; a 2026-09-12 sweep of `prompts/train/` found two more that carry the same verb and
+must be reframed in the same pass:
+
+- `chat_matrix_cold_call_warm.md:38` (`PATIENCE + INTERRUPTION MODEL`) and `:43` —
+  "Manager tolerates one extra sentence. VP/C-suite interrupt sooner."
+- `chat_matrix_discovery_brutal.md:124` (`INTERRUPTION CALIBRATION`) and `:125` —
+  "VP: interrupts when rep builds toward a point rather than stating it."
+
+Note that `INTERRUPTION MODEL` / `INTERRUPTION CALIBRATION` headings and the several *nouns*
+("this is an unsolicited interruption", "tie the interruption to a signal") are **not in scope** — they
+describe the call's framing, which is accurate, not a behaviour the lane must execute.
 
 **Scope note — three different capabilities get conflated here, and only one is `C6`'s:**
 
@@ -1106,11 +1153,14 @@ different risk profiles.
 | **Prospect interrupts rep** | **Not built, and `C6` does not deliver it.** Partials give the gateway sight of speech in progress; they do not give an interrupt *decision* nor audio playback while the mic is open |
 | **Prospect backchannels over the rep** | Needs full duplex. The pseudo-version — an acknowledgement token in the pause — is `B6.1a`, size S |
 
-**The real blocker is a closed decision, not a missing feature.** Full duplex on the default lane is
-governed by the ["no WebRTC orchestrator"](#decisions-already-made) row, whose trigger is *both*
+**The real blocker was a closed decision, not a missing feature — and that decision was reopened on
+2026-09-12.** Full duplex on the default lane is governed by the
+["no WebRTC orchestrator"](#decisions-already-made) row, now `F4`. Its trigger used to require *both*
 "full duplex with the per-tenant brain becomes a priority" **and** "Realtime's OpenAI-model-only limit
-blocks key tenants". So sizing this as engineering work is a category error: it is deferred by
-decision, and reopening that row is the move.
+blocks key tenants" — and the second condition, written against Realtime, could never be satisfied by
+an orchestrator that never had that limit. **The trigger is now the first condition alone**, and the
+work is scoped as [`F7`](#longer-horizon-backlog). Sizing full duplex as engineering work was a
+category error while the row stood; what gates it now is a product priority, not a vendor event.
 
 Worth stating plainly in the same breath: **the Realtime lane already does full duplex.** The most
 lifelike lane in the product is the one deliberately kept off by default, because it cannot host the
@@ -1262,29 +1312,88 @@ affected cells before it ships, no exceptions. Two specific traps for this pack:
 
 ## Wave 3 — audio quality
 
-**Order: `A6` (check) → `A5` (fix).** `A6` is a catalogue lookup that may retire the permanent half of
-`A5`, so it changes `A5`'s scope. Do it first.
+**Order: `A7` (model pin) → `A6` (ru voice) → `A8` (uk clone) → `A5` (loudness).** `A7` comes first
+because every voice decision below must be auditioned on the model we will actually run. `A6` and `A8`
+together retire the permanent half of `A5`, so they change its scope — `A6` removes `female:ru` from it
+immediately, `A8` removes `female:uk` when the clone ships.
 
 **Exit:** the [loudness table](measurements.md#6-asset-loudness) re-run with all packs within ±1.5 dB
 mean and no peak above −1.0 dB; a live female-ru call confirms filler and reply match by ear and by
 measurement.
 
+### A7 — the engine is pinned to `sonic-3.5`; move to `sonic-3.6`
+
+**Severity** low · **Size** S · **Test ID** `P3-A7`
+
+`AI_CARTESIA_TTS_MODEL` defaults to `sonic-3.5` (`config.ts`). Cartesia's current GA model is
+**`sonic-3.6`**, documented as **fully backwards compatible with 3.5** and sold on naturalness —
+contextual pacing and intonation, which is the exact axis the naturalness audition scores. It also
+widens coverage to 44 languages (all four shipped languages included).
+
+**Action.** Bump the default and the deployed env. Backwards compatibility means the voice UUIDs,
+the WebSocket contract and the request shape are unchanged, so this is a one-line default plus an env
+set on staging and prod.
+
+**Validation.** `sonic-3.6` must be the model under the `A6` and `A8` auditions — auditioning a voice
+on 3.5 and shipping it on 3.6 measures the wrong thing. Re-run the
+[TTFB matrix](measurements.md#21-ttfb-by-route-and-persona-cell--production-2026-07-31) to confirm the
+HD band holds; a naturalness regression against 3.5 is a revert, not a debate.
+
 ### A6 — `noHdVoice` personas pay 695–1008 ms
 
-**Severity** low · **Size** S to check · **Test ID** `P3-A6`
+**Severity** low · **Size** S · **Test ID** `P3-A6`
 
 Behaviour is correct and deliberate (`AI_CARTESIA_UNSUPPORTED_PERSONAS=female:ru,female:uk`, tagged
 `noHdVoice` rather than `fellBack`), but the users behind those personas get a ~5× slower voice and,
 until `A5`, a louder filler than reply.
 
-**Proposed action.** Re-check the Cartesia `sonic-3.5` voice catalogue for female ru/uk. If they now
-exist, this is an env-only change (`AI_CARTESIA_VOICE_ID_FEMALE_RU` / `_UK` plus shrinking the
-unsupported list) that moves two cells from ~850 ms to ~155 ms. Cheap to check; worth checking on the
-same cadence as any other vendor-capability review.
+**`M4` is answered — 2026-09-12 vendor review, and the two halves split.** `sonic-3.6` supports both
+`ru` and `uk` as *languages*, but language support and a shippable library voice are not the same
+thing, and the catalogue check found only one of the two:
+
+| Persona | Catalogue | Action |
+|---|---|---|
+| `female:ru` | **A library voice exists** | **This item.** Env-only: set `AI_CARTESIA_VOICE_ID_FEMALE_RU`, drop `female:ru` from `AI_CARTESIA_UNSUPPORTED_PERSONAS`. **Cartesia becomes the default engine for the Russian female persona** |
+| `female:uk` | **No library voice** | **Not env-only — see [`A8`](#a8--clone-a-ukrainian-female-voice).** `female:uk` stays in the unsupported list until that clone ships |
+
+**Action.** Ship the Russian female voice on Cartesia. One cell moves from ~850 ms to ~155 ms and
+loses the `marin` Slavic accent; `AI_CARTESIA_UNSUPPORTED_PERSONAS` shrinks from `female:ru,female:uk`
+to `female:uk`.
 
 **Validation.** Re-run the [TTFB matrix](measurements.md#21-ttfb-by-route-and-persona-cell--production-2026-07-31);
-the two cells must land in the HD band. **Requires a naturalness audition before shipping** — do not
-ship a voice on latency alone.
+the `female:ru` cell must land in the HD band. **Requires a naturalness audition before shipping** —
+do not ship a voice on latency alone — and the audition runs on `sonic-3.6` (`A7`), not 3.5.
+
+**Do not forget the asset banks.** Openers and fillers are generated per engine into
+`gateway/assets/{openers,fillers}/<engine>/`. A Russian female persona that flips to the Cartesia pin
+serves Cartesia assets; if the `cartesia` ru-female pack was never generated (it was in the
+`noHdVoice` set when the packs were built), the opener 404s and `playPrerecordedOpener` silently falls
+back to a live LLM+TTS opener. Generate the pack in the same change, or the latency win is spent on a
+worse opener.
+
+### A8 — clone a Ukrainian female voice
+
+**Severity** low · **Size** M · **Test ID** `P3-A8`
+
+**Decision, 2026-09-12: we build our own voice.** Cartesia ships no Ukrainian female library voice, so
+`female:uk` is the one persona with no vendor-supplied path. Cartesia's instant voice cloning takes
+~10 s of approved audio, which makes this a sourcing and rights problem rather than an engineering one.
+
+**Action.**
+1. **Source the audio with explicit written consent** for synthetic-voice use — this is the gating
+   step, not the cloning. A cloned voice without a signed release is a liability, not an asset.
+2. Clone into Cartesia, set `AI_CARTESIA_VOICE_ID_FEMALE_UK`, drop `female:uk` from
+   `AI_CARTESIA_UNSUPPORTED_PERSONAS` — which then becomes empty, and the `noHdVoice` branch goes
+   permanently dark.
+3. Generate the `cartesia` uk-female opener and filler packs (same trap as `A6`).
+
+**Validation.** Same gate as `A6`: HD band on the TTFB matrix **and** the naturalness audition on
+`sonic-3.6`, judged by a native Ukrainian speaker. A cloned voice fails differently from a library
+one — it can be faithful to the sample and still wrong for a cold call — so the audition is not a
+formality here.
+
+**Knock-on.** With both cells on Cartesia, the permanent half of `A5` is gone entirely and `E9`'s
+`audioTier` display no longer has to explain a tier the user never chose.
 
 ### A5 — Filler and reply loudness differ by ≈ 8 dB across engines
 
@@ -1384,7 +1493,7 @@ authorise or cancel.
 | **M7** | Which brain engine wins on quality, latency and cost **together**? | `B10` cannot be decided without it, and two of the three axes have never been measured at all: no open-weight model has been evaluated on ru/uk here, and AI cost per call has not been measured since the Cartesia cutover | One bake-off on staging per candidate — `AI_TEXT_PROVIDER=openai-compatible` plus a base URL, so no code change. Point that base URL at **OpenRouter** for the bake-off only: one key reaches every candidate with no per-vendor onboarding, but pin `only: [<provider>]` and `allow_fallbacks: false`, because its default routing sorts by **price** and would silently measure the slowest host. Full harness matrix in **all four languages**, `pipeline-probe.js` in mid-call mode for TTFT p50/p95 — recorded as **time to first *answer* token**, since reasoning tokens are unspeakable dead air — and cost per 20-turn call from `usage_events`. **Run `C7` first** or every candidate is measured with reasoning silently on. Include the STT cost delta from `C6b`, since Web Speech was free and its share of turns is unknown. Cost is a **gate, not a ranking**: [§11.4](measurements.md#114-cost-against-our-own-prompt) puts every credible candidate under $0.05 against a $0.15 budget | **`B10`**, and the `C6b` cost question |
 | ~~**M8**~~ | ~~What share of production Train turns carry a **novel** prompt prefix?~~ | — | **Answered 2026-08-18** — [§7.6](measurements.md#76-m8--the-share-of-production-calls-with-a-novel-prefix-measured-2026-08-18). **88.9 % of calls (16/18) and 17 of 18 turn-1 rows.** The method as filed was unrunnable: the pre-recorded opener means production emits **no organic turn-0 rows at all**, so the query reads `turnIndex = 1` and excludes zero-token barge-in rows. Two readings agree — provider cache (17/18 open cold) and user behaviour (prefix key differs from the same user's previous call). The 08-05 assumption that production repeats the default persona is **withdrawn**: the persona *is* the prospect, and one internal user ran 4 calls in one language with 4 different personas. **`B8` returns a build, not a close** | **`B8`** → build |
 | M3 | TTFB from a browser on a real consumer network | The TTFB matrix was measured from one client; consumer last-mile RTT is not in it | Re-run `tts-matrix.js` from 2–3 rep locations | confidence in `F5` |
-| M4 | Does Cartesia now ship female ru/uk voices? | Retires the permanent half of `A5` | Catalogue lookup | `A6`, `A5` scope |
+| ~~**M4**~~ | ~~Does Cartesia now ship female ru/uk voices?~~ | — | **Answered 2026-09-12 — one of two.** `sonic-3.6` supports `ru` and `uk` as languages, but the catalogue carries a **female ru library voice and no female uk one**. So the question splits: `female:ru` is an env-only fix ([`A6`](#a6--nohdvoice-personas-pay-6951008-ms)), `female:uk` needs a voice we build ([`A8`](#a8--clone-a-ukrainian-female-voice)). The permanent half of `A5` shrinks now and disappears when `A8` ships | `A6` ✅ · `A8` opened · `A5` scope |
 | ~~M1~~ | ~~STT latency vs utterance length~~ | — | **Answered 2026-08-01** — [§3.1](measurements.md#31-cost-model--measured-2026-08-01-m1) | `C6` ✅ |
 | ~~M5~~ | ~~Real `abandoned` completion rate~~ | — | **Answered 2026-08-01** — the rate is unmeasurable; became [`E10`](#e10--call-completions-almost-never-land) | — |
 | ~~M6~~ | ~~Was the credential ever correct before the outage?~~ | — | **Answered 2026-08-01** — [§9.1](measurements.md#91-the-e8-outage-bounded-exactly-m6-2026-08-01) | — |
@@ -1410,13 +1519,16 @@ Real work, not yet sequenced into a wave. Each carries its own evidence.
 
 - **TTS naturalness audition.** Never run. It was a hard gate in the original migration plan and the
   engine shipped on latency evidence alone. Blind, ≥ 2 raters, per language × difficulty, target ≥ 4/5
-  with no language regression. This is also the gate `A6` must pass before shipping a new voice.
+  with no language regression. This is also the gate `A6`, `A7` and `A8` must pass before shipping a
+  new voice or a new engine pin.
 - **`A3` — telephony profile and the German question.** An 8 kHz μ-law "phone" profile needs product
   sign-off. Separately: the UI ships en/ru/uk while DE voices exist and DE is offered in the Train setup
   screen — **decide whether German is in launch scope**, because it changes the priority of the
   German-STT observations below.
-- **ru/uk female voice.** The OpenAI `marin` fallback is understandable but has a mild Slavic accent and
-  drags words. Accepted tradeoff today; source or clone a Cartesia voice to remove it (see `A6`).
+- **ru/uk female voice.** **Sequenced into Wave 3 on 2026-09-12** — no longer an unsequenced backlog
+  line. The OpenAI `marin` fallback has a mild Slavic accent and drags words; `A6` replaces it with a
+  Cartesia library voice for `female:ru`, and `A8` with a voice we clone ourselves for `female:uk`,
+  which the catalogue does not carry.
 - **`D2` — barge-in threshold tuning.** Instrumentation shipped (`bargeInCount` per call); the RMS
   threshold still needs tuning from real false-trigger data, which needs a human with speakers.
   Currently blocked in practice by `E10` — the counter rides on the completion event.
@@ -1436,6 +1548,32 @@ Real work, not yet sequenced into a wave. Each carries its own evidence.
   **Unblocked by `C6a`** — it was waiting on there being partials at all, and Deepgram's interim
   results supply them. Note that `useBargeIn.ts` references `SpeechRecognition` today, so `C6b` touches
   it; carry that in `C6b`'s scope rather than discovering it mid-implementation.
+- **`F7` — orchestrator spike: full duplex *with* the per-tenant brain.** Opened 2026-09-12 by the
+  reopening of [`F4`](#decisions-already-made). **The question is not "which vendor" — it is "what does
+  full duplex cost us when the brain stays ours".** An orchestrator (LiveKit Agents, Node) keeps
+  Deepgram, the per-tenant text provider and Cartesia exactly where they are and replaces only the
+  transport, so unlike [`F6`](#decisions-already-made) it carries no per-minute voice tax and no
+  dependency on a vendor shipping Ukrainian.
+  **What the spike must answer, in this order:** (1) **echo.** Today the mic is deliberately disarmed
+  while the prospect speaks — `useBargeInController.ts` states the reason: *"otherwise the mic hears the
+  speaker output and the AI transcribes itself"*. `echoCancellation: true` is already requested
+  (`useAudioRecorder.ts:235`), but on an `<audio>` element it does not carry the guarantee a WebRTC
+  remote track does. **This is the actual blocker for duplex in our own stack, and it is an audio
+  problem, not an LLM one** — if an orchestrator's AEC closes it, most of the rest is plumbing.
+  (2) **turn-taking latency** against the current chain (`llmTtfbMs` p50 1 028 ms after `C7` plus
+  ~155 ms TTS), measured, not assumed — the dominant term is still the LLM and no transport fixes that.
+  (3) **hosting and ops cost** of a third lane, against the ~$0.02/call baseline.
+  **Sequencing:** this is *not* a prerequisite for `B11`, `F3` or `B6.1a` — those three improve the
+  half-duplex lane and must not wait on it. Run the spike only when full duplex is a stated product
+  priority; the first condition of `F4`'s trigger is now the whole trigger.
+  **Definition of done carries a restore hook from [`B11`](#b11--the-prompts-instruct-interruptions-the-pipeline-cannot-perform).**
+  `B11` reframes every interruption instruction out of the prompts on 2026-09-12, because the current
+  lane cannot execute one. A transport that *can* must put them back, or the prospect stays politely
+  silent on a duplex lane and nobody connects that to a prompt changed months earlier. **`F7` is not
+  done until the interruption behaviour is authored for duplex** — which is a rewrite, not a revert:
+  under duplex the instruction is about timing (speak over, backchannel, or wait) and part of it moves
+  into VAD config, whereas the removed text told a turn-based model which whole turn to emit. `B11`
+  records the removal commit; start from it, do not restore it verbatim.
 
 **Observability**
 

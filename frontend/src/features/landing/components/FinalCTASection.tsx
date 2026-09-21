@@ -59,18 +59,38 @@ export function FinalCTASection({ onCtaClick }: { onCtaClick: () => void }) {
           </div>
           <div style={{
             marginTop: '1.25rem', display: 'flex', gap: '1.25rem', flexWrap: 'wrap',
-            justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: '0.8rem',
-            // Was `--text-muted` at 0.55 alpha, which measured 2.45:1 — 13px type
-            // at roughly half the floor. The alpha was the whole defect: muted grey
-            // is a passing colour and thinning it to 55% is not a quieter version of
-            // it, it is a different, failing one. Hierarchy comes from the size and
-            // the space around this row; the tone only has to stay legible, and on
-            // the contour field below it there is less headroom, not more.
+            // `center`, and this is the alignment bug in the row rather than a
+            // refinement of it. The separators are flex ITEMS with a fixed 4px
+            // height, so under the default `stretch` they cannot stretch and fall
+            // back to the start of the line — the dots sat level with the cap
+            // height of the text instead of with its middle, which is what made
+            // three phrases with two dots between them read as six unrelated bits.
+            alignItems: 'center',
+            justifyContent: 'center', fontFamily: 'var(--font-display)',
+            // 0.8rem/400 at `--color-mkt-pencil` is 6.41:1 and still passes; it was
+            // not the ratio that made this row hard to read, it was 12.8px of
+            // regular weight sitting on the contour field, under 2.5rem of space,
+            // as the last thing on the page. 14px at 500 is the same tone doing the
+            // same quiet job at a size the eye does not have to work for.
+            //
+            // Was `--text-muted` at 0.55 alpha before that, which measured 2.45:1 —
+            // the alpha was the whole defect: muted grey is a passing colour and
+            // thinning it to 55% is not a quieter version of it, it is a different,
+            // failing one.
+            fontSize: '0.875rem', fontWeight: 500,
             color: 'var(--color-mkt-pencil)',
           }}>
             {(Array.isArray(footnotes) ? footnotes : []).map((f, i) => (
               <Fragment key={f}>
-                {i > 0 && <span aria-hidden="true" style={{ width: 4, height: 4, borderRadius: '50%', background: 'currentColor', opacity: 0.6 }} />}
+                {i > 0 && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 4, height: 4, flexShrink: 0, borderRadius: '50%',
+                      background: 'currentColor', opacity: 0.6,
+                    }}
+                  />
+                )}
                 <span>{f}</span>
               </Fragment>
             ))}

@@ -3,7 +3,12 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../contexts/LocaleContext';
 import { localePath } from '../i18n/routing';
-import { consentStatus, setConsent, type ConsentStatus } from '../lib/analytics';
+import {
+  consentStatus,
+  onAnalyticsReady,
+  setConsent,
+  type ConsentStatus,
+} from '../lib/analytics';
 
 /**
  * Asks once whether analytics may store anything on this device.
@@ -23,11 +28,12 @@ export function ConsentBanner() {
   const { language } = useLocale();
   const [status, setStatus] = useState<ConsentStatus | null>(null);
 
-  // Read after mount: the SDK is initialised from main.tsx, and during the
-  // build-time prerender there is no client at all.
-  useEffect(() => {
-    setStatus(consentStatus());
-  }, []);
+  // Read once the SDK is there, not merely after mount: it now arrives in its own
+  // chunk, so on a cold visit this component mounts before any client exists. A
+  // one-shot read would see null, and the banner would never appear for exactly
+  // the visitors who have not answered yet. During the build-time prerender
+  // nothing ever fires, which is what keeps the banner out of the static HTML.
+  useEffect(() => onAnalyticsReady(() => setStatus(consentStatus())), []);
 
   if (status !== 'pending') return null;
 

@@ -1,16 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const { consentStatusMock, setConsentMock, useLocaleMock } = vi.hoisted(() => ({
+const { consentStatusMock, setConsentMock, onAnalyticsReadyMock, useLocaleMock } = vi.hoisted(() => ({
   consentStatusMock: vi.fn(),
   setConsentMock: vi.fn(),
+  // The SDK now arrives in its own chunk, so the banner subscribes instead of
+  // reading once on mount. The default stands in for "already loaded": fire
+  // straight away, exactly as the real `onAnalyticsReady` does when a client
+  // exists. One test below overrides it to pin the late-arrival case.
+  onAnalyticsReadyMock: vi.fn((listener: () => void) => {
+    listener();
+    return () => {};
+  }),
   useLocaleMock: vi.fn(),
 }));
 
 vi.mock('../lib/analytics', () => ({
   consentStatus: consentStatusMock,
   setConsent: setConsentMock,
+  onAnalyticsReady: onAnalyticsReadyMock,
 }));
 
 vi.mock('../contexts/LocaleContext', () => ({
@@ -34,7 +43,32 @@ const declineLabel = () => i18n.t('consent.decline', { ns: 'common' });
 describe('ConsentBanner', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    onAnalyticsReadyMock.mockImplementation((listener: () => void) => {
+      listener();
+      return () => {};
+    });
     useLocaleMock.mockReturnValue({ language: 'en', setLanguage: vi.fn(), supported: ['en'] });
+  });
+
+  it('appears when the SDK finishes loading after the banner has mounted', () => {
+    // The regression this guards: posthog-js is fetched in its own chunk, so on a
+    // cold visit the banner mounts before any client exists. If it only read the
+    // status once on mount it would see null and never ask — and the visitors it
+    // would fail on are precisely those who have not answered yet.
+    let notify: (() => void) | null = null;
+    onAnalyticsReadyMock.mockImplementation((listener: () => void) => {
+      notify = listener;
+      return () => {};
+    });
+    consentStatusMock.mockReturnValue(null);
+
+    renderBanner();
+    expect(screen.queryByRole('region')).toBeNull();
+
+    consentStatusMock.mockReturnValue('pending');
+    act(() => notify?.());
+
+    expect(screen.getByRole('region')).toBeTruthy();
   });
 
   it('stays hidden when analytics is not running at all', () => {

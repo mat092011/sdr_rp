@@ -35,7 +35,7 @@ type Step = 'form' | 'code' | 'done';
  * and this page is meant to be plain, fast and legible on a phone.
  */
 export function DemoPage() {
-  const { t } = useTranslation('demo');
+  const { t } = useTranslation(['demo', 'common']);
   const { language } = useLocale();
   const navigate = useNavigate();
 
@@ -124,7 +124,7 @@ export function DemoPage() {
             className="mkt-btn mkt-btn-primary"
             style={{ cursor: 'pointer' }}
           >
-            {t('hero.cta', { brand: BRAND })}
+            {t('common:actions.tryFree')}
           </button>
         </div>
 
@@ -220,7 +220,7 @@ export function DemoPage() {
             className="mkt-btn mkt-btn-primary"
             style={{ cursor: 'pointer' }}
           >
-            {t('hero.cta', { brand: BRAND })}
+            {t('common:actions.tryFree')}
           </button>
         </section>
       )}

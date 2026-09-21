@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { BRAND } from '../../../i18n';
 import { useLocale } from '../../../contexts/LocaleContext';
 import { authClient } from '../../../lib/authClient';
 import { demoApi, type DemoActivateResponse } from '../../../api/gateway';
@@ -22,7 +21,7 @@ interface Props {
 }
 
 export function DemoOtpForm({ email, onResend, onVerified, onBack }: Props) {
-  const { t } = useTranslation('demo');
+  const { t } = useTranslation(['demo', 'common']);
   const { language } = useLocale();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +151,7 @@ export function DemoOtpForm({ email, onResend, onVerified, onBack }: Props) {
           opacity: verify.isPending ? 0.6 : 1,
         }}
       >
-        {verify.isPending ? t('code.submitting') : t('code.submit', { brand: BRAND })}
+        {verify.isPending ? t('code.submitting') : t('common:actions.tryFree')}
       </button>
 
       <div

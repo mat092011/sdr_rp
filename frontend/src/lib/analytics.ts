@@ -14,6 +14,7 @@ const UI_HOST = 'https://eu.posthog.com';
 export const analyticsEnabled = Boolean(KEY);
 
 let client: PostHog | null = null;
+let readyListeners: Array<() => void> = [];
 
 /**
  * Takes the SDK rather than importing it, so that `posthog-js` is reachable only
@@ -56,6 +57,30 @@ export function registerAnalytics(posthog: PostHog): void {
   });
 
   client = posthog;
+  const waiting = readyListeners;
+  readyListeners = [];
+  for (const listener of waiting) listener();
+}
+
+/**
+ * The SDK is fetched in its own chunk, so `getAnalytics()` returns null for the
+ * first moments of a visit. Anything that reads the client on mount — the consent
+ * banner asking whether to appear, the identity bridge — would silently do nothing
+ * if it only looked once, so it subscribes here instead and is called again when
+ * the SDK lands.
+ *
+ * Fires immediately when the client is already there, so a caller never has to
+ * branch on which of the two happened. Returns an unsubscribe for effect cleanup.
+ */
+export function onAnalyticsReady(listener: () => void): () => void {
+  if (client) {
+    listener();
+    return () => {};
+  }
+  readyListeners.push(listener);
+  return () => {
+    readyListeners = readyListeners.filter((l) => l !== listener);
+  };
 }
 
 /** Null until registered — and always null during the prerender. */

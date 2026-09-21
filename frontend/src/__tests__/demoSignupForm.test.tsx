@@ -76,7 +76,7 @@ describe('DemoSignupForm', () => {
     renderForm();
 
     await fillForm(user, { email: 'not-an-email' });
-    await user.click(screen.getByRole('button', { name: /start testing/i }));
+    await user.click(screen.getByRole('button', { name: /try it free/i }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByLabelText(/full name/i)).toHaveValue('Ada Lovelace');
@@ -90,7 +90,7 @@ describe('DemoSignupForm', () => {
     renderForm();
 
     await fillForm(user, { email: 'not-an-email' });
-    await user.click(screen.getByRole('button', { name: /start testing/i }));
+    await user.click(screen.getByRole('button', { name: /try it free/i }));
 
     const email = await screen.findByLabelText(/work email/i);
     // Announced, and tied to the control — not a loose paragraph nearby.
@@ -109,7 +109,7 @@ describe('DemoSignupForm', () => {
     await user.type(screen.getByLabelText(/company/i), 'Analytical Engines');
     await user.selectOptions(screen.getByLabelText(/country/i), 'GB');
 
-    await user.click(screen.getByRole('button', { name: /start testing/i }));
+    await user.click(screen.getByRole('button', { name: /try it free/i }));
 
     expect(signupMock).not.toHaveBeenCalled();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe('DemoSignupForm', () => {
     renderForm();
     await fillForm(user);
 
-    const submit = screen.getByRole('button', { name: /start testing/i });
+    const submit = screen.getByRole('button', { name: /try it free/i });
     await user.click(submit);
     await user.click(submit);
 
@@ -139,7 +139,7 @@ describe('DemoSignupForm', () => {
     const onSent = renderForm();
     await fillForm(user);
 
-    await user.click(screen.getByRole('button', { name: /start testing/i }));
+    await user.click(screen.getByRole('button', { name: /try it free/i }));
 
     await waitFor(() => expect(onSent).toHaveBeenCalled());
     // The email goes to Postgres, where a human reads it. The analytics event gets

@@ -734,7 +734,8 @@
 }
 
 .mkt-showcase-panel[data-active] .mkt-mock::after,
-.mkt-showcase[data-beam='all'] .mkt-mock::after {
+.mkt-showcase[data-beam='all'] .mkt-mock::after,
+.mkt-btn-beam::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -821,10 +822,32 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .mkt-showcase-panel[data-active] .mkt-mock::after,
-  .mkt-showcase[data-beam='all'] .mkt-mock::after {
+  .mkt-showcase[data-beam='all'] .mkt-mock::after,
+  .mkt-btn-beam::after {
     --mkt-beam-turn: 7s;
     animation: mkt-beam-spin var(--mkt-beam-turn) linear infinite;
   }
+}
+
+/* The same beam on the hero's sales button — the mechanism above, verbatim, with
+   only the two things that are about the box it rides rather than about the light.
+   It exists because the hero offers three exits and the two secondary ones were
+   byte-identical ghost buttons: "talk to sales" is the path with a person at the
+   end of it and had no way of saying so without becoming a second primary, which
+   is the one thing the section cannot afford. A travelling rim is the page's
+   existing vocabulary for "this is the live one" — it is what marks the front card
+   in the showcase — so it says it without adding a colour or a fill.
+
+   1px, not the card's 1.5: that width is compensation for a rim resampled through
+   a shear and a projection, and this box is drawn square to the screen, where the
+   extra half-pixel just reads as a thicker border. `position: relative` because
+   `.mkt-btn` sets none and the ring is `inset: 0` against it. Nothing else is
+   restated — the wedge, the masks and the turn are the card's. */
+.mkt-btn-beam {
+  position: relative;
+}
+.mkt-btn-beam::after {
+  padding: 1px;
 }
 
 /* The lift. A brand-tinted spread under the card in front, so the pile has a
@@ -1638,6 +1661,510 @@
     font-weight: 600;
     color: var(--color-mkt-action);
     margin: 0;
+  }
+}
+
+/* ── Campaigns: the project that holds the four jobs ─────────
+   The section after the showcase. `CampaignsSection.tsx` carries the argument for
+   why it stands there and why the ground goes back to light; this file is the
+   geometry, and the one rule it never departs from is the surface's own: separate
+   by lightness and a hairline, never by a shadow. The dossier is three tones deep
+   — canvas section, card plinth, canvas panel — and carries no elevation at all.
+
+   EVERY CLASS HERE IS `.mkt-camp-*`, which is a different prefix from the
+   `.mkt-mock-*` primitives the panel borrows from `index.css`. That split is the
+   point: the mock chrome is shared with /platform and must not move for this
+   section, so anything this section needed that the chrome does not already do is
+   a new name rather than an override of an old one.
+   ────────────────────────────────────────────────────────────── */
+
+.mkt-campaigns {
+  /* Painted rather than inherited. The section above it is the night slab and the
+     one below is the closing CTA's own ground; between two sections that both
+     paint, a transparent one is a hole waiting for a page background to change. */
+  background: var(--color-mkt-canvas);
+  padding-block: var(--section-pad);
+  padding-inline: 1.5rem;
+
+  /* The step between the four points, and the step the dossier's rows arrive on.
+     A plain custom property and not a value inside an `animation-*` shorthand, so
+     the timing ratchet sees a declaration rather than a hand-typed duration: this
+     is a stagger interval, which is positional, not a value on the motion scale. */
+  --mkt-camp-stagger: 70ms;
+}
+
+/* The headline spans, then two columns under it — and the FIRST version of this
+   put the headline in the left column with the four points and gave the dossier
+   both rows on the right. Measured at 1440 that column was 915px of copy against
+   597px of panel, so the bottom third of the right-hand column was empty: a hole
+   exactly where the eye arrives after reading the first two points. Nothing about
+   the panel was wrong, the two columns simply had nothing to do with each other's
+   length.
+
+   Split this way they do. The points and the dossier are the two halves of one
+   claim — what a campaign holds, and the campaign holding it — and they come out
+   within 40px of each other's height without either being padded to fit. The
+   headline gets the full measure it wanted anyway.
+
+   The DOM order is head → object → points, which is the phone stack. Two columns
+   put the object back on the right with `grid-template-areas`. */
+.mkt-camp-grid {
+  max-width: var(--container-mkt);
+  margin-inline: auto;
+  display: grid;
+  /* The panel is wider than the column beside it because it is a picture of a
+     dense screen: at parity its attachment rows lose their detail column first. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-areas:
+    'head head'
+    'points object';
+  align-items: start;
+  column-gap: 4.5rem;
+  row-gap: 3.5rem;
+}
+.mkt-camp-head {
+  grid-area: head;
+}
+.mkt-camp-object {
+  grid-area: object;
+}
+.mkt-camp-points {
+  grid-area: points;
+  margin: 0;
+}
+
+.mkt-camp-headline {
+  margin: 0 0 1.25rem;
+  max-width: 52rem;
+}
+/* ONE LINE EACH, AND NOT LEFT TO `text-wrap: balance`.
+   The headline is two sentences and the whole of its argument is the turn between
+   them, so the break belongs after the first one. Balance puts it wherever the
+   two lines come out most even, which is one word INTO the lit phrase in three of
+   the four locales — "Tools forget. A / campaign remembers." at phone widths,
+   "Werkzeuge vergessen. Eine / Kampagne erinnert sich." at 1440. Both strand an
+   article on the wrong line and cut the accent across the break.
+
+   As a block the accent takes the break it was written for, at every width and in
+   every locale, and the gradient runs once across the phrase instead of
+   restarting mid-sentence. It also puts this headline in the page's own two-line
+   idiom — the hero, the features header and the closing CTA are all authored as
+   `line1` / `line2` for exactly this reason. */
+.mkt-camp-headline .mkt-accent {
+  display: block;
+}
+.mkt-camp-lead {
+  margin: 0;
+  font-size: var(--text-mkt-lead);
+  line-height: var(--text-mkt-lead--line-height);
+  letter-spacing: var(--text-mkt-lead--letter-spacing);
+  color: var(--color-mkt-pencil);
+  max-width: 46rem;
+}
+
+/* ── The four points ──────────────────────────────────────── */
+
+/* A hairline above each rather than below, and more space above a title than
+   under it, so a point reads as a heading with its paragraph rather than as a
+   paragraph with a caption. The first rule is the one the reveal would otherwise
+   fight: `Reveal` wraps each point in a div, so the separator has to live on the
+   wrapper and the first one has to be taken off. */
+.mkt-camp-point {
+  padding-top: 1.25rem;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--color-mkt-hairline);
+}
+.mkt-camp-point:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
+.mkt-camp-point-title {
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+  color: var(--color-mkt-ink);
+  margin: 0 0 0.35rem;
+}
+.mkt-camp-point-body {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-mkt-pencil);
+  /* The body measure, in a column that is already narrower than 65ch — stated so
+     the next widening of the grid does not quietly take the paragraph past it. */
+  max-width: 34rem;
+}
+
+/* ── The dossier ────────────────────────────────────────────
+   Plinth, then panel. The plinth exists to give the panel a ground of its own:
+   on the bare canvas a canvas-filled mock is a hairline drawing, and the object
+   this section is arguing about should read as a thing rather than as an outline.
+   One step of lightness does what a shadow is usually reached for.
+   ────────────────────────────────────────────────────────────── */
+.mkt-camp-plinth {
+  border-radius: calc(var(--radius-mkt-container) + 0.5rem);
+  border: 1px solid var(--color-mkt-hairline);
+  background: var(--color-mkt-card);
+  padding: 1rem;
+}
+.mkt-camp-dossier {
+  /* `.mkt-mock` already supplies the frame, the fill and the hairline. What is
+     added is a floor under the type scale: the shared recipe is sized for a card
+     in the deck, and this panel is read at full width on a light section. */
+  font-size: 0.875rem;
+}
+/* The strip carries three things and the middle one is the only one that may
+   shrink, so the campaign's name is what gets clipped on a narrow panel — not
+   its section label and not its status. */
+.mkt-camp-bar {
+  gap: 0.75rem;
+}
+.mkt-camp-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-mkt-pencil);
+  font-size: 0.8rem;
+}
+/* The status holds the right end of the strip whether or not the name is there
+   to push it. A no-op while the name is growing; the whole of the alignment once
+   the phone layout drops it. */
+.mkt-camp-bar .mkt-mock-tag {
+  margin-left: auto;
+}
+
+.mkt-camp-body {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.25rem;
+}
+.mkt-camp-block {
+  display: grid;
+  gap: 0.6rem;
+}
+.mkt-camp-goal {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--color-mkt-ink);
+  max-width: 44ch;
+}
+
+/* ── Readiness ──────────────────────────────────────────────
+   The feature's sharpest detail: the product scores its own context and names
+   what an empty field costs. It gets the section's one loud object.
+   ────────────────────────────────────────────────────────────── */
+.mkt-camp-ready-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* The number counts in CSS.
+   ────────────────────────────────────────────────────────────────────
+   A registered `<integer>` is the only custom property type that can be
+   INTERPOLATED and then read back as text, which `counter()` does. So the bar and
+   its percentage are driven by one animation on one element instead of a
+   `requestAnimationFrame` loop that has to agree with a CSS width — the same
+   "two clocks drift" argument the showcase's rail is built on, one section up.
+
+   The declared value is the real one, so where `@property` is unsupported the
+   registration is simply absent, `--mkt-camp-n` resolves to the number the
+   component wrote inline, and the percentage prints correctly without moving. */
+@property --mkt-camp-n {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+.mkt-camp-pct {
+  counter-reset: mkt-camp-pct var(--mkt-camp-n);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--color-mkt-action);
+  /* Digits that change width while they count make the block beside them jump. */
+  font-variant-numeric: tabular-nums;
+}
+.mkt-camp-pct::after {
+  content: counter(mkt-camp-pct) '%';
+}
+
+/* The groove is a brand tint, which is what `.tp-warmth-track` in the app uses
+   and for the reason it uses it: the unfilled part of a bar has to read as the
+   REST OF THE BAR rather than as background, and a neutral step of lightness does
+   not — measured here, `--color-mkt-card` on the panel's canvas is 1.05:1 and the
+   tail of the bar simply disappeared, which makes a 78% bar look like a full one.
+   The app's inset shadow does not come with it; this surface has no shadows, so
+   the tint carries the whole groove and is a little stronger than the product's
+   0.1 to pay for it. */
+.mkt-camp-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--brand-rgb) / 0.14);
+  overflow: hidden;
+}
+.mkt-camp-fill {
+  display: block;
+  height: 100%;
+  width: var(--mkt-camp-pct);
+  border-radius: inherit;
+  /* Brand at the head and the light cyan behind it, travelling in HUE the way
+     `.mkt-accent` does rather than in lightness. `--color-mkt-action` is the
+     brand-600 that carries white in this surface's own measurements. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--color-mkt-action) 72%, rgb(var(--accent-cyan-rgb))),
+    var(--color-mkt-action)
+  );
+}
+
+/* Nine chips, three up on a wide panel. Named rather than numbered, because the
+   list is the product's own checklist and a reader who recognises one of these
+   words has learned what the score is made of. */
+.mkt-camp-checks {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem 1rem;
+}
+.mkt-camp-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  /* Outstanding is the default state here, and it is `faint`'s canvas value
+     measured on the panel: the panel IS canvas, so 4.54:1 holds. */
+  color: var(--color-mkt-faint);
+}
+.mkt-camp-check svg {
+  flex-shrink: 0;
+  color: var(--color-mkt-border-control);
+}
+.mkt-camp-check[data-done] {
+  color: var(--color-mkt-ink);
+}
+.mkt-camp-check[data-done] svg {
+  color: var(--color-success-on);
+}
+
+/* The costed gap. `--color-warning-surface` and its `-on` are the app's own
+   semantic pair and are already measured against both grounds. */
+.mkt-camp-impact {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--color-warning-surface);
+  color: var(--color-warning-on);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.mkt-camp-impact b {
+  font-weight: 600;
+}
+
+/* ── What the four jobs handed back ─────────────────────────
+   The rows that fly in. Four columns on a wide panel — glyph, name, detail, tag —
+   so the names align down a rail and the section reads as an index rather than as
+   four sentences.
+   ────────────────────────────────────────────────────────────── */
+.mkt-camp-attached {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mkt-camp-item {
+  display: grid;
+  grid-template-columns: auto 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--color-mkt-hairline);
+}
+.mkt-camp-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.mkt-camp-item-glyph {
+  display: inline-flex;
+  color: var(--color-mkt-action);
+}
+.mkt-camp-item-name {
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--color-mkt-ink);
+}
+.mkt-camp-item-detail {
+  font-size: 0.8rem;
+  color: var(--color-mkt-pencil);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── The one authored moment ────────────────────────────────
+   The campaign assembles: the bar travels while its number counts with it, the
+   satisfied checks tick on, and the four attached rows arrive in order from
+   slightly off-axis and out of focus. It runs once, on first sight, from
+   `data-assembled` — an entrance, not a state.
+
+   Everything below is inside a `no-preference` block and there is no matching
+   `reduce` block, which is the whole of the reduced-motion handling: with the
+   preference set none of these rules exist, and the markup is already at its
+   final state.
+   ────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .mkt-camp-dossier[data-assembled] .mkt-camp-pct {
+    animation-name: mkt-camp-count;
+    animation-duration: var(--dur-editorial);
+    animation-timing-function: var(--ease-out-expo);
+    animation-fill-mode: both;
+  }
+  .mkt-camp-dossier[data-assembled] .mkt-camp-fill {
+    animation-name: mkt-camp-fill;
+    animation-duration: var(--dur-editorial);
+    animation-timing-function: var(--ease-out-expo);
+    animation-fill-mode: both;
+  }
+  /* Only the satisfied ones tick. An outstanding check has nothing to announce
+     and arriving with a flourish would say it did. */
+  .mkt-camp-dossier[data-assembled] .mkt-camp-check[data-done] svg {
+    animation-name: mkt-camp-tick;
+    animation-duration: var(--dur-base);
+    animation-timing-function: var(--ease-out-expo);
+    animation-delay: calc(var(--i) * var(--mkt-camp-stagger) / 2);
+    animation-fill-mode: both;
+  }
+  /* The rows land after the score, because the argument is in that order: the
+     campaign knows what it is for, then the work collects under it. */
+  .mkt-camp-dossier[data-assembled] .mkt-camp-item {
+    animation-name: mkt-camp-dock;
+    animation-duration: var(--dur-entrance);
+    animation-timing-function: var(--ease-out-expo);
+    animation-delay: calc(var(--dur-base) + var(--i) * var(--mkt-camp-stagger));
+    animation-fill-mode: both;
+  }
+}
+
+@keyframes mkt-camp-count {
+  from {
+    --mkt-camp-n: 0;
+  }
+}
+@keyframes mkt-camp-fill {
+  from {
+    width: 0;
+  }
+}
+@keyframes mkt-camp-tick {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+/* Off-axis, out of focus, and in. The blur is the part that makes this read as
+   an object arriving rather than as a list fading: a row that only moves and
+   fades is the default entrance every section on every site uses, and this is
+   the page's one moment. It is 4px at the start and gone by the end, which is
+   inside what a compositor will do without dropping frames on four rows. */
+@keyframes mkt-camp-dock {
+  from {
+    opacity: 0;
+    translate: 1.25rem 0.5rem;
+    filter: blur(4px);
+  }
+}
+
+/* ── Tablet: the copy column stops paying ───────────────────
+   Below 1080 the two-column split starts costing the dossier more than the copy
+   gains: the panel's four-column attachment rows and three-up checks are what
+   the section is showing, and they are the first thing a narrowing column takes
+   apart. One column, full measure, object between the headline and the points.
+   ────────────────────────────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .mkt-camp-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'object'
+      'points';
+    row-gap: 2.5rem;
+    max-width: 48rem;
+  }
+  /* Two up, because at full measure four points in one column is a long read and
+     the pairs are already a sequence of two beats: what goes in, what comes out. */
+  .mkt-camp-points {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+  }
+  /* The separator was a horizontal rule in one column; in two it would draw a
+     line across a gap that has nothing to separate. */
+  .mkt-camp-point:nth-child(2) {
+    padding-top: 0;
+    margin-top: 0;
+    border-top: 0;
+  }
+}
+
+/* ── Phone ──────────────────────────────────────────────────
+   The panel keeps every row it has; what changes is how many columns each row is
+   allowed. The checks go three-up to two, the attachment rows put their detail
+   under their name, and the tag is dropped — it is the one piece of the panel
+   that is a refinement of a row rather than the row itself.
+   ────────────────────────────────────────────────────────────── */
+@media (max-width: 820px) {
+  .mkt-campaigns {
+    padding-block: 4rem;
+    padding-inline: 1rem;
+  }
+  .mkt-camp-grid {
+    row-gap: 2rem;
+  }
+  .mkt-camp-headline {
+    font-size: clamp(1.6rem, 6.4vw, 2.1rem);
+  }
+  .mkt-camp-points {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .mkt-camp-point:nth-child(2) {
+    padding-top: 1.25rem;
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--color-mkt-hairline);
+  }
+  .mkt-camp-plinth {
+    padding: 0.5rem;
+    border-radius: var(--radius-mkt-container);
+  }
+  .mkt-camp-body {
+    padding: 1rem;
+    gap: 1.25rem;
+  }
+  /* The campaign's name leaves the strip rather than being squeezed in it: three
+     items in 320px means the status chip is what gets clipped, and the status is
+     the one thing in that strip a reader is looking for. */
+  .mkt-camp-name {
+    display: none;
+  }
+  .mkt-camp-checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mkt-camp-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.1rem;
+  }
+  .mkt-camp-item-detail {
+    grid-column: 2;
+    white-space: normal;
+  }
+  .mkt-camp-item .mkt-mock-tag {
+    display: none;
   }
 }
 
