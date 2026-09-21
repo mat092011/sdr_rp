@@ -128,3 +128,100 @@ SELECT
 FROM generate_series(1, 40) AS g
 ON CONFLICT (id) DO UPDATE
   SET metadata = EXCLUDED.metadata, created_at = EXCLUDED.created_at;
+
+-- ── Demo funnel: one signup per status, which is one per badge colour ────────
+-- The tenant is NOT an `fx-` fixture. `demoTenantId()` looks it up by the exact
+-- slug `demo-platform`, and migration 0024 already inserts it, so these rows join
+-- to that row by slug rather than hard-coding the id it happened to be given.
+--
+-- Every verified signup needs a `users` row (the list joins usage through it) and
+-- therefore an `auth_user` row, on the same no-`auth_account` footing as above.
+INSERT INTO auth_user ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
+VALUES
+  ('dddddddd-0000-0000-0000-000000000301', 'Dana Whitfield', 'dana@aurorashift.test',  true, now(), now()),
+  ('dddddddd-0000-0000-0000-000000000302', 'Luca Marchetti', 'luca@bellcurve.test',    true, now(), now()),
+  ('dddddddd-0000-0000-0000-000000000303', 'Priya Raman',    'priya@northwind.test',   true, now(), now()),
+  ('dddddddd-0000-0000-0000-000000000304', 'Tomas Berg',     'tomas@vinterhus.test',   true, now(), now()),
+  ('dddddddd-0000-0000-0000-000000000305', 'Nadia Haddad',   'nadia@cedarline.test',   true, now(), now()),
+  ('dddddddd-0000-0000-0000-000000000306', 'Greg Poulos',    'greg@scrapeworks.test',  true, now(), now())
+ON CONFLICT ("id") DO UPDATE
+  SET "name" = EXCLUDED."name", "email" = EXCLUDED."email", "updatedAt" = now();
+
+INSERT INTO users (id, tenant_id, email, full_name, role, is_active, language, created_at, last_seen_at)
+SELECT u.id, (SELECT id FROM tenants WHERE slug = 'demo-platform'), u.email, u.full_name, 'user', u.is_active, u.lang,
+       now() - make_interval(days => u.age_days), now() - make_interval(days => u.seen_days)
+FROM (VALUES
+  ('dddddddd-0000-0000-0000-000000000301'::uuid, 'dana@aurorashift.test',  'Dana Whitfield', true,  'en', 9,  0),
+  ('dddddddd-0000-0000-0000-000000000302'::uuid, 'luca@bellcurve.test',    'Luca Marchetti', true,  'de', 21, 2),
+  ('dddddddd-0000-0000-0000-000000000303'::uuid, 'priya@northwind.test',   'Priya Raman',    true,  'en', 14, 1),
+  ('dddddddd-0000-0000-0000-000000000304'::uuid, 'tomas@vinterhus.test',   'Tomas Berg',     true,  'uk', 30, 6),
+  ('dddddddd-0000-0000-0000-000000000305'::uuid, 'nadia@cedarline.test',   'Nadia Haddad',   true,  'en', 4,  0),
+  ('dddddddd-0000-0000-0000-000000000306'::uuid, 'greg@scrapeworks.test',  'Greg Poulos',    false, 'ru', 2,  2)
+) AS u(id, email, full_name, is_active, lang, age_days, seen_days)
+ON CONFLICT (id) DO UPDATE
+  SET tenant_id = EXCLUDED.tenant_id, is_active = EXCLUDED.is_active, last_seen_at = EXCLUDED.last_seen_at;
+
+-- `pending` is the only row with no user_id: nobody has entered the code, so there
+-- is no account to grant anything to. That is the branch the grant form hides behind.
+INSERT INTO demo_signups (id, email, full_name, job_role, company, country, consent_at, consent_version,
+                          locale, referrer, utm_source, utm_medium, utm_campaign, landing_path,
+                          user_id, verified_at, status, created_at)
+VALUES
+  ('dddddddd-0000-0000-0000-000000000401', 'oliver@freightpath.test', 'Oliver Nkemdirim', 'sdr',           'Freightpath',  'NG', now() - interval '2 hours', 'v1',
+   'en', 'https://news.ycombinator.com/', 'hn',        'referral', 'launch-day',  '/',          NULL, NULL, 'pending', now() - interval '2 hours'),
+  ('dddddddd-0000-0000-0000-000000000402', 'dana@aurorashift.test',   'Dana Whitfield',   'head_of_sales', 'AuroraShift',  'US', now() - interval '9 days',  'v1',
+   'en', 'https://www.google.com/',       'google',    'cpc',      'brand-us',    '/pricing',
+   'dddddddd-0000-0000-0000-000000000301', now() - interval '9 days', 'activated', now() - interval '9 days'),
+  ('dddddddd-0000-0000-0000-000000000403', 'luca@bellcurve.test',     'Luca Marchetti',   'ae',            'Bell Curve',   'IT', now() - interval '21 days', 'v1',
+   'de', '',                              'linkedin',  'social',   'founder-post','/de',
+   'dddddddd-0000-0000-0000-000000000302', now() - interval '21 days', 'existing_user', now() - interval '21 days'),
+  -- At the cap: three call_started events against a demoUserQuota of 3 calls.
+  ('dddddddd-0000-0000-0000-000000000404', 'priya@northwind.test',    'Priya Raman',      'sales_manager', 'Northwind',    'IN', now() - interval '14 days', 'v1',
+   'en', '',                              'newsletter','email',    'weekly-42',   '/platform',
+   'dddddddd-0000-0000-0000-000000000303', now() - interval '14 days', 'exhausted', now() - interval '14 days'),
+  ('dddddddd-0000-0000-0000-000000000405', 'tomas@vinterhus.test',    'Tomas Berg',       'founder',       'Vinterhus',    'SE', now() - interval '30 days', 'v1',
+   'uk', 'https://t.me/',                 'telegram',  'social',   'community',   '/uk/pricing',
+   'dddddddd-0000-0000-0000-000000000304', now() - interval '30 days', 'converted', now() - interval '30 days'),
+  ('dddddddd-0000-0000-0000-000000000406', 'greg@scrapeworks.test',   'Greg Poulos',      'other',         'Scrapeworks',  'CY', now() - interval '2 days',  'v1',
+   'ru', '',                              '',          '',         '',            '/ru',
+   'dddddddd-0000-0000-0000-000000000306', now() - interval '2 days', 'blocked', now() - interval '2 days'),
+  -- Verified but idle, and carrying a raised allowance: the only row whose panel
+  -- says "A custom allowance is already set."
+  ('dddddddd-0000-0000-0000-000000000407', 'nadia@cedarline.test',    'Nadia Haddad',     'sales_manager', 'Cedarline',    'AE', now() - interval '4 days',  'v1',
+   'en', 'https://www.bing.com/',         'bing',      'organic',  '',            '/platform',
+   'dddddddd-0000-0000-0000-000000000305', now() - interval '4 days', 'pending', now() - interval '4 days')
+ON CONFLICT (id) DO UPDATE
+  SET status = EXCLUDED.status, user_id = EXCLUDED.user_id, verified_at = EXCLUDED.verified_at,
+      utm_source = EXCLUDED.utm_source, utm_campaign = EXCLUDED.utm_campaign,
+      landing_path = EXCLUDED.landing_path, created_at = EXCLUDED.created_at;
+
+INSERT INTO demo_user_quota (user_id, calls_granted, emails_granted, researches_granted, tokens_granted, notes, updated_at)
+VALUES ('dddddddd-0000-0000-0000-000000000305', 10, 25, 25, 1000000, 'Fixture: raised after a sales call', now())
+ON CONFLICT (user_id) DO UPDATE
+  SET calls_granted = EXCLUDED.calls_granted, emails_granted = EXCLUDED.emails_granted,
+      researches_granted = EXCLUDED.researches_granted, tokens_granted = EXCLUDED.tokens_granted,
+      notes = EXCLUDED.notes, updated_at = now();
+
+-- Spend, so the header's `used/granted` is not a column of zeros. Priya sits exactly
+-- on the 3-call cap (`quotaVerdict` treats `used === limit` as exhausted), Dana is
+-- mid-trial, Luca has barely started.
+INSERT INTO usage_events (id, tenant_id, user_id, event_type, feature, tokens_in, tokens_out, ai_provider, ai_model, created_at, cost_usd)
+SELECT
+  ('dddddddd-0000-0000-0002-' || lpad(row_number() OVER ()::text, 12, '0'))::uuid,
+  (SELECT id FROM tenants WHERE slug = 'demo-platform'),
+  e.user_id, e.event_type, e.feature, 300, 150, 'openai', 'gpt-5.6-luna',
+  now() - make_interval(hours => e.hours_ago), 0.0032
+FROM (VALUES
+  ('dddddddd-0000-0000-0000-000000000303'::uuid, 'call_started',     'train',    30),
+  ('dddddddd-0000-0000-0000-000000000303'::uuid, 'call_started',     'train',    28),
+  ('dddddddd-0000-0000-0000-000000000303'::uuid, 'call_started',     'train',    26),
+  ('dddddddd-0000-0000-0000-000000000303'::uuid, 'email_generated',  'generate', 24),
+  ('dddddddd-0000-0000-0000-000000000303'::uuid, 'signal_researched','research', 22),
+  ('dddddddd-0000-0000-0000-000000000301'::uuid, 'call_started',     'train',    18),
+  ('dddddddd-0000-0000-0000-000000000301'::uuid, 'email_generated',  'generate', 16),
+  ('dddddddd-0000-0000-0000-000000000301'::uuid, 'email_generated',  'generate', 15),
+  ('dddddddd-0000-0000-0000-000000000301'::uuid, 'signal_researched','research', 14),
+  ('dddddddd-0000-0000-0000-000000000302'::uuid, 'email_generated',  'generate', 40)
+) AS e(user_id, event_type, feature, hours_ago)
+ON CONFLICT (id) DO UPDATE
+  SET created_at = EXCLUDED.created_at;

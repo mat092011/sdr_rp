@@ -30,14 +30,20 @@ try {
   await client.query('BEGIN');
   await client.query(sql);
   await client.query('COMMIT');
-  const { rows } = await client.query<{ tenants: string; users: string; reports: string; leads: string }>(
+  const { rows } = await client.query<{
+    tenants: string; users: string; reports: string; leads: string; signups: string;
+  }>(
     `SELECT (SELECT count(*) FROM tenants)           AS tenants,
             (SELECT count(*) FROM users)             AS users,
             (SELECT count(*) FROM problem_reports)   AS reports,
-            (SELECT count(*) FROM lead_applications) AS leads`,
+            (SELECT count(*) FROM lead_applications) AS leads,
+            (SELECT count(*) FROM demo_signups)      AS signups`,
   );
-  const { tenants, users, reports, leads } = rows[0]!;
-  console.log(`Fixtures applied — ${tenants} tenants, ${users} users, ${reports} problem reports, ${leads} lead applications.`);
+  const { tenants, users, reports, leads, signups } = rows[0]!;
+  console.log(
+    `Fixtures applied — ${tenants} tenants, ${users} users, ${reports} problem reports, ` +
+      `${leads} lead applications, ${signups} demo signups.`,
+  );
 } catch (error) {
   await client.query('ROLLBACK');
   throw error;
