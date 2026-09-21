@@ -126,44 +126,6 @@
     },
     "aiPrompts": {
       "empty": "No prompts defined for this category."
-    },
-    "demoSignups": {
-      "intro": "Everyone who registered on the public demo page, with what they have spent of their allowance. This is the only place the funnel's names and emails are shown - analytics never receives them.",
-      "empty": "Nobody has registered for the demo yet.",
-      "email": "Email",
-      "role": "Role",
-      "country": "Country",
-      "verified": "Verified",
-      "source": "Source",
-      "landingPath": "Landing page",
-      "status": "Status",
-      "grantIntro": "Raise this person's lifetime allowance. Leave a box empty to keep the current value.",
-      "hasOverride": "A custom allowance is already set.",
-      "notVerified": "This person has not entered their code yet, so there is no account to grant anything to.",
-      "grant": "Save allowance",
-      "prev": "Previous",
-      "next": "Next",
-      "features": {
-        "calls": "Calls",
-        "emails": "Emails",
-        "researches": "Researches"
-      },
-      "statuses": {
-        "pending": "Code sent",
-        "activated": "Active",
-        "existing_user": "Existing customer",
-        "exhausted": "Used up",
-        "converted": "Asked for sales",
-        "blocked": "Blocked"
-      },
-      "roles": {
-        "sdr": "SDR / BDR",
-        "ae": "Account executive",
-        "sales_manager": "Sales manager",
-        "head_of_sales": "Head of sales",
-        "founder": "Founder",
-        "other": "Other"
-      }
     }
   },
   "prompts": {
