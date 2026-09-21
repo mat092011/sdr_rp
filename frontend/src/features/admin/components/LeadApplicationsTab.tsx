@@ -1,16 +1,23 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { leadApplicationsApi, type LeadApplication, type LeadStatus } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY } from '../../../api/queryDefaults';
-import { Spinner } from '../../../components/ui';
+import { Spinner, Button } from '../../../components/ui';
 import { formatDate, formatTime } from '../../../lib/format';
 import { useLocale } from '../../../contexts/LocaleContext';
 
 const PAGE_SIZE = 20;
 
 const STATUSES: LeadStatus[] = ['new', 'contacted', 'qualified', 'won', 'lost'];
+
+const STATUS_LABELS: Record<LeadStatus, string> = {
+  new: 'New',
+  contacted: 'Contacted',
+  qualified: 'Qualified',
+  won: 'Won',
+  lost: 'Lost',
+};
 
 // A pipeline, not a scale: `won` is an outcome rather than a success state, and
 // `lost` is not a danger. The four live statuses take the categorical ramp and
@@ -28,23 +35,29 @@ function ApplicationRow({ lead, onStatusChange, saving }: {
   onStatusChange: (id: string, status: LeadStatus) => void;
   saving: boolean;
 }) {
-  const { t } = useTranslation('admin');
   const { language } = useLocale();
   const [open, setOpen] = useState(false);
+  const panelId = `lead-application-${lead.id}`;
+  // One page of rows means one page of selects all called "Status". Whose it is
+  // is the row's applicant, so the control says so.
+  const who = `${lead.company} — ${lead.fullName}`;
 
   return (
     <div className="bg-surface-card border border-brand/15 rounded-xl overflow-hidden">
+      {/* Hand-rolled rather than `Button`: a full-width disclosure header laying out
+          five columns, not a labelled box. What it owes assistive tech is the state
+          of the thing it opens. */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={panelId}
         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-brand/5"
       >
         <span className={`inline-block rounded-full border px-2 py-0.5 text-xs font-medium shrink-0 ${STATUS_STYLES[lead.status]}`}>
-          {t(`superAdmin.leadApplications.statuses.${lead.status}`)}
+          {STATUS_LABELS[lead.status]}
         </span>
-        <span className="flex-1 min-w-0 truncate text-sm text-content-primary">
-          {lead.company} — {lead.fullName}
-        </span>
+        <span className="flex-1 min-w-0 truncate text-sm text-content-primary">{who}</span>
         <span className="hidden sm:block text-xs text-content-faint shrink-0">{lead.teamSize}</span>
         <span className="text-xs text-content-faint shrink-0">
           {formatDate(lead.createdAt, language)}
@@ -58,30 +71,30 @@ function ApplicationRow({ lead, onStatusChange, saving }: {
       </button>
 
       {open && (
-        <div className="border-t border-brand/15 px-4 py-4 space-y-4">
+        <div id={panelId} className="border-t border-brand/15 px-4 py-4 space-y-4">
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
-              <dt className="text-content-faint">{t('superAdmin.leadApplications.email')}</dt>
+              <dt className="text-content-faint">Email</dt>
               <dd className="text-content-secondary wrap-break-word">
                 <a href={`mailto:${lead.email}`} className="hover:underline">{lead.email}</a>
               </dd>
             </div>
             <div>
-              <dt className="text-content-faint">{t('superAdmin.leadApplications.phone')}</dt>
+              <dt className="text-content-faint">Phone</dt>
               <dd className="text-content-secondary wrap-break-word">{lead.phone ?? '—'}</dd>
             </div>
             <div>
-              <dt className="text-content-faint">{t('superAdmin.leadApplications.teamSize')}</dt>
+              <dt className="text-content-faint">Team size</dt>
               <dd className="text-content-secondary">{lead.teamSize}</dd>
             </div>
             <div>
-              <dt className="text-content-faint">{t('superAdmin.leadApplications.submitted')}</dt>
+              <dt className="text-content-faint">Submitted</dt>
               <dd className="text-content-secondary">
                 {formatDate(lead.createdAt, language)} {formatTime(lead.createdAt, language)}
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-content-faint">{t('superAdmin.leadApplications.page')}</dt>
+              <dt className="text-content-faint">Page</dt>
               <dd className="text-content-secondary wrap-break-word">
                 {lead.pageUrl ?? '—'}{lead.locale ? ` (${lead.locale})` : ''}
               </dd>
@@ -89,7 +102,7 @@ function ApplicationRow({ lead, onStatusChange, saving }: {
           </dl>
 
           <div>
-            <p className="text-xs text-content-faint mb-1">{t('superAdmin.leadApplications.message')}</p>
+            <p className="text-xs text-content-faint mb-1">Message</p>
             {/* Plain text only — this content comes from an anonymous submitter. */}
             <p className="text-sm text-content-primary whitespace-pre-wrap wrap-break-word">
               {lead.message}
@@ -98,18 +111,19 @@ function ApplicationRow({ lead, onStatusChange, saving }: {
 
           <div className="flex items-center justify-end gap-2">
             <label htmlFor={`status-${lead.id}`} className="text-xs text-content-faint">
-              {t('superAdmin.leadApplications.status')}
+              Status
             </label>
             <select
               id={`status-${lead.id}`}
               value={lead.status}
               disabled={saving}
+              aria-label={`Status for ${who}`}
               onChange={(e) => onStatusChange(lead.id, e.target.value as LeadStatus)}
               className="px-3 py-1.5 text-xs bg-surface-card text-content-primary border border-brand/20 rounded-lg disabled:opacity-50"
             >
               {STATUSES.map((status) => (
                 <option key={status} value={status}>
-                  {t(`superAdmin.leadApplications.statuses.${status}`)}
+                  {STATUS_LABELS[status]}
                 </option>
               ))}
             </select>
@@ -121,7 +135,6 @@ function ApplicationRow({ lead, onStatusChange, saving }: {
 }
 
 export function LeadApplicationsTab() {
-  const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
 
@@ -148,14 +161,16 @@ export function LeadApplicationsTab() {
   if (leads.length === 0) {
     return (
       <div className="text-center py-16 text-sm text-content-faint">
-        {t('superAdmin.leadApplications.empty')}
+        No applications yet.
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-content-faint">{t('superAdmin.leadApplications.intro')}</p>
+      <p className="text-xs text-content-faint">
+        Applications submitted from the public pricing and contact pages.
+      </p>
 
       {leads.map((lead) => (
         <ApplicationRow
@@ -168,23 +183,23 @@ export function LeadApplicationsTab() {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-4 pt-4">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="px-3 py-1.5 text-xs text-content-muted border border-brand/20 rounded-lg hover:bg-brand/10 disabled:opacity-40"
           >
-            {t('superAdmin.leadApplications.prev')}
-          </button>
+            Previous
+          </Button>
           <span className="text-xs text-content-faint">{page} / {totalPages}</span>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            className="px-3 py-1.5 text-xs text-content-muted border border-brand/20 rounded-lg hover:bg-brand/10 disabled:opacity-40"
           >
-            {t('superAdmin.leadApplications.next')}
-          </button>
+            Next
+          </Button>
         </div>
       )}
     </div>

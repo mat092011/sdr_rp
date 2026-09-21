@@ -72,26 +72,6 @@
       "models": "AI model",
       "demoSignups": "Demo signups"
     },
-    "leadApplications": {
-      "intro": "Applications submitted from the public pricing and contact pages.",
-      "empty": "No applications yet.",
-      "email": "Email",
-      "phone": "Phone",
-      "teamSize": "Team size",
-      "submitted": "Submitted",
-      "page": "Page",
-      "message": "Message",
-      "status": "Status",
-      "statuses": {
-        "new": "New",
-        "contacted": "Contacted",
-        "qualified": "Qualified",
-        "won": "Won",
-        "lost": "Lost"
-      },
-      "prev": "Previous",
-      "next": "Next"
-    },
     "latency": {
       "intro": "Server-side timing of AI stages (p50/p95, in ms). Network, mic capture and audio playback are not measured.",
       "period": {
