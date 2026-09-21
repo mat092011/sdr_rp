@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && bun scripts/check-tokens.ts && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && bun scripts/prerender.ts && bun scripts/check-bundle.ts",
+    "build": "tsc && bun scripts/check-tokens.ts && bun scripts/check-i18n-keys.ts && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && bun scripts/prerender.ts && bun scripts/check-bundle.ts",
     "preview": "vite preview",
     "preview:dist": "bun scripts/serve-dist.ts",
     "lint": "eslint src --ext .ts,.tsx",
