@@ -97,11 +97,11 @@ export function UsersTab() {
             className="pl-9"
           />
         </div>
-        <Select aria-label="Filter by tenant" value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} className="w-auto">
+        <Select aria-label="Filter by tenant" value={tenantFilter} onChange={(e) => setTenantFilter(e.target.value)} block={false}>
           <option value="">All tenants</option>
           {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </Select>
-        <Select aria-label="Filter by role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="w-auto">
+        <Select aria-label="Filter by role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} block={false}>
           <option value="">All roles</option>
           <option value="superadmin">Super Admin</option>
           <option value="owner">Owner</option>

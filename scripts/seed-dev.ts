@@ -32,17 +32,22 @@ try {
   await client.query('COMMIT');
   const { rows } = await client.query<{
     tenants: string; users: string; reports: string; leads: string; signups: string;
+    quality: string; feedback: string;
   }>(
     `SELECT (SELECT count(*) FROM tenants)           AS tenants,
             (SELECT count(*) FROM users)             AS users,
             (SELECT count(*) FROM problem_reports)   AS reports,
             (SELECT count(*) FROM lead_applications) AS leads,
-            (SELECT count(*) FROM demo_signups)      AS signups`,
+            (SELECT count(*) FROM demo_signups)      AS signups,
+            (SELECT count(*) FROM usage_events
+               WHERE feature IN ('generate', 'sequences'))  AS quality,
+            (SELECT count(*) FROM generation_feedback)       AS feedback`,
   );
-  const { tenants, users, reports, leads, signups } = rows[0]!;
+  const { tenants, users, reports, leads, signups, quality, feedback } = rows[0]!;
   console.log(
     `Fixtures applied — ${tenants} tenants, ${users} users, ${reports} problem reports, ` +
-      `${leads} lead applications, ${signups} demo signups.`,
+      `${leads} lead applications, ${signups} demo signups, ${quality} generation events, ` +
+      `${feedback} feedback rows.`,
   );
 } catch (error) {
   await client.query('ROLLBACK');

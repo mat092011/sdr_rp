@@ -27,16 +27,16 @@ export function InviteUserGlobalModal({ tenants, onClose }: { tenants: Tenant[];
       <form onSubmit={(e) => { e.preventDefault(); mutate(); }} className="space-y-4">
         <Select label="Tenant" required value={tenantId} onChange={(e) => setTenantId(e.target.value)}>
           {tenants.map((t) => (
-            <option key={t.id} value={t.id} style={{ background: 'rgb(var(--surface-page))' }}>{t.name}</option>
+            <option key={t.id} value={t.id}>{t.name}</option>
           ))}
         </Select>
         <TextInput label="Full name" type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Jane Smith" />
         <TextInput label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jane@company.com" />
         <Select label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="user" style={{ background: 'rgb(var(--surface-page))' }}>User</option>
-          <option value="admin" style={{ background: 'rgb(var(--surface-page))' }}>Admin</option>
-          <option value="owner" style={{ background: 'rgb(var(--surface-page))' }}>Owner</option>
-          <option value="superadmin" style={{ background: 'rgb(var(--surface-page))' }}>Super Admin</option>
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+          <option value="owner">Owner</option>
+          <option value="superadmin">Super Admin</option>
         </Select>
         <div className="flex gap-3 pt-2">
           {/* Inside the form on purpose — see NewTenantModal. */}

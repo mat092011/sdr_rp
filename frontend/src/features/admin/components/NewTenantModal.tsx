@@ -69,10 +69,10 @@ export function NewTenantModal({ onClose }: { onClose: () => void }) {
             <p className="text-xs text-content-muted/70 mt-1">Lowercase letters, numbers, and hyphens only.</p>
           </div>
           <Select label="Plan" value={form.plan} onChange={(e) => set('plan', e.target.value as TenantPlan)}>
-            <option value="demo" style={{ background: 'rgb(var(--surface-page))' }}>Demo</option>
-            <option value="starter" style={{ background: 'rgb(var(--surface-page))' }}>Starter</option>
-            <option value="pro" style={{ background: 'rgb(var(--surface-page))' }}>Pro</option>
-            <option value="enterprise" style={{ background: 'rgb(var(--surface-page))' }}>Enterprise</option>
+            <option value="demo">Demo</option>
+            <option value="starter">Starter</option>
+            <option value="pro">Pro</option>
+            <option value="enterprise">Enterprise</option>
           </Select>
           <TextInput label="Max users" type="number" min={1} max={500} value={form.maxUsers} onChange={(e) => set('maxUsers', Number(e.target.value))} />
         </div>

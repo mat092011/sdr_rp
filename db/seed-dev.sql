@@ -225,3 +225,95 @@ FROM (VALUES
 ) AS e(user_id, event_type, feature, hours_ago)
 ON CONFLICT (id) DO UPDATE
   SET created_at = EXCLUDED.created_at;
+
+-- ---------------------------------------------------------------------------
+-- Super-admin warning states.
+--
+-- Added because nothing in this file exercised them: every panel that reports
+-- a problem rendered its healthy branch locally, so the only way to see the
+-- flagged version was to intercept the response in the browser. These are the
+-- branches that matter operationally, and they were the ones nobody could look
+-- at without faking data.
+-- ---------------------------------------------------------------------------
+
+-- E8: a tenant whose HD voice engine fell back to Standard. `tenantsWithRecentTtsFallback`
+-- looks back exactly one hour, so this row is deliberately minutes old — it shows the
+-- warning right after a reset, which is when the fixture is worth having, and ages out
+-- of its own accord rather than pretending to be a permanent state.
+INSERT INTO usage_events (id, tenant_id, user_id, event_type, feature, tokens_in, tokens_out, ai_provider, ai_model, metadata, created_at)
+VALUES (
+  'dddddddd-0000-0000-0005-000000000001'::uuid,
+  'dddddddd-0000-0000-0000-000000000104',   -- fx-umbrella
+  'dddddddd-0000-0000-0000-000000000201',
+  'tts_generated', 'train', 0, 0, 'cartesia', 'sonic-3',
+  jsonb_build_object('fellBack', 'true', 'reason', 'cartesia_timeout'),
+  now() - interval '6 minutes'
+)
+ON CONFLICT (id) DO UPDATE SET created_at = EXCLUDED.created_at;
+
+-- Generate quality: 20 events over the last six days, shaped so every panel on the tab
+-- has something to say. 8 of 20 retried (past the one-in-four mark that turns the stat
+-- amber), 3 suppressed, 2 that failed validation after the repair attempt, and hard and
+-- soft violations whose second-half counts differ from the first so the trend list is
+-- non-empty. `gateEnabled` is 'false' throughout: the advisory note is the state every
+-- environment is actually in, since admissionGate is off by default.
+INSERT INTO usage_events (id, tenant_id, user_id, event_type, feature, tokens_in, tokens_out, ai_provider, ai_model, metadata, created_at, cost_usd)
+SELECT
+  ('dddddddd-0000-0000-0006-' || lpad(g::text, 12, '0'))::uuid,
+  'dddddddd-0000-0000-0000-000000000101',   -- fx-northwind
+  'dddddddd-0000-0000-0000-000000000201',
+  CASE WHEN g % 5 = 0 THEN 'sequence_generated' ELSE 'email_generated' END,
+  CASE WHEN g % 5 = 0 THEN 'sequences' ELSE 'generate' END,
+  1800 + g * 40, 300 + g * 9, 'openai-compatible', 'gpt-5.6-luna',
+  jsonb_build_object(
+    'gateEnabled',     'false',
+    'suppressed',      CASE WHEN g IN (4, 11, 17) THEN 'true' ELSE 'false' END,
+    'valid',           CASE WHEN g IN (7, 15) THEN 'false' ELSE 'true' END,
+    'retried',         CASE WHEN g % 5 IN (1, 2) THEN 'true' ELSE 'false' END,
+    'signalResolved',  CASE WHEN g % 3 <> 0 THEN 'true' ELSE 'false' END,
+    'admissionStatus', CASE WHEN g IN (4, 11) THEN 'insufficient_evidence'
+                            WHEN g = 17 THEN 'wrong_owner'
+                            ELSE 'sendable' END,
+    'admissionReason', CASE WHEN g IN (4, 11) THEN 'no_proof_for_claim'
+                            WHEN g = 17 THEN 'owner_mismatch'
+                            ELSE 'evidence_sufficient' END,
+    'evidenceLevel',   CASE WHEN g % 4 = 0 THEN 'weak' WHEN g % 4 = 1 THEN 'medium' ELSE 'strong' END,
+    'ownerFit',        CASE WHEN g = 17 THEN 'mismatch' WHEN g % 6 = 0 THEN 'unknown' ELSE 'match' END,
+    'capabilityFit',   CASE WHEN g % 7 = 0 THEN 'partial' ELSE 'match' END,
+    'proofFit',        CASE WHEN g IN (4, 11) THEN 'none' WHEN g % 5 = 3 THEN 'adjacent' ELSE 'direct' END,
+    -- The trend list compares the later half of the window with the earlier one and
+    -- shows only codes that moved, so these two must not be evenly spread.
+    'hardViolations',  CASE WHEN g IN (7, 15) THEN jsonb_build_array('missing_greeting_name')
+                            WHEN g = 18 THEN jsonb_build_array('unrendered_merge_field')
+                            ELSE '[]'::jsonb END,
+    'softViolations',  CASE WHEN g % 4 = 1 THEN jsonb_build_array('missing_signoff')
+                            WHEN g IN (13, 16, 19) THEN jsonb_build_array('stock_phrase')
+                            ELSE '[]'::jsonb END
+  ),
+  now() - make_interval(hours => (20 - g) * 7),
+  0.0041 + g * 0.0002
+FROM generate_series(1, 20) g
+ON CONFLICT (id) DO UPDATE
+  SET metadata = EXCLUDED.metadata, created_at = EXCLUDED.created_at;
+
+-- Seller feedback for the same window. Three of these were kept despite a blocking
+-- admission status, which is the one number that says the policy is over-suppressing
+-- and the reason `admissionGate` is still off.
+INSERT INTO generation_feedback (id, tenant_id, user_id, feature, admission_status, evidence_level, action, edit_ratio, reason, created_at)
+SELECT
+  ('dddddddd-0000-0000-0007-' || lpad(g::text, 12, '0'))::uuid,
+  'dddddddd-0000-0000-0000-000000000101',
+  'dddddddd-0000-0000-0000-000000000201',
+  CASE WHEN g % 5 = 0 THEN 'sequences' ELSE 'generate' END,
+  CASE WHEN g IN (2, 6, 9) THEN 'insufficient_evidence' ELSE 'sendable' END,
+  CASE WHEN g % 3 = 0 THEN 'strong' WHEN g % 3 = 1 THEN 'medium' ELSE 'weak' END,
+  CASE WHEN g % 4 = 0 THEN 'accepted'
+       WHEN g % 4 = 1 THEN 'edited'
+       WHEN g % 4 = 2 THEN 'sent'
+       ELSE 'discarded' END,
+  CASE WHEN g % 4 = 1 THEN 0.18 + (g % 5) * 0.07 ELSE NULL END,
+  CASE WHEN g % 4 = 3 THEN 'Opening claim was not supported by the signal.' ELSE NULL END,
+  now() - make_interval(hours => (12 - g) * 11)
+FROM generate_series(1, 12) g
+ON CONFLICT (id) DO UPDATE
+  SET action = EXCLUDED.action, created_at = EXCLUDED.created_at;

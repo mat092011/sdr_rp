@@ -13,6 +13,14 @@ interface FieldProps {
   error?: string | null;
   /** One line under the control that answers the question the label raises. */
   hint?: ReactNode;
+  /**
+   * Fills its container, which is what a field in a form wants and so is the
+   * default. A toolbar filter does not — and passing `w-auto` through
+   * `className` is not the way to say so: both utilities set `width`, and which
+   * one wins is decided by their order in the generated stylesheet rather than
+   * in the class string. That is the same trap `buttonClass` documents.
+   */
+  block?: boolean;
 }
 
 /**
@@ -57,9 +65,15 @@ function describedBy(id: string, error?: string | null, hint?: ReactNode) {
   return error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 }
 
+/** The control's own classes, with the width the caller asked for and no second opinion on it. */
+function controlClass(block: boolean, error: string | null | undefined, className: string) {
+  const base = error ? inputClass.replace('border-brand/30', 'border-danger-border') : inputClass;
+  return [block ? 'w-full' : '', base, className].filter(Boolean).join(' ');
+}
+
 /** Form input with optional label, hint and error, wired for assistive tech. */
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & FieldProps>(
-  function TextInput({ label, error, hint, className = '', id: idProp, ...props }, ref) {
+  function TextInput({ label, error, hint, className = '', block = true, id: idProp, ...props }, ref) {
     const autoId = useId();
     const id = idProp ?? autoId;
     return (
@@ -69,7 +83,7 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, error, hint)}
-          className={`w-full ${error ? inputClass.replace('border-brand/30', 'border-danger-border') : inputClass} ${className}`}
+          className={controlClass(block, error, className)}
           {...props}
         />
       </FieldShell>
@@ -79,7 +93,7 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
 
 /** Native select with optional label, hint and error. */
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & FieldProps>(
-  function Select({ label, error, hint, className = '', children, id: idProp, ...props }, ref) {
+  function Select({ label, error, hint, className = '', block = true, children, id: idProp, ...props }, ref) {
     const autoId = useId();
     const id = idProp ?? autoId;
     return (
@@ -89,7 +103,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, error, hint)}
-          className={`w-full ${inputClass} ${className}`}
+          className={controlClass(block, error, className)}
           {...props}
         >
           {children}
@@ -110,7 +124,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
 export const TextArea = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps
->(function TextArea({ label, error, hint, className = '', id: idProp, ...props }, ref) {
+>(function TextArea({ label, error, hint, className = '', block = true, id: idProp, ...props }, ref) {
   const autoId = useId();
   const id = idProp ?? autoId;
   return (
@@ -120,7 +134,7 @@ export const TextArea = forwardRef<
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, error, hint)}
-        className={`w-full ${error ? inputClass.replace('border-brand/30', 'border-danger-border') : inputClass} ${className}`}
+        className={controlClass(block, error, className)}
         {...props}
       />
     </FieldShell>

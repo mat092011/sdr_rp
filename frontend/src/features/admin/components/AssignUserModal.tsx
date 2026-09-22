@@ -64,16 +64,16 @@ export function AssignUserModal({
       <div className="space-y-4">
         <Select label="Tenant" value={tenantId} onChange={(e) => setTenantId(e.target.value)}>
           {tenants.map((t) => (
-            <option key={t.id} value={t.id} style={{ background: 'rgb(var(--surface-page))' }}>
+            <option key={t.id} value={t.id}>
               {t.name}
             </option>
           ))}
         </Select>
         <Select label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="user" style={{ background: 'rgb(var(--surface-page))' }}>User</option>
-          <option value="admin" style={{ background: 'rgb(var(--surface-page))' }}>Admin</option>
-          <option value="owner" style={{ background: 'rgb(var(--surface-page))' }}>Owner</option>
-          <option value="superadmin" style={{ background: 'rgb(var(--surface-page))' }}>Super Admin</option>
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+          <option value="owner">Owner</option>
+          <option value="superadmin">Super Admin</option>
         </Select>
       </div>
 

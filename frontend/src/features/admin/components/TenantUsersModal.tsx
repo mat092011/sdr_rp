@@ -128,7 +128,15 @@ export function TenantUsersModal({
           // auto and visible — so this div, not `Modal`'s body, is what the header
           // sticks to. Uncapped it never scrolled vertically, the body scrolled
           // instead, and the header rode away with the rows it was labelling.
-          <div className="max-h-[60vh] overflow-auto">
+          //
+          // The cap is the modal's own height less its chrome rather than a round
+          // fraction of the viewport. `Modal` is `max-h-[85vh]`; measured, its title
+          // block and padding take 124px and the Invite row above takes 56px, so
+          // 180px is what this box has to give up to stay strictly shorter than the
+          // body holding it — 12rem, with the spare 12px as margin. A flat `60vh`
+          // was taller than that body below roughly 500px of viewport, which put a
+          // second scroller inside the first.
+          <div className="max-h-[calc(85vh-12rem)] overflow-auto">
             <table className="w-full min-w-[640px] text-sm">
               <caption className="sr-only">{`Users in ${tenant.name}`}</caption>
               <thead className="border-b border-brand/15 sticky top-0 bg-surface-card">
@@ -197,12 +205,8 @@ export function TenantUsersModal({
                             }}
                             className="text-xs border border-brand/20 rounded-sm px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
                           >
-                            {/* An unstyled option is transparent, so the browser paints its
-                                own light default under the app's light text. The four
-                                declarations that fixed it were `rgb(var(--surface-page))`
-                                written out, which is exactly `bg-surface-page`. */}
                             {["user", "admin", "owner", "superadmin"].map((role) => (
-                              <option key={role} value={role} className="bg-surface-page">
+                              <option key={role} value={role}>
                                 {role}
                               </option>
                             ))}

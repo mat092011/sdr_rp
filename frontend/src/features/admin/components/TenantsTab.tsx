@@ -124,11 +124,8 @@ export function TenantsTab() {
                   <td className="px-4 py-3 text-content-muted font-mono text-xs">{tenant.slug}</td>
                   <td className="px-4 py-3"><PlanBadge plan={tenant.plan} /></td>
                   <td className="px-4 py-3"><StatusBadge active={tenant.isActive} /></td>
-                  <td className="px-4 py-3 text-content-muted text-xs">
-                    {Array.isArray((tenant as unknown as { users: { count: number }[] }).users)
-                      ? (tenant as unknown as { users: { count: number }[] }).users[0]?.count ?? 0
-                      : '—'}{' '}
-                    / {tenant.maxUsers}
+                  <td className="px-4 py-3 text-content-muted text-xs tabular-nums">
+                    {tenant.userCount ?? '—'} / {tenant.maxUsers}
                   </td>
                   <td className="px-4 py-3">
                     {(() => {

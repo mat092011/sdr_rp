@@ -283,8 +283,10 @@ export async function usageRoutes(fastify: FastifyInstance) {
     return reply.send({
       days,
       rowCount: aggregate.rowCount,
-      // Kept in the response shape: the panel reads it, and it is now always
-      // false because nothing is capped.
+      // Vestigial. It reported the old 5,000-row cap, which folding the aggregate
+      // into Postgres removed; it has been constant `false` ever since and the panel
+      // no longer branches on it. Kept only so an older client does not see the field
+      // disappear — drop it with the next contract change.
       truncated: false,
       summary: aggregate.summary,
       trend: aggregate.trend,

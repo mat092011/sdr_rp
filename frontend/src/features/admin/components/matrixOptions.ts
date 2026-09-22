@@ -6,8 +6,10 @@ export const MATRIX_CALL_TYPES: { id: string; label: string }[] = [
   { id: 'negotiation', label: 'Negotiation' },
 ];
 
-export const MATRIX_DIFFICULTIES: { id: string; label: string; color: string; textColor: string }[] = [
-  { id: 'warm', label: 'Warm', color: 'bg-success-surface border-success-border', textColor: 'text-success-on' },
-  { id: 'realistic', label: 'Realistic', color: 'bg-warning-surface border-warning-border', textColor: 'text-warning-on' },
-  { id: 'brutal', label: 'Brutal', color: 'bg-danger-surface border-danger-border', textColor: 'text-danger-on' },
+// `color`/`textColor` used to ride along here for a matrix view that rendered each
+// difficulty as a tinted cell. That view is gone; the prompt list is text.
+export const MATRIX_DIFFICULTIES: { id: string; label: string }[] = [
+  { id: 'warm', label: 'Warm' },
+  { id: 'realistic', label: 'Realistic' },
+  { id: 'brutal', label: 'Brutal' },
 ];

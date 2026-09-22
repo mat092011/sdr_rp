@@ -76,10 +76,10 @@ export function EditUserModal({ user, tenantId, onClose }: { user: User; tenantI
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Select label="Role" value={role} disabled={isSelf} onChange={(e) => setRole(e.target.value as User['role'])}>
-            <option value="user" style={{ background: 'rgb(var(--surface-page))' }}>User</option>
-            <option value="admin" style={{ background: 'rgb(var(--surface-page))' }}>Admin</option>
-            <option value="owner" style={{ background: 'rgb(var(--surface-page))' }}>Owner</option>
-            <option value="superadmin" style={{ background: 'rgb(var(--surface-page))' }}>Super Admin</option>
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+            <option value="owner">Owner</option>
+            <option value="superadmin">Super Admin</option>
           </Select>
           <div className="flex flex-col justify-between">
             <span id="edit-user-status-label" className="block text-sm font-medium text-content-muted mb-1">

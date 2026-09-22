@@ -73,10 +73,10 @@ export function EditTenantModal({ tenant, onClose }: { tenant: Tenant; onClose: 
             <p className="text-xs text-warning-on mt-1">Warning: changing slug may break existing bookmarks or integrations.</p>
           </div>
           <Select label="Plan" value={plan} onChange={(e) => setPlan(e.target.value as TenantPlan)}>
-            <option value="demo" style={{ background: 'rgb(var(--surface-page))' }}>Demo</option>
-            <option value="starter" style={{ background: 'rgb(var(--surface-page))' }}>Starter</option>
-            <option value="pro" style={{ background: 'rgb(var(--surface-page))' }}>Pro</option>
-            <option value="enterprise" style={{ background: 'rgb(var(--surface-page))' }}>Enterprise</option>
+            <option value="demo">Demo</option>
+            <option value="starter">Starter</option>
+            <option value="pro">Pro</option>
+            <option value="enterprise">Enterprise</option>
           </Select>
           <TextInput label="Max users" type="number" min={1} max={500} value={maxUsers} onChange={(e) => setMaxUsers(Number(e.target.value))} />
         </div>

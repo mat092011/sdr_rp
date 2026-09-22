@@ -251,7 +251,7 @@ export function SetupScreen({
           onChange={(e) => setLanguage(e.target.value)}
         >
           {LANGUAGES.map((code) => (
-            <option key={code} value={code} style={{ background: 'rgb(var(--surface-page))' }}>
+            <option key={code} value={code}>
               {t(`setup.languages.${code}`)}
             </option>
           ))}

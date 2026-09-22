@@ -73,14 +73,6 @@ export function GenerateQualityTab() {
         </ToggleGroup>
       </div>
 
-      {/* A truncated window looks identical to a quiet one unless it is stated. */}
-      {data.truncated && (
-        <p className="text-xs mb-4 px-3 py-2 rounded-lg border border-warning-border bg-warning-surface text-warning-on">
-          Showing the most recent {formatNumber(data.rowCount)} generations only — the window is larger
-          than the row cap.
-        </p>
-      )}
-
       {/* The gate being off is essential context: with it off, suppression counts
           are what WOULD have been blocked, not what was. */}
       {!summary.gateSeen && summary.total > 0 && (

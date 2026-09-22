@@ -7,8 +7,17 @@ import { Spinner } from '../../../components/ui';
 import { formatNumber } from '../../../lib/format';
 import { PlanBadge } from './shared';
 
-// Cost is only known for providers that report one (OpenRouter). A tenant on a provider that does
-// not is shown as an em dash, not $0.00 — "we were not told" and "it was free" are different facts.
+/**
+ * Cost is only known for providers that report one (OpenRouter), and zero is shown as an em dash
+ * rather than $0.00.
+ *
+ * That dash cannot mean "we were not told" on the per-tenant table above, however much one would
+ * like it to. `usage_daily.cost_usd` is `NOT NULL DEFAULT 0` and the hourly aggregate writes
+ * `COALESCE(SUM(cost_usd), 0)` (migration 0017), so the rollup has already collapsed "nothing
+ * reported a price" into 0 before this code runs. The distinction survives only on the
+ * Spend-by-model table below, which reads `usage_events` live and carries `pricedEvents` beside
+ * the sum — which is what that table's own note is there to explain.
+ */
 function formatUsd(value: number): string {
   if (!value) return '—';
   return value < 1 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
