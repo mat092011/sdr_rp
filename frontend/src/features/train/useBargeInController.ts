@@ -3,13 +3,6 @@ import type { CallState } from './useCallSession';
 import type { useBargeIn } from './useBargeIn';
 
 interface BargeInControllerArgs {
-  /**
-   * Whether this lane is the one that arms captures. False for Realtime, where the model listens to
-   * the peer connection continuously and a second recorder would be a second microphone on the same
-   * voice. It was `inputMode` until 2026-09-06; with `auto` the only mode left, a three-value union
-   * whose other two values were passed purely to mean "off" was a worse spelling of a boolean.
-   */
-  handsFree: boolean;
   sessionState: CallState;
   isRecording: boolean;
   isProcessing: boolean;
@@ -37,7 +30,6 @@ interface BargeInControllerArgs {
  * recorder is what preserves the onset of the reply; barge-in only decides when the rep began.
  */
 export function useBargeInController({
-  handsFree,
   sessionState,
   isRecording,
   isProcessing,
@@ -59,7 +51,6 @@ export function useBargeInController({
   bargeInRef.current = bargeIn;
 
   const shouldArm =
-    handsFree &&
     sessionState === 'active' &&
     !isRecording &&
     !isProcessing &&

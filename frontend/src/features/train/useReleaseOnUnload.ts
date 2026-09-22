@@ -23,7 +23,7 @@ import type { CallState } from './useCallSession';
 export function useReleaseOnUnload(
   callSessionId: string | undefined,
   state: CallState,
-  usage?: { durationMs?: number; mode?: 'realtime' | 'http'; bargeInCount?: number },
+  usage?: { durationMs?: number; mode?: 'http'; bargeInCount?: number },
 ): void {
   // Read through a ref so a changing usage object never re-registers the listener.
   const usageRef = useRef(usage);

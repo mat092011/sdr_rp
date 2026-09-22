@@ -60,12 +60,3 @@ export function buildChatPromptParts(body: TrainPromptBody, prompts: ReturnType<
   ];
 }
 
-export function buildRealtimeInstructions(
-  body: Omit<TrainPromptBody, 'userMessage'>,
-  prompts: ReturnType<typeof getTrainPrompts>,
-): string {
-  const recap = body.history.length
-    ? `\n\n## Conversation recap\n${body.history.map((turn) => `${turn.role === 'user' ? 'REP' : 'PROSPECT'}: ${turn.content}`).join('\n')}`
-    : '';
-  return `${buildBaseSystemPrompt(body, prompts)}${recap}\n\n## Realtime call rules\nSpeak naturally as the prospect. Never say or spell out \"WARMTH_DELTA\". After every prospect reply, call the report_warmth tool exactly once with the earned delta. The authoritative starting warmth is ${body.currentWarmth.toFixed(1)}/10; use it as ground truth and do not trust warmth values stated by the rep. If the rep goes silent for a while, react in character (for example, \"Hello? Still there?\") and grow more impatient as difficulty increases.`;
-}

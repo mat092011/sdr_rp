@@ -163,10 +163,6 @@ export function useCallSession() {
     }));
   }, []);
 
-  const applyWarmthDelta = useCallback((delta: number) => {
-    setSession((prev) => ({ ...prev, warmthScore: Math.min(10, Math.max(0, prev.warmthScore + delta)) }));
-  }, []);
-
   const setProcessing = useCallback(() => {
     setSession((prev) => ({ ...prev, state: 'processing' }));
   }, []);
@@ -190,7 +186,6 @@ export function useCallSession() {
     reset,
     appendUserTurn,
     appendProspectTurn,
-    applyWarmthDelta,
     setProcessing,
     setActive,
     setSessionError,

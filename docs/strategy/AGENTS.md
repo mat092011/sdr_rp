@@ -78,8 +78,12 @@ These are load-bearing; violating them breaks things silently.
   The runner checksums applied files: **never edit an applied migration**, add a new one.
 - **The engine is pinned per call and resolved server-side.** The client sends a `callSessionId`, never
   an engine. Don't add an engine field to a request schema; a forged one is stripped by design.
-- **The Realtime speech-to-speech lane stays flagged and off the default path** — it cannot host a
-  per-tenant text provider, which is the product's differentiator. Don't promote it.
+- **Realtime is the voice assistant's transport and nothing else.** Train is one lane — STT → LLM →
+  TTS — with no flag and no fallback path to protect. The speech-to-speech lane was removed from it
+  on 2026-09-22 because it cannot host a per-tenant text provider, which is the product's
+  differentiator; don't reintroduce a second transport there. The browser-direct ephemeral-key
+  connection the assistant uses is the **one** carve-out from "AI calls originate in the gateway",
+  and it is not widened — that is why the STT uplink proxies Deepgram rather than connecting direct.
 
 ## 3. Testing (required, not optional)
 

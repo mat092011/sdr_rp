@@ -107,8 +107,9 @@ export const PROMPT_CONTRACT = {
     ],
     requiredVars: [],
   },
-  // routes/ai/realtime.ts:117
-  realtime_coach_hint: {
+  // routes/ai/coach-hint.ts — the live in-call tip. The transcript is NOT a variable: it rides as a
+  // separate user message, so this system prompt stays a stable cache prefix across a whole call.
+  coach_hint: {
     kind: 'train',
     vars: ['hintLanguage', 'callType'],
     requiredVars: ['callType'],

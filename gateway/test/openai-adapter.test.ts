@@ -108,7 +108,10 @@ test('OpenAI adapter per-request timeoutMs aborts a stalled request', async () =
   }
 });
 
-test('OpenAI adapter conditionally maps Realtime audio and reasoning options', async () => {
+test('OpenAI adapter sends the fixed Realtime session body (voice assistant)', async () => {
+  // The only caller left is POST /ai/assistant-session. It passes no VAD eagerness, no idle timeout,
+  // no noise reduction and no reasoning effort — those were the Train Realtime lane's, removed
+  // 2026-09-22 — so this pins the exact body the Orb's client secret is minted with.
   const requestBodies: Record<string, unknown>[] = [];
   const fetchImpl: typeof fetch = async (_input, init) => {
     requestBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
@@ -118,7 +121,8 @@ test('OpenAI adapter conditionally maps Realtime audio and reasoning options', a
     });
   };
   const adapter = new OpenAiAdapter(fetchImpl);
-  const base = {
+
+  await adapter.createRealtimeSession!({ apiKey: 'test-key' }, {
     model: 'gpt-realtime-2.1-mini',
     instructions: 'Roleplay.',
     voice: 'marin',
@@ -126,29 +130,14 @@ test('OpenAI adapter conditionally maps Realtime audio and reasoning options', a
     tools: [],
     ttlSeconds: 300,
     transcriptionModel: 'gpt-4o-mini-transcribe',
-  };
-
-  await adapter.createRealtimeSession!({ apiKey: 'test-key' }, base);
-  await adapter.createRealtimeSession!({ apiKey: 'test-key' }, {
-    ...base,
-    turnDetection: { eagerness: 'high', idleTimeoutMs: 8000 },
-    noiseReduction: 'near_field',
-    reasoningEffort: 'low',
   });
 
-  const omittedSession = requestBodies[0]?.session as Record<string, unknown>;
-  const omittedInput = ((omittedSession.audio as Record<string, unknown>).input) as Record<string, unknown>;
-  expect(omittedSession.reasoning).toBeUndefined();
-  expect(omittedInput.noise_reduction).toBeUndefined();
-  expect(omittedInput.turn_detection).toEqual({ type: 'semantic_vad', interrupt_response: true });
-
-  const configuredSession = requestBodies[1]?.session as Record<string, unknown>;
-  const configuredInput = ((configuredSession.audio as Record<string, unknown>).input) as Record<string, unknown>;
-  expect(configuredSession.reasoning).toEqual({ effort: 'low' });
-  expect(configuredInput.noise_reduction).toEqual({ type: 'near_field' });
-  expect(configuredInput.turn_detection).toEqual({
-    type: 'semantic_vad', interrupt_response: true, eagerness: 'high', idle_timeout_ms: 8000,
-  });
+  const session = requestBodies[0]?.session as Record<string, unknown>;
+  const input = ((session.audio as Record<string, unknown>).input) as Record<string, unknown>;
+  expect(session.reasoning).toBeUndefined();
+  expect(input.noise_reduction).toBeUndefined();
+  expect(input.turn_detection).toEqual({ type: 'semantic_vad', interrupt_response: true });
+  expect(input.transcription).toEqual({ model: 'gpt-4o-mini-transcribe', language: 'en' });
 });
 
 // C7: `reasoning_effort` has to reach generateText and streamText — the two seams the Train turn

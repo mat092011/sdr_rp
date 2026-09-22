@@ -13,7 +13,7 @@ import type { AiTranscriptEvent, AiTranscriptionStream } from '../../services/ai
 // The rep's mic audio rides a WebSocket to the gateway, which relays it to Deepgram over a second
 // socket and streams transcript events back. The provider key never leaves the gateway, which is why
 // this is proxied rather than a browser-direct connection on an ephemeral key: docs/strategy/AGENTS.md
-// §2 allows exactly one such exception (Realtime) and does not widen it.
+// §2 allows exactly one such exception — the voice assistant's Realtime session — and does not widen it.
 //
 // Auth is the ordinary one. @fastify/websocket runs the full hook chain on the *upgrade* request, so
 // authPlugin/tenantPlugin have already resolved the Better Auth session cookie and attached

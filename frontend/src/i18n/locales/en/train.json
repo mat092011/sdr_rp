@@ -135,25 +135,18 @@
     "transcript": "Transcript",
     "you": "You",
     "resumeBanner": "Resuming from your weakest moment — pick it up from here.",
-    "modeBadge": {
-      "realtime": "Live",
-      "standard": "Standard"
-    },
     "modeHint": {
       "auto": "Hands-free — just talk"
     },
     "connecting": "Connecting prospect...",
     "prospectAnswering": "Prospect is answering...",
     "processing": "Processing your response...",
-    "liveHint": "Live call — just talk naturally",
     "recording": "Listening...",
     "hint": "Hold or tap to speak, or just start talking",
     "warmth": "Warmth",
     "warmthCold": "Cold",
     "warmthNeutral": "Neutral",
     "warmthWarm": "Warm",
-    "realtimeFallback": "Realtime voice could not start. Continuing with the standard call connection.",
-    "realtimeConnectionError": "Realtime voice connection was lost. You can continue with the standard call connection.",
     "speaking": {
       "you": "You are speaking",
       "prospect": "{{name}} is speaking"

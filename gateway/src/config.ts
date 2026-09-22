@@ -62,6 +62,15 @@ const configSchema = z.object({
   // not a deploy. This is the kill switch: set it to `low` to restore a thinking Train turn.
   AI_TRAIN_REASONING_EFFORT: z.enum(['none', 'low', 'medium', 'high']).default('none'),
   AI_COACH_MODEL: z.string().default('gpt-5.6-luna'),
+  // The live in-call hint gets its own pin rather than sharing AI_COACH_MODEL. That one serves the
+  // post-call rubric (temperature 0.3, 3000 tokens, JSON) and is the pin ops will one day move to a
+  // slower reasoning model precisely because the report is not latency-bound. Sharing it would make
+  // that move silently slow every hint, with a symptom pointing nowhere near the change.
+  AI_COACH_HINT_MODEL: z.string().default('gpt-5.6-luna'),
+  AI_COACH_HINT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(6000),
+  // Server-authoritative interval between hints, per tenant+user. The Realtime lane shipped this as
+  // a number the gateway *told the browser*, which is a suggestion rather than a throttle.
+  AI_COACH_HINT_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(20000),
   AI_RESEARCH_MODEL: z.string().default('gpt-5.6-terra'),
   AI_TRANSCRIPTION_MODEL: z.string().default('gpt-4o-mini-transcribe'),
   // Pinned dated snapshot (Phase B+) so the Standard voice/quality is reproducible; `marin`/`cedar` are
@@ -186,14 +195,6 @@ const configSchema = z.object({
   AI_REALTIME_MODEL: z.string().default('gpt-realtime-2.1-mini'),
   AI_REALTIME_VOICE: z.string().default('marin'),
   AI_REALTIME_SECRET_TTL_SECONDS: z.coerce.number().int().min(1).max(3600).default(300),
-  AI_REALTIME_IDLE_TIMEOUT_MS: z.coerce.number().int().min(0).max(60000).default(8000),
-  AI_REALTIME_NOISE_REDUCTION: z.enum(['near_field', 'far_field', 'off']).default('near_field'),
-  AI_REALTIME_REASONING_EFFORT: z.enum(['low', 'medium']).optional(),
-  // z.coerce.boolean() would turn the string "false" into true; parse explicitly.
-  AI_REALTIME_COACH_HINTS: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((value) => value === 'true'),
   PORT: z.coerce.number().default(3001),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   CORS_ORIGIN: z.string().min(1),

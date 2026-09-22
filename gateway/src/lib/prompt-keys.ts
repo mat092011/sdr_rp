@@ -14,7 +14,7 @@ export const PROMPT_KEYS = [
   'chat_personality_analytical',
   'chat_personality_champion',
   'coach_system',
-  'realtime_coach_hint',
+  'coach_hint',
   // Behavior matrix: call_type x difficulty
   'chat_matrix_cold_call_warm',
   'chat_matrix_cold_call_realistic',

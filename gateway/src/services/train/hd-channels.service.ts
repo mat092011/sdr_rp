@@ -42,9 +42,6 @@ export interface ReserveParams {
   difficulty: number;
   persona: JsonObject;
   campaignId?: string | null;
-  // The Realtime lane speaks through OpenAI's speech-to-speech model and never calls /ai/tts, so it must
-  // not burn an HD channel. Passing false pins Standard without touching the registry.
-  wantsHd: boolean;
 }
 
 /** The tenant's HD channel cap: an explicit `settings.hdAudio.concurrency`, else the platform default. */
@@ -58,16 +55,15 @@ export function hdConcurrency(tenant: Pick<TenantContext, 'settings'>): number {
 
 /**
  * The admission decision itself, kept pure so the policy is testable without a database.
- * HD requires all three: the deployment runs the HD engine, the call wants HD, and a channel is free.
+ * HD requires both: the deployment runs the HD engine, and a channel is free.
  */
 export function decideEngine(params: {
   hdInUse: number;
   cap: number;
   hdEngineActive: boolean;
-  wantsHd: boolean;
 }): PinnedTtsEngine {
-  const { hdInUse, cap, hdEngineActive, wantsHd } = params;
-  if (!hdEngineActive || !wantsHd) return 'openai';
+  const { hdInUse, cap, hdEngineActive } = params;
+  if (!hdEngineActive) return 'openai';
   return hdInUse < cap ? 'cartesia' : 'openai';
 }
 
@@ -79,7 +75,7 @@ export function decideEngine(params: {
  * the provider cap. The lock is per tenant, so tenants never serialise against each other.
  */
 export async function reserveChannel(params: ReserveParams): Promise<ReserveResult> {
-  const { tenantId, userId, cap, wantsHd } = params;
+  const { tenantId, userId, cap } = params;
   const hdEngineActive = config.AI_TTS_PROVIDER === 'cartesia';
   const ttlMs = config.AI_HD_CHANNEL_TTL_MS;
 
@@ -90,7 +86,7 @@ export async function reserveChannel(params: ReserveParams): Promise<ReserveResu
     // previous session: the partial unique index allows one active row per user, so the row we are about to
     // write replaces it — counting it would make a rep who restarts a call compete with themselves.
     let hdInUse = 0;
-    if (hdEngineActive && wantsHd) {
+    if (hdEngineActive) {
       const staleBefore = new Date(Date.now() - ttlMs);
       const row = await trx
         .selectFrom('call_sessions')
@@ -104,7 +100,7 @@ export async function reserveChannel(params: ReserveParams): Promise<ReserveResu
       hdInUse = Number(row.count);
     }
 
-    const ttsEngine = decideEngine({ hdInUse, cap, hdEngineActive, wantsHd });
+    const ttsEngine = decideEngine({ hdInUse, cap, hdEngineActive });
 
     const now = new Date();
     const row = {

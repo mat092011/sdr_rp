@@ -17,7 +17,7 @@ import { useCallHeartbeat } from './useCallHeartbeat';
 import { useConnectionState } from './useConnectionState';
 import { useReleaseOnUnload } from './useReleaseOnUnload';
 import { useIdleCallLifecycle, type IdleLifecycleConfig } from './useIdleCallLifecycle';
-import { useRealtimeCall } from './realtime/useRealtimeCall';
+import { useCoachHints } from './useCoachHints';
 import { useTenant } from '../../contexts/TenantContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usageApi, campaignApi, aiApi, trainSessionApi, userApi } from '../../api/gateway';
@@ -67,8 +67,6 @@ export function TrainPage() {
   const paramCallType = CALL_TYPES.find((c) => c === searchParams.get('callType'));
   const paramDifficulty = DIFFICULTIES.find((d) => String(d) === searchParams.get('difficulty'));
   const { isDemo, tenant } = useTenant();
-  const [realtimeFallbackNotice, setRealtimeFallbackNotice] = useState<string | null>(null);
-  const fallbackReasonRef = useRef<string | null>(null);
   // Idle thresholds + the prospect's check-in / sign-off lines, granted by the call reservation
   // (Phase E). Null until a call has started, or when the reservation failed.
   const [idleConfig, setIdleConfig] = useState<IdleLifecycleConfig | null>(null);
@@ -108,7 +106,6 @@ export function TrainPage() {
     reset,
     appendUserTurn,
     appendProspectTurn,
-    applyWarmthDelta,
     setProcessing,
     setActive,
     setSessionError,
@@ -117,10 +114,6 @@ export function TrainPage() {
   // Only for the rep's own company name, which rides the call as an STT keyterm. `STATIC_QUERY` and
   // the shared `qk.me` key mean this is served from the cache the profile page already filled.
   const { data: profile } = useQuery({ queryKey: qk.me, queryFn: userApi.getMe, ...STATIC_QUERY });
-  const realtimeEnabled = tenant?.settings.features?.realtimeTrain === true
-    && typeof RTCPeerConnection !== 'undefined'
-    && typeof navigator !== 'undefined'
-    && !!navigator.mediaDevices?.getUserMedia;
   // Streaming TTS (Phase C): raw PCM over /ai/tts/stream, played via Web Audio. The gateway has its
   // own kill switch and falls back to whole-clip MP3 per response, so this only gates the client path.
   const streamingTtsEnabled = tenant?.settings.features?.streamingTts === true
@@ -138,8 +131,7 @@ export function TrainPage() {
   // `walkie` and `hold` — and the switcher, and `HoldToRecordButton` — went with that decision on
   // 2026-09-06; `ActiveCallScreen`'s header records what it costs to ship it ahead of `C6c`.
   const [isProcessing, setIsProcessing] = useState(false);
-  // The rep's own mic switch, which is a control this screen never had. It has to live here rather
-  // than inside either lane, because both lanes hold a microphone and only one of them is running.
+  // The rep's own mic switch, which is a control this screen never had.
   const [muted, setMuted] = useState(false);
 
   // Fallback live transcription source (used when browser Web Speech is unavailable).
@@ -215,23 +207,14 @@ export function TrainPage() {
     callSessionId: session.callSessionId,
   });
 
-  const realtime = useRealtimeCall({
-    audioRef,
-    sessionRef,
-    appendUserTurn,
-    appendProspectTurn,
-    applyWarmthDelta,
-    setActive,
-    onFatal: () => setRealtimeFallbackNotice(t('session.realtimeConnectionError')),
-    uiLanguage: i18n.language,
-  });
+  // The live coach (see useCoachHints). Owns its own request, its own abort and its own interval, so
+  // a hint is never carried by the turn pipeline and never dies when barge-in aborts a turn.
+  const coach = useCoachHints();
 
-  // Filler audio (Phase 2 C1): preload only for HTTP-mode calls — realtime never runs the
-  // streaming-turn pipeline, so fillers would be dead weight there. Keyed by { language, gender };
-  // the warmth level is passed per turn to nextFillerUrl (see useStreamingTurn).
+  // Filler audio (Phase 2 C1). Keyed by { language, gender }; the warmth level is passed per turn to
+  // nextFillerUrl (see useStreamingTurn).
   const fillers = useFillerAudio({
-    enabled:
-      (session.state === 'active' || session.state === 'processing') && !realtime.isRealtimeActive,
+    enabled: session.state === 'active' || session.state === 'processing',
     language: session.language,
     gender: session.persona?.gender,
     callSessionId: session.callSessionId,
@@ -392,7 +375,6 @@ export function TrainPage() {
   const connection = useConnectionState({
     starting: openerLoading,
     heartbeatFailures,
-    realtime: realtime.realtimePhase,
     turnFailed: !!(sessionError ?? recorderError),
   });
   // Hand the channel back the moment the tab goes, instead of holding it for the full TTL — and
@@ -401,7 +383,6 @@ export function TrainPage() {
 
   // Arm/disarm hands-free barge-in based on the current call/recording state.
   useBargeInController({
-    handsFree: !realtime.isRealtimeActive,
     sessionState: session.state,
     isRecording,
     // `isProcessingAudio` covers the gap between `recorder.stop()` and the blob existing. Without it
@@ -415,20 +396,13 @@ export function TrainPage() {
     disarmRecording,
   });
 
-  /**
-   * One switch, two lanes, and it has to write to both: the HTTP lane holds its microphone in
-   * `useAudioRecorder` and Realtime holds a different one on the peer connection, so a mute applied
-   * to only the running lane would come back off when the call fell back mid-session. Both calls are
-   * idempotent and cost nothing on the lane that is idle.
-   */
   const toggleMute = useCallback(() => {
     setMuted((on) => {
       const next = !on;
       setMicMuted(next);
-      realtime.setMuted(next);
       return next;
     });
-  }, [setMicMuted, realtime]);
+  }, [setMicMuted]);
 
   const finishCall = useCallback(
     (options?: { abandoned?: boolean }) => {
@@ -445,21 +419,20 @@ export function TrainPage() {
       // next one would open a call whose mic is off, with nothing on the setup screen to say so.
       setMuted(false);
       setMicMuted(false);
-      realtime.setMuted(false);
       ttsQueue.reset();
-      const realtimeUsage = realtime.hasRealtimeSession ? realtime.stop() : undefined;
       const bargeInCount = bargeInCountRef.current;
+      // Read before reset(), which zeroes it — the count is what the completion event reports.
+      const hintCount = coach.hintCount;
+      coach.reset();
       const abandoned = options?.abandoned ? { abandoned: true } : {};
-      const completionUsage = realtimeUsage
-        ? { ...realtimeUsage, ...(bargeInCount > 0 ? { bargeInCount } : {}), ...abandoned }
-        : fallbackReasonRef.current || bargeInCount > 0 || options?.abandoned
-          ? {
-              mode: 'http' as const,
-              ...(fallbackReasonRef.current ? { fallbackReason: fallbackReasonRef.current } : {}),
-              ...(bargeInCount > 0 ? { bargeInCount } : {}),
-              ...abandoned,
-            }
-          : undefined;
+      const completionUsage = bargeInCount > 0 || hintCount > 0 || options?.abandoned
+        ? {
+            mode: 'http' as const,
+            ...(bargeInCount > 0 ? { bargeInCount } : {}),
+            ...(hintCount > 0 ? { hintCount } : {}),
+            ...abandoned,
+          }
+        : undefined;
       stopOpenerLoading();
       setIdleConfig(null);
       endCall();
@@ -472,7 +445,7 @@ export function TrainPage() {
       void queryClient.invalidateQueries({ queryKey: qk.demoQuota });
       void queryClient.invalidateQueries({ queryKey: qk.trainAbandonedSession });
     },
-    [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, setMicMuted, ttsQueue, realtime, stopOpenerLoading, endCall, queryClient],
+    [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, setMicMuted, ttsQueue, coach, stopOpenerLoading, endCall, queryClient],
   );
 
   const handleEndCall = () => finishCall();
@@ -493,10 +466,9 @@ export function TrainPage() {
 
   useIdleCallLifecycle({
     config: idleConfig,
-    // Realtime runs its own silence handling inside the model's instructions, and holds no HD channel.
     // `processing` is excluded on purpose (E7): STT + LLM time is not rep silence, and counting it hit
     // long utterances twice — once for the speaking, once for transcribing them.
-    active: session.state === 'active' && !realtime.isRealtimeActive,
+    active: session.state === 'active',
     // An open mic holds the clock; prospect audio only defers the deadline. See the hook's header.
     repSpeaking: isRecording,
     prospectSpeaking: ttsQueue.isPlaying,
@@ -560,10 +532,7 @@ export function TrainPage() {
   // back to the pre-Phase-E behaviour (globally configured engine, no idle lifecycle) rather than refusing
   // to start.
   const reserveCall = useCallback(
-    async (
-      config: Pick<CallConfig, 'callType' | 'persona' | 'language' | 'difficulty' | 'campaignId'>,
-      mode: 'http' | 'realtime',
-    ) => {
+    async (config: Pick<CallConfig, 'callType' | 'persona' | 'language' | 'difficulty' | 'campaignId'>) => {
       try {
         const reservation = await trainSessionApi.startSession({
           callType: config.callType,
@@ -571,14 +540,12 @@ export function TrainPage() {
           language: config.language,
           difficulty: config.difficulty,
           campaignId: config.campaignId,
-          mode,
         });
         applyReservation({
           callSessionId: reservation.callSessionId,
           audioTier: reservation.audioTier,
         });
-        // Realtime handles its own silence in-model, so the idle lifecycle stays off there.
-        if (mode === 'http') setIdleConfig(reservation.idle);
+        setIdleConfig(reservation.idle);
         return reservation;
       } catch (error) {
         console.warn('[train] call-session reservation failed:', error);
@@ -600,27 +567,11 @@ export function TrainPage() {
       });
     }
     setIsProcessing(true);
-    setRealtimeFallbackNotice(null);
-    fallbackReasonRef.current = null;
     bargeInCountRef.current = 0;
-    let usedRealtime = false;
+    coach.reset();
     try {
       configureSession(config);
-      if (realtimeEnabled) {
-        try {
-          await realtime.start(config);
-          usedRealtime = true;
-          await reserveCall(config, 'realtime');
-          return;
-        } catch (error) {
-          const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
-          fallbackReasonRef.current = reason;
-          console.warn('[train] realtime fallback:', reason);
-          realtime.stop();
-          setRealtimeFallbackNotice(t('session.realtimeFallback'));
-        }
-      }
-      const reservation = await reserveCall(config, 'http');
+      const reservation = await reserveCall(config);
       startOpenerLoading();
       await playPrerecordedOpener(config, reservation?.callSessionId);
     } catch {
@@ -629,9 +580,33 @@ export function TrainPage() {
     } finally {
       setIsProcessing(false);
       // Safety net: if TTS never yields audio, don't leave the loader spinning.
-      if (!usedRealtime) armWatchdog();
+      armWatchdog();
     }
   };
+
+  /**
+   * Ask for a live coach tip once the prospect has finished replying.
+   *
+   * Deliberately here and not inside `useStreamingTurn`: that hook's AbortController is what barge-in
+   * aborts, so a hint issued under it would be killed at exactly the moment its advice matters, and
+   * `runStream` owns the critical path (STT → stream → per-sentence TTS) that nothing else should
+   * compete with. A completed exchange is both the idle moment and the point where the tip has seen
+   * the objection the rep is about to answer.
+   */
+  useEffect(() => {
+    const call = sessionRef.current;
+    if (call.state !== 'active') return;
+    if (call.transcript.at(-1)?.role !== 'prospect') return;
+    // The opener is a prospect turn with nothing from the rep behind it — there is nothing to coach yet.
+    if (!call.transcript.some((turn) => turn.role === 'rep' && turn.content.trim())) return;
+    void coach.requestHint({
+      callType: call.callType ?? 'cold_call',
+      uiLanguage: i18n.language,
+      transcript: call.transcript.map(({ role, content }) => ({ role, content })),
+      campaignId: call.campaignId,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.transcript.length, session.state]);
 
   // Resume from a report's "Practice now": seed the prior transcript and jump straight into an
   // active call. Gated on the campaign query so campaignContext is ready when resuming a
@@ -642,7 +617,7 @@ export function TrainPage() {
     resumeSession(resumePayload, campaignContext);
     // A resumed call is a new call as far as the channel registry is concerned — it speaks, so it needs
     // its own reservation and engine pin.
-    void reserveCall(resumePayload, 'http');
+    void reserveCall(resumePayload);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumePayload, session.state, campaign]);
 
@@ -719,9 +694,8 @@ export function TrainPage() {
   // Active / processing call. openerLoading keeps the loader up through the gap between the
   // opener text finishing and its TTS audio actually playing.
   const hideOpenerText = openerLoading && !ttsQueue.isPlaying;
-  const isProcessingState = realtime.isRealtimeActive
-    ? false
-    : session.state === 'processing' || isProcessing || isProcessingAudio || hideOpenerText;
+  const isProcessingState =
+    session.state === 'processing' || isProcessing || isProcessingAudio || hideOpenerText;
   const callTypeLabel = session.callType
     ? t(`callTypes.${session.callType}`, { defaultValue: session.callType.replace(/_/g, ' ') })
     : '';
@@ -734,21 +708,20 @@ export function TrainPage() {
       startedAt={session.startedAt}
       connection={connection}
       transcript={session.transcript}
-      streamingContent={realtime.isRealtimeActive ? realtime.streamingContent : streamingContent}
+      streamingContent={streamingContent}
       interimTranscript={interimTranscript}
       isRecording={isRecording}
       hideOpenerText={hideOpenerText}
       isProcessingState={isProcessingState}
       muted={muted}
       onToggleMute={toggleMute}
-      errorMessage={realtimeFallbackNotice ?? sessionError ?? recorderError}
+      errorMessage={sessionError ?? recorderError}
       onEndCall={handleEndCall}
       audioRef={audioRef}
-      connectionMode={realtime.isRealtimeActive ? 'realtime' : 'http'}
-      speaking={realtime.speaking}
-      hints={realtime.hints}
-      hintsEnabled={realtime.hintsEnabled}
-      onToggleHints={() => realtime.setHintsEnabled((enabled) => !enabled)}
+      prospectSpeaking={ttsQueue.isPlaying}
+      hints={coach.hints}
+      hintsEnabled={coach.hintsEnabled}
+      onToggleHints={() => coach.setHintsEnabled((enabled) => !enabled)}
       isResumed={!!resumePayload}
     />
   );

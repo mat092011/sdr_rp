@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { cardClass } from '../../../lib/styles';
-import type { CoachHint } from '../realtime/useRealtimeCall';
+import type { CoachHint } from '../useCoachHints';
 
 interface CoachHintsPanelProps {
   hints: CoachHint[];

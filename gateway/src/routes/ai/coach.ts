@@ -17,7 +17,7 @@ const turnSchema = z.object({
   timestamp: z.number().optional(),
 });
 
-// Same shape the chat/realtime routes accept, so the frontend can reuse its campaign context.
+// Same shape the chat route accepts, so the frontend can reuse its campaign context.
 const campaignContextSchema = z.object({
   productName: z.string().nullable().optional(),
   productDescription: z.string().nullable().optional(),

@@ -167,11 +167,16 @@ export interface UsageEventMetadata {
   model?: string;
   personality?: string;
   difficulty?: number;
+  // `realtime` is the voice assistant's; Train writes the literal `http` and, since the Realtime lane
+  // was removed (2026-09-22), nothing else — but an old tab finishing a Realtime call still posts one.
   mode?: 'realtime' | 'http' | 'text' | 'web_search';
   durationMs?: number;
-  warmthToolCalls?: number;
   fallbackReason?: string;
   hintCount?: number;
+  // Discriminates a live coach-hint row from a spoken turn: both are `call_turn`, because
+  // `usage_events.event_type` is CHECK-constrained. **Any hand-written `call_turn` count now needs
+  // `metadata->>'kind' IS NULL` to mean "a turn the rep actually spoke".**
+  kind?: 'coach_hint';
   // ─── Phase 2 metrics ───
   cacheHit?: boolean;
   retryCount?: number;
