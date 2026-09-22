@@ -73,6 +73,21 @@
       }
     ]
   },
+  "film": {
+    "label": "Train",
+    "headlineLine1": "Practise the conversation.",
+    "headlineLine2": "Before it matters.",
+    "description": "Talk to a realistic buyer in your language. Follow the live transcript and buyer mood, then use your Coach report to sharpen the next call.",
+    "watch": "Watch Train in action",
+    "duration": "20 seconds",
+    "videoLabel": "{{brand}} Train: a practice call, live transcript, buyer warmth and Coach report",
+    "flow": "One conversation. A clearer next step.",
+    "language": "Dialogue in English and German",
+    "unmute": "Turn sound on",
+    "soundInvite": "Hear the buyer. Feel the difference.",
+    "mute": "Mute sound",
+    "soundOn": "Sound is on"
+  },
   "finalCta": {
     "headlineLine1": "Close deals at the",
     "headlineLine2": "speed of thought",

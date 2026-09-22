@@ -1,0 +1,47 @@
+[
+  {
+    "file": "composition/assets/voice/seller-pitch.mp3",
+    "text": "We’re better.",
+    "gender": "male",
+    "language": "en",
+    "warmth": 5,
+    "start": 0.25,
+    "duration": 0.936
+  },
+  {
+    "file": "composition/assets/voice/buyer-objection.mp3",
+    "text": "You all say that.",
+    "gender": "female",
+    "language": "en",
+    "warmth": 2,
+    "start": 1.55,
+    "duration": 1.104
+  },
+  {
+    "file": "composition/assets/voice/seller-question.mp3",
+    "text": "What’s missing today?",
+    "gender": "male",
+    "language": "en",
+    "warmth": 5,
+    "start": 3.1,
+    "duration": 1.416
+  },
+  {
+    "file": "composition/assets/voice/buyer-opens.mp3",
+    "text": "Honestly? Faster onboarding.",
+    "gender": "female",
+    "language": "en",
+    "warmth": 8,
+    "start": 4.65,
+    "duration": 2.376
+  },
+  {
+    "file": "composition/assets/voice/buyer-german.mp3",
+    "text": "Ich höre.",
+    "gender": "female",
+    "language": "de",
+    "warmth": 5,
+    "start": 8.65,
+    "duration": 0.696
+  }
+]

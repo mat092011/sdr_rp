@@ -6,6 +6,7 @@ import { PublicFooter } from './components/PublicFooter';
 import { HeroSection } from './components/HeroSection';
 import { FeaturesSection } from './components/FeaturesSection';
 import { CampaignsSection } from './components/CampaignsSection';
+import { ProductFilmSection } from './components/ProductFilmSection';
 import { FinalCTASection } from './components/FinalCTASection';
 import { MarketingGround } from './components/MarketingGround';
 import { useLocale } from '../../contexts/LocaleContext';
@@ -74,6 +75,8 @@ export function LandingPage() {
         it is the one section after the showcase with no contour field behind it.
       */}
       <CampaignsSection />
+
+      <ProductFilmSection />
 
       {/*
         `HowItWorksSection` — "From zero to pipeline in minutes" — stood here until

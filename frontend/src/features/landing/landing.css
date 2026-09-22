@@ -84,6 +84,159 @@
   padding-top: var(--section-pad);
   background: var(--color-mkt-night);
 }
+
+/* A viewport-sized cinema frame, with the same scroll dwell as Showcase. */
+.mkt-film {
+  --mkt-film-top: 5.5rem;
+  position: relative;
+  height: calc(100svh + 80vh);
+  padding-inline: 1.5rem;
+  overflow: clip;
+  background: var(--color-mkt-night);
+  color: var(--color-mkt-night-ink);
+}
+.mkt-film-sticky {
+  position: sticky;
+  top: var(--mkt-film-top);
+  height: calc(100svh - var(--mkt-film-top) - 1.5rem);
+  max-width: var(--container-mkt);
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1.5rem;
+}
+.mkt-film-head {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  align-items: end;
+  gap: 3rem;
+}
+.mkt-film-head .mkt-features-headline {
+  font-size: clamp(1.5rem, 3vw, 2.65rem);
+}
+.mkt-film-head .mkt-features-eyebrow { margin-bottom: 0.65rem; }
+.mkt-film-lead {
+  max-width: 26rem;
+  margin: 0 0 0.2rem auto;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--color-mkt-night-pencil);
+}
+.mkt-film-stage {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.mkt-film-player {
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  padding: 0.35rem;
+  border: 1px solid rgb(var(--color-mkt-night-accent-rgb) / 0.3);
+  border-radius: var(--radius-mkt-container);
+  background: linear-gradient(140deg, rgb(var(--color-mkt-night-accent-rgb) / 0.18), var(--color-mkt-night) 55%);
+  box-shadow: 0 1.5rem 4rem color-mix(in srgb, var(--color-mkt-night) 80%, transparent),
+    0 0 3rem rgb(var(--color-mkt-night-accent-rgb) / 0.07);
+  transition: border-color var(--dur-slow) ease, box-shadow var(--dur-slow) ease;
+}
+.mkt-film[data-pinned] .mkt-film-player {
+  border-color: rgb(var(--color-mkt-night-accent-rgb) / 0.6);
+  box-shadow: 0 1.5rem 4rem color-mix(in srgb, var(--color-mkt-night) 80%, transparent),
+    0 0 4rem rgb(var(--color-mkt-night-accent-rgb) / 0.12);
+}
+.mkt-film-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: calc(var(--radius-mkt-container) - 0.35rem);
+  background: var(--color-mkt-night);
+}
+.mkt-film-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 0.25rem;
+}
+.mkt-film-caption {
+  margin: 0;
+  color: var(--color-mkt-night-pencil);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.mkt-film-sound {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.65rem 1.1rem 0.65rem 0.65rem;
+  min-height: 4.2rem;
+  max-width: 100%;
+  border: 1px solid rgb(var(--color-mkt-night-accent-rgb) / 0.75);
+  border-radius: 999px;
+  background: var(--color-mkt-night-ink);
+  color: var(--color-mkt-night);
+  box-shadow: 0 0 2rem rgb(var(--color-mkt-night-accent-rgb) / 0.16);
+  cursor: pointer;
+  text-align: left;
+  transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+.mkt-film-sound:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 2.5rem rgb(var(--color-mkt-night-accent-rgb) / 0.3);
+}
+.mkt-film-sound:focus-visible {
+  outline: 3px solid rgb(var(--color-mkt-night-accent-rgb));
+  outline-offset: 5px;
+}
+.mkt-film-sound-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  background: var(--color-mkt-action);
+  color: var(--color-mkt-night-ink);
+}
+.mkt-film-sound-copy strong { display: block; font-size: 0.95rem; font-weight: 650; }
+.mkt-film-sound-copy small { display: block; margin-top: 0.15rem; font-size: 0.75rem; }
+.mkt-film-sound-arrow { margin-left: 0.6rem; font-size: 1.4rem; }
+.mkt-film-sound[data-sound-on] {
+  background: rgb(var(--color-mkt-night-accent-rgb) / 0.1);
+  color: var(--color-mkt-night-ink);
+  box-shadow: none;
+}
+@media (max-width: 820px) {
+  .mkt-film { --mkt-film-top: 4.75rem; padding-inline: 1rem; }
+  .mkt-film-sticky { gap: 1rem; }
+  .mkt-film-head { grid-template-columns: 1fr; gap: 0.75rem; }
+  .mkt-film-head .mkt-features-headline { font-size: clamp(1.35rem, 5.6vw, 2rem); }
+  .mkt-film-lead { margin: 0; max-width: 34rem; font-size: 0.85rem; line-height: 1.5; }
+  .mkt-film-dock { flex-direction: column-reverse; gap: 0.65rem; }
+  .mkt-film-caption { text-align: center; font-size: 0.75rem; }
+  .mkt-film-sound { min-height: 4rem; }
+  .mkt-film-player { padding: 0.2rem; border-radius: 1rem; }
+  .mkt-film-media { border-radius: 0.8rem; }
+}
+@media (max-height: 600px) {
+  .mkt-film { --mkt-film-top: 4.5rem; }
+  .mkt-film-sticky { gap: 0.65rem; }
+  .mkt-film-head { display: block; }
+  .mkt-film-head .mkt-features-headline { font-size: 1.2rem; }
+  .mkt-film-head .mkt-features-eyebrow,
+  .mkt-film-lead, .mkt-film-caption { display: none; }
+  .mkt-film-dock { align-items: center; justify-content: center; }
+  .mkt-film-sound { min-height: 2.75rem; padding-block: 0.35rem; }
+  .mkt-film-sound-icon { width: 2rem; height: 2rem; }
+  .mkt-film-sound-copy small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkt-film-player, .mkt-film-sound { transition: none; }
+  .mkt-film-sound:hover { transform: none; }
+}
 .mkt-features-measure {
   max-width: var(--container-mkt);
   margin: 0 auto;
@@ -136,7 +289,8 @@
    lifted toward white, 7.4:1) and travels to the dark page's cyan, 10.5:1. Same
    argument as the original — travel in hue, arrive somewhere the eye can read —
    with the direction reversed because the ground is. */
-#features .mkt-accent {
+#features .mkt-accent,
+#product-film .mkt-accent {
   background-image: linear-gradient(
     96deg,
     color-mix(in oklab, rgb(var(--brand-rgb)) 78%, white) 0%,
