@@ -57,19 +57,6 @@
       "hint": "Die Person erhält eine E-Mail mit einem Link zum Festlegen des Passworts."
     }
   },
-  "superAdmin": {
-    "promptCategories": {
-      "train": "Training",
-      "generate": "Generieren",
-      "research": "Recherche",
-      "sequences": "Sequenzen",
-      "coach": "Coach",
-      "campaignChat": "Kampagnen-Chat"
-    },
-    "aiPrompts": {
-      "empty": "Keine Prompts für diese Kategorie definiert."
-    }
-  },
   "generateQuality": {
     "intro": "Generierungsqualität nach Segment. Absichtlich ohne Gesamtwert: sendefähige und absichtlich unterdrückte Fälle zu mischen verbirgt sowohl die Textqualität als auch die Wirksamkeit der Unterdrückung.",
     "error": "Qualitätsmetriken konnten nicht geladen werden.",
@@ -109,16 +96,5 @@
       "keptDespiteBlock": "Trotz Blockierung genutzt",
       "byAction": "Was Verkäufer taten"
     }
-  },
-  "aiPrompts": {
-    "notRead": "Von keiner Route gelesen — Änderungen haben zur Laufzeit keine Wirkung.",
-    "readBy": "Gelesen von",
-    "placeholders": "Bereitgestellte Platzhalter:",
-    "unsupplied": "Keine Route liefert {{tokens}} — wird leer gerendert und löscht diesen Prompt-Teil."
-  },
-  "prompts": {
-    "readOnly": "Prompts werden im {{brand}}-Prompt-Repository verwaltet und unabhängig von der App ausgeliefert.",
-    "editInRepo": "In sdr_rp_prompts bearbeiten →",
-    "version": "Prompts {{version}}"
   }
 }

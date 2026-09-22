@@ -57,24 +57,6 @@
       "hint": "They get an email with a link to set their password."
     }
   },
-  "superAdmin": {
-    "promptCategories": {
-      "train": "Train",
-      "generate": "Generate",
-      "research": "Research",
-      "sequences": "Sequences",
-      "coach": "Coach",
-      "campaignChat": "Campaign Chat"
-    },
-    "aiPrompts": {
-      "empty": "No prompts defined for this category."
-    }
-  },
-  "prompts": {
-    "readOnly": "Prompts are managed in the {{brand}} prompts repository and deploy separately from the app.",
-    "editInRepo": "Edit in sdr_rp_prompts →",
-    "version": "Prompts {{version}}"
-  },
   "generateQuality": {
     "intro": "Generation quality by segment. There is no single score on purpose: mixing sendable cases with deliberately-suppressed ones hides both how good the copy is and whether suppression is working.",
     "error": "Could not load quality metrics.",
@@ -114,11 +96,5 @@
       "keptDespiteBlock": "Kept despite block",
       "byAction": "What sellers did"
     }
-  },
-  "aiPrompts": {
-    "notRead": "Not read by any route — editing this has no effect at runtime.",
-    "readBy": "Read by",
-    "placeholders": "Supplied placeholders:",
-    "unsupplied": "No route supplies {{tokens}} — it renders empty, deleting that part of the prompt."
   }
 }

@@ -1,38 +1,47 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { ToggleGroup, ToggleGroupItem } from '../../../components/ui/base';
 import { GlobalPromptsTab } from './GlobalPromptsTab';
 import { AiPromptsTab } from './AiPromptsTab';
 
-type PromptsCategory = 'train' | 'generate' | 'research' | 'sequences' | 'coach' | 'campaign_chat';
+const CATEGORIES = [
+  { id: 'train', label: 'Train' },
+  { id: 'generate', label: 'Generate' },
+  { id: 'research', label: 'Research' },
+  { id: 'sequences', label: 'Sequences' },
+  { id: 'coach', label: 'Coach' },
+  { id: 'campaign_chat', label: 'Campaign Chat' },
+] as const;
 
-const CATEGORIES: { id: PromptsCategory; i18nKey: string }[] = [
-  { id: 'train', i18nKey: 'train' },
-  { id: 'generate', i18nKey: 'generate' },
-  { id: 'research', i18nKey: 'research' },
-  { id: 'sequences', i18nKey: 'sequences' },
-  { id: 'coach', i18nKey: 'coach' },
-  { id: 'campaign_chat', i18nKey: 'campaignChat' },
-];
+type PromptsCategory = (typeof CATEGORIES)[number]['id'];
+
+function isCategory(value: string | undefined): value is PromptsCategory {
+  return CATEGORIES.some((c) => c.id === value);
+}
 
 export function PromptsTab() {
-  const { t } = useTranslation('admin');
   const [active, setActive] = useState<PromptsCategory>('train');
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-surface-input/60 rounded-lg w-fit">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c.id}
-            onClick={() => setActive(c.id)}
-            className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              active === c.id ? 'bg-surface-card text-content-primary' : 'text-content-muted hover:text-content-primary'
-            }`}
-          >
-            {t(`superAdmin.promptCategories.${c.i18nKey}`)}
-          </button>
+      {/* This was six buttons wearing the toggle-pill's own material — the tinted track, the
+          raised active item — written out by hand and missing what the material implies: one tab
+          stop instead of six, arrow keys between them, and a pressed state assistive tech can
+          read. The shared control is the same object with those included. */}
+      <ToggleGroup
+        className="w-fit"
+        value={[active]}
+        onValueChange={(next) => {
+          const picked = next[0];
+          if (isCategory(picked)) setActive(picked);
+        }}
+        aria-label="Prompt category"
+      >
+        {CATEGORIES.map(({ id, label }) => (
+          <ToggleGroupItem key={id} value={id}>
+            {label}
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       {active === 'train' ? <GlobalPromptsTab /> : <AiPromptsTab category={active} />}
     </div>
