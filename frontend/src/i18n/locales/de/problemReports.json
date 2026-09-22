@@ -20,18 +20,5 @@
     "ai_behavior": "KI-Antwortqualität",
     "visual": "UI / Visuell",
     "language": "Übersetzung / Text"
-  },
-  "admin": {
-    "empty": "Noch keine Problemberichte.",
-    "user": "Benutzer",
-    "tenant": "Organisation",
-    "page": "Seite",
-    "submitted": "Eingereicht",
-    "description": "Beschreibung",
-    "screenshot": "Screenshot",
-    "noScreenshot": "Kein Screenshot angehängt.",
-    "delete": "Löschen",
-    "prev": "Zurück",
-    "next": "Weiter"
   }
 }

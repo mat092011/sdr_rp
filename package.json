@@ -15,6 +15,7 @@
     "db:up": "docker compose up -d postgres",
     "db:migrate": "bun --env-file=gateway/.env scripts/migrate.ts",
     "db:reset": "bun --env-file=gateway/.env scripts/migrate.ts --reset --seed",
+    "db:fixtures": "bun --env-file=gateway/.env scripts/seed-dev.ts",
     "local:admin": "bun --env-file=gateway/.env --env-file=.env.local scripts/create-local-admin.ts",
     "init-setup-launch": "cp -n gateway/.env.example gateway/.env 2>/dev/null || true && cp -n frontend/.env.example frontend/.env 2>/dev/null || true && bun run db:up && bun run db:reset && concurrently --names \"gateway,frontend\" --prefix-colors \"blue,green\" \"bun run dev:gateway\" \"bun run dev:frontend\""
   },

@@ -18,7 +18,7 @@ import type { Selectable, Updateable } from 'kysely';
 import type { TenantTable, UserTable } from '../types/db.js';
 import type { TenantPlan, TenantSettings, UserRole } from '../types/index.js';
 
-type TenantRow = Selectable<TenantTable> & { users?: Array<{ count: number }> };
+type TenantRow = Selectable<TenantTable>;
 
 function mapTenant(t: TenantRow) {
   return {
@@ -32,7 +32,6 @@ function mapTenant(t: TenantRow) {
     settings: t.settings,
     about: t.about ?? null,
     createdAt: t.created_at.toISOString(),
-    users: t.users,
   };
 }
 
@@ -146,8 +145,13 @@ export async function listTenants() {
   // able to break the admin screen it annotates.
   const fallingBack = await tenantsWithRecentTtsFallback().catch(() => new Set<string>());
 
+  // `userCount` flat, beside `ttsFallingBack`. It used to travel as `users: [{ count }]` — a
+  // one-element array shaped for PostgREST's embedded-resource form, which nothing has returned
+  // since the Kysely migration. The single consumer had to cast a `Tenant` through `unknown` to
+  // read a field the type never declared.
   return rows.map(({ user_count, ...tenant }) => ({
-    ...mapTenant({ ...tenant, users: [{ count: Number(user_count) }] }),
+    ...mapTenant(tenant),
+    userCount: Number(user_count),
     ttsFallingBack: fallingBack.has(tenant.id),
   }));
 }

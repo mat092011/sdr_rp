@@ -47,6 +47,9 @@ export interface Tenant {
   // E8: set on the super-admin tenants list when this tenant's TTS fell back to the Standard engine in
   // the last hour. Absent on every other endpoint that returns a tenant.
   ttsFallingBack?: boolean;
+  // How many users the tenant has. Like the flag above, the super-admin list computes it and no
+  // other endpoint returns it.
+  userCount?: number;
 }
 
 export interface User {

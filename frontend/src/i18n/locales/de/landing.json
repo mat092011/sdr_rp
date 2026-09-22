@@ -73,6 +73,21 @@
       }
     ]
   },
+  "film": {
+    "label": "Train",
+    "headlineLine1": "Übe das Gespräch.",
+    "headlineLine2": "Bevor es darauf ankommt.",
+    "description": "Sprich mit einem realistischen Käufer in deiner Sprache. Verfolge Transkript und Stimmung live und nutze den Coach-Bericht, um das nächste Gespräch zu verbessern.",
+    "watch": "Train in Aktion ansehen",
+    "duration": "20 Sekunden",
+    "videoLabel": "{{brand}} Train: Übungsgespräch, Live-Transkript, Käuferstimmung und Coach-Bericht",
+    "flow": "Ein Gespräch. Ein klarer nächster Schritt.",
+    "language": "Dialog auf Englisch und Deutsch",
+    "unmute": "Ton einschalten",
+    "soundInvite": "Hör den Käufer. Erlebe den Unterschied.",
+    "mute": "Ton ausschalten",
+    "soundOn": "Ton ist an"
+  },
   "finalCta": {
     "headlineLine1": "Deals abschließen mit der",
     "headlineLine2": "Geschwindigkeit des Denkens",

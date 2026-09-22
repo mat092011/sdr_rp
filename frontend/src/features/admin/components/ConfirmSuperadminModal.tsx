@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Modal, TextInput } from '../../../components/ui';
-import { btnSecondary } from '../../../lib/styles';
+import { Modal, TextInput, Button } from '../../../components/ui';
 
 // Double-check safeguard for granting super-admin. The actor must type the
 // target user's email to enable the grant, preventing accidental promotions.
@@ -19,7 +18,25 @@ export function ConfirmSuperadminModal({
   const canGrant = confirmText.trim().toLowerCase() === email.trim().toLowerCase();
 
   return (
-    <Modal onClose={onCancel} title="Grant Super Admin" subtitle={email} zIndex={70}>
+    <Modal
+      onClose={onCancel}
+      title="Grant Super Admin"
+      subtitle={email}
+      zIndex={70}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onCancel} className="flex-1">Cancel</Button>
+          <Button
+            variant="dangerSolid"
+            onClick={onConfirm}
+            disabled={!canGrant || isPending}
+            className="flex-1"
+          >
+            {isPending ? 'Granting...' : 'Grant Super Admin'}
+          </Button>
+        </>
+      }
+    >
       <div className="space-y-4">
         <div className="rounded-lg border border-danger-border bg-danger-surface p-4 text-sm text-danger-on">
           <p className="font-semibold mb-1">This grants full platform access.</p>
@@ -38,17 +55,6 @@ export function ConfirmSuperadminModal({
           className="font-mono"
         />
 
-        <div className="flex gap-3 pt-2">
-          <button type="button" onClick={onCancel} className={btnSecondary}>Cancel</button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={!canGrant || isPending}
-            className="flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-danger-solid text-danger-on-solid hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? 'Granting...' : 'Grant Super Admin'}
-          </button>
-        </div>
       </div>
     </Modal>
   );

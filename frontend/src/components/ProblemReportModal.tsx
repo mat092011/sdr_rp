@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, FormError } from './ui';
-import { btnPrimary, btnSecondary } from '../lib/styles';
+import { Modal, FormError, Button } from './ui';
 import { useFormMutation } from '../hooks/useFormMutation';
 import { problemReportsApi, type ProblemCategory } from '../api/gateway';
 
@@ -55,12 +54,12 @@ export function ProblemReportModal({
         footer={
           sent ? undefined : (
             <>
-              <button type="button" className={btnSecondary} onClick={onClose} disabled={isPending}>
+              <Button variant="secondary" onClick={onClose} disabled={isPending} className="flex-1">
                 {t('modal.cancel')}
-              </button>
-              <button type="button" className={btnPrimary} onClick={() => mutate()} disabled={!canSend}>
+              </Button>
+              <Button onClick={() => mutate()} disabled={!canSend} className="flex-1">
                 {isPending ? t('modal.sending') : t('modal.send')}
-              </button>
+              </Button>
             </>
           )
         }

@@ -43,7 +43,7 @@ export function InviteModal({
   });
 
   return (
-    <Modal onClose={onClose} title={t('tenantAdmin.invite.title')} zIndex={50}>
+    <Modal onClose={onClose} title={t('tenantAdmin.invite.title')} zIndex={70}>
       <FormError message={errorMessage} className="mb-4" />
       <form
         onSubmit={(e) => {

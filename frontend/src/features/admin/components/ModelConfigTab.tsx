@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { modelConfigApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { ADMIN_LIVE_QUERY } from '../../../api/queryDefaults';
 import { useFormMutation } from '../../../hooks/useFormMutation';
 import { useTransientFlag } from '../../../hooks/useTransientFlag';
-import { Spinner, FormError, Badge } from '../../../components/ui';
-import { btnPrimary, inputClass } from '../../../lib/styles';
+import { Spinner, FormError, Badge, Button, TextInput, TextArea, Select } from '../../../components/ui';
 
 // Kept in English like the neighbouring AI Configuration modal: this is a super-admin-only surface,
 // and the values on it (model ids, provider names) are untranslatable anyway.
@@ -16,6 +15,7 @@ export function ModelConfigTab() {
   const [fallbacks, setFallbacks] = useState('');
   const [sort, setSort] = useState<'' | 'price' | 'throughput'>('');
   const [saved, flashSaved] = useTransientFlag(3000);
+  const modelId = useId();
 
   const { data, isLoading } = useQuery({
     queryKey: qk.adminModelConfig,
@@ -70,67 +70,74 @@ export function ModelConfigTab() {
       </div>
 
       <FormError message={errorMessage} className="mb-4" />
-      {saved && <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-success-surface text-success-on">Model configuration saved.</div>}
+      {/* `role="status"`, as on Team Admin's organisation save: this flash is the only confirmation
+          that the write landed, and it disappears after three seconds. Undeclared, a screen reader
+          got nothing at all — the page simply went quiet and then reverted. */}
+      {saved && (
+        <p role="status" className="mb-4 rounded-card border border-success-border bg-success-surface px-3 py-2 text-label text-success-on">
+          Model configuration saved.
+        </p>
+      )}
 
       <div className="space-y-5">
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-sm font-medium text-content-muted">Text model</label>
+          {/* The label is written out here rather than passed to `TextInput`, because the badge
+              shares its row and belongs outside the accessible name: it reports state, and a name
+              that changes when the state does is a name you cannot refer to. `htmlFor`/`id` do the
+              association the shell would otherwise do. */}
+          <div className="flex items-center justify-between mb-1.5">
+            <label htmlFor={modelId} className="block text-label font-medium text-content-secondary">
+              Text model
+            </label>
             <Badge className={data?.text.source === 'db' ? 'bg-success-surface text-success-on' : 'bg-surface-input text-content-muted'}>
               {data?.text.source === 'db' ? 'Override active' : 'Env default'}
             </Badge>
           </div>
-          <input
+          <TextInput
+            id={modelId}
             type="text"
             value={model}
             onChange={(event) => setModel(event.target.value)}
             placeholder={data?.text.model ?? ''}
-            className={`w-full ${inputClass} font-mono`}
+            className="font-mono"
+            hint={
+              <>
+                Currently running <span className="font-mono">{data?.text.model}</span>. Leave blank to follow the
+                gateway env default. On OpenRouter the id is vendor-prefixed, e.g.{' '}
+                <span className="font-mono">anthropic/claude-opus-4.5</span>.
+              </>
+            }
           />
-          <p className="text-xs text-content-faint mt-1">
-            Currently running <span className="font-mono">{data?.text.model}</span>. Leave blank to follow the
-            gateway env default. On OpenRouter the id is vendor-prefixed, e.g.{' '}
-            <span className="font-mono">anthropic/claude-opus-4.5</span>.
-          </p>
         </div>
 
-        <div>
-          <label className="text-sm font-medium text-content-muted mb-1 block">Fallback models (OpenRouter only)</label>
-          <textarea
-            value={fallbacks}
-            onChange={(event) => setFallbacks(event.target.value)}
-            rows={3}
-            placeholder={'one model id per line\nmax 3'}
-            className={`w-full ${inputClass} font-mono`}
-          />
-          <p className="text-xs text-content-faint mt-1">
-            Tried in order when the primary model errors — rate limit, downtime, context length. Ignored by
-            every endpoint that is not OpenRouter. Each extra entry is another sequential attempt, so keep
-            the list short.
-          </p>
-        </div>
+        <TextArea
+          label="Fallback models (OpenRouter only)"
+          value={fallbacks}
+          onChange={(event) => setFallbacks(event.target.value)}
+          rows={3}
+          placeholder={'one model id per line\nmax 3'}
+          className="font-mono"
+          hint="Tried in order when the primary model errors — rate limit, downtime, context length. Ignored by every endpoint that is not OpenRouter. Each extra entry is another sequential attempt, so keep the list short."
+        />
 
-        <div>
-          <label className="text-sm font-medium text-content-muted mb-1 block">Provider preference (OpenRouter only)</label>
-          <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value as '' | 'price' | 'throughput')}
-            className={`w-full ${inputClass}`}
-          >
-            <option value="">Default (OpenRouter balances price and uptime)</option>
-            <option value="price">Cheapest provider</option>
-            <option value="throughput">Fastest provider</option>
-          </select>
-          <p className="text-xs text-content-faint mt-1">
-            Chooses between the providers serving the model above. It does not change which model runs.
-          </p>
-        </div>
+        <Select
+          label="Provider preference (OpenRouter only)"
+          value={sort}
+          onChange={(event) => setSort(event.target.value as '' | 'price' | 'throughput')}
+          hint="Chooses between the providers serving the model above. It does not change which model runs."
+        >
+          <option value="">Default (OpenRouter balances price and uptime)</option>
+          <option value="price">Cheapest provider</option>
+          <option value="throughput">Fastest provider</option>
+        </Select>
       </div>
 
       <div className="mt-6">
-        <button onClick={() => mutate()} disabled={isPending} className={btnPrimary}>
+        {/* `btnPrimary` was the last of its kind in the admin tree. It also carried `flex-1`, which
+            did nothing here — this button stands alone in a block, not in a two-button row. */}
+        <Button onClick={() => mutate()} disabled={isPending}>
           {isPending ? 'Saving...' : 'Save model configuration'}
-        </button>
+        </Button>
       </div>
     </div>
   );

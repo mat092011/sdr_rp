@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { aiPromptsApi, type AiPromptRow } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { Spinner } from '../../../components/ui';
 import { PromptsRepoNotice } from './PromptsRepoNotice';
+import { PromptTextBox } from './PromptTextBox';
 
 type Props = {
   category: 'generate' | 'research' | 'sequences' | 'coach' | 'campaign_chat';
@@ -16,8 +16,6 @@ type Props = {
  * there is no save path here — editing in place would immediately diverge from the source of truth.
  */
 export function AiPromptsTab({ category }: Props) {
-  const { t } = useTranslation('admin');
-
   const { data, isLoading } = useQuery({
     queryKey: qk.aiPrompts,
     queryFn: () => aiPromptsApi.list(),
@@ -42,7 +40,7 @@ export function AiPromptsTab({ category }: Props) {
       <PromptsRepoNotice promptsVersion={data?.promptsVersion} />
       {filtered.length === 0 ? (
         <p className="text-sm text-content-faint italic py-8 text-center">
-          {t('superAdmin.aiPrompts.empty')}
+          No prompts defined for this category.
         </p>
       ) : (
         filtered.map((p) => <AiPromptCard key={p.promptKey} prompt={p} />)
@@ -52,8 +50,6 @@ export function AiPromptsTab({ category }: Props) {
 }
 
 function AiPromptCard({ prompt }: { prompt: AiPromptRow }) {
-  const { t } = useTranslation('admin');
-
   return (
     <div className="bg-surface-card border border-brand/15 rounded-xl p-4 space-y-2">
       <div className="flex items-start justify-between gap-3">
@@ -74,26 +70,22 @@ function AiPromptCard({ prompt }: { prompt: AiPromptRow }) {
       {prompt.usage && (
         <div className="space-y-1">
           {prompt.usage.routes.length === 0 ? (
-            <p
-              className="text-xs px-2 py-1 rounded-sm"
-              style={{
-                background: 'rgb(var(--warn-rgb) / 0.1)',
-                border: '1px solid rgb(var(--warn-rgb) / 0.25)',
-                color: 'rgb(var(--warn-text))',
-              }}
-            >
-              {t('aiPrompts.notRead')}
+            // Was three inline declarations built from the `--warn-*` plumbing triples, which is
+            // what `warning-surface` / `-border` / `-on` are for; the ratchet reads classes, so an
+            // open-coded `style` is invisible to it and only a read finds it.
+            <p className="text-xs px-2 py-1 rounded-sm border border-warning-border bg-warning-surface text-warning-on">
+              Not read by any route — editing this has no effect at runtime.
             </p>
           ) : (
             <p className="text-xs text-content-muted">
-              <span className="text-content-faint">{t('aiPrompts.readBy')} </span>
+              <span className="text-content-faint">Read by </span>
               <span className="font-mono">{prompt.usage.routes.join(', ')}</span>
             </p>
           )}
 
           {prompt.usage.placeholders.length > 0 && (
             <p className="text-xs text-content-muted">
-              <span className="text-content-faint">{t('aiPrompts.placeholders')} </span>
+              <span className="text-content-faint">Supplied placeholders: </span>
               <span className="font-mono">
                 {prompt.usage.placeholders.map((p) => `{{${p}}}`).join(' ')}
               </span>
@@ -102,18 +94,16 @@ function AiPromptCard({ prompt }: { prompt: AiPromptRow }) {
 
           {/* An unsupplied token silently deletes its section at render time. */}
           {prompt.usage.unsuppliedPlaceholders.length > 0 && (
-            <p className="text-xs" style={{ color: 'rgb(var(--warn-text))' }}>
-              {t('aiPrompts.unsupplied', {
-                tokens: prompt.usage.unsuppliedPlaceholders.map((p) => `{{${p}}}`).join(' '),
-              })}
+            <p className="text-xs text-warning-on">
+              No route supplies{' '}
+              {prompt.usage.unsuppliedPlaceholders.map((p) => `{{${p}}}`).join(' ')} — it renders
+              empty, deleting that part of the prompt.
             </p>
           )}
         </div>
       )}
 
-      <div className="bg-surface-input/60 border border-brand/15 rounded-lg px-3 py-2 text-xs text-content-secondary font-mono whitespace-pre-wrap max-h-48 overflow-y-auto">
-        {prompt.promptText}
-      </div>
+      <PromptTextBox label={prompt.promptKey} text={prompt.promptText} />
     </div>
   );
 }

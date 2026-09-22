@@ -1,5 +1,5 @@
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietDanger' | 'toggle' | 'danger' | 'dangerSolid';
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietDanger' | 'toggle' | 'warning' | 'danger' | 'dangerSolid';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 /**
@@ -51,6 +51,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
   toggle:
     'border border-brand-border bg-transparent font-medium text-content-secondary hover:bg-brand-surface hover:text-content-primary ' +
     'aria-pressed:border-brand/60 aria-pressed:bg-brand-surface aria-pressed:text-brand-on',
+  // `danger`'s shape in the warning tone: an action that is safe to take but is
+  // flagging a condition — the tenant whose HD voice engine has fallen back, where
+  // the only other symptom is "the old voice, and slow".
+  warning: 'border border-warning-border bg-warning-surface text-warning-on hover:brightness-110',
   danger: 'border border-danger-border bg-transparent text-danger-on hover:bg-danger-surface',
   dangerSolid: 'bg-danger-solid text-danger-on-solid hover:brightness-110 active:brightness-95',
 };

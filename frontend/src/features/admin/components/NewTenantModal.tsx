@@ -3,8 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
-import { Modal, TextInput, Select, FormError } from '../../../components/ui';
-import { btnPrimary, btnSecondary } from '../../../lib/styles';
+import { Modal, TextInput, Select, FormError, Button } from '../../../components/ui';
 import type { TenantPlan } from '../../../types';
 
 interface NewTenantForm {
@@ -70,10 +69,10 @@ export function NewTenantModal({ onClose }: { onClose: () => void }) {
             <p className="text-xs text-content-muted/70 mt-1">Lowercase letters, numbers, and hyphens only.</p>
           </div>
           <Select label="Plan" value={form.plan} onChange={(e) => set('plan', e.target.value as TenantPlan)}>
-            <option value="demo" style={{ background: 'rgb(var(--surface-page))' }}>Demo</option>
-            <option value="starter" style={{ background: 'rgb(var(--surface-page))' }}>Starter</option>
-            <option value="pro" style={{ background: 'rgb(var(--surface-page))' }}>Pro</option>
-            <option value="enterprise" style={{ background: 'rgb(var(--surface-page))' }}>Enterprise</option>
+            <option value="demo">Demo</option>
+            <option value="starter">Starter</option>
+            <option value="pro">Pro</option>
+            <option value="enterprise">Enterprise</option>
           </Select>
           <TextInput label="Max users" type="number" min={1} max={500} value={form.maxUsers} onChange={(e) => set('maxUsers', Number(e.target.value))} />
         </div>
@@ -87,10 +86,13 @@ export function NewTenantModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex gap-3 pt-2">
-          <button type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
-          <button type="submit" disabled={isPending} className={btnPrimary}>
+          {/* Kept in the body rather than moved to `Modal`'s footer: the footer
+              renders outside this `<form>`, and a submit button outside its form
+              submits nothing. */}
+          <Button variant="secondary" onClick={onClose} className="flex-1">Cancel</Button>
+          <Button type="submit" disabled={isPending} className="flex-1">
             {isPending ? 'Creating...' : 'Create Tenant'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

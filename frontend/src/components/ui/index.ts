@@ -4,7 +4,7 @@ export { ConfirmDialog } from './ConfirmDialog';
 export { FormError } from './FormError';
 export { Badge } from './Badge';
 export { Card } from './Card';
-export { TextInput, Select } from './TextInput';
+export { TextInput, TextArea, Select } from './TextInput';
 export { EmptyState } from './EmptyState';
 export { DemoUsagePill } from './DemoUsagePill';
 export { MessageBubble } from './MessageBubble';

@@ -5,6 +5,7 @@ import {
   USER_QUOTA_EVENT_TYPES,
 } from '../src/plugins/demo.plugin.js';
 import { DEFAULT_DEMO_USER_QUOTA } from '../src/types/index.js';
+import { quotaPatch } from '../src/services/demo.service.js';
 
 /**
  * The self-serve demo hands AI credit to strangers, so the cap is the only thing
@@ -71,5 +72,38 @@ describe('quotaVerdict', () => {
     // Two concurrent requests can both read used = limit - 1, so a small overrun
     // is possible by design. It must not surface as "-1 calls left".
     expect(quotaVerdict(5, 3)).toEqual({ exhausted: true, remaining: 0 });
+  });
+});
+
+describe('quotaPatch — what one grant is allowed to touch', () => {
+  it('leaves out a key the caller never sent', () => {
+    // The admin form submits only the boxes that were filled in, under the promise
+    // "leave a box empty to keep the current value". Writing the absent keys as NULL
+    // dropped the other allowances and the notes back to the tenant default on every
+    // save — silently, because the list then reads the tenant value as if it were the
+    // granted one.
+    expect(quotaPatch({ calls: 12 })).toEqual({ calls_granted: 12 });
+  });
+
+  it('clears an allowance only when null is explicit', () => {
+    expect(quotaPatch({ calls: null })).toEqual({ calls_granted: null });
+  });
+
+  it('keeps a granted zero, which is a real limit', () => {
+    expect(quotaPatch({ emails: 0 })).toEqual({ emails_granted: 0 });
+  });
+
+  it('writes nothing for an empty grant', () => {
+    expect(quotaPatch({})).toEqual({});
+  });
+
+  it('maps every key to its column', () => {
+    expect(quotaPatch({ calls: 1, emails: 2, researches: 3, tokens: 4, notes: 'why' })).toEqual({
+      calls_granted: 1,
+      emails_granted: 2,
+      researches_granted: 3,
+      tokens_granted: 4,
+      notes: 'why',
+    });
   });
 });

@@ -3,8 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
-import { Modal, Select, FormError } from '../../../components/ui';
-import { btnPrimary, btnSecondary } from '../../../lib/styles';
+import { Modal, Select, FormError, Button } from '../../../components/ui';
 import type { Tenant } from '../../../types';
 import { ConfirmSuperadminModal } from './ConfirmSuperadminModal';
 
@@ -51,12 +50,12 @@ export function AssignUserModal({
       subtitle={user.email}
       footer={
         <>
-          <button type="button" onClick={onClose} className={btnSecondary}>
+          <Button variant="secondary" onClick={onClose} className="flex-1">
             Cancel
-          </button>
-          <button onClick={handleAssign} disabled={isPending || !tenantId} className={btnPrimary}>
+          </Button>
+          <Button onClick={handleAssign} disabled={isPending || !tenantId} className="flex-1">
             {isPending ? 'Assigning...' : 'Assign'}
-          </button>
+          </Button>
         </>
       }
     >
@@ -65,16 +64,16 @@ export function AssignUserModal({
       <div className="space-y-4">
         <Select label="Tenant" value={tenantId} onChange={(e) => setTenantId(e.target.value)}>
           {tenants.map((t) => (
-            <option key={t.id} value={t.id} style={{ background: 'rgb(var(--surface-page))' }}>
+            <option key={t.id} value={t.id}>
               {t.name}
             </option>
           ))}
         </Select>
         <Select label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="user" style={{ background: 'rgb(var(--surface-page))' }}>User</option>
-          <option value="admin" style={{ background: 'rgb(var(--surface-page))' }}>Admin</option>
-          <option value="owner" style={{ background: 'rgb(var(--surface-page))' }}>Owner</option>
-          <option value="superadmin" style={{ background: 'rgb(var(--surface-page))' }}>Super Admin</option>
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+          <option value="owner">Owner</option>
+          <option value="superadmin">Super Admin</option>
         </Select>
       </div>
 

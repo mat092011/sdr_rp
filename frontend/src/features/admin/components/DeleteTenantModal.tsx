@@ -3,8 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
-import { Modal, TextInput, FormError } from '../../../components/ui';
-import { btnSecondary } from '../../../lib/styles';
+import { Modal, TextInput, FormError, Button } from '../../../components/ui';
 import type { Tenant } from '../../../types';
 
 // Destructive confirm: the super-admin must type the tenant slug to enable
@@ -25,7 +24,28 @@ export function DeleteTenantModal({ tenant, onClose }: { tenant: Tenant; onClose
   const canDelete = confirmText.trim() === tenant.slug;
 
   return (
-    <Modal onClose={onClose} title="Delete Tenant" subtitle={tenant.name} zIndex={70}>
+    <Modal
+      onClose={onClose}
+      title="Delete Tenant"
+      subtitle={tenant.name}
+      zIndex={70}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} className="flex-1">Cancel</Button>
+          {/* `dangerSolid` is the vocabulary's confirming click inside a destructive
+              dialog — which is exactly this. It was hand-rolled from the same two
+              tokens plus its own height and disabled treatment. */}
+          <Button
+            variant="dangerSolid"
+            onClick={() => mutate()}
+            disabled={!canDelete || isPending}
+            className="flex-1"
+          >
+            {isPending ? 'Deleting...' : 'Delete Tenant'}
+          </Button>
+        </>
+      }
+    >
       <FormError message={errorMessage} className="mb-4" />
 
       <div className="space-y-4">
@@ -49,17 +69,6 @@ export function DeleteTenantModal({ tenant, onClose }: { tenant: Tenant; onClose
           />
         </div>
 
-        <div className="flex gap-3 pt-2">
-          <button type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
-          <button
-            type="button"
-            onClick={() => mutate()}
-            disabled={!canDelete || isPending}
-            className="flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-danger-solid text-danger-on-solid hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? 'Deleting...' : 'Delete Tenant'}
-          </button>
-        </div>
       </div>
     </Modal>
   );

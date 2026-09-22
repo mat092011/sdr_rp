@@ -34,7 +34,7 @@ export function LanguageSwitcher({ variant = 'dark', label }: Props) {
         className="w-full bg-surface-input border border-brand-border text-content-primary rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500"
       >
         {supported.map((lang) => (
-          <option key={lang} value={lang} style={{ background: 'rgb(var(--surface-page))', color: 'rgb(var(--text-primary))' }}>
+          <option key={lang} value={lang}>
             {LANGUAGE_LABELS[lang]}
           </option>
         ))}

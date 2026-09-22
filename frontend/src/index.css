@@ -805,6 +805,23 @@ html:has([data-surface='marketing']) {
 }
 
 /*
+  A native <option> is painted by the platform's own menu, not by the <select>'s
+  box, so it does not inherit the select's background. Left alone it shows the OS
+  default — white on every desktop platform — under this app's light text, which
+  on the dark theme is white on white.
+
+  This was worked around thirty-four times, once per option, as an inline
+  `background: rgb(var(--surface-page))` or a `bg-surface-page` class; six selects
+  had been missed and rendered unreadable. One base rule is the whole fix, and
+  unlike the call-site version it cannot be forgotten on the next <select> anyone
+  adds. Both properties are tokens, so the light theme flips with everything else.
+*/
+option {
+  background-color: var(--color-surface-page);
+  color: var(--color-content-primary);
+}
+
+/*
   Base UI root setup.
 
   `isolation: isolate` on the layout root gives it its own stacking context, so

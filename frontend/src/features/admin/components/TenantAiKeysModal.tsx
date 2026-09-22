@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { tenantApi } from '../../../api/gateway';
 import { qk } from '../../../api/queryKeys';
 import { useFormMutation } from '../../../hooks/useFormMutation';
 import { useTransientFlag } from '../../../hooks/useTransientFlag';
-import { Modal, FormError, Badge } from '../../../components/ui';
-import { btnPrimary, btnSecondary, inputClass } from '../../../lib/styles';
+import { Modal, FormError, Badge, Button, TextInput } from '../../../components/ui';
 import type { Tenant } from '../../../types';
 
 // A single fallback is normal (one transient provider error). An unbroken run means the primary engine
@@ -14,7 +12,6 @@ import type { Tenant } from '../../../types';
 const FALLBACK_ALERT_THRESHOLD = 5;
 
 export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose: () => void }) {
-  const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
   const [chatBaseUrl, setChatBaseUrl] = useState('');
   const [chatApiKey, setChatApiKey] = useState('');
@@ -67,10 +64,16 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
   // E13: grouped by what each credential actually drives. Ungrouped, "Compatible Chat" read as
   // "the chat feature" and nothing said it also powered the Train call simulator — which is how an
   // endpoint change meant for email generation silently re-engined live calls.
+  //
+  // `short` is for the controls' accessible names. Every section repeats the same two field labels
+  // and the same Clear/Show pair, so out of context they are five identical "Clear" buttons and ten
+  // inputs called "API key"; the group heading answers "which provider" for the fields, and `short`
+  // does it for the buttons, which a screen reader can list on their own.
   const sections = [
     {
       id: 'chat',
       title: 'Text & generation',
+      short: 'text & generation',
       description: 'Email generation, sequences, campaign chat and the coach report.',
       source: compatibleStatus?.source ?? 'missing',
       endpoint: {
@@ -85,6 +88,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
     {
       id: 'train',
       title: 'Train — call simulator',
+      short: 'Train',
       description: 'Used only by Train. Leave both blank and Train inherits the endpoint above.',
       source: trainStatus?.source ?? 'inherited',
       endpoint: {
@@ -99,6 +103,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
     {
       id: 'openai',
       title: 'Official OpenAI',
+      short: 'OpenAI',
       description: 'Speech-to-text, research web search, Realtime, and the TTS fallback — including every ru/uk female voice.',
       source: openAiStatus?.source ?? 'missing',
       endpoint: null,
@@ -107,6 +112,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
     {
       id: 'cartesia',
       title: 'Cartesia — HD audio',
+      short: 'Cartesia',
       description: 'High-resolution voice engine, with OpenAI as the automatic fallback.',
       source: cartesiaStatus?.source ?? 'missing',
       endpoint: null,
@@ -115,6 +121,7 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
     {
       id: 'deepgram',
       title: 'Deepgram — streaming speech-to-text',
+      short: 'Deepgram',
       description: 'Live transcription for Train. Leave blank and Train transcribes on the official OpenAI key instead.',
       source: deepgramStatus?.source ?? 'missing',
       endpoint: null,
@@ -129,15 +136,24 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
       subtitle={tenant.name}
       size="lg"
       zIndex={50}
-      footer={<><button type="button" onClick={onClose} className={btnSecondary}>Cancel</button><button onClick={() => mutate()} disabled={isPending} className={btnPrimary}>{isPending ? 'Saving...' : 'Save Configuration'}</button></>}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} className="flex-1">Cancel</Button>
+          <Button onClick={() => mutate()} disabled={isPending} className="flex-1">
+            {isPending ? 'Saving...' : 'Save Configuration'}
+          </Button>
+        </>
+      }
     >
       <p className="text-xs text-content-muted mb-5">Each group below is an independent credential — changing one does not affect the others. Train has its own slot on purpose, so an endpoint swap made for email generation cannot move live call simulations. Credentials are encrypted at rest.</p>
       <FormError message={errorMessage} className="mb-4" />
       {(status?.ttsFallbackRun ?? 0) >= FALLBACK_ALERT_THRESHOLD && (
         <div className="mb-4 rounded-lg px-3 py-2 text-sm bg-warning-surface text-warning-on">
-          <p className="font-medium">{t('superAdmin.keys.fallbackAlert.title')}</p>
+          <p className="font-medium">HD voice engine is failing</p>
           <p className="text-xs mt-0.5">
-            {t('superAdmin.keys.fallbackAlert.body', { count: status?.ttsFallbackRun ?? 0 })}
+            The last {status?.ttsFallbackRun ?? 0} spoken replies were served by the fallback engine, not
+            the primary one. Calls still produce audio, so this is inaudible to reps — check the key
+            below. A key saved with stray whitespace is the usual cause.
           </p>
         </div>
       )}
@@ -145,13 +161,16 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
       <div className="space-y-5">
         <div className="flex items-center justify-between rounded-lg border border-brand/15 bg-surface-input/40 px-3 py-2.5">
           <div className="pr-4">
-            <p className="text-sm font-medium text-content-primary">Use platform AI key</p>
+            <p className="text-sm font-medium text-content-primary" id="platform-key-label">Use platform AI key</p>
             <p className="text-xs text-content-faint">When on, this tenant falls back to our platform key if it has no key of its own.</p>
           </div>
+          {/* Hand-rolled rather than `Button`: a switch is a track and a thumb, not a labelled box.
+              Base UI has no Switch, so the role and the state are declared here. */}
           <button
             type="button"
             role="switch"
             aria-checked={platformKey}
+            aria-labelledby="platform-key-label"
             onClick={() => platformKeyMutation.mutate(!platformKey)}
             disabled={platformKeyMutation.isPending}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${platformKey ? 'bg-brand-600' : 'bg-content-faint/50'}`}
@@ -159,43 +178,69 @@ export function TenantAiKeysModal({ tenant, onClose }: { tenant: Tenant; onClose
             <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${platformKey ? 'translate-x-5' : 'translate-x-0.5'}`} />
           </button>
         </div>
-        {sections.map(({ id, title, description, source, endpoint, key }) => (
-          <div key={id} className="rounded-lg border border-brand/15 px-3 py-3">
+        {sections.map(({ id, title, short, description, source, endpoint, key }) => (
+          <div key={id} role="group" aria-labelledby={`${id}-title`} className="rounded-lg border border-brand/15 px-3 py-3">
             <div className="flex items-start justify-between gap-3 mb-2">
               <div>
-                <p className="text-sm font-medium text-content-primary">{title}</p>
+                <p id={`${id}-title`} className="text-sm font-medium text-content-primary">{title}</p>
                 <p className="text-xs text-content-faint mt-0.5">{description}</p>
               </div>
               <Badge className={source === 'inherited' ? 'bg-info-surface text-info-on' : 'bg-surface-input text-content-muted'}>{source}</Badge>
             </div>
             {endpoint && (
               <div className="mb-3">
-                <label className="text-xs font-medium text-content-muted">{endpoint.label}</label>
                 {/* Clear deletes the whole credential row, endpoint included (setTenantAiKeys drops the
                     row as soon as apiKey is null and never reads baseUrl). Leaving the endpoint typeable
                     here made the form imply the opposite — that the endpoint survives the clear. */}
-                <input type="url" value={endpoint.value} onChange={(event) => endpoint.set(event.target.value)} disabled={clearKeys[id]} placeholder={clearKeys[id] ? 'endpoint will be removed too' : endpoint.placeholder} className={`w-full mt-1 ${inputClass} font-mono disabled:opacity-50`} />
-                <p className="text-xs text-content-faint mt-1">{endpoint.hint}</p>
+                <TextInput
+                  id={`${id}-endpoint`}
+                  label={endpoint.label}
+                  hint={endpoint.hint}
+                  type="url"
+                  value={endpoint.value}
+                  onChange={(event) => endpoint.set(event.target.value)}
+                  disabled={clearKeys[id]}
+                  placeholder={clearKeys[id] ? 'endpoint will be removed too' : endpoint.placeholder}
+                  className="font-mono"
+                />
               </div>
             )}
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-medium text-content-muted">{key.label}</label>
+              <label htmlFor={`${id}-key`} className="text-label font-medium text-content-secondary">{key.label}</label>
               <div className="flex items-center gap-2">
                 {key.isSet && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="quietDanger"
+                    size="sm"
                     onClick={() => { key.set(''); endpoint?.set(''); setClearKeys((previous) => ({ ...previous, [id]: !previous[id] })); }}
-                    className="text-xs text-danger hover:underline"
+                    aria-label={clearKeys[id] ? `Keep the ${short} key` : `Clear the ${short} key`}
                   >
                     {clearKeys[id] ? 'Undo' : 'Clear'}
-                  </button>
+                  </Button>
                 )}
                 <Badge className={clearKeys[id] ? 'bg-warning-surface text-warning-on' : key.isSet ? 'bg-success-surface text-success-on' : 'bg-surface-input text-content-muted'}>{clearKeys[id] ? 'Removed on save' : key.isSet ? 'Key set' : 'Not set'}</Badge>
               </div>
             </div>
             <div className="relative">
-              <input type={showKeys[id] ? 'text' : 'password'} value={key.value} onChange={(event) => key.set(event.target.value)} disabled={clearKeys[id]} placeholder={clearKeys[id] ? 'key will be removed' : key.isSet ? '••••••••••••••••' : key.placeholder} className={`w-full ${inputClass} pr-10 font-mono disabled:opacity-50`} />
-              <button type="button" onClick={() => toggleShow(id)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary">{showKeys[id] ? 'Hide' : 'Show'}</button>
+              <TextInput
+                id={`${id}-key`}
+                type={showKeys[id] ? 'text' : 'password'}
+                value={key.value}
+                onChange={(event) => key.set(event.target.value)}
+                disabled={clearKeys[id]}
+                placeholder={clearKeys[id] ? 'key will be removed' : key.isSet ? '••••••••••••••••' : key.placeholder}
+                className="pr-16 font-mono"
+              />
+              <Button
+                variant="quiet"
+                size="sm"
+                onClick={() => toggleShow(id)}
+                disabled={clearKeys[id]}
+                aria-label={showKeys[id] ? `Hide the ${short} key` : `Show the ${short} key`}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2"
+              >
+                {showKeys[id] ? 'Hide' : 'Show'}
+              </Button>
             </div>
           </div>
         ))}
