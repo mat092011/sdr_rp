@@ -94,6 +94,18 @@ describe('ProductFilmSection playback', () => {
     fireEvent.click(screen.getByRole('button', { name: label('unmute') }));
     expect(play).toHaveBeenCalled();
   });
+  it('exposes the free-demo target only once the outro button is fully visible', () => {
+    const { container } = render(<ProductFilmSection />);
+    prepare(); scrollToSection(0);
+    const video = container.querySelector('video')!;
+    expect(screen.queryByRole('link', { name: i18n.t('actions.tryFree', { ns: 'common' }) })).toBeNull();
+    video.currentTime = 17.4;
+    fireEvent(video, new Event('timeupdate'));
+    expect(screen.getByRole('link', { name: i18n.t('actions.tryFree', { ns: 'common' }) })).toHaveAttribute('href', '/demo');
+    video.currentTime = 0;
+    fireEvent(video, new Event('seeked'));
+    expect(screen.queryByRole('link', { name: i18n.t('actions.tryFree', { ns: 'common' }) })).toBeNull();
+  });
   it('stops a delayed play request that resolves after scrolling away', async () => {
     let resolvePlay!: () => void;
     play.mockImplementationOnce(() => new Promise<void>(resolve => { resolvePlay = resolve; }));

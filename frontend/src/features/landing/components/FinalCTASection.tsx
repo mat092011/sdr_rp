@@ -42,17 +42,15 @@ export function FinalCTASection({ onCtaClick }: { onCtaClick: () => void }) {
           <p style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--fs-lead)', color: 'rgb(var(--text-muted))', marginBottom: '2.5rem', lineHeight: 1.65, maxWidth: 540, marginInline: 'auto' }}>
             {t('finalCta.subtitle', { brand: BRAND })}
           </p>
-          {/* Same swap as the hero: the demo is the button, the sales call is the
-              way out for someone who wants a person instead. It is a text link
-              rather than a second button so the closing section keeps one
-              unambiguous action. */}
+          {/* The closing sales path uses the same treatment as the hero so a
+              visitor meets one consistent route to a person at either end of
+              the page. */}
           <DemoCtaLink source="landing_final" />
           <div style={{ marginTop: '1rem' }}>
             <button
               type="button"
               onClick={onCtaClick}
-              className="mkt-footer-link underline"
-              style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }}
+              className="mkt-btn mkt-btn-ghost mkt-btn-beam"
             >
               {t('finalCta.salesCta')}
             </button>

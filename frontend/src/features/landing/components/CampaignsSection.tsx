@@ -295,6 +295,7 @@ export function CampaignsSection() {
     <section id="campaigns" className="mkt-campaigns">
       <div className="mkt-camp-grid">
         <Reveal className="mkt-camp-head">
+          <p className="mkt-eyebrow">{t('campaigns.label')}</p>
           <h2 className="mkt-h2 mkt-camp-headline">
             {t('campaigns.headlineLine1')}{' '}
             <span className="mkt-accent">{t('campaigns.headlineAccent')}</span>

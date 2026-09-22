@@ -51,6 +51,7 @@
     }
   },
   "campaigns": {
+    "label": "Campaigns",
     "headlineLine1": "Tools forget.",
     "headlineAccent": "A campaign remembers.",
     "lead": "Research, practice calls and cold email are four separate jobs until something holds them together. A campaign is the project that does — one goal, one brief, one ICP, answered once and read by everything you run inside it.",
