@@ -58,20 +58,6 @@
     }
   },
   "superAdmin": {
-    "title": "Супер-админ",
-    "subtitle": "Администрирование платформы",
-    "tabs": {
-      "tenants": "Рабочие пространства",
-      "users": "Пользователи",
-      "usage": "Использование",
-      "latency": "Задержки",
-      "prompts": "Промпты",
-      "problemReports": "Сообщения о проблемах",
-      "leadApplications": "Заявки",
-      "generateQuality": "Качество Generate",
-      "models": "Модель ИИ",
-      "demoSignups": "Регистрации демо"
-    },
     "promptCategories": {
       "train": "Тренажёр",
       "generate": "Генерация",

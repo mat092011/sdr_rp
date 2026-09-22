@@ -58,20 +58,6 @@
     }
   },
   "superAdmin": {
-    "title": "Super-Admin",
-    "subtitle": "Plattform-Administration",
-    "tabs": {
-      "tenants": "Tenants",
-      "users": "Benutzer",
-      "usage": "Nutzung",
-      "latency": "Latenz",
-      "prompts": "Prompts",
-      "problemReports": "Problemberichte",
-      "leadApplications": "Bewerbungen",
-      "generateQuality": "Generate-Qualität",
-      "models": "KI-Modell",
-      "demoSignups": "Demo-Anmeldungen"
-    },
     "promptCategories": {
       "train": "Training",
       "generate": "Generieren",

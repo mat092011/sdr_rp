@@ -58,20 +58,6 @@
     }
   },
   "superAdmin": {
-    "title": "Супер-адмін",
-    "subtitle": "Адміністрування платформи",
-    "tabs": {
-      "tenants": "Робочі простори",
-      "users": "Користувачі",
-      "usage": "Використання",
-      "latency": "Затримки",
-      "prompts": "Промпти",
-      "problemReports": "Повідомлення про проблеми",
-      "leadApplications": "Заявки",
-      "generateQuality": "Якість Generate",
-      "models": "Модель ШІ",
-      "demoSignups": "Реєстрації демо"
-    },
     "promptCategories": {
       "train": "Тренажер",
       "generate": "Генерація",

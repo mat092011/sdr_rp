@@ -58,20 +58,6 @@
     }
   },
   "superAdmin": {
-    "title": "Super Admin",
-    "subtitle": "Platform administration",
-    "tabs": {
-      "tenants": "Tenants",
-      "users": "Users",
-      "usage": "Usage",
-      "latency": "Latency",
-      "prompts": "Prompts",
-      "problemReports": "Problem Reports",
-      "leadApplications": "Applications",
-      "generateQuality": "Generate quality",
-      "models": "AI model",
-      "demoSignups": "Demo signups"
-    },
     "promptCategories": {
       "train": "Train",
       "generate": "Generate",

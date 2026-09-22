@@ -67,9 +67,9 @@ beforeEach(() => {
 });
 
 function clickTab(name: 'Tenants' | 'Users' | 'Usage') {
-  // The first matching button is always the tab; tenant rows may render same-named action buttons.
-  const buttons = screen.getAllByRole('button', { name });
-  fireEvent.click(buttons[0]);
+  // `role: 'tab'` rather than the first same-named button: the strip is a real tablist now, so
+  // the role picks the tab out from the action buttons a tenant row may render under the same name.
+  fireEvent.click(screen.getByRole('tab', { name }));
 }
 
 describe('SuperAdminPage dedupe', () => {
