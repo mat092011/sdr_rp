@@ -56,45 +56,5 @@
       "sending": "Sending…",
       "hint": "They get an email with a link to set their password."
     }
-  },
-  "generateQuality": {
-    "intro": "Generation quality by segment. There is no single score on purpose: mixing sendable cases with deliberately-suppressed ones hides both how good the copy is and whether suppression is working.",
-    "error": "Could not load quality metrics.",
-    "none": "None — good.",
-    "noData": "No data in this window.",
-    "truncated": "Showing the most recent {{count}} generations only — the window is larger than the row cap.",
-    "advisoryNote": "The admission gate is advisory in this window: suppression counts show what would have been blocked, not what was.",
-    "failedValidation": "{{count}} generation(s) still broke a hard rule after the repair attempt and were withheld.",
-    "trendHint": "Second half of the window compared with the first. Positive means the violation is becoming more frequent.",
-    "periods": {
-      "24h": "24h",
-      "7d": "7 days",
-      "30d": "30 days"
-    },
-    "stats": {
-      "total": "Generations",
-      "suppressed": "Suppressed",
-      "grounded": "From researched signal",
-      "retried": "Needed a repair"
-    },
-    "sections": {
-      "admission": "Admission outcome",
-      "evidence": "Evidence level",
-      "ownerFit": "Recipient owns the problem",
-      "capabilityFit": "Capability fit",
-      "proofFit": "Proof fit",
-      "reason": "Admission reason",
-      "hardViolations": "Hard violations (copy rejected)",
-      "softViolations": "Soft violations (recorded only)",
-      "trend": "Violation trend",
-      "feedback": "Seller feedback"
-    },
-    "feedback": {
-      "responses": "Responses",
-      "usedAsIs": "Used as written",
-      "meanEdit": "Mean rewrite",
-      "keptDespiteBlock": "Kept despite block",
-      "byAction": "What sellers did"
-    }
   }
 }
