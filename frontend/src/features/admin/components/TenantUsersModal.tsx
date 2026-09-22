@@ -122,26 +122,29 @@ export function TenantUsersModal({
           // without this the row actions are simply clipped once the window is
           // narrower than the card — which the previous overlay avoided by putting
           // `overflow-auto` on its own wrapper.
-          <div className="overflow-x-auto">
+          //
+          // The height cap is what makes the sticky header below work at all. A box
+          // with `overflow-x: auto` gets `overflow-y: auto` too — the pair cannot be
+          // auto and visible — so this div, not `Modal`'s body, is what the header
+          // sticks to. Uncapped it never scrolled vertically, the body scrolled
+          // instead, and the header rode away with the rows it was labelling.
+          <div className="max-h-[60vh] overflow-auto">
             <table className="w-full min-w-[640px] text-sm">
+              <caption className="sr-only">{`Users in ${tenant.name}`}</caption>
               <thead className="border-b border-brand/15 sticky top-0 bg-surface-card">
                 <tr>
-                  <th className="text-left px-4 py-3 font-medium text-content-muted">
-                    Name
+                  {["Name", "Email", "Role", "Status", "Last seen"].map((heading) => (
+                    <th
+                      key={heading}
+                      scope="col"
+                      className="text-left px-4 py-3 font-medium text-content-muted"
+                    >
+                      {heading}
+                    </th>
+                  ))}
+                  <th scope="col" className="px-4 py-3">
+                    <span className="sr-only">Actions</span>
                   </th>
-                  <th className="text-left px-4 py-3 font-medium text-content-muted">
-                    Email
-                  </th>
-                  <th className="text-left px-4 py-3 font-medium text-content-muted">
-                    Role
-                  </th>
-                  <th className="text-left px-4 py-3 font-medium text-content-muted">
-                    Status
-                  </th>
-                  <th className="text-left px-4 py-3 font-medium text-content-muted">
-                    Last seen
-                  </th>
-                  <th className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand/10">
@@ -155,9 +158,12 @@ export function TenantUsersModal({
                     );
                   return (
                     <tr key={user.id} className="hover:bg-brand/5">
-                      <td className="px-4 py-3 font-medium text-content-primary">
+                      <th
+                        scope="row"
+                        className="text-left px-4 py-3 font-medium text-content-primary"
+                      >
                         {user.fullName ?? "—"}
-                      </td>
+                      </th>
                       <td className="px-4 py-3 text-content-muted text-xs">
                         {user.email}
                       </td>
@@ -191,45 +197,34 @@ export function TenantUsersModal({
                             }}
                             className="text-xs border border-brand/20 rounded-sm px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-brand-600 bg-surface-input text-content-primary"
                           >
-                            <option
-                              value="user"
-                              style={{ background: "rgb(var(--surface-page))" }}
-                            >
-                              user
-                            </option>
-                            <option
-                              value="admin"
-                              style={{ background: "rgb(var(--surface-page))" }}
-                            >
-                              admin
-                            </option>
-                            <option
-                              value="owner"
-                              style={{ background: "rgb(var(--surface-page))" }}
-                            >
-                              owner
-                            </option>
-                            <option
-                              value="superadmin"
-                              style={{ background: "rgb(var(--surface-page))" }}
-                            >
-                              superadmin
-                            </option>
+                            {/* An unstyled option is transparent, so the browser paints its
+                                own light default under the app's light text. The four
+                                declarations that fixed it were `rgb(var(--surface-page))`
+                                written out, which is exactly `bg-surface-page`. */}
+                            {["user", "admin", "owner", "superadmin"].map((role) => (
+                              <option key={role} value={role} className="bg-surface-page">
+                                {role}
+                              </option>
+                            ))}
                           </select>
                         )}
                       </td>
                       <td className="px-4 py-3">
                         <StatusBadge active={user.isActive} />
                       </td>
-                      <td className="px-4 py-3 text-content-muted text-xs">
+                      <td className="px-4 py-3 text-content-muted text-xs tabular-nums">
                         {formatDate(user.lastSeenAt)}
                       </td>
                       <td className="px-4 py-3 text-right">
+                        {/* Named per user, as in the global user table: the row your eye is
+                            on was otherwise the only thing saying whose access this Remove
+                            revokes. */}
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="secondary"
                             size="sm"
                             onClick={() => setEditingUser(user)}
+                            aria-label={`Edit ${user.email}`}
                           >
                             Edit
                           </Button>
@@ -252,6 +247,7 @@ export function TenantUsersModal({
                                   isActive: !user.isActive,
                                 })
                               }
+                              aria-label={`${user.isActive ? "Deactivate" : "Activate"} ${user.email}`}
                             >
                               {user.isActive ? "Deactivate" : "Activate"}
                             </Button>
@@ -261,6 +257,7 @@ export function TenantUsersModal({
                               variant="danger"
                               size="sm"
                               onClick={() => setRemovingUser(user)}
+                              aria-label={`Remove ${user.email} from ${tenant.name}`}
                             >
                               Remove
                             </Button>
