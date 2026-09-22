@@ -5,6 +5,7 @@ import { qk } from '../../../api/queryKeys';
 import { STATIC_QUERY } from '../../../api/queryDefaults';
 import { Spinner } from '../../../components/ui';
 import { PromptsRepoNotice } from './PromptsRepoNotice';
+import { PromptTextBox } from './PromptTextBox';
 
 type Props = {
   category: 'generate' | 'research' | 'sequences' | 'coach' | 'campaign_chat';
@@ -102,16 +103,7 @@ function AiPromptCard({ prompt }: { prompt: AiPromptRow }) {
         </div>
       )}
 
-      {/* `tabIndex` because this scrolls: a prompt runs past 12rem often enough that the box is the
-          only way to read the rest of it, and an unfocusable scroll container cannot be scrolled
-          from the keyboard at all. The label is what tells you which prompt you landed in. */}
-      <div
-        tabIndex={0}
-        aria-label={`Prompt text: ${prompt.promptKey}`}
-        className="bg-surface-input/60 border border-brand/15 rounded-lg px-3 py-2 text-xs text-content-secondary font-mono whitespace-pre-wrap max-h-48 overflow-y-auto"
-      >
-        {prompt.promptText}
-      </div>
+      <PromptTextBox label={prompt.promptKey} text={prompt.promptText} />
     </div>
   );
 }
