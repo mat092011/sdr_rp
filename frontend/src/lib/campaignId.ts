@@ -18,3 +18,22 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function asCampaignId(value: unknown): string | undefined {
   return typeof value === 'string' && UUID_RE.test(value) ? value : undefined;
 }
+
+/**
+ * Which campaign a Research signal travels to Generate with.
+ *
+ * The run that produced the signal wins over whatever campaign the URL happens to name. Campaign
+ * context (product, pain points, ICP) is interpolated into the research prompt, so a signal found
+ * inside a campaign is already framed for that sale; carrying a different campaign — or none —
+ * would generate copy against the wrong product.
+ *
+ * This mattered because opening a saved run from the campaign page uses `/research?runId=<id>`,
+ * which carries no `campaignId`. Reading the page-level value there dropped the campaign, and the
+ * only way to get it back was to pay for a fresh research inside the campaign.
+ */
+export function resolveHandoffCampaign(
+  focusedRun: { campaignId: string | null } | null | undefined,
+  pageCampaignId: string | undefined,
+): string | undefined {
+  return asCampaignId(focusedRun?.campaignId) ?? pageCampaignId;
+}
