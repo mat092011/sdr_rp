@@ -12,6 +12,7 @@ import { Button, ConfirmDialog, DemoUsagePill, PageHeader, Spinner } from '../..
 import { useDemoQuota } from '../../hooks/useDemoQuota';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
 import type { ResearchResult, ResearchRun, ResearchRunGroup, Signal } from '../../types';
+import { asCampaignId } from '../../lib/campaignId';
 
 // Stage labels cycled while a research request is in flight (perceived progress).
 const STAGE_KEYS = ['stage.searching', 'stage.reading', 'stage.analyzing', 'stage.scoring'] as const;
@@ -57,7 +58,7 @@ export function ResearchPage() {
   const autoRunRef = useRef((location.state as { autoRun?: boolean } | null)?.autoRun === true);
   const autoRunStartedRef = useRef(false);
   const consumedRef = useRef(false);
-  const campaignId = assistantPrefillRef.current?.campaignId ?? searchParams.get('campaignId') ?? undefined;
+  const campaignId = asCampaignId(assistantPrefillRef.current?.campaignId) ?? asCampaignId(searchParams.get('campaignId'));
   const runId = searchParams.get('runId') ?? undefined;
   const formId = useId();
   const [company, setCompany] = useState(assistantPrefillRef.current?.company ?? '');

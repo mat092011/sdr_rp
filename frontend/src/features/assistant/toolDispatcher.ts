@@ -10,6 +10,7 @@ import type {
   SearchWebToolArgs,
   StartCallSimulationToolArgs,
 } from './toolTypes';
+import { asCampaignId } from '../../lib/campaignId';
 
 type ToolResult = { output: object; cardState: 'success' | 'error'; detail?: string };
 
@@ -33,7 +34,8 @@ export async function executeAssistantTool(
       case 'navigate': {
         const { page, campaignId } = args as NavigateToolArgs;
         const routes = { dashboard: '/dashboard', campaigns: '/campaigns', generate: '/generate', research: '/research', train: '/train', reports: '/reports', profile: '/profile' };
-        const route = page === 'campaigns' && campaignId ? `/campaigns/${campaignId}` : routes[page];
+        const target = asCampaignId(campaignId);
+        const route = page === 'campaigns' && target ? `/campaigns/${target}` : routes[page];
         if (!route) return { output: { ok: false, error: 'invalid_arguments' }, cardState: 'error' };
         helpers.navigate(route);
         useAssistantStore.getState().dock();
@@ -65,13 +67,15 @@ export async function executeAssistantTool(
       }
       case 'generate_email': {
         const { prospectName, prospectTitle, prospectCompany, framework, campaignId } = args as GenerateEmailToolArgs;
-        helpers.navigate('/generate', { state: { assistantPrefill: { prospectName, prospectTitle, prospectCompany, option: framework ?? 'A', campaignId }, autoRun: true } });
+        helpers.navigate('/generate', { state: { assistantPrefill: { prospectName, prospectTitle, prospectCompany, option: framework ?? 'A', campaignId: asCampaignId(campaignId) }, autoRun: true } });
         useAssistantStore.getState().dock();
         return { output: { ok: true }, cardState: 'success' };
       }
       case 'run_research': {
         const { company, prospectName, campaignId } = args as RunResearchToolArgs;
-        helpers.navigate('/research', { state: { assistantPrefill: { company, prospectName, campaignId }, autoRun: true } });
+        // The model is free to put anything in campaignId, and does — usually the campaign's name.
+        // The gateway wants a UUID, so an unchecked value 400s the research it was asked to run.
+        helpers.navigate('/research', { state: { assistantPrefill: { company, prospectName, campaignId: asCampaignId(campaignId) }, autoRun: true } });
         useAssistantStore.getState().dock();
         return { output: { ok: true }, cardState: 'success' };
       }

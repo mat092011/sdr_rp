@@ -17,6 +17,7 @@ import { useDemoQuota } from '../../hooks/useDemoQuota';
 import { DraftSkeleton } from './DraftSkeleton';
 import type { AdmissionDecision, SequenceEmail, Signal, EvidenceNotice, EvidenceGuidance } from '../../types';
 import type { GenerateOption, ProspectFormData } from './ProspectForm';
+import { asCampaignId } from '../../lib/campaignId';
 
 interface LocationState {
   signal?: Signal;
@@ -75,7 +76,10 @@ export function GeneratePage() {
   const assistantPrefillRef = useRef(locationState?.assistantPrefill);
   const autoRunRef = useRef(locationState?.autoRun === true);
   const consumedRef = useRef(false);
-  const campaignId = assistantPrefillRef.current?.campaignId ?? locationState?.campaignId ?? searchParams.get('campaignId') ?? undefined;
+  const campaignId =
+    asCampaignId(assistantPrefillRef.current?.campaignId) ??
+    asCampaignId(locationState?.campaignId) ??
+    asCampaignId(searchParams.get('campaignId'));
 
   // Captured once on arrival: navigation state is cleared after the first
   // render, but the reference must survive until the user submits.
