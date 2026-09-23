@@ -147,10 +147,6 @@
     "warmthCold": "Cold",
     "warmthNeutral": "Neutral",
     "warmthWarm": "Warm",
-    "speaking": {
-      "you": "You are speaking",
-      "prospect": "{{name}} is speaking"
-    },
     "coach": {
       "title": "Live coach",
       "empty": "Tips will appear here as you talk.",
