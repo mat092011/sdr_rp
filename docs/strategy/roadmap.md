@@ -17,6 +17,14 @@ false-cut rate. **`M8` was answered 2026-08-18 and unblocked `B8` into a build, 
 of production calls carry a novel prompt prefix, because the persona is the prospect and a rep runs a
 different one every call ([§7.6](measurements.md#76-m8--the-share-of-production-calls-with-a-novel-prefix-measured-2026-08-18)).
 
+**Added 2026-09-24:** a decision-layer workstream,
+[`B12`](#the-decision-layer--b12-jev-experimental) (TypeSafe's Jev), gated on the new `M9` and on
+[`E15`](#e15--ab-switches-for-jev-and-the-filler-bank-pinned-per-call) — the owner's requirement that
+Jev-driven behaviour and the filler bank be switchable per call for A/B tests, which also re-scopes
+`C1e`. The same review filed
+[`A9`](#a9--live-replies-do-not-follow-warmth-their-tone-is-fixed-per-persona): live replies never
+follow warmth, and Cartesia documents emotion control as English-only.
+
 **How to read an item.** *Severity* is operational impact, not effort. *Size* is t-shirt: **S** ≈
 hours, **M** ≈ a day, **L** ≈ multi-day or needs a decision first. Task IDs are the workstream letter
 plus a number and are **stable across every document, commit and report — never renumber them**.
@@ -44,6 +52,7 @@ Do not re-litigate these without new evidence. Each states what it rests on and 
 | **F4** | **No WebRTC orchestrator (LiveKit / Pipecat) — build in place, adopt on a trigger** | An orchestrator would be a *third* transport lane whose only unique value is full-duplex **and** the per-tenant brain together. Latency is not the argument: the dominant term is the LLM, which no transport can fix | **REOPENED 2026-09-12 — the trigger as written could never fire.** It required **both** "full duplex with the per-tenant brain becomes a priority" **and** "Realtime's OpenAI-model-only limit blocks key tenants". The second condition was written against *Realtime* and **does not apply to an orchestrator**, which never had that limit — an orchestrator runs whatever brain it is handed. Waiting on it meant waiting on a condition belonging to a different option, so anyone reading this row would have deferred the work for a reason that cannot arrive. **The trigger is the first condition alone.** **Strengthened 2026-09-22:** with Realtime gone from Train, an orchestrator is no longer a *third* lane but the only route to full duplex with the per-tenant brain, which is exactly what the first condition asks about. Scoped as [`F7`](#longer-horizon-backlog); preference for LiveKit Agents (Node) over Pipecat (Python) is unchanged |
 | — | **Hosted Cartesia API, not self-hosted Sonic on SageMaker** | Self-hosting is a **fixed hourly** GPU cost paid whether or not calls happen, plus MLOps and on-call, against the hosted API's per-minute cost and zero ops. It removes the tier cap but replaces it with provisioned capacity + autoscale lag (minutes) | It is a **scale or compliance play**: revisit when aggregate concurrent load keeps a fleet busy, when the cap becomes a real cross-tenant constraint, or when an EU-enterprise deal needs data residency (Cartesia has SOC 2/HIPAA/PCI but no GDPR cert). The gating unknown is **concurrent real-time streams per instance** — that one number sets the crossover and needs a sizing test. The `synthesizeSpeech` seam keeps the switch mostly an adapter swap |
 | — | **Cartesia keys are platform-managed; the HD cap is a quality boundary, not a spend one** | Each large tenant gets a platform-provisioned account with a configurable `settings.hdAudio.concurrency`; calls past the cap run on the Standard engine, which is *cheaper* per minute. So overflow costs less, it just sounds worse | If a shared Enterprise pool with per-tenant sub-limits replaces the per-tenant account model |
+| **E15·ab** | **Jev-driven behaviour and the filler bank must be switchable off per call, for A/B tests** | Owner decision, 2026-09-24. Both change what the rep hears in the same few seconds of a turn, so without an arm recorded per call neither effect can be attributed — and the filler's own perception A/B (`P2-C1a`) has waited since 2026-07-18 because nothing can switch the filler off. One mechanism serves both: [`E15`](#e15--ab-switches-for-jev-and-the-filler-bank-pinned-per-call), which also re-scopes `C1e` | Not for the switch itself — for Jev it doubles as the outage path. A given experiment's share is retired once its result is in [measurements.md](measurements.md) with n and date |
 | — | **Idle nudge/sign-off lines are a static gateway module, not prompt rows** | No prompt key in this product carries a language axis — prompts are English prose that instruct the model via `{{language}}` — while per-language *prospect utterances* (the openers) are already a static map. New prompt keys would also be invisible in the read-only admin views | Promoting them to editable rows later is a gateway-only change; the wire shape is already just text in the start response |
 
 ### Explicitly not doing
@@ -90,7 +99,7 @@ observed".
 | C6 | STT costs ~0.8 s flat + ~27 ms/s + 1200 ms endpointing, all dead time | medium | L | `P2-C6a/b/c` | `M1` ✅, `M7` for the cost delta — **`C6a` live service-wide; `P2-C6` PASSED 08-18 (p50 113–265 ms, flat); `C6b` NO-GO at `endpointing=300` (65 % of turns would be cut, n = 51); `C6c` sweep at 700/1000 is the open work** |
 | B8 | Chat system prompt is not cache-prefix friendly | **low (was medium)** | L | `P2-B8` | `M2` ✅ — **re-scoped**; now blocked on the novel-prefix share, not on `M2` |
 | B11 | Prompts order interruptions the half-duplex lane cannot perform, so they arrive as non-sequiturs | medium | S | `P15-B11` | nothing — **decided 2026-09-12: option 1 (reframe), restore hook in `F7`**; prompt release + harness run |
-| C1e | Filler audio has no off switch, so no clean latency figure exists | medium | S | `P2-C1e` | — |
+| C1e | Filler audio has no off switch, so no clean latency figure exists — **and no filler A/B** | medium | S | `P2-C1e` | — (built as `E15`'s `fillers` key since 2026-09-24; depends on nothing, so it need not wait for `B8`) |
 | C1c | Filler covers a fifth to a third of the silence it masks | medium | M | `P2-C1c` | `C1e`, `B8`, `C6` (they set its target) |
 | D3 | Prospect text renders before its audio | medium (product decision) | M | `P2-D3` | a product decision; `B5c` item 2 ✅ |
 | C5 | Cold Cartesia WebSocket costs ≈ 450 ms on a call's first sentence | medium | S | `P2-C5` | only if `F2·hold` is lifted |
@@ -282,6 +291,20 @@ stabilised partial rather than on `speech_final`. That is latency, not realism, 
 cost is real and must be measured before adopting: a partial that changes after the call fires means a
 discarded generation, paid for in tokens and possibly in a wrong reply if the abort races. Treat it as
 a follow-on experiment gated on `C6c`'s measured partial-stability, never as part of the migration.
+
+**A second lever, recorded 2026-09-24 — a semantic end-of-turn check.** The `C6b` NO-GO is an
+acoustic failure: endpointing hears a pause, not a finished thought, and 39 % of speech arrived after
+it had called the turn. A classifier asked "is this utterance complete, or mid-thought?" on the
+transcript at each `speech_final` could end the turn early only when it is confident, leaving the
+1200 ms detector — or whatever `C6c` settles on — in charge otherwise. Two candidates: Jev
+([`B12`](#the-decision-layer--b12-jev-experimental)), and LiveKit's multilingual turn detector (local
+CPU, < 500 MB, ~50–160 ms per turn, 14 languages including ru but **not uk**, docs read 2026-09-24),
+which ships as a LiveKit Agents plugin and so belongs to [`F7`](#longer-horizon-backlog) rather than
+to this lane. Gated on `C6c`'s sweep, so the gain is judged against the tuned value rather than
+300 ms, and on `M9`'s latency — a check slower than the silence it replaces is a loss. The shadow
+counters already say which turns had a premature `speech_final`, which is half an evaluation set; the
+other half — the transcript as it stood at that `speech_final` — is not stored today and would have to
+be captured in shadow first.
 
 **`C6a` built 2026-08-06 — and it ships dark.** The adapter and the transport are in; nothing is
 routed to them yet.
@@ -601,7 +624,8 @@ prompt change and is **gated by a train-eval harness run before it ships**.
 
 **Severity** medium · **Size** S · **Test ID** `P2-C1e`
 
-**Evidence.** The filler is seeded before transcription (`useStreamingTurn.ts:97`) on every HTTP-lane
+**Evidence.** The filler is seeded before transcription (`useStreamingTurn.ts:146-150`, re-read
+2026-09-24; `useFillerAudio` is enabled by call state alone, `TrainPage.tsx:216-217`) on every
 turn, and nothing can disable it. Every end-to-end number this strategy holds is therefore either
 measured with audio deliberately covering the gap, or measured on a probe path that bypasses the UI
 entirely — never the real client with the mask removed.
@@ -610,16 +634,27 @@ entirely — never the real client with the mask removed.
 you can only observe *through* the filler is circular, and the 07-18 "≈ 17 ms to first audible sound"
 figure measures the filler's own start, not the silence behind it.
 
-**Proposed fix.** A per-tenant flag `settings.features.trainFillers`, default `true`, read by
-`useFillerAudio` alongside the existing `streamingTts` / `streamingStt` flags — same shape, same
-place, no new mechanism. Off means `useFillerAudio` seeds nothing and issues no `GET /ai/filler`.
+**It now also blocks an A/B test (2026-09-24).** The owner wants the filler switchable for the same
+A/B tests as Jev ([`E15·ab`](#decisions-already-made)). `P2-C1a` — reps judging the gap with and
+without the filler — has been pending since 2026-07-18 for exactly this reason, and once `B12c`/`A9`
+change what follows the filler, its effect and theirs can only be separated if every call records
+which arm it was in.
+
+**Proposed fix — re-scoped 2026-09-24: delivered by
+[`E15`](#e15--ab-switches-for-jev-and-the-filler-bank-pinned-per-call), not by a flag of its own.**
+The filler becomes `E15`'s `fillers` key (`settings.experiments.fillers`, default `on`), replacing the
+`settings.features.trainFillers` flag first proposed here — one knob per feature, serving both the
+clean measurement and the A/B test. The call-session start response tells the client its arm; off
+means `useFillerAudio` seeds nothing and issues no `GET /ai/filler`. It depends on nothing, so it
+need not wait for its slot behind `B8`.
 
 Per-tenant rather than env, deliberately: it makes the measurement reproducible on **staging and
 production** on a test tenant without a PM2 restart or a redeploy, and it doubles as the kill switch
 for `R4` — the risk that `C1c`'s filler starts overrunning the reply once `C7`/`C6` close the gap.
 
-**Validation.** With the flag off: zero `GET /ai/filler` on a call start, and the call still runs
-end to end. Then the measurement it exists for — see `P3-E2E`.
+**Validation.** With the `fillers` arm off: zero `GET /ai/filler` on a call start, and the call still
+runs end to end. Then the two measurements it exists for — `P3-E2E` (clean latency) and `P2-C1a`
+(perception A/B, on a per-call share).
 
 ### C1c — The filler covers a fifth to a third of the silence it masks
 
@@ -1063,6 +1098,67 @@ runtime, e.g. `chat_matrix_${callType}_${difficultyLabel}`), every `config.ts` v
 `AI_CARTESIA_VOICE_ID_*` keys resolve by template lookup in `tts-voices.ts:60`), all 33 route plugins,
 all 26 frontend hooks, and all 7 assistant tools.
 
+### E15 — A/B switches for Jev and the filler bank, pinned per call
+
+**Severity** medium · **Size** M · **Test ID** `P3-E15` · **Depends on** nothing
+
+**Owner decision, 2026-09-24** ([`E15·ab`](#decisions-already-made)): every Jev-driven behaviour
+([`B12`](#the-decision-layer--b12-jev-experimental)) and the filler bank
+([`C1e`](#c1e--the-filler-has-no-off-switch-so-no-clean-latency-figure-exists)) must be switchable
+off for A/B tests, through one simple mechanism.
+
+**Why one mechanism, and why before `B12`.** Both change what the rep hears in the same few seconds
+of a turn — the filler covers the gap, and `B12c`/`A9` would change the content and tone of what
+follows it. With separate switches and separate telemetry their effects cannot be told apart: `R10`'s
+attribution problem, one level down. Built first, the switch costs `B12` nothing to adopt; retrofitted
+later, every early `B12` result is unattributable.
+
+**What "simple" means here — two steps, and the first is enough to start:**
+
+1. **On/off per tenant, recorded on every turn.** `settings.experiments.<key>` set to `'on'` or
+   `'off'`. Keys: `fillers` (default `on`), `jev` (default `off`) and one sub-key per `B12` item
+   (`jev.shadow`, `jev.hints`, `jev.director`, `jev.report`), so an effect can be pinned on one of
+   them; `jev: 'off'` forces every sub-key off. Jev also gets an env master switch
+   (`AI_JEV_ENABLED`, default off), because it is an external dependency and an outage has to be one
+   reload away, not one SQL update per tenant. This step already serves the harness — one test tenant
+   per arm — and `P3-E2E`.
+2. **A share per tenant, randomised per call.** The same setting may be a number between 0 and 1: the
+   share of calls that get the `on` arm. This is what an A/B test on real traffic needs, because with
+   a handful of production tenants a tenant-level split confounds the tenant with the arm.
+
+**Rules the mechanism must keep:**
+
+- **The arm is resolved once per call, server-side, at `POST /ai/call-session/start`** — the same
+  place, and for the same reason, as the TTS engine pin
+  ([AGENTS.md §2](AGENTS.md#2-while-you-work--project-guardrails)): the client never chooses an arm,
+  and no request schema carries one. It is persisted on the `call_sessions` row (a migration; `0005`'s
+  `tts_engine` is the precedent) and returned in the start response, which is how the client learns
+  whether to prefetch fillers. Persisting rather than re-deriving is what keeps a settings edit
+  mid-call from moving a call between arms.
+- **Every route that acts on an arm resolves it from `callSessionId`.** `/ai/tts` and the asset routes
+  already carry one; `/ai/chat`, `/ai/chat/stream` and `/ai/coach-hint` do not (checked 2026-09-24)
+  and gain it as an optional field, looked up with the tenant predicate —
+  `hd-channels.service.ts` memoises per tenant+user+session for the same reason. No `callSessionId`
+  means the default arm, so older clients and direct harness calls behave exactly as today.
+- **`off` is byte-identical to the path before the feature** — no Jev request whose answer is
+  ignored, no `GET /ai/filler` whose clip is never played. An arm that still makes the call is not an
+  off arm: it keeps the cost, the latency and the data transfer. Pin it with a test, the way `C6a`'s
+  dark path was pinned.
+- **The arm rides on every usage row the feature touches**: `usage_events.metadata.arms` on each
+  `call_turn` row — turns, hints and the completion. Metadata, not a new event type (`event_type` is
+  CHECK-constrained). An analysis is then a `GROUP BY` over one table.
+- **Arms are independent.** `fillers` and the `jev.*` keys are randomised separately, so a report on
+  one must not pool across the other.
+
+**Out of scope:** each experiment's outcome metric. That belongs to the item under test — `P2-C1a`'s
+perceived gap for the filler, the harness scorecard and rep feedback for `B12`. `E15` guarantees only
+that every call says which arm it was in.
+
+**Validation.** Per key, on a staging test tenant: `on`, `off`, then a 0.5 share over n ≥ 20 calls.
+`off` shows no Jev request and zero `GET /ai/filler` in the network log; the 0.5 share lands both arms;
+each call keeps one arm for its whole length; every `call_turn` row of a call carries the same
+`metadata.arms`; an arm forged into a request body is stripped, as `P3-E2` shows for the engine.
+
 ---
 
 ### B11 — The prompts instruct interruptions the pipeline cannot perform
@@ -1315,9 +1411,139 @@ affected cells before it ships, no exceptions. Two specific traps for this pack:
   candidate causes and no way to bisect — and the usual response is reverting both, losing the good
   change with the bad. Structure first, then content.
 
+## The decision layer — `B12` (Jev, experimental)
+
+**Filed 2026-09-24 from a vendor review. Nothing is built, and nothing below has been measured on our
+traffic.** Gated on [`M9`](#open-measurements); every behaviour ships behind
+[`E15`](#e15--ab-switches-for-jev-and-the-filler-bank-pinned-per-call).
+
+**What Jev is.** [Jev](https://docs.typesafe.ai/models.md) (TypeSafe AI; limited early access since
+2026-09-15; current model `jev-1.13.0`) is what its vendor calls a *System One* model: text state in,
+typed answers out. Three question types — `Choice` (one of up to 255 options), `Score` (a position on
+2–10 described levels, fractional between them) and `Noul` (the probability that a statement is true)
+— each with calibrated probabilities, every question in a request answered in one parallel pass. It
+writes no text and reads no audio, and by its own documentation it does not count, does not order
+dates, handles double negatives and indirection poorly, and loses accuracy as irrelevant state grows.
+Vendor figures, read 2026-09-24 and **none measured here**: 70–500 ms end to end, $0.042 per million
+input tokens with output free, 64 k tokens per request, 1 200 requests per minute. The one
+independent latency figure found is slower: **378–884 ms** for a five-check review at ~960 input
+tokens, from a draft LiveKit plugin (`livekit/agents#7386`). On language the docs say "Jev's primary
+training language is English; other languages … are accepted but currently have lower accuracy", and
+no multilingual evaluation is published. Reachable directly (`POST https://api.typesafe.ai/v1/systemone`;
+Node SDK `@typesafe-ai/sdk`, Node ≥ 20 — Bun is not mentioned) or through Vercel AI Gateway
+(`typesafe-ai/jev`); the `B10` rule applies — an aggregator for the evaluation, direct in production.
+
+**Why it belongs in this strategy.** Several open items already ask for per-turn judgement as a
+*value* the gateway can act on, rather than prose the model may or may not honour: the dice roll "in
+the gateway rather than in the model" (`B6.1`, `B6.2`), warmth that does not climb unearned (`B6.3`),
+a patience economy the prompts spell out in countable units (`B11`), and a live coach that speaks when
+there is something to say rather than on a 20 s interval. A calibrated typed answer is that value.
+What Jev does **not** do matters as much: it cannot be the prospect, and it does not touch the
+dominant latency term, the LLM ([§4.5](measurements.md#45-c7-after--reasoning-pinned-to-none-2026-08-05)).
+
+**Design rules — every sub-item inherits them.**
+
+1. **Never on the serial path.** Nothing waits on Jev before the LLM call. A decision is computed
+   speculatively on the stabilised Deepgram partial, inside the endpointing wait that exists anyway
+   (`C6`), or in parallel with the LLM call, under a hard budget. Late or failed means the turn runs
+   exactly as today — the same best-effort contract as `/ai/coach-hint`.
+2. **Behind `E15`, one key per sub-item, `off` byte-identical.**
+3. **Shadow before behaviour.** No sub-item acts on a label until `B12a` has measured, per language,
+   how well that label agrees with the current judge.
+4. **Questions are prompts.** Instructions and criteria live in `sdr_rp_prompts` behind the prompt
+   contract, and a change to them is harness-gated like any prompt change
+   ([AGENTS.md §3](AGENTS.md#3-testing-required-not-optional)).
+5. **Pin the version.** `jev-latest` moves silently. Thresholds are tuned against `jev-1.13.0` and
+   re-tuned on every bump — `C7`'s lesson that an unpinned vendor default is the vendor's decision.
+6. **Arithmetic stays in code.** Counts, sums and the running warmth total are computed in the gateway
+   from per-turn labels; Jev is never asked "how many".
+
+| ID | Item | What Jev answers | Depends on |
+|---|---|---|---|
+| `B12a` | **Shadow labelling** — record, change nothing | Per rep turn: the move (`Choice`: opener, discovery question, pitch, objection handling, close attempt, small talk, off-topic), specificity (`Score`), and a handful of `Noul`s — asked a question; the question was open; named a specific pain; generic personalisation; feature dump; ignored the prospect's last point; repeated an earlier question; asked for a next step | `M9`, `E15` |
+| `B12b` | **Coach hints by category** | Whether a coachable moment just happened (`Noul`), and which kind (`Choice`) | `B12a` |
+| `B12c` | **Turn director** | The inputs to a per-turn directive — mood, reaction shape, which objection — and the turn's warmth delta before the reply is written | `B12a`; after `B8` and `B6.6` |
+| `B12d` | **Coach report facts** | Nothing new at call time: call-level facts aggregated in code from `B12a`'s labels, plus a check that each pillar's cited rep line supports its claim | `B12a`, `B6.5` |
+
+A fifth use is recorded under [`C6`](#c6--stt-costs-08-s-flat-plus-27-ms-per-second-of-audio)
+instead, because it is a latency lever: a semantic end-of-turn check. A sixth belongs to
+[`F7`](#longer-horizon-backlog): timing decisions under full duplex.
+
+### `B12a` — shadow labelling
+
+**Test ID** `P15-B12a` · **Size** M
+
+Everything else stands on it. It runs in parallel with the turn, writes the labels to the turn's
+`call_turn` metadata beside the LLM's own `WARMTH_DELTA`, and changes nothing the rep sees. Before
+any behaviour item starts it must answer, per language: how often each label agrees with the current
+judge (the direction of the LLM's `WARMTH_DELTA`, and a human spot-check on a sample); the latency
+distribution from the production host; and cost per call — which is not expected to matter: at the
+rate card, ~1.5 k input tokens per turn is under $0.002 for a 20-turn call, against a ≤ $0.15 budget.
+
+**Prerequisites.** A platform-managed key in gateway env, like Cartesia's — a per-tenant credential
+slot (a migration widening the provider CHECK, precedents `0004`/`0019`) only if billing attribution
+needs one. A DPA in place and the privacy disclosure updated **before** production transcripts are
+sent (`R11`). `callSessionId` on `/ai/chat*` (`E15`).
+
+### `B12b` — coach hints by category
+
+**Test ID** `P15-B12b` · **Size** M
+
+Today `/ai/coach-hint` is one `gpt-5.6-luna` completion per finished exchange, gated by a 20 s
+interval (`AI_COACH_HINT_MIN_INTERVAL_MS`) under a 6 s timeout — so the clock decides when the coach
+speaks, not the call. Proposed: Jev decides whether a coachable moment just happened and which kind
+it is; the text comes from a curated set keyed by category and rendered by the client in the UI
+language, with the LLM kept for an `other` category. That buys a hint in one Jev round trip instead
+of an LLM completion, in every UI language by construction, with no free text to sanitise. The costs:
+the curated strings are user-facing (every UI language), and a category set that is too coarse reads
+as canned — hence the `other` path, and an A/B on `jev.hints` rather than a switch-over.
+
+### `B12c` — turn director
+
+**Test ID** `P15-B12c` · **Size** L
+
+Two jobs, both delivered in the per-turn tail beside `[CURRENT_WARMTH]`
+(`train-prompt-builder.ts:54-58`) and never in the system message — `B8`'s placement rule.
+
+1. **Warmth before the reply.** Today the turn's warmth is decided inside the completion, as its last
+   line (`routes/ai/chat.ts:237`), while the client enqueues TTS per completed sentence during the
+   stream (`useStreamingTurn.ts:121-123`). So nothing that plays before the completion ends can reflect
+   it — not the filler, seeded from the *pre*-turn value (`useStreamingTurn.ts:146-150`), and not the
+   reply's tone (`A9`). A delta computed in code from `B12a`'s labels — clamped to ±3 as the route
+   already does — is known before the reply starts, can be stated to the model as a fact instead of
+   asked of it, and is where `B6.3`'s anti-drift rule can live as code. Whether it replaces the LLM's
+   `WARMTH_DELTA` or only cross-checks it is for `B12a`'s agreement data to decide. Note that dropping
+   `WARMTH_DELTA` from the completion takes only one of `B6.1`'s two structural blockers away: the
+   mandatory line goes, the Non-Empty Reply Rule's "at least one short in-character sentence" does
+   not.
+2. **Directives, with the dice in code.** The gateway turns labels into one short directive line:
+   mood, reaction shape (a full answer, or an acknowledgement only — `B6.1`'s prompt-side backchannel,
+   deferred there until the pause is near 1 s), which objection to raise (`B6.2`'s facts), and whether
+   patience has just run out (`B11`'s economy kept as a counter). A `Noul`'s probability can serve
+   directly as the dice's weight, which is what calibration is for.
+
+Harness-gated, since it changes what the model is told. It ships after `B8` so the harness is never
+asked to bisect two changes in one run (`R10`), and after `B6.6` because a directive layered over
+overlays about to be rewritten is measured against the wrong baseline. The per-call `E15` arm is what
+lets it be measured on real traffic while other prompt work continues.
+
+### `B12d` — coach report facts
+
+**Test ID** `P15-B12d` · **Size** M
+
+`coach_system` is a multi-gate rubric — a primary gate, grade bands, critical failures that cap the
+grade — which is multi-hop judgement, the kind Jev's documentation says it handles least reliably. So
+the grade stays with the LLM. Jev supplies what the rubric now infers from the raw transcript:
+call-level facts aggregated in code from `B12a`'s per-turn labels (questions asked, open against
+closed, objections met or deflected, the moments warmth moved and what the rep did just before),
+passed to the report as data; and a check that each pillar's cited rep line supports what the
+feedback says about it. After `B6.5`, so the report does not change twice at once.
+
 ## Wave 3 — audio quality
 
-**Order: `A7` (model pin) → `A6` (ru voice) → `A8` (uk clone) → `A5` (loudness).** `A7` comes first
+**Order: `A7` (model pin) → `A6` (ru voice) → `A8` (uk clone) → `A5` (loudness).** `A9`
+(warmth-reactive reply tone, filed 2026-09-24) is independent of the last three and follows `A7` as
+soon as an early warmth signal exists. `A7` comes first
 because every voice decision below must be auditioned on the model we will actually run. `A6` and `A8`
 together retire the permanent half of `A5`, so they change its scope — `A6` removes `female:ru` from it
 immediately, `A8` removes `female:uk` when the clone ships.
@@ -1421,6 +1647,53 @@ a per-engine trim, so **live** audio is corrected too. Normalising the assets al
 **Check `A6` first.** If Cartesia now ships female ru/uk voices, the permanent half disappears and only
 the transient `fellBack` case remains — which turns "must ship both halves" into "half 2 is a nice-to-have".
 
+### A9 — Live replies do not follow warmth; their tone is fixed per persona
+
+**Severity** low · **Size** S once an early warmth signal exists · **Test ID** `P3-A9` ·
+**Depends on** `A7`, and on an early warmth signal (`B12c`, or `WARMTH_DELTA` moved to the first line)
+
+**Evidence — code read 2026-09-24.** A live reply's TTS request carries `personality` and `difficulty`
+and nothing else about tone (`useTtsQueue.ts:281-282`), so `cartesiaSpeechConfig` gives every sentence
+of the call the same `emotion` (`neutral`/`content`/`calm` by personality) and `speed` (by difficulty)
+(`ai-api.service.ts:173-181`). A warmth-reactive mapping already exists — `cartesiaWarmthConfig`
+(`ai-api.service.ts:226`) — but it is reached only when a request carries `warmth`, and only the
+filler generator sends one (`ai-api.service.ts:469-473`). A prospect who has gone from 5 to 2 sounds
+exactly as they did at 5; only the filler reflects the change, and from the pre-turn value.
+
+**Why this is not a one-line fix.** The turn's warmth arrives after its audio has started:
+`WARMTH_DELTA` is the completion's last line, while TTS is enqueued per completed sentence during the
+stream (detail under [`B12c`](#b12c--turn-director)). Either of two changes gets it early: `B12c`
+scores the rep's turn before the reply exists, or `chat_system` emits `WARMTH_DELTA` as the **first**
+line — a prompt change that costs a few tokens ahead of the first answer token and is harness-gated
+like any other. Neither needs the other.
+
+**What Cartesia actually offers — docs read 2026-09-24, narrower than it looks.**
+
+- **Emotion is documented as English-only**: "Emotion tags are supported only for English", on the
+  page that also defines `generation_config.emotion`; treat both the same until an audition says
+  otherwise. It is marked beta, "only work[s] when the emotion is consistent with the transcript", and
+  mid-generation shifts are "highly experimental". **Consequence for today:** the persona emotion the
+  gateway sends for de/ru/uk personas is most likely inert.
+- `speed` (0.6–1.5) and `volume` (0.5–2.0) exist on `sonic-3` and later with no documented language
+  restriction — the controls that plausibly reach all four languages.
+- The docs name the voices with the best emotional response (Leo, Jace, Kyle, Gavin, Maya, Tessa,
+  Dana, Marian, plus voices tagged "Emotive"). The audition-chosen voice map has never been checked
+  against that list.
+- `sonic-3.6` adds no control field. It adapts pacing to the text itself — in-transcript disfluencies
+  produce a "thinking" pace — so for de/ru/uk the lever is the words the model writes (`B12c`'s
+  directive, `B6.1c`), not a parameter.
+- The docs recommend a separate context per emotion. One context per sentence (`continue:false`)
+  already is that, so per-sentence tone needs no transport change.
+
+**Proposed fix.** Per sentence, tone from the post-turn warmth bucket through the same
+`cartesiaWarmthConfig` the filler bank uses, so filler and reply agree: English gets `emotion` +
+`speed`, de/ru/uk get `speed` only. Ship it behind an `E15` key so the audition and a real-traffic A/B
+can both run.
+
+**Validation.** Blind audition on `sonic-3.6` (after `A7`), en and ru, one line per warmth bucket,
+≥ 2 raters: the buckets must be distinguishable and none worse than today's static tone. TTFB matrix
+unchanged — tone is a request field, not a round trip.
+
 ---
 
 ## Wave 4 — hygiene
@@ -1498,6 +1771,7 @@ authorise or cancel.
 |---|---|---|---|---|
 | ~~**M2**~~ | ~~Does the provider report cached tokens — and does the Train turn spend reasoning tokens?~~ | — | **Answered 2026-08-05** — [§7.5](measurements.md#75-m2--cached-and-reasoning-tokens-measured-2026-08-05). Both are reported, on both routes. Reasoning is **62–74 % of every mid-call completion** → `C7` confirmed. Cache A is automatic (93–98 %); cache B is **0** on a novel prefix and ~100 % on a repeated one → `B8` re-scoped | `C7` ✅ · `B8` re-scoped |
 | **M7** | Which brain engine wins on quality, latency and cost **together**? | `B10` cannot be decided without it, and two of the three axes have never been measured at all: no open-weight model has been evaluated on ru/uk here, and AI cost per call has not been measured since the Cartesia cutover | One bake-off on staging per candidate — `AI_TEXT_PROVIDER=openai-compatible` plus a base URL, so no code change. Point that base URL at **OpenRouter** for the bake-off only: one key reaches every candidate with no per-vendor onboarding, but pin `only: [<provider>]` and `allow_fallbacks: false`, because its default routing sorts by **price** and would silently measure the slowest host. Full harness matrix in **all four languages**, `pipeline-probe.js` in mid-call mode for TTFT p50/p95 — recorded as **time to first *answer* token**, since reasoning tokens are unspeakable dead air — and cost per 20-turn call from `usage_events`. **Run `C7` first** or every candidate is measured with reasoning silently on. Include the STT cost delta from `C6b`, since Web Speech was free and its share of turns is unknown. Cost is a **gate, not a ranking**: [§11.4](measurements.md#114-cost-against-our-own-prompt) puts every credible candidate under $0.05 against a $0.15 budget | **`B10`**, and the `C6b` cost question |
+| **M9** | Is Jev accurate enough on **our** rep turns in ru/uk (and de), and fast enough from the gateway's host? | Every [`B12`](#the-decision-layer--b12-jev-experimental) item acts on its labels. The vendor publishes no multilingual evaluation and says non-English accuracy is lower; its latency figures are vendor-run, and the one independent figure (378–884 ms, five checks, ~960 tokens) sits above the vendor's own band | Offline, no product change. Take ~200 rep turns per language from harness transcripts, label them with the current LLM judge plus a human spot-check, and ask the `B12a` question set twice — criteria in English, and criteria in the call's language — since which one wins in ru/uk is itself unknown. Report agreement and calibration per language and per question. Probe p50/p95 latency **from the production host** at the `B12a` payload size, direct and via Vercel AI Gateway. Record in [measurements.md](measurements.md) with n and date | **`B12`** (all), the `C6` end-of-turn lever |
 | ~~**M8**~~ | ~~What share of production Train turns carry a **novel** prompt prefix?~~ | — | **Answered 2026-08-18** — [§7.6](measurements.md#76-m8--the-share-of-production-calls-with-a-novel-prefix-measured-2026-08-18). **88.9 % of calls (16/18) and 17 of 18 turn-1 rows.** The method as filed was unrunnable: the pre-recorded opener means production emits **no organic turn-0 rows at all**, so the query reads `turnIndex = 1` and excludes zero-token barge-in rows. Two readings agree — provider cache (17/18 open cold) and user behaviour (prefix key differs from the same user's previous call). The 08-05 assumption that production repeats the default persona is **withdrawn**: the persona *is* the prospect, and one internal user ran 4 calls in one language with 4 different personas. **`B8` returns a build, not a close** | **`B8`** → build |
 | M3 | TTFB from a browser on a real consumer network | The TTFB matrix was measured from one client; consumer last-mile RTT is not in it | Re-run `tts-matrix.js` from 2–3 rep locations | confidence in `F5` |
 | ~~**M4**~~ | ~~Does Cartesia now ship female ru/uk voices?~~ | — | **Answered 2026-09-12 — one of two.** `sonic-3.6` supports `ru` and `uk` as languages, but the catalogue carries a **female ru library voice and no female uk one**. So the question splits: `female:ru` is an env-only fix ([`A6`](#a6--nohdvoice-personas-pay-6951008-ms)), `female:uk` needs a voice we build ([`A8`](#a8--clone-a-ukrainian-female-voice)). The permanent half of `A5` shrinks now and disappears when `A8` ships | `A6` ✅ · `A8` opened · `A5` scope |
@@ -1581,6 +1855,15 @@ Real work, not yet sequenced into a wave. Each carries its own evidence.
   under duplex the instruction is about timing (speak over, backchannel, or wait) and part of it moves
   into VAD config, whereas the removed text told a turn-based model which whole turn to emit. `B11`
   records the removal commit; start from it, do not restore it verbatim.
+  **Decision layer under duplex — noted 2026-09-24.** The restore hook turns interruption into timing
+  decisions (speak over, backchannel, wait) taken again and again on streaming partials. That is the
+  workload [`B12`](#the-decision-layer--b12-jev-experimental) is scoped for, and it keeps the patience
+  economy in code: Jev classifies the events that spend or return a unit, the gateway keeps the count.
+  No plugin is needed — LiveKit's TypeSafe plugin is a Python draft (`livekit/agents#7386`) with no
+  agents-js counterpart, but Jev is one HTTP endpoint with a Node SDK. **One gap for the spike to
+  carry:** LiveKit's multilingual turn detector covers ru but **not uk** (14 languages, local CPU,
+  ~50–160 ms per turn; docs read 2026-09-24), so a Ukrainian call under `F7` needs another end-of-turn
+  path — the same class of gap as `F6`'s.
 
 **Observability**
 
@@ -1607,6 +1890,7 @@ Real work, not yet sequenced into a wave. Each carries its own evidence.
 | ~~R8~~ | ~~The prompt contract has diverged between the two repos~~ | — | — | **Closed 2026-08-04** — the contract change is on `main`. See [`R8`](#r8--merge-the-prompt-contract-change-to-main--resolved-2026-08-04) for the two claims it made that were wrong |
 | **R9** | **Removing Web Speech makes Deepgram a single point of failure for transcription** | medium | A Deepgram outage takes Train down entirely, where today a Chrome user would keep working on the browser's own recogniser | Accepted deliberately (see [Explicitly not doing](#explicitly-not-doing)) — a silent second source is what makes the STT term unmeasurable. Mitigate with an explicit, *visible* degradation path in `C6a`, not a hidden fallback: the rep is told transcription is unavailable rather than served a worse transcript without knowing |
 | **R10** | **`B8`'s structural split and `B6.x`'s content rewrites ship together, so a harness regression cannot be attributed to either** | medium — both target `chat_system` | A scorecard drop with two candidate causes and no way to bisect; the likely response is reverting both and losing a good change | Sequence them: `B8` restructures the blocks, `B6.x` rewrites the content inside them. The wave order already separates them — this row exists so nobody "saves a harness run" by combining them |
+| **R11** | **`B12` rests on a days-old, English-primary, US-hosted dependency** | high that at least one of these fails: ru/uk accuracy, latency from the EU host, commercial or data terms | Labels that are wrong in two of four languages would steer the prospect and the coach silently; rep transcripts would reach a new processor | `M9` before any build; `E15` off switch per sub-item, `off` byte-identical; fail-open under a hard budget, never on the serial path; pin `jev-1.13.0`; DPA and privacy disclosure before production traffic (TypeSafe states it does not train on customer data and offers zero retention to enterprise customers; hosting region is not published) |
 | R2 | The Cartesia key that reached the PM2 logs is exfiltrated | low | Provider account compromise, billed usage | **Accepted exposure** — the owner declined rotation (free-tier test key). Redaction shipped, so the leak path is closed for any future key. Historical prod log lines still hold the old value |
 | R3 | `B8`'s re-ordering changes prospect behaviour (name drift, tone) | medium-high — identity now moves behind **4 400–6 700** tokens, not the ~2 400 first estimated | Silent quality regression in the core product | Harness run against the 06-01 baseline with explicit identity-fidelity checks; contract ships first; roll back by reverting one prompt release (~15 s) |
 | R4 | `C1c` is built against today's gap, then `B8`/`C6` close it → the filler overruns the reply | medium if the "longer clips" option is chosen | Re-introduces the exact defect `FILLER_MAX_MS` was added to prevent | Prefer the adaptive options; assert `fillerEndedAt ≤ firstRealAudioAt` on every turn |
@@ -1661,9 +1945,14 @@ In addition to the general [Definition of Done](AGENTS.md#4-when-you-finish-a-ta
 - [ ] Add a row to the delivery log in [README.md](README.md#2-what-shipped-and-when).
 - [ ] Full run or benchmark → a report in [test-reports/](test-reports/README.md), then headline numbers
       copied back into [measurements.md](measurements.md).
-- [ ] Prompt or model change (**`B8`**, **`B6.x`**, **`B9`**, **`B10`**, and **`C7`**) → train-eval
-      harness scorecard before it ships, and record `promptsVersion` from `GET /health` — the app git
-      SHA no longer pins prompt behaviour. **`C7` and `B9` count**: a model *parameter* change is a
-      model change, and `reasoning_effort` in particular alters exactly what the harness measures.
-- [ ] User-facing strings (**`E9`**, possibly **`D3`**) ship in en + ru + uk.
+- [ ] Prompt or model change (**`B8`**, **`B6.x`**, **`B9`**, **`B10`**, **`B12`**, and **`C7`**) →
+      train-eval harness scorecard before it ships, and record `promptsVersion` from `GET /health` —
+      the app git SHA no longer pins prompt behaviour. **`C7` and `B9` count**: a model *parameter*
+      change is a model change, and `reasoning_effort` in particular alters exactly what the harness
+      measures. **`B12` counts too**: its questions are prompts, and its directives change what the
+      model is told.
+- [ ] Anything behind an [`E15`](#e15--ab-switches-for-jev-and-the-filler-bank-pinned-per-call) key →
+      the `off` arm verified byte-identical to the path before the feature (no provider call, no asset
+      fetch), and the arm present on every usage row the feature touches.
+- [ ] User-facing strings (**`E9`**, **`B12b`**, possibly **`D3`**) ship in en + ru + uk.
 - [ ] `lint` / `typecheck` / `build` green; `graphify update .` if code changed.
