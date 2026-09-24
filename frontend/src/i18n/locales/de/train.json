@@ -135,29 +135,18 @@
     "transcript": "Transkript",
     "you": "Sie",
     "resumeBanner": "Fortsetzung von Ihrem schwächsten Moment — machen Sie hier weiter.",
-    "modeBadge": {
-      "realtime": "Live",
-      "standard": "Standard"
-    },
     "modeHint": {
       "auto": "Hände frei — einfach sprechen"
     },
     "connecting": "Prospect wird verbunden...",
     "prospectAnswering": "Prospect antwortet...",
     "processing": "Ihre Antwort wird verarbeitet...",
-    "liveHint": "Live-Anruf — sprechen Sie einfach natürlich",
     "recording": "Wir hören zu...",
     "hint": "Halten oder tippen Sie, um zu sprechen, oder legen Sie einfach los",
     "warmth": "Wärme",
     "warmthCold": "Kalt",
     "warmthNeutral": "Neutral",
     "warmthWarm": "Warm",
-    "realtimeFallback": "Realtime-Sprache konnte nicht gestartet werden. Fortsetzung mit der Standard-Anrufverbindung.",
-    "realtimeConnectionError": "Realtime-Sprachverbindung wurde unterbrochen. Sie können mit der Standard-Anrufverbindung fortfahren.",
-    "speaking": {
-      "you": "Sie sprechen",
-      "prospect": "{{name}} spricht"
-    },
     "coach": {
       "title": "Live-Coach",
       "empty": "Tipps erscheinen hier, während Sie sprechen.",

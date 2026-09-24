@@ -8,14 +8,10 @@ export function TranscriptPanel({
   transcript,
   streamingContent,
   interimTranscript,
-  variant = 'bubbles',
-  prospectName,
 }: {
   transcript: TranscriptTurn[];
   streamingContent?: string;
   interimTranscript?: InterimTranscript;
-  variant?: 'bubbles' | 'captions';
-  prospectName?: string;
 }) {
   const { t } = useTranslation('train');
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -33,33 +29,6 @@ export function TranscriptPanel({
       <div className="flex-1 flex items-center justify-center gap-2 text-sm text-brand py-8">
         <Spinner size="sm" />
         {t('session.connecting')}
-      </div>
-    );
-  }
-
-  if (variant === 'captions') {
-    return (
-      <div className="flex-1 overflow-y-auto space-y-2 p-4">
-        {transcript.map((turn, i) => (
-          <div key={`${turn.timestamp}-${turn.role}-${i}`} className="text-left">
-            <div className="mb-0.5 text-caption font-medium text-content-muted">
-              {turn.role === 'rep' ? t('session.you') : prospectName}
-            </div>
-            <p className="text-sm leading-relaxed text-content-primary">{turn.content}</p>
-          </div>
-        ))}
-        {streamingContent && (
-          <div className="text-left">
-            <div className="mb-0.5 text-caption font-medium text-content-muted">
-              {prospectName}
-            </div>
-            <p className="text-sm leading-relaxed text-content-primary">
-              {streamingContent}
-              <span className="inline-block w-0.5 h-3.5 bg-content-muted ml-0.5 animate-pulse align-middle" />
-            </p>
-          </div>
-        )}
-        <div ref={bottomRef} />
       </div>
     );
   }

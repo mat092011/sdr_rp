@@ -12,6 +12,7 @@ import { Button, ConfirmDialog, DemoUsagePill, PageHeader, Spinner } from '../..
 import { useDemoQuota } from '../../hooks/useDemoQuota';
 import { USER_CONTENT_QUERY } from '../../api/queryDefaults';
 import type { ResearchResult, ResearchRun, ResearchRunGroup, Signal } from '../../types';
+import { asCampaignId, resolveHandoffCampaign } from '../../lib/campaignId';
 
 // Stage labels cycled while a research request is in flight (perceived progress).
 const STAGE_KEYS = ['stage.searching', 'stage.reading', 'stage.analyzing', 'stage.scoring'] as const;
@@ -57,7 +58,7 @@ export function ResearchPage() {
   const autoRunRef = useRef((location.state as { autoRun?: boolean } | null)?.autoRun === true);
   const autoRunStartedRef = useRef(false);
   const consumedRef = useRef(false);
-  const campaignId = assistantPrefillRef.current?.campaignId ?? searchParams.get('campaignId') ?? undefined;
+  const campaignId = asCampaignId(assistantPrefillRef.current?.campaignId) ?? asCampaignId(searchParams.get('campaignId'));
   const runId = searchParams.get('runId') ?? undefined;
   const formId = useId();
   const [company, setCompany] = useState(assistantPrefillRef.current?.company ?? '');
@@ -207,8 +208,19 @@ export function ResearchPage() {
     // Carry the run id alongside the signal: Generate references the persisted
     // signal by (researchRunId, signalId) so the gateway can ground the copy in
     // what Research actually found rather than a copied summary sentence.
+    //
+    // The run's own campaign wins over the one in the URL. Campaign context is interpolated
+    // into the research prompt, so a signal is already framed for the campaign that produced
+    // it - and opening that run again from the campaign page (`/research?runId=...`) carries no
+    // `campaignId` in the URL at all. Reading it from the URL there dropped the campaign on the
+    // way to Generate, which is why re-using an existing run appeared to need a fresh research.
     navigate('/generate', {
-      state: { signal, campaignId, company: result?.company, researchRunId: focusedRun?.id },
+      state: {
+        signal,
+        campaignId: resolveHandoffCampaign(focusedRun, campaignId),
+        company: result?.company,
+        researchRunId: focusedRun?.id,
+      },
     });
   };
 

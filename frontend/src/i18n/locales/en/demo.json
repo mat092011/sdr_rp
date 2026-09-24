@@ -40,12 +40,14 @@
       "founder": "Founder",
       "other": "Something else"
     },
+    "ageConfirmation": "I confirm that I am at least 18 years old.",
     "consent": "I agree that {{brand}} may store my details and contact me about this demo. See the privacy notice.",
     "submitting": "Sending your code…",
     "errors": {
       "required": "Required",
       "email": "Enter a valid email address",
       "country": "Select your country",
+      "age": "Confirm that you are at least 18 years old",
       "consent": "Please agree to continue",
       "submit": "Something went wrong. Please try again.",
       "rateLimit": "Too many attempts. Please try again later."

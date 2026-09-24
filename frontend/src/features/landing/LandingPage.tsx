@@ -76,7 +76,7 @@ export function LandingPage() {
       */}
       <CampaignsSection />
 
-      <ProductFilmSection />
+      <ProductFilmSection demoHref={localePath(language, '/demo')} />
 
       {/*
         `HowItWorksSection` — "From zero to pipeline in minutes" — stood here until

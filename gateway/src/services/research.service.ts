@@ -222,17 +222,22 @@ export async function deleteResearchRun(id: string, tenantId: string, userId: st
     .execute();
 }
 
-/** Escape LIKE/ILIKE wildcards so a company name is matched literally. */
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
-
 /**
  * Most recent run for a company within the tenant, scoped to the same user and
  * the same campaign context (standalone vs a specific campaign), if one exists
- * inside the freshness window. Scoping by campaign avoids serving a generic
- * standalone run when the caller is researching inside a campaign (and vice
- * versa). Used to skip a redundant (paid) AI call + demo-limit spend.
+ * inside the freshness window. Used to skip a redundant (paid) AI call + demo-limit spend.
+ *
+ * The company is matched on `company_key`, the normalized form, not on the raw string the
+ * caller typed. Matching the raw name meant "McDonald's" and "mcdonalds" were different
+ * companies, so the same account was researched twice two minutes apart inside a 7-day window
+ * — and `research_runs_company_key_idx`, which exists for exactly this lookup, went unused.
+ * The expression mirrors the grouped-history query above so the dedup gate and the history the
+ * user sees agree on what counts as the same company.
+ *
+ * **The campaign scoping is load-bearing — do not widen it.** Campaign context (product, pain
+ * points, ICP) is interpolated into the research prompt, so a run made inside a campaign is
+ * focused on selling that product and a standalone run is not. Serving one for the other would
+ * return signals tuned to the wrong sale, and the saving would be indistinguishable from a bug.
  */
 export async function getRecentResearchForCompany(
   tenantId: string,
@@ -248,7 +253,10 @@ export async function getRecentResearchForCompany(
     .selectAll()
     .where('tenant_id', '=', tenantId)
     .where('user_id', '=', userId)
-    .where('target_company', 'ilike', escapeLike(company))
+    .where(sql<boolean>`
+      COALESCE(NULLIF(company_key, ''), lower(target_company))
+        = COALESCE(NULLIF(public.research_company_key(${company}), ''), lower(${company}))
+    `)
     .where('created_at', '>=', since);
 
   query = campaignId

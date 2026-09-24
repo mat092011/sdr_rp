@@ -35,7 +35,7 @@ export interface IdleLifecycleConfig {
 const TICK_MS = 1_000;
 
 export function useIdleCallLifecycle(args: {
-  // null until the call has a reservation, or when the lane opts out (Realtime handles its own silence).
+  // null until the call has a reservation.
   config: IdleLifecycleConfig | null;
   active: boolean;
   // Both are required rather than optional: a call site that forgets one would silently reintroduce

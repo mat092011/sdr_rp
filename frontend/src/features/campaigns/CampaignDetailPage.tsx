@@ -272,7 +272,7 @@ export function CampaignDetailPage() {
                       </span>
                       {r.researchRunId && (
                         <Link
-                          to={`/research?runId=${r.researchRunId}`}
+                          to={`/research?runId=${r.researchRunId}&campaignId=${id}`}
                           className={buttonClass({ variant: 'quiet', size: 'sm' })}
                         >
                           {t('detail.research.viewFull')}
@@ -297,7 +297,7 @@ export function CampaignDetailPage() {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {primaryResearch.researchRunId && (
                 <Link
-                  to={`/research?runId=${primaryResearch.researchRunId}`}
+                  to={`/research?runId=${primaryResearch.researchRunId}&campaignId=${id}`}
                   className={buttonClass({ variant: 'secondary', size: 'sm' })}
                 >
                   {t('detail.research.viewFull')}

@@ -18,10 +18,10 @@ const JOB_ROLES: DemoJobRole[] = [
   'other',
 ];
 
-type Field = 'fullName' | 'email' | 'jobRole' | 'company' | 'country' | 'consent';
+type Field = 'fullName' | 'email' | 'jobRole' | 'company' | 'country' | 'ageConfirmed' | 'consent';
 
 /** Submit order, so "the first invalid field" means the first one on screen. */
-const FIELD_ORDER: Field[] = ['fullName', 'email', 'jobRole', 'company', 'country', 'consent'];
+const FIELD_ORDER: Field[] = ['fullName', 'email', 'jobRole', 'company', 'country', 'ageConfirmed', 'consent'];
 
 interface Props {
   /**
@@ -65,6 +65,7 @@ export function DemoSignupForm({ onSent }: Props) {
     jobRole: '' as DemoJobRole | '',
     company: '',
     country: guessCountry() ?? '',
+    ageConfirmed: false,
     consent: false,
   });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -118,6 +119,7 @@ export function DemoSignupForm({ onSent }: Props) {
     if (!values.jobRole) next.jobRole = t('form.errors.required');
     if (!values.company.trim()) next.company = t('form.errors.required');
     if (!values.country) next.country = t('form.errors.country');
+    if (!values.ageConfirmed) next.ageConfirmed = t('form.errors.age');
     if (!values.consent) next.consent = t('form.errors.consent');
     return next;
   };
@@ -272,6 +274,32 @@ export function DemoSignupForm({ onSent }: Props) {
           ))}
         </select>
         {errorFor('country')}
+      </div>
+
+      <div>
+        <label
+          htmlFor="demo-ageConfirmed"
+          style={{
+            display: 'flex',
+            gap: '0.65rem',
+            alignItems: 'flex-start',
+            fontSize: '0.85rem',
+            lineHeight: 1.6,
+            color: 'var(--color-mkt-pencil)',
+            cursor: 'pointer',
+          }}
+        >
+          <input
+            id="demo-ageConfirmed"
+            type="checkbox"
+            checked={values.ageConfirmed}
+            onChange={(e) => set('ageConfirmed')(e.target.checked)}
+            style={{ marginTop: '0.2rem', flexShrink: 0 }}
+            {...invalid('ageConfirmed')}
+          />
+          <span>{t('form.ageConfirmation')}</span>
+        </label>
+        {errorFor('ageConfirmed')}
       </div>
 
       <div>

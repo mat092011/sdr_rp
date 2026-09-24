@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 test('decideEngine admits to HD only while channels are free', () => {
-  const base = { cap: 15, hdEngineActive: true, wantsHd: true };
+  const base = { cap: 15, hdEngineActive: true };
   expect(decideEngine({ ...base, hdInUse: 0 })).toBe('cartesia');
   expect(decideEngine({ ...base, hdInUse: 14 })).toBe('cartesia');
   // The 16th concurrent call on a 15-channel account is the one that would have failed outright.
@@ -23,18 +23,12 @@ test('decideEngine admits to HD only while channels are free', () => {
 
 test('decideEngine pins Standard when the deployment is not on the HD engine', () => {
   // AI_TTS_PROVIDER=openai: there is no HD engine to admit anyone to, cap notwithstanding.
-  expect(decideEngine({ hdInUse: 0, cap: 15, hdEngineActive: false, wantsHd: true })).toBe('openai');
-});
-
-test('decideEngine pins Standard for a call that does not want an HD channel', () => {
-  // The Realtime lane speaks through OpenAI's speech-to-speech model and never calls /ai/tts, so it must
-  // not consume a channel even when the deployment runs Cartesia.
-  expect(decideEngine({ hdInUse: 0, cap: 15, hdEngineActive: true, wantsHd: false })).toBe('openai');
+  expect(decideEngine({ hdInUse: 0, cap: 15, hdEngineActive: false })).toBe('openai');
 });
 
 test('decideEngine with a zero cap sends everyone to Standard', () => {
   // The deterministic "all channels busy" setting used to exercise overflow without 15 real calls.
-  expect(decideEngine({ hdInUse: 0, cap: 0, hdEngineActive: true, wantsHd: true })).toBe('openai');
+  expect(decideEngine({ hdInUse: 0, cap: 0, hdEngineActive: true })).toBe('openai');
 });
 
 test('hdConcurrency prefers the tenant setting over the platform default', () => {

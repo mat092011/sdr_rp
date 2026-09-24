@@ -257,22 +257,15 @@ export class OpenAiAdapter implements AiProviderAdapter {
           session: {
             type: 'realtime', model: options.model, instructions: options.instructions,
             tools: options.tools, tool_choice: 'auto',
-            // Reasoning is sent only when AI_REALTIME_REASONING_EFFORT is set. Ops must pair it
-            // with a reasoning-capable model; a model rejection is not retried or downgraded.
-            ...(options.reasoningEffort ? { reasoning: { effort: options.reasoningEffort } } : {}),
             audio: {
               output: { voice: options.voice },
               input: {
                 transcription: { model: options.transcriptionModel, language: options.language },
-                turn_detection: {
-                  type: 'semantic_vad',
-                  interrupt_response: true,
-                  ...(options.turnDetection?.eagerness ? { eagerness: options.turnDetection.eagerness } : {}),
-                  ...(options.turnDetection?.idleTimeoutMs !== undefined
-                    ? { idle_timeout_ms: options.turnDetection.idleTimeoutMs }
-                    : {}),
-                },
-                ...(options.noiseReduction ? { noise_reduction: { type: options.noiseReduction } } : {}),
+                // Fixed body. The per-call VAD eagerness, idle timeout, noise reduction and
+                // reasoning effort this used to map came from the Train Realtime lane, removed
+                // 2026-09-22; the voice assistant never passed any of them, so what is sent here is
+                // byte-identical to what it has always sent.
+                turn_detection: { type: 'semantic_vad', interrupt_response: true },
               },
             },
           },

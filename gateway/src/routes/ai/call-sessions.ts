@@ -45,8 +45,13 @@ const completeSchema = z.object({
     tokensOut: z.number().finite().optional(),
     model: z.string().max(200).optional(),
     durationMs: z.number().finite().min(0).optional(),
+    // `realtime` and `fallbackReason` are kept for a tab that was already mid-Realtime-call when the
+    // 2026-09-22 deploy landed: its media path is browser<->OpenAI, so the call runs to completion and
+    // then posts this. Narrowing the enum would turn that graceful tail into a 400 on the last request
+    // of somebody's call. Nothing writes either field any more.
     mode: z.enum(['realtime', 'http']).optional(),
     fallbackReason: z.string().max(300).optional(),
+    // Live coach hints delivered during the call (routes/ai/coach-hint.ts).
     hintCount: z.number().int().min(0).optional(),
     bargeInCount: z.number().int().min(0).optional(),
     // The idle lifecycle hung the call up instead of the rep pressing End Call (Phase E).
@@ -61,9 +66,6 @@ const startSchema = z.object({
   language: z.string().default('en'),
   difficulty: z.number().int().min(1).max(3),
   campaignId: z.string().uuid().optional(),
-  // The Realtime lane speaks through OpenAI's speech-to-speech model and never calls /ai/tts, so it takes
-  // no HD channel. Only the HTTP lane competes for the cap.
-  mode: z.enum(['http', 'realtime']).default('http'),
 });
 
 const heartbeatSchema = z.object({
@@ -243,7 +245,6 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
         difficulty: body.difficulty,
         persona: body.persona as JsonObject,
         campaignId: body.campaignId ?? null,
-        wantsHd: body.mode === 'http',
       });
     } catch (error) {
       throw createAppError('DB_ERROR', (error as Error).message, 500);
@@ -270,7 +271,9 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
         difficulty: body.difficulty,
         personality: body.persona.personality,
         gender: body.persona.gender,
-        mode: body.mode,
+        // A literal since the Realtime lane was removed (2026-09-22): Train has one transport, and
+        // measurement queries that filter on `mode` keep matching without a rewrite.
+        mode: 'http',
         ttsEngine: reservation.ttsEngine,
         audioTier: reservation.audioTier,
         hdChannelsInUse: reservation.hdChannelsInUse,

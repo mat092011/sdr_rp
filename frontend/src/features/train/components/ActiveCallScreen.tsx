@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TranscriptTurn } from '../../../types';
 import type { CallSession } from '../useCallSession';
 import type { InterimTranscript } from '../useAudioRecorder';
-import type { CoachHint } from '../realtime/useRealtimeCall';
+import type { CoachHint } from '../useCoachHints';
 import type { ConnectionState } from '../connectionState';
 import { PhoneFrame } from './PhoneFrame';
 import { TranscriptPanel } from './TranscriptPanel';
@@ -57,8 +57,8 @@ interface ActiveCallScreenProps {
   errorMessage: string | null;
   onEndCall: () => void;
   audioRef: RefObject<HTMLAudioElement | null>;
-  connectionMode: 'realtime' | 'http';
-  speaking?: { user: boolean; prospect: boolean };
+  /** The prospect has the floor — drives the handset avatar. Fed by the TTS queue. */
+  prospectSpeaking?: boolean;
   hints?: CoachHint[];
   hintsEnabled?: boolean;
   onToggleHints?: () => void;
@@ -82,16 +82,14 @@ export function ActiveCallScreen({
   errorMessage,
   onEndCall,
   audioRef,
-  connectionMode,
-  speaking = { user: false, prospect: false },
+  prospectSpeaking = false,
   hints = [],
-  hintsEnabled = false,
+  hintsEnabled = true,
   onToggleHints,
   isResumed,
 }: ActiveCallScreenProps) {
   const { t } = useTranslation('train');
   const [showTranscript, setShowTranscript] = useState(false);
-  const isRealtime = connectionMode === 'realtime';
 
   const awaitingFirstReply = transcript.length === 0 || hideOpenerText;
   // Mute outranks everything else this line could say. Every other value here describes a stage of a
@@ -99,15 +97,13 @@ export function ActiveCallScreen({
   // would be advice that cannot work, and the rep has no other way to find out why.
   const hint = muted
     ? t('session.mutedHint')
-    : isRealtime
-      ? t('session.liveHint')
-      : isProcessingState
-        ? awaitingFirstReply
-          ? t('session.prospectAnswering')
-          : t('session.processing')
-        : isRecording
-          ? t('session.recording')
-          : t('session.modeHint.auto');
+    : isProcessingState
+      ? awaitingFirstReply
+        ? t('session.prospectAnswering')
+        : t('session.processing')
+      : isRecording
+        ? t('session.recording')
+        : t('session.modeHint.auto');
 
   return (
     <div className="mx-auto w-[min(1100px,92%)] py-6">
@@ -120,29 +116,26 @@ export function ActiveCallScreen({
             connection={connection}
             startedAt={startedAt}
             compact={showTranscript}
-            speaking={speaking.prospect}
+            speaking={prospectSpeaking}
             muted={muted}
             onToggleMute={onToggleMute}
             onEndCall={onEndCall}
           />
 
-          <div className="w-[17.5rem] max-w-full">
+          {/* The two things a handset does not have, in the order they matter: how the call is
+              going, and what to say next. Both are coaching, which is why they sit together beside
+              the phone rather than inside the transcript — where the hints panel used to live, four
+              gates deep, which is how it went a quarter without anyone seeing it. */}
+          <div className="flex w-[17.5rem] max-w-full flex-col gap-4">
             <WarmthMeter score={warmthScore} />
+            <CoachHintsPanel
+              hints={hints}
+              enabled={hintsEnabled}
+              onToggle={onToggleHints ?? (() => {})}
+            />
           </div>
 
-          <div className="flex flex-col items-center gap-1.5">
-            <p className="text-center text-caption text-content-muted">{hint}</p>
-            {/* Which lane is carrying the call. Kept from the screen this replaces, and kept *off*
-                the phone: the phone answers "is the line open", and mixing "which pipeline" into
-                that is how a rep on a working Standard call reads their own screen as a fault. */}
-            <span className="inline-flex items-center gap-1.5 rounded-pill border border-brand-border px-2 py-0.5 text-caption text-content-muted">
-              <span
-                aria-hidden="true"
-                className={`size-1.5 rounded-pill ${isRealtime ? 'bg-success' : 'bg-content-muted'}`}
-              />
-              {t(isRealtime ? 'session.modeBadge.realtime' : 'session.modeBadge.standard')}
-            </span>
-          </div>
+          <p className="text-center text-caption text-content-muted">{hint}</p>
 
           {/* Per-turn trouble, not connection trouble — see the note at the top of this file. */}
           {errorMessage && (
@@ -186,22 +179,9 @@ export function ActiveCallScreen({
               <TranscriptPanel
                 transcript={hideOpenerText ? [] : transcript}
                 streamingContent={hideOpenerText ? undefined : streamingContent || undefined}
-                interimTranscript={!isRealtime && isRecording ? interimTranscript : undefined}
-                variant={isRealtime ? 'captions' : 'bubbles'}
-                prospectName={persona?.name}
+                interimTranscript={isRecording ? interimTranscript : undefined}
               />
             </div>
-
-            {/* Realtime-only, and only alongside the transcript: a hint is a line to read, so it
-                belongs with the other lines to read rather than beside a phone you are meant to be
-                listening to. */}
-            {isRealtime && (
-              <CoachHintsPanel
-                hints={hints}
-                enabled={hintsEnabled}
-                onToggle={onToggleHints ?? (() => {})}
-              />
-            )}
           </div>
         )}
       </div>

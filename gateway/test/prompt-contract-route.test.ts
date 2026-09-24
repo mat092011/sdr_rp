@@ -41,6 +41,20 @@ test('the payload carries every field the gate consumes', () => {
   expect(new RegExp(payload.invalidCharsRegex)).toBeInstanceOf(RegExp);
 });
 
+test('the live coach hint is published under its post-Realtime name', () => {
+  // A key-level rename is the one contract change the vars/requiredVars superset cannot absorb: the
+  // loader rejects a whole artifact that still carries `realtime_coach_hint`, and the prompts repo's
+  // gate rejects one that does not. Naming both sides here is what makes a half-finished rename a
+  // red test rather than a rejected artifact in production.
+  expect(payload.promptKeys).toContain('coach_hint');
+  expect(payload.promptKeys).not.toContain('realtime_coach_hint');
+  expect(payload.contract.coach_hint).toEqual({
+    kind: 'train',
+    vars: ['hintLanguage', 'callType'],
+    requiredVars: ['callType'],
+  });
+});
+
 // The deploy stamps this into the artifact and the server pre-flights it against /health before
 // swapping. If the two ever disagreed, every prompt release would be refused.
 test('contractHash matches the one /health reports', () => {

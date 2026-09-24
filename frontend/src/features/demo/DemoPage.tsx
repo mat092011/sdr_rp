@@ -10,6 +10,8 @@ import { DemoFooter } from './components/DemoFooter';
 import { DemoSignupForm } from './components/DemoSignupForm';
 import { DemoOtpForm } from './components/DemoOtpForm';
 import { capture, resolveAttribution, attributionProps } from './demo.analytics';
+import { MarketingGround } from '../landing/components/MarketingGround';
+import './demo.css';
 
 /**
  * The scenario a demo user lands in.
@@ -45,6 +47,8 @@ export function DemoPage() {
   const formRef = useRef<HTMLDivElement>(null);
   const viewedRef = useRef(false);
   const resendRef = useRef<(() => Promise<unknown>) | null>(null);
+  const attentionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [formAttention, setFormAttention] = useState(false);
 
   useEffect(() => {
     // Step 0 of the funnel. Kept separate from PostHog's autocaptured `$pageview`
@@ -55,10 +59,26 @@ export function DemoPage() {
     capture('demo_page_viewed', { locale: language, ...attributionProps(resolveAttribution()) });
   }, [language]);
 
+  useEffect(
+    () => () => {
+      if (attentionTimeoutRef.current) clearTimeout(attentionTimeoutRef.current);
+    },
+    [],
+  );
+
   const scrollToForm = (placement: 'hero' | 'mid') => {
     capture('demo_cta_clicked', { locale: language, placement });
+    if (attentionTimeoutRef.current) clearTimeout(attentionTimeoutRef.current);
+    setFormAttention(false);
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     formRef.current?.querySelector<HTMLElement>('#demo-fullName')?.focus({ preventScroll: true });
+    // The button has moved the visitor's attention to the form. A single, brief
+    // ring confirms the destination without turning this utility page into a
+    // scroll-animation sequence.
+    requestAnimationFrame(() => {
+      setFormAttention(true);
+      attentionTimeoutRef.current = setTimeout(() => setFormAttention(false), 850);
+    });
   };
 
   const startScenario = () => {
@@ -77,7 +97,7 @@ export function DemoPage() {
 
   return (
     <div
-      className="mkt-page"
+      className="mkt-page mkt-demo-page"
       style={{
         background: 'var(--color-mkt-canvas)',
         minHeight: '100svh',
@@ -88,124 +108,106 @@ export function DemoPage() {
       <Seo route="/demo" />
       <DemoHeader />
 
-      {/* First screen. `svh` rather than `vh`: on a phone the browser chrome makes
-          `vh` taller than the visible area, which is exactly how a "visible without
-          scrolling" button ends up below the fold. */}
-      <section
-        style={{
-          minHeight: 'calc(100svh - 5rem)',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(20rem, 1fr))',
-          alignItems: 'center',
-          gap: '2.5rem',
-          padding: '1.5rem 1.5rem 3rem',
-          maxWidth: 'var(--container-mkt)',
-          margin: '0 auto',
-          width: '100%',
-        }}
-      >
-        <div>
-          <div className="mkt-eyebrow" style={{ marginBottom: '0.75rem' }}>
-            {t('hero.eyebrow')}
-          </div>
-          <h1 className="mkt-h1" style={{ margin: '0 0 1rem' }}>
-            {t('hero.title')}
-          </h1>
-          <p className="mkt-lead" style={{ margin: '0 0 1.75rem', maxWidth: '34rem' }}>
-            {t('hero.subtitle', { brand: BRAND })}
-          </p>
+      {/* The decorative contour field is the same shared, lazy-loaded surface as
+          the landing hero. It starts below the page header, so the logo and
+          language control retain their own stable navigation surface. The form
+          keeps its opaque card, so its controls stay calm and readable while the
+          surrounding page gains the same motion. */}
+      <MarketingGround className="mkt-demo-ground" opacity={0.28} scale={1.35}>
+        {/* First screen. `svh` rather than `vh`: on a phone the browser chrome makes
+            `vh` taller than the visible area, which is exactly how a "visible without
+            scrolling" button ends up below the fold. */}
+        <section
+          className="mkt-demo-hero"
+          style={{
+            minHeight: 'calc(100svh - 5rem)',
+          }}
+        >
+          <div className="mkt-demo-intro">
+            <h1 className="mkt-h1 mkt-demo-title">
+              {t('hero.title')}
+            </h1>
+            <p className="mkt-lead mkt-demo-lead">
+              {t('hero.subtitle', { brand: BRAND })}
+            </p>
 
-          {/* The page's one call to action, repeated but never varied. On a phone
-              the form sits below this, so the button scrolls to it; on a desktop
-              the form is already beside it and this is a focus shortcut. */}
-          <button
-            type="button"
-            onClick={() => scrollToForm('hero')}
-            className="mkt-btn mkt-btn-primary"
-            style={{ cursor: 'pointer' }}
-          >
-            {t('common:actions.tryFree')}
-          </button>
-        </div>
-
-        <div ref={formRef} style={{ width: '100%' }}>
-          {/* Kept mounted behind the code step — unmounting it is how "entered data
-              must never be cleared" gets broken by accident. */}
-          <div hidden={step !== 'form'}>
-            <DemoSignupForm
-              onSent={(sentTo, resend) => {
-                setEmail(sentTo);
-                resendRef.current = resend;
-                setStep('code');
-              }}
-            />
-          </div>
-
-          {step === 'code' && (
-            <DemoOtpForm
-              email={email}
-              // Re-sending goes back through /demo/signup rather than Better Auth
-              // directly, so the same rate limit and the same record apply, and the
-              // row is refreshed rather than duplicated.
-              onResend={() => resendRef.current?.() ?? Promise.resolve()}
-              onVerified={(activation) => {
-                setResult(activation);
-                setStep('done');
-              }}
-              onBack={() => setStep('form')}
-            />
-          )}
-
-          {step === 'done' && (
-            <div
-              role="status"
-              className="mkt-card"
-              style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}
+            {/* The page's one call to action, repeated but never varied. On a phone
+                the form sits below this, so the button scrolls to it; on a desktop
+                the form is already beside it and this is a focus shortcut. */}
+            <button
+              type="button"
+              onClick={() => scrollToForm('hero')}
+              className="mkt-btn mkt-btn-primary mkt-demo-cta"
+              style={{ cursor: 'pointer' }}
             >
-              <div className="mkt-h2" style={{ fontSize: '1.35rem', margin: 0 }}>
-                {result?.demo ? t('done.title') : t('done.existingTitle')}
-              </div>
-              <p style={{ fontSize: '0.95rem', lineHeight: 1.7, color: 'var(--color-mkt-pencil)', margin: 0 }}>
-                {result?.demo ? t('done.subtitle') : t('done.existingSubtitle', { brand: BRAND })}
-              </p>
-              <button
-                type="button"
-                onClick={startScenario}
-                className="mkt-btn mkt-btn-primary w-full"
-                style={{ cursor: 'pointer' }}
-              >
-                {result?.demo ? t('done.cta') : t('done.existingCta')}
-              </button>
+              {t('common:actions.tryFree')}
+            </button>
+          </div>
+
+          <div ref={formRef} className="mkt-demo-form-shell" data-attention={formAttention || undefined}>
+            {/* Kept mounted behind the code step — unmounting it is how "entered data
+                must never be cleared" gets broken by accident. */}
+            <div hidden={step !== 'form'}>
+              <DemoSignupForm
+                onSent={(sentTo, resend) => {
+                  setEmail(sentTo);
+                  resendRef.current = resend;
+                  setStep('code');
+                }}
+              />
             </div>
-          )}
-        </div>
-      </section>
+
+            {step === 'code' && (
+              <DemoOtpForm
+                email={email}
+                // Re-sending goes back through /demo/signup rather than Better Auth
+                // directly, so the same rate limit and the same record apply, and the
+                // row is refreshed rather than duplicated.
+                onResend={() => resendRef.current?.() ?? Promise.resolve()}
+                onVerified={(activation) => {
+                  setResult(activation);
+                  setStep('done');
+                }}
+                onBack={() => setStep('form')}
+              />
+            )}
+
+            {step === 'done' && (
+              <div
+                role="status"
+                className="mkt-card mkt-demo-result"
+              >
+                <div className="mkt-h2" style={{ fontSize: '1.35rem', margin: 0 }}>
+                  {result?.demo ? t('done.title') : t('done.existingTitle')}
+                </div>
+                <p style={{ fontSize: '0.95rem', lineHeight: 1.7, color: 'var(--color-mkt-pencil)', margin: 0 }}>
+                  {result?.demo ? t('done.subtitle') : t('done.existingSubtitle', { brand: BRAND })}
+                </p>
+                <button
+                  type="button"
+                  onClick={startScenario}
+                  className="mkt-btn mkt-btn-primary w-full"
+                  style={{ cursor: 'pointer' }}
+                >
+                  {result?.demo ? t('done.cta') : t('done.existingCta')}
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      </MarketingGround>
 
       <section
-        style={{
-          padding: '0 1.5rem 3.5rem',
-          maxWidth: 'var(--container-mkt)',
-          margin: '0 auto',
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))',
-          gap: '1.5rem',
-        }}
+        className="mkt-demo-points"
       >
         {points.map((key) => (
-          <div key={key}>
+          <div className="mkt-demo-point" key={key}>
             <h2
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: '1.05rem',
-                fontWeight: 700,
-                color: 'var(--color-mkt-ink)',
-                margin: '0 0 0.5rem',
-              }}
+              className="mkt-demo-point-title"
             >
               {t(`points.${key}.title`)}
             </h2>
-            <p style={{ fontSize: '0.92rem', lineHeight: 1.7, color: 'var(--color-mkt-pencil)', margin: 0 }}>
+            <p className="mkt-demo-point-body">
               {t(`points.${key}.body`)}
             </p>
           </div>
@@ -213,11 +215,11 @@ export function DemoPage() {
       </section>
 
       {step === 'form' && (
-        <section style={{ padding: '0 1.5rem 3.5rem', textAlign: 'center' }}>
+        <section className="mkt-demo-bottom-cta">
           <button
             type="button"
             onClick={() => scrollToForm('mid')}
-            className="mkt-btn mkt-btn-primary"
+            className="mkt-btn mkt-btn-primary mkt-demo-cta"
             style={{ cursor: 'pointer' }}
           >
             {t('common:actions.tryFree')}

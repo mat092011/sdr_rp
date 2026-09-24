@@ -60,7 +60,7 @@ export const ASSISTANT_TOOLS = [
         prospectTitle: { type: 'string' },
         prospectCompany: { type: 'string' },
         framework: { type: 'string', enum: ['sequence', 'A', 'B', 'C'] },
-        campaignId: { type: 'string' },
+        campaignId: { type: 'string', description: 'Campaign UUID, taken verbatim from get_context. Omit it entirely if you do not have one — never pass a campaign name or a placeholder.' },
       },
       required: ['prospectName', 'prospectTitle', 'prospectCompany'],
       additionalProperties: false,
@@ -75,7 +75,7 @@ export const ASSISTANT_TOOLS = [
       properties: {
         company: { type: 'string' },
         prospectName: { type: 'string' },
-        campaignId: { type: 'string' },
+        campaignId: { type: 'string', description: 'Campaign UUID, taken verbatim from get_context. Omit it entirely if you do not have one — never pass a campaign name or a placeholder.' },
       },
       required: ['company'],
       additionalProperties: false,

@@ -40,12 +40,14 @@
       "founder": "Gründer:in",
       "other": "Etwas anderes"
     },
+    "ageConfirmation": "Ich bestätige, dass ich mindestens 18 Jahre alt bin.",
     "consent": "Ich bin damit einverstanden, dass {{brand}} meine Angaben speichert und mich zu dieser Demo kontaktiert. Siehe Datenschutzhinweis.",
     "submitting": "Code wird gesendet…",
     "errors": {
       "required": "Pflichtfeld",
       "email": "Bitte eine gültige E-Mail-Adresse eingeben",
       "country": "Bitte Land auswählen",
+      "age": "Bestätigen Sie, dass Sie mindestens 18 Jahre alt sind",
       "consent": "Bitte stimmen Sie zu, um fortzufahren",
       "submit": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
       "rateLimit": "Zu viele Versuche. Bitte später erneut versuchen."

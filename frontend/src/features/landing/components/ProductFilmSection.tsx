@@ -4,8 +4,11 @@ import { BRAND } from '../../../i18n';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 
 const FILM_SRC = '/features/overview.mp4';
+/* The overview film's outro begins at 17s and takes 480ms to settle. The button
+   is only fully visible once that entrance has finished. */
+const DEMO_HOTSPOT_START_S = 17.4;
 
-export function ProductFilmSection() {
+export function ProductFilmSection({ demoHref = '/demo' }: { demoHref?: string }) {
   const { t } = useTranslation('landing');
   const sectionRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
@@ -16,6 +19,7 @@ export function ProductFilmSection() {
   const [pinned, setPinned] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [manualPlayback, setManualPlayback] = useState(false);
+  const [demoHotspotReady, setDemoHotspotReady] = useState(false);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   useEffect(() => {
@@ -59,8 +63,26 @@ export function ProductFilmSection() {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    const syncDemoHotspot = () => {
+      setDemoHotspotReady(video.currentTime >= DEMO_HOTSPOT_START_S);
+    };
+    video.addEventListener('timeupdate', syncDemoHotspot);
+    video.addEventListener('seeked', syncDemoHotspot);
+    video.addEventListener('loadedmetadata', syncDemoHotspot);
+    syncDemoHotspot();
+    return () => {
+      video.removeEventListener('timeupdate', syncDemoHotspot);
+      video.removeEventListener('seeked', syncDemoHotspot);
+      video.removeEventListener('loadedmetadata', syncDemoHotspot);
+    };
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
     if (pinned && !wasPinned.current && video.readyState >= HTMLMediaElement.HAVE_METADATA) {
       video.currentTime = 0;
+      setDemoHotspotReady(false);
     }
     wasPinned.current = pinned;
 
@@ -95,6 +117,7 @@ export function ProductFilmSection() {
       setManualPlayback(true);
       // Preserve the browser's user gesture and let listeners hear the whole call.
       if (video.readyState >= HTMLMediaElement.HAVE_METADATA) video.currentTime = 0;
+      setDemoHotspotReady(false);
       if (pinned) {
         void video.play().then(() => {
           if (!shouldPlay.current) video.pause();
@@ -132,6 +155,13 @@ export function ProductFilmSection() {
               aria-label={t('film.videoLabel', { brand: BRAND })}
               aria-describedby="product-film-description"
             />
+            {demoHotspotReady && (
+              <a
+                href={demoHref}
+                className="mkt-film-demo-hotspot"
+                aria-label={t('common:actions.tryFree')}
+              />
+            )}
           </div>
         </div>
 

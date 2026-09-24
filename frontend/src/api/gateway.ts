@@ -369,18 +369,6 @@ export interface ChatRequestBody {
   campaignId?: string;
 }
 
-export interface RealtimeSessionRequest {
-  callType: CallType;
-  persona: ChatRequestBody['persona'];
-  language: string;
-  uiLanguage?: string;
-  difficulty?: number;
-  currentWarmth?: number;
-  history?: ChatRequestBody['history'];
-  campaignContext?: ChatRequestBody['campaignContext'];
-  campaignId?: string;
-}
-
 // TTS params. The concrete voice is resolved server-side from { gender, language } (Cartesia UUID or
 // OpenAI marin/cedar); `voice` is only an optional OpenAI override, unused by the Train path.
 export interface TtsParams {
@@ -621,15 +609,21 @@ export const aiApi = {
       body: JSON.stringify(data),
     }),
 
-  createRealtimeSession: (data: RealtimeSessionRequest) =>
-    gatewayFetch<{
-      clientSecret: string;
-      model: string;
-      expiresAt: string;
-      coachHints: { enabled: boolean; instructions?: string; minIntervalMs?: number };
-    }>('/ai/realtime-session', {
+  // The live in-call coach tip. `hint: null` covers every uninteresting outcome — throttled, prompt
+  // not loaded, provider failed — because a hint must never surface as an error on a live call.
+  coachHint: (
+    data: {
+      callType: CallType;
+      uiLanguage: string;
+      transcript: { role: 'rep' | 'prospect'; content: string }[];
+      campaignId?: string;
+    },
+    signal?: AbortSignal,
+  ) =>
+    gatewayFetch<{ hint: string | null; model?: string; throttled?: true; retryInMs?: number }>('/ai/coach-hint', {
       method: 'POST',
       body: JSON.stringify(data),
+      signal,
     }),
 
   createAssistantSession: (body: {
@@ -1088,7 +1082,6 @@ export const trainSessionApi = {
     language: string;
     difficulty: Difficulty;
     campaignId?: string;
-    mode?: 'http' | 'realtime';
   }) =>
     gatewayFetch<CallSessionStart>('/ai/call-session/start', {
       method: 'POST',
@@ -1121,7 +1114,7 @@ export const trainSessionApi = {
    * closing page cannot complete. `text/plain` is CORS-safelisted, so it goes out with none — and
    * the session cookie still rides along. Returns false when the browser refused to queue it.
    */
-  releaseSessionOnUnload: (usage?: { durationMs?: number; mode?: 'realtime' | 'http'; bargeInCount?: number }) => {
+  releaseSessionOnUnload: (usage?: { durationMs?: number; mode?: 'http'; bargeInCount?: number }) => {
     if (typeof navigator === 'undefined' || !navigator.sendBeacon) return false;
     const body = new Blob([JSON.stringify({ usage: usage ?? {} })], { type: 'text/plain' });
     return navigator.sendBeacon(`${GATEWAY_URL}/ai/call-session/release`, body);
@@ -1132,6 +1125,9 @@ export const trainSessionApi = {
     tokensOut?: number;
     model?: string;
     durationMs?: number;
+    // `realtime` survives the lane's removal (2026-09-22) only for a tab that was already mid-call
+    // when the deploy landed: its media path is browser↔OpenAI, so it finishes and posts this.
+    // Narrowing the union would turn that graceful tail into a 400 on the last request of a call.
     mode?: 'realtime' | 'http';
     fallbackReason?: string;
     hintCount?: number;

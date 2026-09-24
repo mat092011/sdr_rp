@@ -180,6 +180,7 @@ function AppShellInner() {
   const hasSidebar = !!user && !hidesChrome(location.pathname);
   const sidebarWidth = hasSidebar ? (collapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH) : '0px';
   const hideHeader = HIDE_HEADER_PATHS.includes(location.pathname);
+  const hideMarketingHeader = hidesMarketingHeader(location.pathname);
   // The marketing pages keep the header they had; the app gets the new shell.
   // One component serving both is the shape that let the marketing nav leak onto
   // `/primitives`, so the choice is made here, once, and nowhere else.
@@ -188,7 +189,9 @@ function AppShellInner() {
 
   const mainStyle = {
     '--sidebar-w': sidebarWidth,
-    paddingTop: hideHeader ? undefined : topChrome,
+    // /demo owns a compact header inside its page. Reserving the shared fixed
+    // marketing header here leaves an empty 64px strip above that header.
+    paddingTop: hideHeader || hideMarketingHeader ? undefined : topChrome,
     // Only while there is a sidebar to collapse. Animating padding costs a layout
     // pass per frame, and it was being paid on every chromeless page — where the
     // padding is a constant 0 and nothing can ever transition.
@@ -209,7 +212,7 @@ function AppShellInner() {
       <DemoBanner />
       {/* /demo renders its own minimal head: the shared marketing header carries three
           nav links and a CTA of its own, and the brief allows the page exactly one. */}
-      {!hideHeader && !hidesMarketingHeader(location.pathname) &&
+      {!hideHeader && !hideMarketingHeader &&
         (isMarketing ? (
           <MarketingHeader />
         ) : (

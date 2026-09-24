@@ -58,7 +58,8 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, overrides: { e
   await user.selectOptions(screen.getByLabelText(/your role/i), 'sdr');
   await user.type(screen.getByLabelText(/company/i), 'Analytical Engines');
   await user.selectOptions(screen.getByLabelText(/country/i), 'GB');
-  await user.click(screen.getByRole('checkbox'));
+  await user.click(screen.getByLabelText(/at least 18 years old/i));
+  await user.click(screen.getByLabelText(/i agree that neurobound/i));
 }
 
 describe('DemoSignupForm', () => {
@@ -108,11 +109,30 @@ describe('DemoSignupForm', () => {
     await user.selectOptions(screen.getByLabelText(/your role/i), 'sdr');
     await user.type(screen.getByLabelText(/company/i), 'Analytical Engines');
     await user.selectOptions(screen.getByLabelText(/country/i), 'GB');
+    await user.click(screen.getByLabelText(/at least 18 years old/i));
 
     await user.click(screen.getByRole('button', { name: /try it free/i }));
 
     expect(signupMock).not.toHaveBeenCalled();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('requires an age confirmation', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText(/full name/i), 'Ada Lovelace');
+    await user.type(screen.getByLabelText(/work email/i), 'ada@example.com');
+    await user.selectOptions(screen.getByLabelText(/your role/i), 'sdr');
+    await user.type(screen.getByLabelText(/company/i), 'Analytical Engines');
+    await user.selectOptions(screen.getByLabelText(/country/i), 'GB');
+    await user.click(screen.getByLabelText(/i agree that neurobound/i));
+
+    await user.click(screen.getByRole('button', { name: /try it free/i }));
+
+    expect(signupMock).not.toHaveBeenCalled();
+    expect(await screen.findByText(/confirm that you are at least 18/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/at least 18 years old/i)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('does not register twice when the button is pressed twice', async () => {

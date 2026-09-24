@@ -78,8 +78,12 @@ These are load-bearing; violating them breaks things silently.
   The runner checksums applied files: **never edit an applied migration**, add a new one.
 - **The engine is pinned per call and resolved server-side.** The client sends a `callSessionId`, never
   an engine. Don't add an engine field to a request schema; a forged one is stripped by design.
-- **The Realtime speech-to-speech lane stays flagged and off the default path** — it cannot host a
-  per-tenant text provider, which is the product's differentiator. Don't promote it.
+- **Realtime is the voice assistant's transport and nothing else.** Train is one lane — STT → LLM →
+  TTS — with no flag and no fallback path to protect. The speech-to-speech lane was removed from it
+  on 2026-09-22 because it cannot host a per-tenant text provider, which is the product's
+  differentiator; don't reintroduce a second transport there. The browser-direct ephemeral-key
+  connection the assistant uses is the **one** carve-out from "AI calls originate in the gateway",
+  and it is not widened — that is why the STT uplink proxies Deepgram rather than connecting direct.
 
 ## 3. Testing (required, not optional)
 
@@ -127,8 +131,8 @@ Tick every box that applies:
   **Reuse the existing ID — never renumber.** A new task takes the next free number in its letter.
   - **Workstream letters:** `A` = TTS/voice · `B` = brain/prompts/harness · `C` = latency ·
     `D` = audio · `E` = governance/resilience · `F` = real-time transport.
-  - In use: `A0`–`A8` · `B1a`–`B11` (incl. `B5c`, `B6.1`–`B6.7`, `B6.1a`–`B6.1c`) · `C1`–`C7` (incl. `C1a`–`C1e`, `C6a`–`C6c`) ·
-    `D1`–`D3` · `E1`–`E14` · `F1`–`F7` · `TTS-audition`.
+  - In use: `A0`–`A9` · `B1a`–`B12` (incl. `B5c`, `B6.1`–`B6.7`, `B6.1a`–`B6.1c`, `B12a`–`B12d`) · `C1`–`C7` (incl. `C1a`–`C1e`, `C6a`–`C6c`) ·
+    `D1`–`D3` · `E1`–`E15` · `F1`–`F7` · `TTS-audition`.
   - **An ID listed here must be defined in [roadmap.md](roadmap.md).** `B6.1`–`B6.7` sat in this list
     for weeks with no definition anywhere, so the numbers were reserved but their meaning was not —
     which is how a shipped item (`B6.7`) went on looking like open work. If you reserve a number here,

@@ -22,7 +22,7 @@ export function DemoHeader() {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '1rem',
-        padding: '1.25rem 1.5rem',
+        padding: '0.75rem 1.5rem 1rem',
         maxWidth: 'var(--container-mkt)',
         margin: '0 auto',
         width: '100%',

@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  deriveConnectionState,
-  type ConnectionState,
-  type RealtimePhase,
-} from './connectionState';
+import { deriveConnectionState, type ConnectionState } from './connectionState';
 
 /**
  * Subscribes to the browser's own network state and folds it into `deriveConnectionState`.
@@ -19,7 +15,6 @@ import {
 export function useConnectionState(input: {
   starting: boolean;
   heartbeatFailures: number;
-  realtime: RealtimePhase | null;
   turnFailed: boolean;
 }): ConnectionState {
   const [online, setOnline] = useState(() =>

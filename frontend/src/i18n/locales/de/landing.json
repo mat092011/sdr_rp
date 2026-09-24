@@ -51,6 +51,7 @@
     }
   },
   "campaigns": {
+    "label": "Kampagnen",
     "headlineLine1": "Werkzeuge vergessen.",
     "headlineAccent": "Eine Kampagne erinnert sich.",
     "lead": "Recherche, Übungsgespräche und Kaltakquise sind vier getrennte Aufgaben, solange sie nichts zusammenhält. Eine Kampagne ist das Projekt, das genau das tut — ein Ziel, ein Briefing, ein ICP, einmal beantwortet und von allem gelesen, was darin läuft.",
