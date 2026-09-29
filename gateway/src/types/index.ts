@@ -56,6 +56,14 @@ export interface DemoUserQuota {
   tokens: number;
 }
 
+// E15 — the arm a call runs in, per experiment. `off` must be byte-identical to the path before the
+// feature existed. Keep in sync with db/migrations/0027_call_session_experiment_arms.sql.
+export type ExperimentArm = 'on' | 'off';
+export interface ExperimentArms {
+  // C1e: the filler bank played while the prospect "thinks".
+  fillers: ExperimentArm;
+}
+
 export interface TenantSettings {
   features?: Record<string, boolean>;
   demoLimits?: DemoLimits;
@@ -69,6 +77,9 @@ export interface TenantSettings {
   // Absent = AI_HD_AUDIO_DEFAULT_CONCURRENCY. Calls beyond it use the Standard engine, which is cheaper
   // per minute — the cap is a quality boundary, not a spend one.
   hdAudio?: { concurrency?: number };
+  // E15 — A/B switches, resolved once per call at POST /ai/call-session/start and pinned on the call.
+  // Absent or unrecognised = the experiment's default arm (services/train/experiment-arms.service.ts).
+  experiments?: { [K in keyof ExperimentArms]?: ExperimentArm };
   // Runtime model selection. Read *only* from the `platform` tenant row — this is a platform-wide
   // setting that happens to live on a tenant, not a per-tenant one (see services/ai/model-config.ts).
   // Absent = the AI_*_MODEL env defaults, which is the state every environment starts in.
@@ -192,6 +203,10 @@ export interface UsageEventMetadata {
   // the text credential). `ai_provider` stores the *adapter* id, identical either way, which is why a
   // live endpoint change went unnoticed for a day.
   credentialSlot?: 'train' | 'shared';
+  // E15: the call these rows belong to and the A/B arms pinned on it at call start. Stamped here
+  // rather than joined later, because `call_sessions` rows are swept 24 h after a call ends.
+  callSessionId?: string;
+  arms?: ExperimentArms;
   // ─── Generate quality telemetry ───
   // Which prompt actually governed the request, whether the context the copy
   // depends on was present, and whether the output survived validation. Without

@@ -39,6 +39,12 @@ describe('useReleaseOnUnload', () => {
     expect(releaseMock).toHaveBeenCalledTimes(1);
   });
 
+  it('names the call it releases, so the completion row carries its A/B arms (E15)', () => {
+    setup();
+    pagehide();
+    expect(releaseMock).toHaveBeenCalledWith(undefined, 'session-1');
+  });
+
   it.each(['idle', 'setup', 'completed'] as const)('stays quiet in the %s state', (state) => {
     setup({ state });
     pagehide();

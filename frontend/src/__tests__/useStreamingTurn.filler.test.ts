@@ -101,6 +101,23 @@ describe('useStreamingTurn filler seeding', () => {
     expect(mockedChatStream).toHaveBeenCalled();
   });
 
+  it('names the reserved call on the turn it streams, so the usage row carries its arms (E15)', async () => {
+    sessionRef.current = { ...makeSession(), callSessionId: 'cs-1' };
+    const { result } = render(() => null);
+
+    await act(() => result.current.submitStreamingTurn(new Blob(['a']), 'Hello.'));
+
+    expect(mockedChatStream.mock.calls[0]![0].callSessionId).toBe('cs-1');
+  });
+
+  it('names the reserved call on the live opener fallback too', async () => {
+    const { result } = render(() => null);
+
+    await act(() => result.current.streamOpener(openerConfig, 'cs-1'));
+
+    expect(mockedChatStream.mock.calls[0]![0].callSessionId).toBe('cs-1');
+  });
+
   it('skips seeding when no filler is available', async () => {
     const { result } = render(() => null);
 

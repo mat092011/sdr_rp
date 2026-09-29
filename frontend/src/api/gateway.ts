@@ -367,6 +367,8 @@ export interface ChatRequestBody {
     userNotes?: string | null;
   };
   campaignId?: string;
+  // E15 — the reserved call, so the turn's usage row carries the call's A/B arms. Never an arm itself.
+  callSessionId?: string;
 }
 
 // TTS params. The concrete voice is resolved server-side from { gender, language } (Cartesia UUID or
@@ -617,6 +619,7 @@ export const aiApi = {
       uiLanguage: string;
       transcript: { role: 'rep' | 'prospect'; content: string }[];
       campaignId?: string;
+      callSessionId?: string;
     },
     signal?: AbortSignal,
   ) =>
@@ -1059,12 +1062,20 @@ export interface ActiveCallSession extends CallSessionSnapshot {
   updatedAt: string;
 }
 
+// E15 — the A/B arm this call runs in, per experiment. Decided by the gateway at call start from the
+// tenant's settings; the client only obeys it.
+export interface ExperimentArms {
+  fillers: 'on' | 'off';
+}
+
 // Phase E — what the gateway grants at call start: the id every later TTS request quotes, the audio tier
 // the rep actually got (HD = Cartesia, Standard = OpenAI), and the designed-silence configuration.
 export interface CallSessionStart {
   callSessionId: string;
   ttsEngine: 'cartesia' | 'openai';
   audioTier: 'hd' | 'standard';
+  // Absent only from a gateway that predates E15.
+  arms?: ExperimentArms;
   idle: {
     nudgeMs: number;
     hangupMs: number;
@@ -1114,9 +1125,16 @@ export const trainSessionApi = {
    * closing page cannot complete. `text/plain` is CORS-safelisted, so it goes out with none — and
    * the session cookie still rides along. Returns false when the browser refused to queue it.
    */
-  releaseSessionOnUnload: (usage?: { durationMs?: number; mode?: 'http'; bargeInCount?: number }) => {
+  releaseSessionOnUnload: (
+    usage?: { durationMs?: number; mode?: 'http'; bargeInCount?: number },
+    // E15 — so the completion row carries the call's A/B arms.
+    callSessionId?: string,
+  ) => {
     if (typeof navigator === 'undefined' || !navigator.sendBeacon) return false;
-    const body = new Blob([JSON.stringify({ usage: usage ?? {} })], { type: 'text/plain' });
+    const body = new Blob(
+      [JSON.stringify({ usage: usage ?? {}, ...(callSessionId ? { callSessionId } : {}) })],
+      { type: 'text/plain' },
+    );
     return navigator.sendBeacon(`${GATEWAY_URL}/ai/call-session/release`, body);
   },
 
@@ -1133,10 +1151,11 @@ export const trainSessionApi = {
     hintCount?: number;
     bargeInCount?: number;
     abandoned?: boolean;
-  }) =>
+  }, callSessionId?: string) =>
     gatewayFetch<{ success: boolean }>('/ai/call-session/complete', {
       method: 'POST',
-      body: JSON.stringify(usage ? { usage } : {}),
+      // E15 — `callSessionId` only matters when there is a usage row to stamp with the call's arms.
+      body: JSON.stringify(usage ? { usage, ...(callSessionId ? { callSessionId } : {}) } : {}),
     }),
 };
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Gender } from '../../types';
-import { aiApi } from '../../api/gateway';
+import { aiApi, type ExperimentArms } from '../../api/gateway';
+import type { CallState } from './useCallSession';
 
 // Warmth-reactive filler bank (Phase 2 C1; warmth axis 2026-07-29). The gateway serves the clips
 // (GET /ai/filler) and picks the engine folder from AI_TTS_PROVIDER, so the frontend stays engine-agnostic.
@@ -22,6 +23,17 @@ export function warmthBucket(score: number): Bucket {
 }
 
 const emptyBank = (): Record<Bucket, string[]> => ({ cold: [], neutral: [], warm: [] });
+
+/**
+ * Whether this call gets a filler bank at all (C1e, delivered by E15's `fillers` arm).
+ *
+ * Waits for the reservation: `arms` is undefined until it settles, and preloading before then would
+ * spend nine requests on a call whose arm may turn out to be `off` — an off arm has to be byte-identical
+ * to having no filler feature. With no bank, `nextFillerUrl` returns null and nothing is ever seeded.
+ */
+export function fillerBankEnabled(state: CallState, arms: ExperimentArms | undefined): boolean {
+  return (state === 'active' || state === 'processing') && arms?.fillers === 'on';
+}
 
 /**
  * Preloads the filler clips for the current call (all warmth buckets × variants for language × gender) into

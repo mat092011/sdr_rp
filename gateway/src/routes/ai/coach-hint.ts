@@ -6,6 +6,7 @@ import { requireTenantConsistency } from '../../plugins/guards.js';
 import { aiApi, trainTextProvider } from '../../services/ai/ai-api.service.js';
 import { trainCredentialSlot } from '../../services/ai/credentials.js';
 import { hintKey, noteServed, shouldServeHint } from '../../services/train/coach-hint-throttle.js';
+import { callArmsMetadata } from '../../services/train/experiment-arms.service.js';
 import { getTrainPrompts, interpolate } from '../../services/train-prompts.service.js';
 import { track } from '../../services/usage.service.js';
 
@@ -34,6 +35,8 @@ const schema = z.object({
     content: z.string().max(4000),
   })).min(1).max(40),
   campaignId: z.string().uuid().optional(),
+  // E15 — the call this hint belongs to, so its usage row carries the call's A/B arms.
+  callSessionId: z.string().uuid().optional(),
 });
 
 type HintBody = z.infer<typeof schema>;
@@ -139,6 +142,9 @@ export async function coachHintRoutes(fastify: FastifyInstance) {
     // text one. A tenant with its own Train key would otherwise have hints billed elsewhere, and the
     // model id may not even match the other slot's endpoint (OpenRouter wants `<vendor>/<model>`).
     const provider = trainTextProvider();
+    // E15 — started beside the model call, awaited only at `track`. Not earlier: a refused hint writes
+    // no row, so it should not cost a lookup either.
+    const callArms = callArmsMetadata(tenant.id, user.id, body.callSessionId);
     let response;
     try {
       response = await aiApi.generateTextWithProvider(tenant.id, provider, [
@@ -183,6 +189,7 @@ export async function coachHintRoutes(fastify: FastifyInstance) {
         callType: body.callType,
         campaignId: body.campaignId,
         ...credentialSlot(tenant.id),
+        ...(await callArms),
       },
     });
 

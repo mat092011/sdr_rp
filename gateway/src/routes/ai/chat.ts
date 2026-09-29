@@ -7,6 +7,7 @@ import { track } from '../../services/usage.service.js';
 import { enforceDemoUserTokenBudget, enforceTokenBudget } from '../../plugins/demo.plugin.js';
 import { requireTenantConsistency } from '../../plugins/guards.js';
 import { getTrainPrompts } from '../../services/train-prompts.service.js';
+import { callArmsMetadata } from '../../services/train/experiment-arms.service.js';
 import { config } from '../../config.js';
 import { buildChatPromptParts } from '../../services/train-prompt-builder.js';
 import type { AiUsage } from '../../services/ai/contracts.js';
@@ -50,6 +51,9 @@ const schema = z.object({
   turnIndex: z.number().int().min(0),
   campaignContext: campaignContextSchema,
   campaignId: z.string().uuid().optional(),
+  // E15 — the call this turn belongs to, so its usage row carries the call's A/B arms. Resolved
+  // server-side against the tenant and user; the client never sends an arm.
+  callSessionId: z.string().uuid().optional(),
 });
 
 type TokenDetails = Pick<AiUsage, 'cachedTokensIn' | 'reasoningTokens'>;
@@ -87,6 +91,8 @@ export async function chatRoutes(fastify: FastifyInstance) {
 
     const body = schema.parse(request.body);
     const { tenant, user } = request;
+    // E15 — started now and awaited only at `track`, so the lookup never sits in front of the model.
+    const callArms = callArmsMetadata(tenant.id, user.id, body.callSessionId);
 
     const prompts = getTrainPrompts();
     const messages = buildChatPromptParts(body, prompts);
@@ -127,7 +133,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         tokensOut: 0,
         aiProvider: provider,
         aiModel: config.AI_TRAIN_MODEL,
-        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTotalMs: Date.now() - t0, retryCount, turnFailed: true },
+        metadata: { turnIndex: body.turnIndex, callType: body.callType, campaignId: body.campaignId, language: body.language, llmTotalMs: Date.now() - t0, retryCount, turnFailed: true, ...(await callArms) },
       });
       throw error;
     }
@@ -153,6 +159,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
         llmTotalMs, warmthParsed: warmthMatch !== null, retryCount,
         ...usageDetails(aiResponse),
         ...credentialSlot(tenant.id),
+        ...(await callArms),
       },
     });
 
@@ -167,6 +174,8 @@ export async function chatRoutes(fastify: FastifyInstance) {
 
     const body = schema.parse(request.body);
     const { tenant, user } = request;
+    // E15 — started now and awaited only at `track`, so the lookup never sits in front of the model.
+    const callArms = callArmsMetadata(tenant.id, user.id, body.callSessionId);
 
     const prompts = getTrainPrompts();
     const messages = buildChatPromptParts(body, prompts);
@@ -258,6 +267,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
           llmTtfbMs, llmTotalMs, warmthParsed, retryCount,
           ...usageDetails(tokenDetails),
           ...credentialSlot(tenant.id),
+          ...(await callArms),
         },
       });
     } catch (err) {
@@ -285,6 +295,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
           llmTtfbMs, llmTotalMs: Date.now() - t0, warmthParsed, retryCount, turnFailed: true,
           ...usageDetails(tokenDetails),
           ...credentialSlot(tenant.id),
+          ...(await callArms),
         },
       });
     } finally {

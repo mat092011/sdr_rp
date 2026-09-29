@@ -201,6 +201,7 @@ export function useStreamingTurn(
           warmthScore,
           campaignContext,
           campaignId,
+          callSessionId,
         } = sessionRef.current;
 
         if (!persona) throw new Error('Call not configured');
@@ -231,6 +232,7 @@ export function useStreamingTurn(
             turnIndex,
             campaignContext,
             campaignId,
+            callSessionId,
           },
           signal,
         );
@@ -267,6 +269,7 @@ export function useStreamingTurn(
               turnIndex: 0,
               campaignContext: config.campaignContext,
               campaignId: config.campaignId,
+              callSessionId,
             },
             signal,
           ),

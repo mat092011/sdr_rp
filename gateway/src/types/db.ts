@@ -3,6 +3,7 @@ import type {
   CampaignResearchEntry,
   CampaignStatus,
   EventType,
+  ExperimentArms,
   FeatureType,
   GeneratedEmailContent,
   ProspectOrganization,
@@ -283,6 +284,9 @@ export interface CallSessionTable {
   updated_at: GeneratedTimestamp;
   tts_engine: NullableColumn<PinnedTtsEngine>;
   last_seen_at: GeneratedTimestamp;
+  // E15 — the A/B arms pinned at call start (migration 0027). NULL = written before E15 or by the
+  // legacy PUT upsert; readers treat it as "unknown" and stamp nothing.
+  experiment_arms: NullableJsonColumn<ExperimentArms>;
 }
 
 export interface ProblemReportTable {

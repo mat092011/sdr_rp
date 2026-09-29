@@ -40,7 +40,7 @@ export function useReleaseOnUnload(
     const release = () => {
       if (releasedRef.current) return;
       releasedRef.current = true;
-      trainSessionApi.releaseSessionOnUnload(usageRef.current);
+      trainSessionApi.releaseSessionOnUnload(usageRef.current, callSessionId);
     };
 
     // Restored from the back/forward cache: the release already went out, but this page is live

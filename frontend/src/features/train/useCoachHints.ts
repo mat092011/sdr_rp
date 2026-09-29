@@ -13,6 +13,8 @@ export interface HintRequest {
   uiLanguage: string;
   transcript: Pick<TranscriptTurn, 'role' | 'content'>[];
   campaignId?: string;
+  // E15 — so the hint's usage row carries the call's A/B arms.
+  callSessionId?: string;
 }
 
 /**

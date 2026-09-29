@@ -1,5 +1,12 @@
 import { useState, useRef, useCallback } from 'react';
+import type { ExperimentArms } from '../../api/gateway';
 import type { CallType, Difficulty, Gender, Personality, TranscriptTurn } from '../../types';
+
+/**
+ * E15 — the arms a call runs in when the gateway could not be asked (a failed reservation): the
+ * behaviour before E15. Mirrors DEFAULT_EXPERIMENT_ARMS in the gateway's experiment-arms service.
+ */
+export const DEFAULT_EXPERIMENT_ARMS: ExperimentArms = { fillers: 'on' };
 
 export type CallState = 'idle' | 'setup' | 'active' | 'processing' | 'completed';
 
@@ -59,6 +66,9 @@ export interface CallSession {
   // as it did before Phase E, on the globally configured engine.
   callSessionId?: string;
   audioTier?: 'hd' | 'standard';
+  // E15 — the A/B arms the gateway pinned on this call. Undefined until the reservation settles, and
+  // anything that depends on an arm waits for it: acting before would spend an `off` call's requests.
+  arms?: ExperimentArms;
 }
 
 const INITIAL_SESSION: CallSession = {
@@ -75,6 +85,7 @@ const INITIAL_SESSION: CallSession = {
   campaignContext: undefined,
   callSessionId: undefined,
   audioTier: undefined,
+  arms: undefined,
 };
 
 export function useCallSession() {
@@ -102,18 +113,24 @@ export function useCallSession() {
       campaignId: config.campaignId,
       callSessionId: undefined,
       audioTier: undefined,
+      arms: undefined,
     });
   }, []);
 
   // Record the channel reservation returned by POST /ai/call-session/start. Kept separate from
   // configureSession so the engine pin can be attached to a resumed call too, which never configures.
-  const applyReservation = useCallback((reservation: { callSessionId: string; audioTier: 'hd' | 'standard' }) => {
-    setSession((prev) => ({
-      ...prev,
-      callSessionId: reservation.callSessionId,
-      audioTier: reservation.audioTier,
-    }));
-  }, []);
+  // A failed reservation still settles the arms — to DEFAULT_EXPERIMENT_ARMS — with no id or tier.
+  const applyReservation = useCallback(
+    (reservation: { callSessionId?: string; audioTier?: 'hd' | 'standard'; arms: ExperimentArms }) => {
+      setSession((prev) => ({
+        ...prev,
+        callSessionId: reservation.callSessionId,
+        audioTier: reservation.audioTier,
+        arms: reservation.arms,
+      }));
+    },
+    [],
+  );
 
   // Seed the session from a prior call's transcript and jump straight into an active call.
   // turnIndex = number of prospect turns already in the prefix (matches the live counter, which
