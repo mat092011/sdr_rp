@@ -454,6 +454,14 @@ Note `streamingStt` is an **opt-out**, so it is tested with `!== false`.
 `realtimeTrain` was removed from every tenant by migration `0025` (2026-09-22) along with the lane
 it gated — do not reintroduce it.
 
+**A/B switches are not feature flags** (`E15`, migration `0027`). `settings.experiments.<key>`
+(`"on"`/`"off"`; only `fillers` so far, default `on`) is resolved by the gateway **once per call** at
+`POST /ai/call-session/start`, pinned on `call_sessions.experiment_arms` and returned as `arms` in the
+start response — the client obeys it and never reads `settings.experiments` itself, and no request
+schema carries an arm. Train routes that write usage accept an optional `callSessionId` and stamp
+`metadata.arms` + `metadata.callSessionId`. An `off` arm must be byte-identical to the path before the
+feature. Procedure and analysis query: `docs/strategy/operations.md` §8.
+
 Three Generate-quality flags are **off by default**, and behaviour-changing when on:
 
 | Flag | Off (default) | On |

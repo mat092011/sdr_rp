@@ -646,7 +646,8 @@ The filler becomes `E15`'s `fillers` key (`settings.experiments.fillers`, defaul
 `settings.features.trainFillers` flag first proposed here — one knob per feature, serving both the
 clean measurement and the A/B test. The call-session start response tells the client its arm; off
 means `useFillerAudio` seeds nothing and issues no `GET /ai/filler`. It depends on nothing, so it
-need not wait for its slot behind `B8`.
+need not wait for its slot behind `B8`. **Built 2026-09-24 as `E15` step 1** — see that item for what
+exists and what was verified.
 
 Per-tenant rather than env, deliberately: it makes the measurement reproducible on **staging and
 production** on a test tenant without a PM2 restart or a redeploy, and it doubles as the kill switch
@@ -1158,6 +1159,33 @@ that every call says which arm it was in.
 `off` shows no Jev request and zero `GET /ai/filler` in the network log; the 0.5 share lands both arms;
 each call keeps one arm for its whole length; every `call_turn` row of a call carries the same
 `metadata.arms`; an arm forged into a request body is stripped, as `P3-E2` shows for the engine.
+
+**Step 1 built 2026-09-24, for the `fillers` key only** (branch `feat/e15-filler-ab-switch`, migration
+`0027`; not yet merged or deployed). What exists:
+
+- `call_sessions.experiment_arms` (jsonb, NULL on older rows) is written at call start by
+  `resolveExperimentArms()` (`services/train/experiment-arms.service.ts`), which accepts exactly
+  `"on"`/`"off"` and sends anything else to the default. The start response carries `arms`.
+- `callSessionId` is now an optional field on `/ai/chat`, `/ai/chat/stream`, `/ai/coach-hint`,
+  `/ai/call-session/complete` and `/ai/call-session/release`. Each route looks the arms up with the
+  tenant and user predicates and stamps `metadata.arms` **and** `metadata.callSessionId` — the id
+  too, because nothing recorded which call a usage row belonged to, and the `call_sessions` row is
+  swept 24 h after the call ends. `call_started` carries both, which makes it the per-call row. An id
+  that does not resolve for the caller stamps nothing. The lookup runs beside the model call and is
+  awaited only at `track`.
+- The client obeys the arm: `fillerBankEnabled()` keeps the bank off until the reservation settles,
+  and off for good on an `off` arm. A failed reservation falls back to the default arms, as before.
+
+**Deliberately not built yet:** the `jev.*` keys and `AI_JEV_ENABLED` — they land with `B12a`, since a
+switch with no consumer is untestable; and the per-call share (step 2).
+
+**Verified locally, 2026-09-24** (Docker Postgres, both gateways on this branch, one test tenant):
+`off` → `arms: {fillers: "off"}` in the start response and **zero** `GET /ai/filler`; `on` → exactly
+**9**, every one carrying the `callSessionId` and none sent before the start response (see `C1d`). An
+arm forged into the start body was ignored. Stamps confirmed in `usage_events` on `call_started`, a
+successful turn, a failed streamed turn, a coach hint, a completion and a beacon release; a turn
+quoting an unknown `callSessionId` was left unstamped. Staging and the prod test tenant are still
+owed — `P3-E15`, `P2-C1e`.
 
 ---
 
@@ -1717,6 +1745,13 @@ user-visible, but it doubles asset traffic on every call start.
 not run. **Validation:** exactly 9 requests per call start, *and* assert the bank is non-empty at the
 moment the first rep turn is submitted — do not trade the duplicate away for a filler that arrives too
 late to be seeded.
+
+**Fixed as a side effect of `E15` step 1, 2026-09-24 (branch, not deployed).** An `off` arm has to
+issue no filler request at all, so the bank now waits for the reservation to say which arm the call is
+in — which is this item's first proposed fix. A local call counted exactly **9** requests, all quoting
+the `callSessionId`, all after the start response. The second leg — the bank non-empty when the first
+rep turn is submitted — is still owed: the browser pane used for the check has no microphone, so no
+rep turn was spoken.
 
 ### E9 — `audioTier` is captured but rendered nowhere
 

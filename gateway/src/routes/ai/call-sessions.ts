@@ -9,6 +9,7 @@ import { createAppError } from '../../types/index.js';
 import { track } from '../../services/usage.service.js';
 import { enforceDemoUserQuota } from '../../plugins/demo.plugin.js';
 import { hdConcurrency, reserveChannel, touchChannel } from '../../services/train/hd-channels.service.js';
+import { callArmsMetadata, resolveExperimentArms } from '../../services/train/experiment-arms.service.js';
 import { resolveIdleLine } from '../../services/train/idle-lines.js';
 import { hasCoachableRepTurns } from './coach-report.js';
 
@@ -40,6 +41,9 @@ const saveSchema = z.object({
 });
 
 const completeSchema = z.object({
+  // E15 — which call this completion closes, so its row carries that call's A/B arms. Optional: a
+  // client that predates E15 still completes, its row just goes unstamped.
+  callSessionId: z.string().uuid().optional(),
   usage: z.object({
     tokensIn: z.number().finite().optional(),
     tokensOut: z.number().finite().optional(),
@@ -211,6 +215,7 @@ async function releaseBeaconRoute(fastify: FastifyInstance) {
         bargeInCount: body.usage?.bargeInCount,
         // Always true here: reaching this route means the tab went away mid-call.
         abandoned: true,
+        ...(await callArmsMetadata(tenant.id, userId, body.callSessionId)),
       },
     });
 
@@ -234,6 +239,10 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
     const body = startSchema.parse(request.body);
     const { tenant, user } = request;
 
+    // E15 — decided here, from tenant settings alone, and pinned on the row with the engine. Nothing in
+    // the request body can influence it; the schema has no field for it and zod strips unknown keys.
+    const arms = resolveExperimentArms(tenant.settings);
+
     let reservation;
     try {
       reservation = await reserveChannel({
@@ -245,6 +254,7 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
         difficulty: body.difficulty,
         persona: body.persona as JsonObject,
         campaignId: body.campaignId ?? null,
+        experimentArms: arms,
       });
     } catch (error) {
       throw createAppError('DB_ERROR', (error as Error).message, 500);
@@ -277,6 +287,9 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
         ttsEngine: reservation.ttsEngine,
         audioTier: reservation.audioTier,
         hdChannelsInUse: reservation.hdChannelsInUse,
+        // The one row every call writes, so the count of calls per arm is read from here.
+        callSessionId: reservation.callSessionId,
+        arms,
       },
     });
 
@@ -284,6 +297,9 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
       callSessionId: reservation.callSessionId,
       ttsEngine: reservation.ttsEngine,
       audioTier: reservation.audioTier,
+      // The client needs its arm for the parts it plays itself — the filler bank is fetched and
+      // seeded in the browser. It is informational there, never sent back as a choice.
+      arms,
       // Idle lifecycle: thresholds and the two utterances travel with the reservation so the client needs
       // no extra round trip at the moment the call has gone quiet.
       idle: {
@@ -432,6 +448,7 @@ export async function callSessionRoutes(fastify: FastifyInstance) {
           hintCount: body.usage.hintCount,
           bargeInCount: body.usage.bargeInCount,
           ...(body.usage.abandoned ? { abandoned: true } : {}),
+          ...(await callArmsMetadata(tenant.id, userId, body.callSessionId)),
         },
       });
     }

@@ -5,11 +5,11 @@ import type { CallType, Difficulty } from '../../types';
 import { useAudioRecorder } from './useAudioRecorder';
 import { useSttStream } from './recording/useSttStream';
 import { buildSttKeyterms } from './sttKeyterms';
-import { useCallSession } from './useCallSession';
+import { DEFAULT_EXPERIMENT_ARMS, useCallSession } from './useCallSession';
 import type { CallConfig, ResumePayload } from './useCallSession';
 import { useBargeIn } from './useBargeIn';
 import { useTtsQueue } from './useTtsQueue';
-import { useFillerAudio } from './useFillerAudio';
+import { fillerBankEnabled, useFillerAudio } from './useFillerAudio';
 import { useStreamingTurn } from './useStreamingTurn';
 import { useOpenerLoading } from './useOpenerLoading';
 import { useBargeInController } from './useBargeInController';
@@ -212,9 +212,9 @@ export function TrainPage() {
   const coach = useCoachHints();
 
   // Filler audio (Phase 2 C1). Keyed by { language, gender }; the warmth level is passed per turn to
-  // nextFillerUrl (see useStreamingTurn).
+  // nextFillerUrl (see useStreamingTurn). Off entirely when the call's E15 `fillers` arm says so.
   const fillers = useFillerAudio({
-    enabled: session.state === 'active' || session.state === 'processing',
+    enabled: fillerBankEnabled(session.state, session.arms),
     language: session.language,
     gender: session.persona?.gender,
     callSessionId: session.callSessionId,
@@ -433,19 +433,21 @@ export function TrainPage() {
             ...abandoned,
           }
         : undefined;
+      // Read before endCall(), from the ref the render has not caught up with yet.
+      const { callSessionId } = sessionRef.current;
       stopOpenerLoading();
       setIdleConfig(null);
       endCall();
       // Finalize the persisted draft so it no longer surfaces as resumable — and, since Phase E, so the
       // reserved HD-audio channel is released immediately instead of waiting out its TTL.
-      void trainSessionApi.completeSession(completionUsage).catch(() => {});
+      void trainSessionApi.completeSession(completionUsage, callSessionId).catch(() => {});
       void queryClient.invalidateQueries({ queryKey: qk.usageSummary });
       // The self-serve demo's lifetime counter is a different number from the
       // daily one above, and the pill reads it whenever the tenant is that demo.
       void queryClient.invalidateQueries({ queryKey: qk.demoQuota });
       void queryClient.invalidateQueries({ queryKey: qk.trainAbandonedSession });
     },
-    [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, setMicMuted, ttsQueue, coach, stopOpenerLoading, endCall, queryClient],
+    [bargeIn, abortCurrentTurn, isRecording, stopRecording, disarmRecording, releaseMic, setMicMuted, ttsQueue, coach, sessionRef, stopOpenerLoading, endCall, queryClient],
   );
 
   const handleEndCall = () => finishCall();
@@ -544,11 +546,15 @@ export function TrainPage() {
         applyReservation({
           callSessionId: reservation.callSessionId,
           audioTier: reservation.audioTier,
+          arms: reservation.arms ?? DEFAULT_EXPERIMENT_ARMS,
         });
         setIdleConfig(reservation.idle);
         return reservation;
       } catch (error) {
         console.warn('[train] call-session reservation failed:', error);
+        // The call goes on without a reservation, as it always has — and in every experiment's default
+        // arm (E15), since there was nobody to ask.
+        applyReservation({ arms: DEFAULT_EXPERIMENT_ARMS });
         return null;
       }
     },
@@ -604,6 +610,7 @@ export function TrainPage() {
       uiLanguage: i18n.language,
       transcript: call.transcript.map(({ role, content }) => ({ role, content })),
       campaignId: call.campaignId,
+      callSessionId: call.callSessionId,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.transcript.length, session.state]);

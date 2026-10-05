@@ -3,7 +3,7 @@ import { config } from '../../config.js';
 import { getDb, json } from '../../lib/db.js';
 import { createTtlCache } from '../../lib/cache.js';
 import type { JsonArray, JsonObject, PinnedTtsEngine } from '../../types/db.js';
-import type { TenantContext } from '../../types/index.js';
+import type { ExperimentArms, TenantContext } from '../../types/index.js';
 
 // Phase E — HD-audio channel admission control.
 //
@@ -42,6 +42,8 @@ export interface ReserveParams {
   difficulty: number;
   persona: JsonObject;
   campaignId?: string | null;
+  // E15 — decided by the caller from tenant settings, pinned here beside the engine for the same reason.
+  experimentArms: ExperimentArms;
 }
 
 /** The tenant's HD channel cap: an explicit `settings.hdAudio.concurrency`, else the platform default. */
@@ -116,6 +118,7 @@ export async function reserveChannel(params: ReserveParams): Promise<ReserveResu
       turn_index: 0,
       status: 'active',
       tts_engine: ttsEngine,
+      experiment_arms: json<ExperimentArms>(params.experimentArms),
       last_seen_at: now,
       updated_at: now,
     };

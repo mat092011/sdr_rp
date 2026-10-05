@@ -468,3 +468,47 @@ environment, and several need a human with ears.
   404, which is how a missing filler once looked like a working one.
 - `AUTH_COOKIE_PREFIX` **must differ per environment** (`nb` / `nb-staging`); both are scoped to
   `.neurobound.tech`, so a shared prefix means a staging login overwrites the prod session.
+
+---
+
+## 8. A/B switches (`E15`)
+
+Step 1 of [`E15`](roadmap.md#e15--ab-switches-for-jev-and-the-filler-bank-pinned-per-call) is built:
+each experiment is `"on"` or `"off"` per tenant, pinned on the call at `POST /ai/call-session/start`
+and stamped on that call's usage rows. The only experiment so far is `fillers` (default `on`).
+**There is no UI** — set it with SQL, and never through `PATCH /tenants/:id`, which replaces the
+settings JSON wholesale.
+
+```sql
+-- Switch the filler bank off for one tenant (use "on" to switch it back).
+UPDATE tenants
+   SET settings = jsonb_set(settings, '{experiments}',
+                            coalesce(settings->'experiments', '{}'::jsonb) || '{"fillers": "off"}'::jsonb)
+ WHERE slug = '<tenant-slug>';
+```
+
+- **It applies to the next call, not the current one**, and only once the gateway's tenant cache has
+  expired (45 s). A call keeps the arm it started with.
+- Anything but exactly `"on"` or `"off"` — `false`, `0.5`, `"OFF"` — runs the default arm. A share of
+  calls (A/B on real traffic) is step 2 and is not built.
+- `settings - 'experiments'` returns the tenant to every default.
+
+**Reading the result.** Every call writes one `call_started` row carrying `metadata.arms` and
+`metadata.callSessionId`; its turns, hints and completion carry the same two fields.
+
+```sql
+-- Calls and spoken turns per filler arm, last 7 days.
+SELECT metadata->'arms'->>'fillers'                                      AS fillers,
+       count(*) FILTER (WHERE event_type = 'call_started')                AS calls,
+       count(*) FILTER (WHERE event_type = 'call_turn'
+                          AND metadata->>'kind' IS NULL
+                          AND metadata ? 'turnIndex')                    AS turns
+  FROM usage_events
+ WHERE feature = 'train'
+   AND created_at > now() - interval '7 days'
+   AND metadata ? 'arms'
+ GROUP BY 1;
+```
+
+Rows written before `E15`, or by a client that sent no `callSessionId`, carry no `arms` and drop out
+of the `metadata ? 'arms'` filter — count them separately rather than assuming a default.

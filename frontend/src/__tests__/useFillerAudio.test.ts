@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { useFillerAudio, warmthBucket } from '../features/train/useFillerAudio';
+import { fillerBankEnabled, useFillerAudio, warmthBucket } from '../features/train/useFillerAudio';
 import { aiApi } from '../api/gateway';
 
 vi.mock('../api/gateway', () => ({ aiApi: { filler: vi.fn() } }));
@@ -18,6 +18,31 @@ describe('warmthBucket', () => {
     expect(warmthBucket(6.4)).toBe('neutral');
     expect(warmthBucket(6.5)).toBe('warm');
     expect(warmthBucket(10)).toBe('warm');
+  });
+});
+
+describe('fillerBankEnabled (C1e via the E15 `fillers` arm)', () => {
+  it('loads the bank on a live call whose arm is on', () => {
+    expect(fillerBankEnabled('active', { fillers: 'on' })).toBe(true);
+    expect(fillerBankEnabled('processing', { fillers: 'on' })).toBe(true);
+  });
+
+  it('never loads it when the arm is off', () => {
+    expect(fillerBankEnabled('active', { fillers: 'off' })).toBe(false);
+    expect(fillerBankEnabled('processing', { fillers: 'off' })).toBe(false);
+  });
+
+  it('waits for the reservation instead of guessing the arm', () => {
+    // `processing` is the state a call sits in while the reservation is in flight — preloading then
+    // would spend nine requests on a call that may turn out to be `off`.
+    expect(fillerBankEnabled('processing', undefined)).toBe(false);
+    expect(fillerBankEnabled('active', undefined)).toBe(false);
+  });
+
+  it('stays off outside a live call whatever the arm', () => {
+    for (const state of ['idle', 'setup', 'completed'] as const) {
+      expect(fillerBankEnabled(state, { fillers: 'on' })).toBe(false);
+    }
   });
 });
 
