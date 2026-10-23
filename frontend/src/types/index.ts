@@ -30,6 +30,9 @@ export interface TenantSettings {
   // How many of this tenant's calls may run on the HD (Cartesia) engine at once. Absent = the platform
   // default. Calls beyond the cap use the Standard engine — a quality boundary, not a spend one.
   hdAudio?: { concurrency?: number };
+  // E15 A/B arms. Written only by the super-admin switch; the gateway resolves them per call and the
+  // Train client never reads them here. Absent or anything but 'off' runs the default arm ('on').
+  experiments?: { fillers?: 'on' | 'off' };
 }
 
 export interface Tenant {

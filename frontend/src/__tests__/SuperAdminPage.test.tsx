@@ -3,8 +3,9 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-const { listTenantsMock, listAllUsersMock, getAdminUsageMock } = vi.hoisted(() => ({
+const { listTenantsMock, listAllUsersMock, getAdminUsageMock, updateTenantMock } = vi.hoisted(() => ({
   listTenantsMock: vi.fn(),
+  updateTenantMock: vi.fn(),
   listAllUsersMock: vi.fn(),
   getAdminUsageMock: vi.fn(),
 }));
@@ -13,6 +14,7 @@ vi.mock('../api/gateway', () => ({
   tenantApi: {
     list: listTenantsMock,
     listAllUsers: listAllUsersMock,
+    update: updateTenantMock,
   },
   usageApi: {
     getAdminUsage: getAdminUsageMock,
@@ -59,6 +61,8 @@ beforeEach(() => {
   listTenantsMock.mockReset();
   listAllUsersMock.mockReset();
   getAdminUsageMock.mockReset();
+  updateTenantMock.mockReset();
+  updateTenantMock.mockResolvedValue({});
   listTenantsMock.mockResolvedValue([
     { id: 't1', name: 'Acme', slug: 'acme', plan: 'pro', isActive: true, aiProvider: 'openai', maxUsers: 10, createdAt: '2024-01-01T00:00:00Z' },
   ]);
@@ -103,5 +107,59 @@ describe('SuperAdminPage dedupe', () => {
     clickTab('Users');
 
     expect(listTenantsMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TenantsTab filler A/B switch (E15)', () => {
+  function renderPage() {
+    render(
+      <Wrapper client={makeClient()}>
+        <SuperAdminPage />
+      </Wrapper>,
+    );
+  }
+
+  it('shows the default arm as on and switches it off with the full settings merged in', async () => {
+    listTenantsMock.mockResolvedValue([
+      {
+        id: 't1', name: 'Acme', slug: 'acme', plan: 'pro', isActive: true, maxUsers: 10,
+        createdAt: '2024-01-01T00:00:00Z',
+        settings: { features: { trainPrompts: true }, hdAudio: { concurrency: 3 } },
+      },
+    ]);
+    renderPage();
+
+    const toggle = await screen.findByRole('switch', { name: 'Filler bank for Acme' });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(updateTenantMock).toHaveBeenCalledTimes(1));
+    // PATCH /tenants/:id replaces the settings JSON wholesale, so everything else must ride along.
+    expect(updateTenantMock).toHaveBeenCalledWith('t1', {
+      settings: {
+        features: { trainPrompts: true },
+        hdAudio: { concurrency: 3 },
+        experiments: { fillers: 'off' },
+      },
+    });
+  });
+
+  it('shows an off tenant as off and switches it back on', async () => {
+    listTenantsMock.mockResolvedValue([
+      {
+        id: 't1', name: 'Acme', slug: 'acme', plan: 'pro', isActive: true, maxUsers: 10,
+        createdAt: '2024-01-01T00:00:00Z',
+        settings: { experiments: { fillers: 'off' } },
+      },
+    ]);
+    renderPage();
+
+    const toggle = await screen.findByRole('switch', { name: 'Filler bank for Acme' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(updateTenantMock).toHaveBeenCalledWith('t1', { settings: { experiments: { fillers: 'on' } } }),
+    );
   });
 });

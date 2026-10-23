@@ -476,8 +476,9 @@ environment, and several need a human with ears.
 Step 1 of [`E15`](roadmap.md#e15--ab-switches-for-jev-and-the-filler-bank-pinned-per-call) is built:
 each experiment is `"on"` or `"off"` per tenant, pinned on the call at `POST /ai/call-session/start`
 and stamped on that call's usage rows. The only experiment so far is `fillers` (default `on`).
-**There is no UI** — set it with SQL, and never through `PATCH /tenants/:id`, which replaces the
-settings JSON wholesale.
+**Super Admin → Tenants → "Fillers (A/B)"** flips it per tenant (2026-10-23); the switch sends the
+full merged settings, because `PATCH /tenants/:id` replaces the settings JSON wholesale — never call
+that route by hand with a partial `settings`. SQL does the same thing:
 
 ```sql
 -- Switch the filler bank off for one tenant (use "on" to switch it back).

@@ -16,6 +16,35 @@ import { DeleteTenantModal } from './DeleteTenantModal';
 
 const PLATFORM_SLUG = 'platform';
 
+function TenantSwitch({
+  checked,
+  onToggle,
+  disabled,
+  title,
+  label,
+}: {
+  checked: boolean;
+  onToggle: () => void;
+  disabled: boolean;
+  title: string;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={disabled}
+      title={title}
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${checked ? 'bg-brand-600' : 'bg-content-faint/50'}`}
+    >
+      <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
+    </button>
+  );
+}
+
 export function TenantsTab() {
   const queryClient = useQueryClient();
   const { tenant: activeTenant, refresh } = useTenant();
@@ -49,6 +78,19 @@ export function TenantsTab() {
         settings: {
           ...(tenant.settings ?? {}),
           features: { ...(tenant.settings?.features ?? {}), trainPrompts: enabled },
+        },
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.tenants }),
+  });
+
+  // E15: the tenant's filler-bank arm. The gateway pins it per call at call start, so a flip reaches
+  // the tenant's next call (after its 45 s tenant cache), never one in progress. Same full-merge rule.
+  const fillersMutation = useMutation({
+    mutationFn: ({ tenant, enabled }: { tenant: Tenant; enabled: boolean }) =>
+      tenantApi.update(tenant.id, {
+        settings: {
+          ...(tenant.settings ?? {}),
+          experiments: { ...(tenant.settings?.experiments ?? {}), fillers: enabled ? 'on' : 'off' },
         },
       }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.tenants }),
@@ -101,13 +143,13 @@ export function TenantsTab() {
         <div className="text-center py-16 text-sm text-content-faint">No tenants yet. Create the first one.</div>
       ) : (
         <div className="bg-surface-card rounded-xl border border-brand/15 overflow-x-auto">
-          <table className="w-full min-w-[700px] text-sm">
+          <table className="w-full min-w-[800px] text-sm">
             <thead className="bg-surface-input/60 border-b border-brand/15">
               {/* `scope="col"` is what ties a cell to its heading; without it a screen reader
                   reading across a row announces eight bare values. The actions column had no
                   heading text at all, so it also had nothing to announce. */}
               <tr>
-                {['Name', 'Slug', 'Plan', 'Status', 'Users', 'Train Prompts', 'Created'].map((heading) => (
+                {['Name', 'Slug', 'Plan', 'Status', 'Users', 'Train Prompts', 'Fillers (A/B)', 'Created'].map((heading) => (
                   <th key={heading} scope="col" className="text-left px-4 py-3 font-medium text-content-muted">
                     {heading}
                   </th>
@@ -131,21 +173,35 @@ export function TenantsTab() {
                     {(() => {
                       const enabled = tenant.settings?.features?.trainPrompts === true;
                       return (
-                        <button
-                          type="button"
-                          onClick={() => trainPromptsMutation.mutate({ tenant, enabled: !enabled })}
+                        <TenantSwitch
+                          checked={enabled}
+                          onToggle={() => trainPromptsMutation.mutate({ tenant, enabled: !enabled })}
                           disabled={trainPromptsMutation.isPending}
                           title={enabled ? 'Train Prompts visible to this tenant' : 'Train Prompts hidden from this tenant'}
-                          role="switch"
-                          aria-checked={enabled}
                           // Named per tenant: eight rows of "Toggle Train Prompts access" is eight
                           // switches a screen reader cannot tell apart, and this one writes to a
                           // specific tenant's settings.
-                          aria-label={`Train Prompts access for ${tenant.name}`}
-                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${enabled ? 'bg-brand-600' : 'bg-content-faint/50'}`}
-                        >
-                          <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ${enabled ? 'translate-x-5' : 'translate-x-0'}`} />
-                        </button>
+                          label={`Train Prompts access for ${tenant.name}`}
+                        />
+                      );
+                    })()}
+                  </td>
+                  <td className="px-4 py-3">
+                    {(() => {
+                      // Mirrors the gateway's resolveExperimentArms: only an exact 'off' is off.
+                      const enabled = tenant.settings?.experiments?.fillers !== 'off';
+                      return (
+                        <TenantSwitch
+                          checked={enabled}
+                          onToggle={() => fillersMutation.mutate({ tenant, enabled: !enabled })}
+                          disabled={fillersMutation.isPending}
+                          title={
+                            enabled
+                              ? 'Filler bank on for this tenant’s next calls'
+                              : 'Filler bank off for this tenant’s next calls (E15 A/B arm)'
+                          }
+                          label={`Filler bank for ${tenant.name}`}
+                        />
                       );
                     })()}
                   </td>

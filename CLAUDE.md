@@ -459,7 +459,8 @@ it gated — do not reintroduce it.
 start response — the client obeys it and never reads `settings.experiments` itself, and no request
 schema carries an arm. Train routes that write usage accept an optional `callSessionId` and stamp
 `metadata.arms` + `metadata.callSessionId`. An `off` arm must be byte-identical to the path before the
-feature. Procedure and analysis query: `docs/strategy/operations.md` §8.
+feature. Set per tenant in Super Admin → Tenants → "Fillers (A/B)" (or SQL). Procedure and analysis
+query: `docs/strategy/operations.md` §8.
 
 Three Generate-quality flags are **off by default**, and behaviour-changing when on:
 
