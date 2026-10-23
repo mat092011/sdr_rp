@@ -4,8 +4,9 @@
  * Reads `window.__generateEvalArgs` and returns a JSON string. Pack it with
  * ../../train-eval/scripts/pack-eval.py, then `agent-browser eval --stdin`.
  *
- * The session JWT is read from the page's own storage and never round-trips through the agent
- * layer — no token in args, none on disk, and a mid-run refresh needs no re-login.
+ * Auth is the Better Auth httpOnly session cookie, attached by the browser via
+ * `credentials: 'include'` — no Authorization header, no token in args, none on disk. A 401
+ * surfaces as `NO_SESSION` (re-login).
  *
  * Args: {
  *   gatewayUrl?: string,          // discovered from page traffic when omitted
@@ -21,25 +22,6 @@
   const args = window.__generateEvalArgs || {};
   const pacing = args.pacingMs ?? 2500;
   const reps = Math.max(1, args.repetitions ?? 1);
-
-  function findToken() {
-    // supabase-js stores the session under a project-scoped key; take the freshest.
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
-      if (!key || !key.includes('auth-token')) continue;
-      try {
-        const parsed = JSON.parse(localStorage.getItem(key) || '{}');
-        const token = parsed?.access_token || parsed?.currentSession?.access_token;
-        if (token) return token;
-      } catch {
-        /* not the key we want */
-      }
-    }
-    return null;
-  }
-
-  const token = findToken();
-  if (!token) return JSON.stringify({ error: 'NO_SESSION' });
 
   const gatewayUrl =
     args.gatewayUrl ||
@@ -66,7 +48,8 @@
       try {
         const res = await fetch(`${gatewayUrl}${path}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
           body: JSON.stringify(body),
         });
         const text = await res.text();
@@ -87,7 +70,11 @@
           malformed: !!text.trim() && parsed === null,
           raw: parsed === null ? text.slice(0, 2000) : undefined,
           body: parsed,
-          errorCode: res.ok ? undefined : parsed?.error?.code,
+          errorCode: res.ok
+            ? undefined
+            : res.status === 401
+              ? 'NO_SESSION'
+              : parsed?.error?.code,
         });
       } catch (err) {
         results.push({

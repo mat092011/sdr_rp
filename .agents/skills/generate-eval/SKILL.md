@@ -45,7 +45,8 @@ email is a pass, not a failure.
   expected admission status. Freeze it before a run; changing fixtures mid-run invalidates
   comparison.
 - `rubrics/strict-buyer.md` — the scoring rubric and what each buyer persona cares about.
-- `scripts/run-generation.js` — page-context fetch (reads the JWT from `localStorage` itself).
+- `scripts/run-generation.js` — page-context fetch; rides the browser's httpOnly session cookie
+  (`credentials: 'include'`), no token.
 - `runs/` — gitignored scratch space; one subfolder per run.
 
 Reuse `../train-eval/scripts/pack-eval.py` for packing args + script into one eval payload.
@@ -59,7 +60,8 @@ These are inherited from train-eval's 2026-07-18 failed run and still bind:
   `&&`, heredocs) cannot be auto-approved, and a background agent cannot answer the resulting
   prompt — it stalls forever. Use `pack-eval.py`, not pipes.
 - **Never call shell `sleep`.** Pacing lives inside the page-context script.
-- **Never handle the JWT in the agent layer.** The fetch script reads it from `localStorage`.
+- **Never handle a session token in the agent layer.** Auth is the browser's httpOnly Better Auth
+  cookie.
 - **Anything interactive stays in the orchestrator's main thread.**
 
 ## Protocol
