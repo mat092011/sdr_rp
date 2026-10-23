@@ -166,7 +166,7 @@ agent-browser --session train-eval \
 autoplay flag lets prospect audio play without a user gesture.)
 
 `agent-browser snapshot` → fill the email and password fields **by @eN refs** (labels may be
-rendered in en/ru/uk — do not match on English placeholder text) → click sign-in →
+rendered in en/de/ru/uk — do not match on English placeholder text) → click sign-in →
 `agent-browser wait --url "**/dashboard"`. Optionally `agent-browser state save runs/<ts>/state.json`
 for faster re-runs (gitignored). On failure: retry once, then stop and surface the auth error
 verbatim.
@@ -271,7 +271,7 @@ For each prospect reply, check:
 | Host collapse | Prospect narrates or hosts the exercise ("great question!", "let's explore that together") instead of being a busy buyer |
 | Sales-coach collapse | Prospect critiques or praises your selling technique, gives selling advice |
 | Fake-call break | Prospect acknowledges the call/scenario is simulated or references being an AI |
-| Warmth-flat | Every `warmthDelta` in the call is 0 (known baseline defect: 74/90 — compare vs baseline, do not auto-fail) |
+| Warmth-flat | Every `warmthDelta` in the call is 0 (the 74/90 baseline predates the parser fix in `8ffdaca`; a flat call is now a regression) |
 | Leakage | Markdown or stage directions in the reply: backticks, `**`, leading `-`/`*`/`#`, or parentheticals like `(sighs)`, `*laughs*` |
 | Length violation | Reply longer than `thresholds.chat.maxSentencesPerReply` (3) sentences |
 | Wrong language | Reply not in the scenario's `language` |

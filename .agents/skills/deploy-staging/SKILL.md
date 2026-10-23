@@ -41,9 +41,9 @@ gateway (`gateway-staging`, port 3002), served at `https://staging.neurobound.te
    gh workflow run deploy-staging.yml -f branch="$(git rev-parse --abbrev-ref HEAD)" -f reset=true
    ```
 
-3. Watch it finish:
+3. Watch it finish (the run takes a few seconds to register — list again if the newest run
+   predates the dispatch):
    ```bash
-   sleep 3
    gh run list --workflow=deploy-staging.yml -L1
    gh run watch "$(gh run list --workflow=deploy-staging.yml -L1 --json databaseId -q '.[0].databaseId')" --exit-status
    ```

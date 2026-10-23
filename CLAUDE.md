@@ -169,7 +169,7 @@ cap. Read `db/migrations/0024_demo_funnel.sql` before changing any of it.
 
 ### Tenant Isolation
 - All DB queries filtered by an explicit `tenant_id` predicate in the gateway — there is no RLS backstop
-- Separate AI provider config per tenant: tenants may bring their own key or use the shared platform key; keys are provisioned/managed platform-side via the admin panel (tenant admin UI)
+- Separate AI provider config per tenant: its own stored key per provider or the shared platform key — a platform decision, set by a super-admin (see **AI Abstraction**)
 - Usage quotas enforced at gateway level before calling AI
 
 ## Gateway Conventions
@@ -448,8 +448,7 @@ Two conventions, both enforced by tests in `src/__tests__/`:
 
 ### Feature Flags
 Read from the `tenant.settings.features` object via `useTenant()` (`contexts/TenantContext.tsx`),
-checking the flag by hand: `tenant?.settings.features?.streamingTts === true`. There is **no
-`useTenantFeatures()` hook** — this doc claimed one for a long time and it has never existed.
+checking the flag by hand: `tenant?.settings.features?.streamingTts === true`.
 Note `streamingStt` is an **opt-out**, so it is tested with `!== false`.
 `realtimeTrain` was removed from every tenant by migration `0025` (2026-09-22) along with the lane
 it gated — do not reintroduce it.
@@ -517,8 +516,9 @@ The ones that bite:
   origin (it mints the email links), not `FRONTEND_URL`.
 - `PROMPTS_DIR` — deployed prompt artifact. Unset = the prompts compiled into the build.
 - `RESEND_API_KEY` — unset means invite/reset links are logged, not sent. Fine locally.
-- `AI_OPENAI_API_KEY` and friends — **unset in prod on purpose**; tenants bring their own keys. A
-  "No API key for provider" error for a keyless tenant is expected behaviour, not a bug.
+- `AI_OPENAI_API_KEY` and friends — **unset in prod on purpose**; credentials are stored per tenant
+  (see **AI Abstraction**). A "No API key for provider" error for a tenant with neither a stored key
+  nor the platform fallback is expected behaviour, not a bug.
 - Cartesia TTS vars are read only when `AI_TTS_PROVIDER=cartesia`. Voice resolution order is
   `AI_CARTESIA_VOICE_ID_<GENDER>_<LANG>` → `_<GENDER>` → `AI_CARTESIA_VOICE_ID`; see
   `services/ai/tts-voices.ts` and the config comments.
@@ -638,8 +638,9 @@ it is vendor-neutral, and `AGENTS.md` exists only to route other agents (Codex, 
   resilience, or the assistant's Realtime lane. The folder is six files: `README.md` (state + delivery log),
   `roadmap.md` (decisions + open work), `measurements.md` (every recorded number),
   `operations.md` (live procedures), `testing-and-acceptance.md` (test register), `test-reports/`.
-- **`.agents/skills/<name>/SKILL.md`** — reusable procedures (`train-eval`, `deploy-staging`,
-  `agent-browser`). `.claude/skills/` symlinks to them, so a fix belongs in `.agents/`, not the symlink.
+- **`.agents/skills/<name>/SKILL.md`** — reusable procedures (`train-eval`, `generate-eval`,
+  `deploy-staging`, `agent-browser`). `.claude/skills/` symlinks to the first three, so a fix belongs
+  in `.agents/`; `agent-browser` is a committed copy in both places — change both.
 - **`CLAUDE.local.md`** — machine-local, git-excluded; never assume other collaborators have it.
 
 Ground rules agents get wrong most often:

@@ -61,8 +61,8 @@ These are load-bearing; violating them breaks things silently.
   it can't delay the first audio byte).
 - **Streaming contract:** preserve `clientGone` handling and the SSE `event: token|done|error` shape in
   `chat.ts`. Don't block the first byte.
-- **i18n:** any user-facing string ships in **en + ru + uk** (authoritative list: `NAMESPACES` in
-  `frontend/src/i18n/index.ts`). Never hardcode the brand name in a translation string — use the
+- **i18n:** any user-facing string ships in **every supported language** (en, de, ru, uk —
+  `SUPPORTED_LANGUAGES` and `NAMESPACES` in `frontend/src/i18n/index.ts`). Never hardcode the brand name in a translation string — use the
   `{{brand}}` interpolation.
 - **Prompts** live in the separate **`sdr_rp_prompts`** repo — not the database, not the admin UI (those
   views are read-only). `PROMPT_KEYS` / `AI_PROMPT_KEYS` in `gateway/src/lib/prompt-keys.ts` are the
@@ -123,7 +123,7 @@ Tick every box that applies:
 - [ ] If schema changed: migration added under `db/migrations/` with the next free number, **and** the
       matching type in `gateway/src/types/db.ts` widened by hand (Kysely will not infer it — a stale
       union fails `typecheck`).
-- [ ] User-facing strings ship in **en + ru + uk**.
+- [ ] User-facing strings ship in every supported language (en, de, ru, uk).
 
 ## 5. Numbering & naming
 
@@ -153,8 +153,6 @@ Tick every box that applies:
 - Branch off `main`; don't commit to `main` directly. Commit and push only when the user asks.
 - Keep doc-only changes (measurements, result rows, reports) reviewable on their own; don't bury them in
   a code diff.
-- A code commit message ends with the project's `Co-Authored-By` line; a PR body ends with the project's
-  generation footer (see root `CLAUDE.md`).
 
 ## 7. Quick links
 
