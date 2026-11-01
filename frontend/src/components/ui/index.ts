@@ -1,11 +1,10 @@
-export { Spinner, LoadingBlock } from './Spinner';
+export { Spinner } from './Spinner';
 export { Modal } from './Modal';
 export { ConfirmDialog } from './ConfirmDialog';
 export { FormError } from './FormError';
 export { Badge } from './Badge';
 export { Card } from './Card';
 export { TextInput, TextArea, Select } from './TextInput';
-export { EmptyState } from './EmptyState';
 export { DemoUsagePill } from './DemoUsagePill';
 export { MessageBubble } from './MessageBubble';
 export { Section } from './Section';

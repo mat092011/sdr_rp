@@ -59,7 +59,7 @@ export const AI_PROMPT_KEYS = [
   // research
   'research_system',
   'research_user_template',
-  // sequences — dead: routes/ai/sequences.ts builds its prompt in code and never reads these.
+  // sequences — read at request time by routes/ai/sequences.ts
   'sequences_system',
   'sequences_user_template',
   // coach (user template + pillar lists; coach_system stays with the train prompts)

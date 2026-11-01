@@ -18,12 +18,3 @@ export function Spinner({ size = 'md', tone = 'brand', className = '' }: { size?
     <div className={`${SIZES[size]} border-2 ${TONES[tone]} border-t-transparent rounded-full animate-spin ${className}`} />
   );
 }
-
-/** Centered spinner inside vertical padding — the common loading-state block. */
-export function LoadingBlock({ size = 'md', py = 'py-12' }: { size?: Size; py?: string }) {
-  return (
-    <div className={`flex items-center justify-center ${py}`}>
-      <Spinner size={size} />
-    </div>
-  );
-}

@@ -1,5 +1,5 @@
-import { Children, isValidElement, useEffect, useRef, useState } from 'react';
-import type { ElementType, ReactElement } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ElementType } from 'react';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 
 type Direction = 'up' | 'down' | 'left' | 'right' | 'none';
@@ -74,40 +74,5 @@ export function Reveal({
     >
       {children}
     </Tag>
-  );
-}
-
-interface RevealGroupProps {
-  children: React.ReactNode;
-  stagger?: number;
-  baseDelay?: number;
-  direction?: Direction;
-  className?: string;
-  style?: React.CSSProperties;
-}
-
-/**
- * Wraps each direct child in a <Reveal> with an incrementing delay so a row
- * or grid of elements animates in sequence without hand-passing delay props.
- */
-export function RevealGroup({
-  children,
-  stagger = 90,
-  baseDelay = 0,
-  direction = 'up',
-  className,
-  style,
-}: RevealGroupProps) {
-  return (
-    <div className={className} style={style}>
-      {Children.map(children, (child, i) => {
-        if (!isValidElement(child)) return child;
-        return (
-          <Reveal delay={baseDelay + i * stagger} direction={direction}>
-            {child as ReactElement}
-          </Reveal>
-        );
-      })}
-    </div>
   );
 }

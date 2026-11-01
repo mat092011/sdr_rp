@@ -102,13 +102,6 @@ export interface TenantContext {
   about: string | null;
 }
 
-export interface AiResponse {
-  content: string;
-  tokensIn: number;
-  tokensOut: number;
-  model: string;
-}
-
 export interface UsageEventMetadata {
   framework?: string;
   prospectCompany?: string;
@@ -385,23 +378,10 @@ export interface ProspectProfile {
   fetchedAt: string;
 }
 
-export interface SequenceEmail {
-  email: number;
-  sendDay: number;
-  type: 'Problem Email' | 'Bubble Up' | 'Make It Real' | 'Second Problem' | 'Breakup';
-  subject: string;
-  body: string;
-}
-
-export interface SequenceResponse {
-  sequence: SequenceEmail[];
-  model: string;
-}
-
 /**
  * One stored email inside a generation.
  *
- * Deliberately looser than SequenceEmail: a single-email generation has no
+ * Deliberately looser than a sequence touch: a single-email generation has no
  * `sendDay` and no touch `type`, and history has to hold both shapes in one
  * column so a seller's list is one query rather than a merge of two.
  */

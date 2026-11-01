@@ -28,7 +28,6 @@ export const LANGUAGE_SHORT_LABELS: Record<SupportedLanguage, string> = {
 export const LOCAL_STORAGE_KEY = 'nb.lang';
 
 export const BRAND = 'Neurobound';
-export const BRAND_LOWER = 'neurobound';
 
 export const NAMESPACES = [
   'common',
