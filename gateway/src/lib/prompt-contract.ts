@@ -38,8 +38,6 @@ export interface PromptContractEntry {
   vars: readonly string[];
   requiredVars: readonly string[];
   rule?: PromptContractRule;
-  /** Stored and editable but read by no call site. Kept to preserve existing behaviour. */
-  deprecated?: true;
 }
 
 type AnyPromptKey = PromptKey | AiPromptKey;

@@ -30,34 +30,14 @@ export const inputClass =
   'disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:text-base';
 
 /**
- * Inline-style equivalents of the card/input combos, for the few form-heavy
- * spots that apply them via `style={}` rather than className. Single source —
- * same values as `cardClass` / `inputClass`.
+ * Inline-style equivalent of `inputClass`, for the few spots that apply it via
+ * `style={}` rather than className. Same values as `inputClass`.
  */
-export const cardStyle: CSSProperties = {
-  background: 'rgb(var(--surface-card) / 0.6)',
-  border: '1px solid rgb(var(--brand-rgb) / 0.15)',
-  backdropFilter: 'blur(var(--blur-card))',
-  WebkitBackdropFilter: 'blur(var(--blur-card))',
-};
-
 export const inputStyle: CSSProperties = {
   background: 'rgb(var(--surface-input) / 0.7)',
   border: '1px solid rgb(var(--brand-rgb) / 0.3)',
   color: 'rgb(var(--text-primary))',
 };
-
-/**
- * Modal/footer button class combos — aliases of the shared button vocabulary now.
- *
- * They were their own recipes: a solid `bg-brand-600` primary beside the gradient
- * one every other screen used, and a "secondary" with no border that read as
- * loose text. Thirty-odd call sites across the admin modals and Account use
- * them, so they are re-pointed here rather than rewritten one by one — every
- * modal footer picks up the same primary, focus ring and disabled state.
- */
-export const btnPrimary = buttonClass({ variant: 'primary', className: 'flex-1' });
-export const btnSecondary = buttonClass({ variant: 'secondary', className: 'flex-1' });
 
 /** Compact inline button combos — Account edit/save, registry rows, prompt editors. */
 export const btnXsPrimary = buttonClass({ variant: 'primary', size: 'sm' });
@@ -67,15 +47,6 @@ export const btnXsSecondary = buttonClass({ variant: 'secondary', size: 'sm' });
 
 /** Brand CTA gradient. Single source (CSS var `--brand-gradient` in index.css). */
 export const BRAND_GRADIENT = 'var(--brand-gradient)';
-
-/** Darker band section background (landing). Token-backed — flips with theme. */
-export const DARKER_BG = 'rgb(var(--surface-page-alt))';
-
-/** Gradient CTA button inline style (gradient + signature glow shadow). */
-export const gradientBtnStyle: CSSProperties = {
-  background: BRAND_GRADIENT,
-  boxShadow: '0 4px 16px rgba(0, 51, 230, 0.3)',
-};
 
 // ─── Warmth (call simulator: 7/4 threshold) ──────────────────────────────────
 
