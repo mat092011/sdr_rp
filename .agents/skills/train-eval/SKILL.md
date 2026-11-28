@@ -317,20 +317,13 @@ required, no default. **Confirm the target's engine before running** (send two u
 `/ai/tts` calls and time them: a Cartesia gateway answers `male:en` far faster than `female:ru`,
 which it routes to the OpenAI fallback; an OpenAI gateway answers both at the same ~1 s floor).
 
-Run it (from the repo root):
+Run the script from the repository root with the gateway configured for the matching engine.
 
 ```bash
-# Cartesia pack — point at a gateway running AI_TTS_PROVIDER=cartesia (e.g. staging):
 ENGINE=cartesia node .agents/skills/train-eval/scripts/generate-assets.mjs
-
-# OpenAI pack — needs an AI_TTS_PROVIDER=openai gateway. Either temporarily flip the flag on
-# the staging server (edit gateway/.env, `pm2 restart gateway-staging`), regenerate, flip back;
-# or target prod (BASIC="" — prod has no Caddy basic-auth) accepting the prod spend/usage rows:
-ENGINE=openai node .agents/skills/train-eval/scripts/generate-assets.mjs
 ```
 
-Env: `ENGINE` (required), `GATEWAY` (default staging api), `BASIC` (default staging Caddy creds;
-`""` to disable), `WHICH` (`openers|fillers|both`, default both), `FORCE` (overwrite existing).
+Use `ENGINE=openai` for an OpenAI pack. The default gateway is `http://localhost:3001`, with the frontend at `http://localhost:5173`. Set `GATEWAY` and `ORIGIN` for another installation. Supply `BASIC` only if its reverse proxy requires HTTP Basic Auth. Set `WHICH` to `openers` or `fillers` to generate a single pack, and use `FORCE=1` to overwrite existing clips.
 
 **After generating, spot-check for clipped clips** — any `.mp3` under ~6 KB (~0.4 s) is likely
 near-silence, not a real word. Re-generation returns cache-identical bytes, so the fix is a

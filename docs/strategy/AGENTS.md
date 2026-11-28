@@ -67,12 +67,9 @@ These are load-bearing; violating them breaks things silently.
 - **Prompts** live in the separate **`sdr_rp_prompts`** repo — not the database, not the admin UI (those
   views are read-only). `PROMPT_KEYS` / `AI_PROMPT_KEYS` in `gateway/src/lib/prompt-keys.ts` are the
   authoritative vocabulary; `gateway/src/lib/prompt-contract.ts` declares which `{{vars}}` each prompt
-  may use and is served at `GET /prompt-contract`. Prompt edits are a branch push in that repo, gated
-  against the target's **live** contract, then a manual tag; they deploy independently of the app
-  (~15 s, no build, no restart). A prompt needing a **new** `{{var}}` requires the app carrying it to
-  be **deployed first** — the gate reads the contract from the environment it targets, and the deploy
-  pre-flights `promptContractHash` before the swap. **Prompts and code deploy separately, so an app git
-  SHA no longer pins prompt behaviour: record `promptsVersion` alongside it in any measurement.**
+  may use and is served at `GET /prompt-contract`. Check prompt edits against the target gateway's
+  contract or an offline export. If a prompt requires a new `{{var}}`, update the target gateway
+  before loading the new bundle. Record `promptsVersion` alongside the app commit in measurements.
 - **Migrations are the source of truth** for schema (`db/migrations/*.sql`, applied in filename order by
   `scripts/migrate.ts`). Deploys run them before the build, so a failing migration aborts the deploy.
   The runner checksums applied files: **never edit an applied migration**, add a new one.
@@ -115,9 +112,7 @@ Tick every box that applies:
 - [ ] A row added to the delivery log in [README.md](README.md#2-what-shipped-and-when).
 - [ ] `lint` / `typecheck` / `build` green.
 - [ ] If code changed: **`graphify update .`** run (AST-only, no API cost).
-- [ ] Prompt changes pushed to a branch in **`sdr_rp_prompts`**, gate green (`bun run check`), tagged,
-      deployed to staging before prod; if a new `{{var}}` was needed, the app carrying it was deployed
-      to that environment first.
+- [ ] For prompt changes, `bun run check` in **`sdr_rp_prompts`** passes against the intended gateway contract.
 - [ ] If a prompt or contract change is part of the result, `promptsVersion` from `GET /health` recorded
       in the report.
 - [ ] If schema changed: migration added under `db/migrations/` with the next free number, **and** the

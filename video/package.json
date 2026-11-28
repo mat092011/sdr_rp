@@ -1,9 +1,10 @@
 {
   "name": "neurobound-video",
+  "license": "Apache-2.0",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Asset-production only. NOT a workspace of the root package.json, and that is load-bearing: the deploy runs `bun install --frozen-lockfile` at the repo root, which reads only the workspaces listed there, so nothing in here is ever installed, built or served. Its sources ride along in the git checkout and do nothing; node_modules and out/ are gitignored.",
+  "description": "Marketing video production tools. Install and run this package separately from the app workspaces.",
   "scripts": {
     "studio": "remotion studio",
     "stills": "node scripts/stills.mjs",

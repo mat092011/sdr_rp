@@ -10,16 +10,15 @@
  *
  * Auth: Better Auth is cookie-only (no bearer token). The script POSTs the test creds from
  * config.local.json to /api/auth/sign-in/email, captures the __Secure-*.session_token cookie,
- * and sends it as `Cookie:` on every /ai/tts call. On staging the gateway also sits behind
- * Caddy HTTP basic-auth, sent as a *separate* `Authorization: Basic` header (it does not
- * conflict with the cookie).
+ * and sends it as `Cookie:` on every /ai/tts call. Set BASIC if your gateway's reverse proxy
+ * also requires HTTP Basic Auth.
  *
  * The engine that voices the clips is whatever `AI_TTS_PROVIDER` the TARGET GATEWAY runs — the
  * script only labels the output folder from ENGINE. They MUST match, so ENGINE is required and
  * there is no default. Confirm the target's engine first (a Cartesia gateway answers male:en
  * far faster than female:ru, which it routes to the OpenAI fallback; an OpenAI gateway answers
- * both at the same ~1 s floor). To fill both packs against one staging box, temporarily flip
- * `AI_TTS_PROVIDER` on the server, regenerate, then flip back.
+ * both at the same ~1 s floor). To generate both packs locally, restart your gateway with
+ * each engine in turn and run the script with the matching ENGINE.
  *
  * Output: <repo>/gateway/assets/openers/<engine>/<lang>/<gender>.mp3 and
  *         <repo>/gateway/assets/fillers/<engine>/<lang>/<gender>/<bucket>-<variant>.mp3,
@@ -27,8 +26,8 @@
  *
  * Env (all optional except ENGINE):
  *   ENGINE    cartesia | openai   (REQUIRED — output folder label; must match the gateway)
- *   GATEWAY   gateway base URL     (default https://api-staging.neurobound.tech)
- *   BASIC     Caddy basic-auth     (default user:neurobound123; set "" to disable, e.g. prod/local)
+ *   GATEWAY   gateway base URL     (default http://localhost:3001)
+ *   BASIC     optional HTTP basic-auth credentials for your gateway
  *   WHICH     openers | fillers | both   (default both)
  *   FORCE     set to any value to overwrite existing files (default: skip existing)
  */
@@ -42,17 +41,16 @@ const ASSETS = resolve(REPO, 'gateway/assets');
 const CONFIG_LOCAL = resolve(scriptDir, '../config.local.json');
 
 const ENGINE = process.env.ENGINE;
-const GATEWAY = (process.env.GATEWAY || 'https://api-staging.neurobound.tech').replace(/\/$/, '');
-// Better Auth's sign-in endpoint enforces a CSRF Origin check against trustedOrigins
-// ([CORS_ORIGIN, FRONTEND_URL] = the frontend). Default it to the gateway host with a leading
-// api-/api. stripped (api-staging.neurobound.tech → staging.neurobound.tech); override for
-// local (ORIGIN=http://localhost:5173). /ai/tts itself needs no Origin.
+const GATEWAY = (process.env.GATEWAY || 'http://localhost:3001').replace(/\/$/, '');
+// Better Auth checks the frontend origin on sign-in. Use Vite locally and infer the
+// frontend sibling of an api host for custom deployments. ORIGIN overrides both.
 const ORIGIN = process.env.ORIGIN || (() => {
   const u = new URL(GATEWAY);
+  if (u.origin === 'http://localhost:3001') return 'http://localhost:5173';
   u.host = u.host.replace(/^api[-.]/, '');
   return u.origin;
 })();
-const BASIC = process.env.BASIC ?? 'user:neurobound123';
+const BASIC = process.env.BASIC;
 const WHICH = process.env.WHICH || 'both';
 const FORCE = !!process.env.FORCE;
 const DELAY_MS = 1300; // /ai/tts is rate-limited to 40/min; call latency ~2 s → well under the cap

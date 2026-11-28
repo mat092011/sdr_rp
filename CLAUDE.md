@@ -318,8 +318,8 @@ research, transcription, speech, and Realtime operations (Realtime serves the vo
 ### Prompts
 
 **There are no prompt tables in Postgres and no per-tenant prompt overrides.** All 42 prompts live in
-the separate **`sdr_rp_prompts`** repo and deploy on their own pipeline — no app build, no PM2
-restart, ~15 s. Every tenant gets identical text.
+the separate **`sdr_rp_prompts`** repo. Self-hosted gateways can load a prompt bundle independently
+of the app build. Every tenant gets identical text.
 
 - **Vocabulary**: `PROMPT_KEYS` (23 train) and `AI_PROMPT_KEYS` (19 ai) in `lib/prompt-keys.ts` — a
   leaf module with no imports, because both the services and the contract need it and anything else
@@ -356,9 +356,8 @@ restart, ~15 s. Every tenant gets identical text.
   deploy stamps the hash it validated against into the artifact. The deploy script compares the two
   **before** the symlink swap and refuses on mismatch — which now also catches an app release that
   landed *between* the gate and the swap. It only blocks when *both* sides report a hash.
-- **Both app deploys assert `lastPromptLoad.ok`** after restart. Widening `vars` is always safe;
-  narrowing them orphans the deployed artifact, and the fallback to the bundled baseline is
-  otherwise invisible. The release that breaks the prompts is the one that goes red.
+- Check `lastPromptLoad.ok` on the gateway's `/health` route after loading a prompt bundle.
+  Narrowing `vars` can invalidate an existing bundle and cause the gateway to use its baseline.
 - **`chat_matrix_*` / `chat_personality_*` must contain no placeholders.** They are substituted as
   *values* into `chat_system`, and `String.replace` does not rescan inserted text, so a `{{x}}` in
   one of them reaches the model literally. The contract marks them `rule: 'noPlaceholders'`.
@@ -530,8 +529,7 @@ There is no `JWT_SECRET` and no bearer token anywhere — sessions are httpOnly 
 ## Development Workflow
 
 ```bash
-# First-time setup (copies .env.example files, resets DB, starts both servers)
-bun run init-setup-launch
+# For first-time setup and local administrator credentials, follow README.md.
 
 # Normal development (separate terminals)
 bun run dev:gateway           # :3001, Bun watch
@@ -607,17 +605,11 @@ gateway rejected — `lastPromptLoad.errors` says why.
 `kill -HUP` does not work on Windows (Git Bash terminates the process instead of delivering the
 signal); restart the dev server there, or test the loader through `test/global-prompts.test.ts`.
 
-## Production Deployment
+## Self-hosting
 
-- **Production**: https://neurobound.tech — Hetzner Cloud CPX22. Caddy terminates TLS, serves `frontend/dist` static, and proxies API calls to the gateway; PM2 runs the gateway daemon. Full runbook in `README.md`.
-- **Auto-deploy**: push to `main` triggers `.github/workflows/deploy.yml` → SSH to server → `git reset --hard origin/main` → `bun install --frozen-lockfile` + `bun run build` → `pm2 startOrReload gateway/ecosystem.config.cjs --update-env` → health check.
-- **Deploys apply migrations.** `deploy.yml` runs `bun scripts/migrate.ts` on the server (reading `PROD_DATABASE_URL` from `~/.pg-prod.env`) *before* the build, so a failing migration aborts the deploy with the previous release still serving. Never edit an already-applied migration — the runner checksums them and refuses.
-- **Staging**: https://staging.neurobound.tech — a full parallel stack on the *same* server (own DB, own
-  `gateway-staging` on port 3002, HTTP-basic-auth gated). Deployed only via manual
-  `workflow_dispatch` on `.github/workflows/deploy-staging.yml` (inputs: `branch`, `reset`). Use the
-  `deploy-staging` skill; prod is never touched by that flow. Set `AUTH_COOKIE_PREFIX=nb-staging`
-  there — sharing the prod prefix on the same parent domain collides sessions.
-- `compose.yml` at the repo root provides the **local development database**; it is not used in production.
+Use the [README](README.md#run-locally) to start PostgreSQL, seed the database, create an administrator and run both services. The GitHub Actions workflows for the original production and staging installations have been retired.
+
+For your own deployment, run pending migrations before starting the new gateway. Give each environment its own database, secrets and cookie prefix.
 
 ## Key Decisions
 
